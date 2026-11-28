@@ -228,15 +228,16 @@ class Cards:
         return lines
 
     def _plots_of(self, cid: str, label: str) -> list[str]:
-        """The open plots that involve `cid`, most pressing first, one line each."""
+        """The open plots that involve `cid`, most pressing first, one line each: what
+        each is after. Not where it stands: that is the brief's summary, written at a
+        session's end, and on a card it goes stale as the session goes on."""
         from plot_manager import plot_name, plot_order
         plots = self.json_ops.load_json("plots.json") or {}
         import sites
         keys = [k for k in plot_order(self.json_ops, plots)
                 if any(i == cid or (cid.startswith("location:") and i.startswith("location:")
                                     and sites.at(i, cid)) for i in plots[k].get("involves") or [])]
-        return [f"{label}: {plot_name(self.json_ops, k, plots[k])}: "
-                f"{plots[k].get('stands') or plots[k].get('goal', '')}"
+        return [f"{label}: {plot_name(self.json_ops, k, plots[k])}: {plots[k].get('goal', '')}"
                 for k in keys]
 
     # ---------- the NPC card ----------
