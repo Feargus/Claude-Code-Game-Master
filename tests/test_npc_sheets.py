@@ -105,7 +105,7 @@ def test_the_brief_plays_people_from_their_sheets(world):
     assert "  look: stooped, oil to the elbows" in people and "  wants: a way out" in people
     assert "  gear: wrench" in people and "shiv" not in people          # concealed
     assert "  needs: to forgive himself" in people                     # the card shows all (no --full)
-    assert "Gear (what others can see): pipe" in brief
+    assert "\ngear: pipe\n" in brief[brief.index("--- CHARACTER"):]             # the sheet in full
 
 
 def test_player_set_and_item_commands(world):

@@ -388,14 +388,18 @@ def _item_text(entry: dict[str, Any]) -> str:
     return entry["name"] + (f" ({', '.join(extra)})" if extra else "")
 
 
-def describe(sheet: dict[str, Any], names: dict[str, str] | None = None) -> list[str]:
+def describe(sheet: dict[str, Any], names: dict[str, str] | None = None,
+             skip=()) -> list[str]:
     """The sheet as readable lines, section by section; empty fields left out.
-    `names`: {faction id: name}, so memberships read by name."""
+    `names`: {faction id: name}, so memberships read by name. `skip`: fields left
+    out too, as "section.field" or a whole "section" (what the caller shows
+    otherwise)."""
     lines = []
     for sec in ("identity", "look", "personality", "status", "places", "possessions", "progress"):
         content = sheet.get(sec) or {}
         for field, value in content.items():
-            if value in ("", [], {}, None) or (sec, field) == ("identity", "name"):
+            if (value in ("", [], {}, None) or (sec, field) == ("identity", "name")
+                    or sec in skip or f"{sec}.{field}" in skip):
                 continue
             if (sec, field) == ("identity", "factions"):
                 value = [(names or {}).get(m.get("id"), m.get("id"))

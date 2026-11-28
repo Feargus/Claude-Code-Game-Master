@@ -71,13 +71,6 @@ class Brief:
     def text(self) -> str:
         return self.get_full_context()
 
-    @staticmethod
-    def _truncate(text: str, limit: int) -> str:
-        """Trim long text."""
-        if not text or len(text) <= limit:
-            return text
-        return text[:limit - 3].rstrip() + "..."
-
     def get_full_context(self) -> str:
         """The whole brief: each section in turn. Some sections leave what they
         loaded or showed for later ones (the location, the character, the facts
@@ -336,9 +329,15 @@ class Brief:
                          f"{sheet_mod.get(char, 'possessions', 'credits', 0)}")
             if conditions:
                 lines.append(f"Conditions: {', '.join(conditions)}")
-            visible = sheet_mod.visible_items(char)
-            if visible:
-                lines.append(f"Gear (what others can see): {self._truncate(', '.join(visible), 200)}")
+            # The whole sheet, as gm-player.sh show has it: traits, perks, luck, the
+            # gear and the inventory in full (concealed gear marked), armor and
+            # cyberware; not what the line above says, nor the skills' practice.
+            import factions
+            from body import details
+            names = {fid: row.get("name", fid) for fid, row in factions.known(self.json_ops).items()}
+            lines += sheet_mod.describe(char, names, skip=(
+                "progress", "possessions.credits", "status.state", "status.conditions"))
+            lines += details(char)
             due = growth_due(char)
             if due:
                 lines.append(f"Growth due: {due} level{'s' if due != 1 else ''}, at the next quiet "
