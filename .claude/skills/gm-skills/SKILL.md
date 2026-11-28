@@ -171,6 +171,8 @@ The script prints one line, such as `quality: 7`. Quality 0 or more means the **
 | −11 to −20 | Bad failure: a clear failure plus a complication. |
 | Below −20 | Critical failure: a mishap. |
 
+**A success that surmounts an obstacle or reaches a goal is an achievement:** award it before narrating the payoff (`bash tools/gm-player.sh award --size small|medium|large --reason "<what>"`; the sizes are in `gm-growth`).
+
 **No failure is free.** A near miss costs less, never nothing. Name what was spent, never "you fail, nothing changes". Use these as a guide:
 
 | | −1 to −10 | −11 to −20 | Below −20 |
