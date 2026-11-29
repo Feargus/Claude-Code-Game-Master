@@ -212,6 +212,25 @@ class LocationManager(EntityManager):
         return []
 
 
+def _show(manager, name: str) -> str | None:
+    """A place as the GM reads it: where it is, its other names, then its card, the
+    one a move there prints (cards.py). None, with the error printed, if unknown."""
+    from cards import Cards
+    from world_ids import WorldIds
+    cid, error = WorldIds(manager.json_ops).resolve_as(name, ("location",))
+    if error:
+        print(f"[ERROR] {error}", file=sys.stderr)
+        return None
+    key = cid.partition(":")[2]
+    place = (manager.json_ops.load_json(manager.locations_file) or {}).get(key) or {}
+    lines = [f"=== {key} ==="]
+    if place.get("position"):
+        lines.append(f"where: {place['position']}")
+    if place.get("aliases"):
+        lines.append(f"also called: {', '.join(place['aliases'])}")
+    return "\n".join(lines + Cards(manager.json_ops).location_card(key))
+
+
 def _presence(manager, args) -> None:
     """gm-location.sh presence <place> [<faction>=N ...] [--remove <faction>]."""
     from factions import FactionError, FactionManager, known
@@ -230,7 +249,6 @@ def _presence(manager, args) -> None:
 
 def main():
     """CLI interface for location management"""
-    import json
 
     from cli_output import Parser
     parser = Parser(description='Location management')
@@ -324,11 +342,10 @@ def main():
         _presence(manager, args)
 
     elif args.action == 'get':
-        location = manager.get_location(args.name)
-        if location:
-            print(json.dumps({args.name: location}, indent=2))
-        else:
+        text = _show(manager, args.name)
+        if text is None:
             sys.exit(1)
+        print(text)
 
     elif args.action == 'item':
         import items
@@ -349,11 +366,13 @@ def main():
             print("No locations found")
 
     elif args.action == 'connections':
-        connections = manager.get_connections(args.name)
-        if connections:
-            print(json.dumps(connections, indent=2))
-        else:
-            print("No connections found")
+        from session_manager import SessionManager
+        if manager.get_location(args.name) is None:
+            sys.exit(1)
+        exits, _ = SessionManager._normalize_connection_list(manager.get_connections(args.name))
+        print(f"Exits of {args.name}: " + "; ".join(
+            f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits)
+            if exits else f"{args.name} has no recorded exits.")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,6 @@ on the active one.
 
 import contextlib
 import io
-import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -419,12 +418,11 @@ def _int(text: str, what: str) -> int:
 
 
 def main():
-    from cli_output import Parser, emit_error
+    from cli_output import Parser
     parser = Parser(description='The player character')
     sub = parser.add_subparsers(dest='action')
 
     sub.add_parser('show', help='The whole sheet, readable')
-    sub.add_parser('get', help='The sheet as JSON')
     p = sub.add_parser('set', help='Text fields: identity, look, personality')
     sheet_mod.add_field_flags(p)
 
@@ -472,13 +470,6 @@ def main():
         parser.print_help()
         sys.exit(1)
     manager = PlayerManager()
-
-    if args.action == 'get':
-        char = manager._load_character()
-        if not char:
-            sys.exit(emit_error("No character yet: /create-character makes one."))
-        print(json.dumps(char, indent=2, ensure_ascii=False))
-        return
 
     if args.action == 'show':
         text = manager.show_player()

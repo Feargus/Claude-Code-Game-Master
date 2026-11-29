@@ -23,7 +23,7 @@ case "$ACTION" in
         $PYTHON_CMD "$LIB_DIR/new_character.py" "$@"
         ;;
 
-    "show"|"get"|"set"|"alias"|"xp"|"award"|"grow"|"raise"|"perk"|"kill"|"credits"|"item"|"loot"|"condition")
+    "show"|"set"|"alias"|"xp"|"award"|"grow"|"raise"|"perk"|"kill"|"credits"|"item"|"loot"|"condition")
         $PYTHON_CMD "$LIB_DIR/player_manager.py" "$ACTION" "$@"
         ;;
 
@@ -32,7 +32,7 @@ case "$ACTION" in
         echo "Usage: gm-player.sh <action> [args]"
         echo ""
         echo "  create [--canon N] [--replace] <<'EOF' <json> EOF - save a new character from the interview"
-        echo "  show                         - the whole sheet; get: the same, as raw JSON"
+        echo "  show                         - the whole sheet"
         echo "  set --style \"...\" ...        - text fields: identity, look, personality"
         echo "                                 (--race --role --background --affiliation --physique --style"
         echo "                                  --presence --big-five --demeanor --voice --tells --want --need"

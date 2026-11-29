@@ -56,3 +56,23 @@ def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
     r = run("gm-note.sh", "add", "x", "--wrong-flag")
     assert r.stderr.strip() == "[ERROR] gm-note.sh: unrecognized arguments: --wrong-flag."
     assert "note_manager.py" not in r.stderr and "player_manager.py" not in r.stderr
+
+
+def test_a_place_and_the_character_are_shown_as_text(dcc_world):
+    """`gm-location.sh show` prints the place's card, `connections` one line;
+    `gm-player.sh show` is the sheet, and there is no JSON `get`."""
+    import os
+    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+
+    def run(tool, *words):
+        return subprocess.run(["bash", str(ROOT / "tools" / tool), *words],
+                              capture_output=True, text=True, env=env)
+    out = run("gm-location.sh", "show", "Warehouse Street Level").stdout
+    assert out.startswith("=== Warehouse Street Level ===\n")
+    assert "Exits: Warehouse Rooftop" in out and "{" not in out and "discovered" not in out
+    assert run("gm-location.sh", "connections", "Warehouse Street Level").stdout.strip() == \
+        "Exits of Warehouse Street Level: Warehouse Rooftop (traveled)"
+    bad = run("gm-location.sh", "show", "Nowhere Land")
+    assert bad.returncode == 1 and bad.stderr.startswith("[ERROR] No location 'Nowhere Land'")
+    assert "{" not in run("gm-player.sh", "show").stdout
+    assert run("gm-player.sh", "get").returncode != 0

@@ -267,7 +267,7 @@ It applies all of them (warns if more than 3). If any part is invalid, nothing f
 
 ### 1. Get Active Character
 ```bash
-bash tools/gm-player.sh get
+bash tools/gm-player.sh show
 bash tools/gm-body.sh show
 ```
 
