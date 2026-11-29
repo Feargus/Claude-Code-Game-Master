@@ -391,10 +391,7 @@ def _suggest_facts(key: str) -> None:
     """After gm-plot.sh add: the recorded facts that look part of the new plot."""
     from note_manager import NoteManager, fact_text
     from recall import suggest_for_plot
-    result = suggest_for_plot(NoteManager(), key)
-    if not result["facts"]:
-        return
-    for f in result["facts"]:
+    for f in suggest_for_plot(NoteManager(), key):
         print(f"[CHECK] {f['id']} may be part of it: {fact_text(f)}"
               + (f" (in {', '.join(f['plots'])})" if f.get("plots") else ""))
         print(f'  If it is: bash tools/gm-note.sh plot {f["id"]} --add "{key}"')
@@ -402,6 +399,7 @@ def _suggest_facts(key: str) -> None:
 
 def main() -> int:
     from cli_output import Parser
+    from embedder import EmbedderError, require_embedder
     parser = Parser(description="Plots")
     sub = parser.add_subparsers(dest="action", required=True)
     p = sub.add_parser("add", help="a new plot")
@@ -438,6 +436,8 @@ def main() -> int:
     try:
         m = PlotManager()
         if args.action == "add":
+            from recall import SUGGESTING
+            require_embedder(SUGGESTING)          # before anything is saved
             key = m.add(args.key, args.goal, args.owner, args.kind,
                         args.involves, args.follows, args.stands, args.another)
             print(f"[SUCCESS] Plot {key} ({args.kind})")
@@ -474,7 +474,7 @@ def main() -> int:
                 print(m.line(key))
             if not keys:
                 print(f"No {args.status} plots.")
-    except PlotError as error:
+    except (PlotError, EmbedderError) as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
     return 0

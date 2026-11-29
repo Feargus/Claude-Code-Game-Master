@@ -32,7 +32,6 @@ def notes(dcc_world, monkeypatch):
 def test_the_closest_fact_comes_first(notes):
     n, ids = notes
     result = find_like(n, "a clown at the circus", limit=3)
-    assert result["method"] == "meaning"
     assert result["facts"][0]["id"] in (ids["clown"], ids["secret"])
     assert ids["door"] not in [f["id"] for f in result["facts"][:2]]
 
@@ -65,14 +64,18 @@ def test_a_fact_not_embedded_yet_is_embedded_by_the_query(notes, monkeypatch):
     assert result["not_embedded"] == 0 and result["facts"][0]["id"] == late
 
 
-def test_without_the_model_keywords_rank(notes, monkeypatch):
-    n, ids = notes
-    monkeypatch.setenv("GM_EMBEDDER", "off")
-    result = find_like(n, "stairwell door", limit=1)
-    assert result["method"] == "keywords" and result["facts"][0]["id"] == ids["door"]
+def test_without_the_model_a_question_is_refused(notes, monkeypatch):
+    import embedder
+    n, _ = notes
+    monkeypatch.setenv("GM_EMBEDDER", "")
+    monkeypatch.setattr(embedder, "files_missing", lambda: ["model_q4.onnx_data"])
+    with pytest.raises(embedder.EmbedderError, match="asking by meaning needs it.*gm-recall.sh setup"):
+        find_like(n, "stairwell door")
 
 
-def test_the_command(isolated_world_state):
+def test_the_command(isolated_world_state, monkeypatch, tmp_path):
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+
     def run(*args):
         return subprocess.run(["bash", str(TOOLS / args[0]), *args[1:]], capture_output=True, text=True)
     run("gm-campaign.sh", "create", "t")
@@ -80,7 +83,14 @@ def test_the_command(isolated_world_state):
     run("gm-note.sh", "add", "The ferry is called Charon.", "--holders", "player")
     out = run("gm-note.sh", "find", "--like", "the ferry")
     assert out.returncode == 0, out.stderr
-    assert out.stdout.startswith("Facts ranked by keywords") and "Charon" in out.stdout
+    assert out.stdout.startswith("Facts ranked by meaning") and "Charon" in out.stdout
+    monkeypatch.setenv("GM_EMBEDDER", "")                    # no model where it is looked for
+    monkeypatch.setenv("GM_MODELS_DIR", str(tmp_path))
+    out = run("gm-note.sh", "find", "--like", "the ferry")
+    assert out.returncode == 1 and "asking by meaning needs it" in out.stderr
+    out = run("gm-plot.sh", "add", "Ferry", "--goal", "cross the river")
+    assert out.returncode == 1 and "gm-recall.sh setup" in out.stderr and not out.stdout
+    assert "Ferry" not in run("gm-plot.sh", "list").stdout
     gone = run("gm-recall.sh", "recall", "the ferry")
     assert gone.returncode == 1 and "find --like" in gone.stderr
 
@@ -138,7 +148,7 @@ def test_a_new_plot_is_offered_the_facts_closest_to_it(notes, dcc_world):
     from lib.recall import suggest_for_plot
     n, ids = notes
     key = PlotManager(dcc_world).add("Circus Debts", "The circus clown and the knives he owes for.")
-    found = [f["id"] for f in suggest_for_plot(n, key)["facts"]]
+    found = [f["id"] for f in suggest_for_plot(n, key)]
     assert found[:2] and set(found[:2]) <= {ids["clown"], ids["secret"]}
     assert ids["door"] not in found[:2]
 
@@ -430,7 +440,7 @@ def test_each_score_is_shown_and_a_clear_drop_is_marked(capsys):
     from lib.recall import print_found
     facts = [{"id": "f61", "score": 0.76}, {"id": "f138", "score": 0.65},
              {"id": "f78", "score": 0.64}]
-    result = {"facts": facts, "method": "meaning", "near_misses": [], "not_embedded": 0,
+    result = {"facts": facts, "near_misses": [], "not_embedded": 0,
               "total": 3, "without": "Rook Calloway", "read_as": "npc:Mother Sable"}
     print_found(result, lambda f: f["id"])
     assert capsys.readouterr().out.splitlines() == [
@@ -438,5 +448,3 @@ def test_each_score_is_shown_and_a_clear_drop_is_marked(capsys):
         "  (asked without Rook Calloway's name, which nearly every fact has)",
         '  (read as about npc:Mother Sable: their facts rank higher; --about "<who>" to say whom)',
         "0.76 f61", "— a clear drop: the rest score lower —", "0.65 f138", "0.64 f78"]
-    print_found(dict(result, method="keywords", without="", read_as=""), lambda f: f["id"])
-    assert "clear drop" not in capsys.readouterr().out

@@ -26,11 +26,10 @@ to nothing over the last 50). The numbers are first guesses, to tune in play.
 - **The output shows each score**, which compares only within one question, and
   marks a clear drop after the top results.
 
-Without semantic recall installed (embedder.py), the same filters and bonuses
-apply to a keyword score (BM25), and the output says so.
+Without semantic recall installed (embedder.py), a question is refused, saying how
+to install it.
 """
 
-import math
 import re
 import sys
 from pathlib import Path
@@ -57,57 +56,22 @@ import sites  # noqa: E402
 _number = fact_file.number
 
 
-# ---------- keyword score (the fallback) ----------
-
-STOP_WORDS = ("a an the and or of to in on at for with by from is are was were be been it its his "
-              "her he she they them their this that what who whom which where when how has have "
-              "had do does did not no as into than then there here")
-STOP = set(STOP_WORDS.split())
-
-
-def _words(text: str) -> list[str]:
-    return [w for w in re.findall(r"[a-z0-9']+", str(text).lower()) if w not in STOP]
-
-
-def bm25(question: str, texts: list[str], k1: float = 1.5, b: float = 0.75) -> list[float]:
-    docs = [_words(t) for t in texts]
-    n, avg = len(docs), sum(map(len, docs)) / max(1, len(docs))
-    df = {}
-    for d in docs:
-        for w in set(d):
-            df[w] = df.get(w, 0) + 1
-    out = []
-    for d in docs:
-        s = 0.0
-        for w in _words(question):
-            f = d.count(w)
-            if f:
-                idf = math.log(1 + (n - df[w] + 0.5) / (df[w] + 0.5))
-                s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * len(d) / max(avg, 1)))
-        out.append(s)
-    top = max(out, default=0) or 1
-    return [s / top for s in out]           # 0 … 1, so the bonuses weigh as with similarity
-
-
 # ---------- similarity by meaning ----------
 
-def _prepared(campaign_dir, question: str):
-    """(embedder, stored vectors, the question's vector), or None when semantic
-    recall isn't installed."""
-    from embedder import get_embedder
+def _prepared(campaign_dir, question: str, needs: str = "asking by meaning"):
+    """(embedder, stored vectors, the question's vector). Raises EmbedderError when
+    semantic recall isn't installed (or is off: GM_EMBEDDER=off)."""
+    from embedder import EmbedderError, require_embedder
     from embedding_store import EmbeddingStore
-    embedder = get_embedder()
+    embedder = require_embedder(needs)
     if embedder is None:
-        return None
+        raise EmbedderError(f"Semantic recall is off (GM_EMBEDDER=off), and {needs} needs it.")
     return embedder, EmbeddingStore(campaign_dir).vectors(embedder.name), embedder.query(question)
 
 
-def similarities(campaign_dir, question: str, facts: list[dict], prepared=None):
-    """({fact id: similarity}, embedder name, how many weren't embedded yet), or
-    (None, None, 0) when semantic recall isn't installed."""
-    prepared = prepared or _prepared(campaign_dir, question)
-    if prepared is None:
-        return None, None, 0
+def similarities(question: str, facts: list[dict], prepared) -> tuple[dict, int]:
+    """({fact id: similarity}, how many weren't embedded yet); `prepared` from
+    _prepared."""
     embedder, stored, q = prepared
     sims, missing = {}, []
     for f in facts:
@@ -123,7 +87,7 @@ def similarities(campaign_dir, question: str, facts: list[dict], prepared=None):
         average = sum(sims.values()) / len(sims) if sims else 0.0
         for f in rest:
             sims[f["id"]] = average
-    return sims, embedder.name, len(rest)
+    return sims, len(rest)
 
 
 # ---------- the question ----------
@@ -191,9 +155,9 @@ def _why_out(notes, fact: dict, hard: dict) -> str:
 def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, secret=False,
               hidden=False, truth=None, text=None, at=None, since=None,
               until=None, plot=None) -> dict:
-    """{"facts": ranked facts (each with "score"), "method": "meaning" or "keywords",
-    "near_misses": [(id, reason)], "not_embedded": n}. Raises ValueError for an
-    unknown id, as find does."""
+    """{"facts": ranked facts (each with "score"), "near_misses": [(id, reason)],
+    "not_embedded": n, ...}. Raises ValueError for an unknown id, as find does, and
+    EmbedderError without semantic recall."""
     hard = {"held_by": held_by, "secret": secret, "hidden": hidden, "truth": truth,
             "text": text, "since": since, "until": until}
     allowed = notes.find(**hard)              # resolves and checks the hard filters
@@ -221,16 +185,10 @@ def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, s
     newest = max((_number(f) for f in everything), default=0)
     asked, dropped = without_character(notes.json_ops, question)
     prepared = _prepared(notes.campaign_dir, asked)
-    sims, method, not_embedded = similarities(notes.campaign_dir, asked, everything, prepared)
-    read_as = reads_like_person(prepared) if prepared and not abouts else ""
+    scores, not_embedded = similarities(asked, everything, prepared)
+    read_as = "" if abouts else reads_like_person(prepared)
     if read_as:
         abouts = [read_as]
-    if sims is None:
-        scores = dict(zip((f["id"] for f in everything),
-                          bm25(asked, [f.get("fact", "") for f in everything]), strict=True))
-        method = "keywords"
-    else:
-        scores, method = sims, "meaning"
     ranked_all = sorted(everything, key=lambda f: -(scores.get(f["id"], 0.0) + _bonus(
         f, abouts, place, plot_key, newest)))
     allowed_ids = {f["id"] for f in allowed}
@@ -247,17 +205,14 @@ def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, s
                 break
             if f["id"] not in allowed_ids:
                 near.append((f["id"], _why_out(notes, f, hard)))
-    return {"facts": shown, "method": method, "near_misses": near, "not_embedded": not_embedded,
+    return {"facts": shown, "near_misses": near, "not_embedded": not_embedded,
             "total": len(allowed), "without": dropped, "read_as": read_as}
 
 
 def print_found(result: dict, fact_line) -> None:
     """Each fact with its score, best first; the scores compare within this question
     only, and a clear drop after the top results is marked (SCORE_GAP)."""
-    meaning = result["method"] == "meaning"
-    how = ("ranked by meaning" if meaning else
-           "ranked by keywords (semantic recall is off: bash tools/gm-recall.sh status)")
-    print(f"Facts {how}, best first (a score compares only within this question):")
+    print("Facts ranked by meaning, best first (a score compares only within this question):")
     if result.get("without"):
         print(f"  (asked without {result['without']}'s name, which nearly every fact has)")
     if result.get("read_as"):
@@ -265,7 +220,7 @@ def print_found(result: dict, fact_line) -> None:
               f"--about \"<who>\" to say whom)")
     facts = result["facts"]
     drop = next((i for i in range(len(facts) - 1)
-                 if facts[i]["score"] - facts[i + 1]["score"] >= SCORE_GAP), None) if meaning else None
+                 if facts[i]["score"] - facts[i + 1]["score"] >= SCORE_GAP), None)
     for i, f in enumerate(facts):
         print(f"{f['score']:.2f} {fact_line(f)}")
         if i == drop:
@@ -285,34 +240,30 @@ def print_found(result: dict, fact_line) -> None:
 
 # ---------- a new plot: which recorded facts look part of it ----------
 
-def suggest_for_plot(notes, plot_key: str, limit: int = 3) -> dict:
+SUGGESTING = "suggesting the facts of a new plot"
+
+
+def suggest_for_plot(notes, plot_key: str, limit: int = 3) -> list[dict]:
     """The facts not in the plot that are closest in meaning to what it is about,
     best first, for the GM to link: those that reach recall_notes.PLOT_NOTE (the
     score a recorded fact needs to be offered a plot), at most `limit`. Facts about
-    the people and places it involves get the --about bonus. Without the model,
-    by shared words. {"facts": [...], "method": ...}."""
+    the people and places it involves get the --about bonus. Raises EmbedderError
+    without semantic recall; none with GM_EMBEDDER=off (tests without vectors)."""
+    from embedder import require_embedder
+    facts = [f for f in notes.find() if not f.get("attitude")
+             and plot_key not in (f.get("plots") or [])]
+    if not facts or require_embedder(SUGGESTING) is None:
+        return []
     plot = (notes.json_ops.load_json("plots.json") or {}).get(plot_key) or {}
     from embedding_store import plot_text
     text = plot_text(plot_key, plot)
-    facts = [f for f in notes.find() if not f.get("attitude")
-             and plot_key not in (f.get("plots") or [])]
-    if not facts:
-        return {"facts": [], "method": "meaning"}
-    sims, method, _ = similarities(notes.campaign_dir, text, facts)
-    if sims is None:
-        scores = dict(zip((f["id"] for f in facts), bm25(text, [f["fact"] for f in facts]),
-                          strict=True))
-        facts = [f for f in facts if scores[f["id"]] > 0]     # keywords: only what shares a word
-        method = "keywords"
-    else:
-        scores, method = sims, "meaning"
+    scores, _ = similarities(text, facts, _prepared(notes.campaign_dir, text, SUGGESTING))
     involved = set(plot.get("involves") or [])
+
     def score(f):
         return scores.get(f["id"], 0.0) + (ABOUT_BONUS if involved & set(f.get("about") or []) else 0)
-    if method == "meaning":
-        from recall_notes import PLOT_NOTE
-        facts = [f for f in facts if score(f) >= PLOT_NOTE]
-    return {"facts": sorted(facts, key=score, reverse=True)[:limit], "method": method}
+    from recall_notes import PLOT_NOTE
+    return sorted((f for f in facts if score(f) >= PLOT_NOTE), key=score, reverse=True)[:limit]
 
 
 # ---------- a new person or place: someone like this exists already ----------

@@ -168,10 +168,10 @@ def get_embedder():
     return HelperEmbedder(MODEL_NAME)
 
 
-def require_embedder():
-    """The embedder, which recording a fact needs. None only with GM_EMBEDDER=off
-    (tests that need no vectors); raises EmbedderError, saying how to install it,
-    when it is missing."""
+def require_embedder(needs: str = "recording a fact"):
+    """The embedder, which `needs` it (recording a fact, asking by meaning). None
+    only with GM_EMBEDDER=off (tests that need no vectors); raises EmbedderError,
+    saying how to install it, when it is missing."""
     if os.environ.get("GM_EMBEDDER", "") == "off":
         return None
     embedder = get_embedder()
@@ -180,9 +180,9 @@ def require_embedder():
         how = ("uv sync (the packages: " + ", ".join(missing) + "), then "
                if missing else "")
         raise EmbedderError(
-            "Semantic recall isn't installed, and recording a fact needs it: "
+            f"Semantic recall isn't installed, and {needs} needs it: "
             f"{how}bash tools/gm-recall.sh setup (the model files, 217 MB). "
-            "bash tools/gm-recall.sh status shows what is missing. Nothing was recorded.")
+            "bash tools/gm-recall.sh status shows what is missing.")
     return embedder
 
 
