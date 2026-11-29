@@ -295,3 +295,21 @@ def test_a_development_nobody_knows_names_who_it_is_about(world):
     assert note.startswith(f"[CHECK] {fid} is known to nobody, though it is about npc:Auntie Ro")
     assert f'bash tools/gm-note.sh tell {fid} "npc:Auntie Ro"' in note
     assert note in summary(result)
+
+
+def test_what_the_character_knows_of_someone_is_a_fact_on_their_card(world):
+    """`character_knows`: a fact only the character holds, about that person, from
+    nowhere in particular, recorded once everyone exists; their card shows it."""
+    ws, camp = world
+    spec = json.loads(json.dumps(SPEC))
+    spec["npcs"][0]["character_knows"] = "Ro has fed Fearghas on credit since he was a boy; Dekker scares her."
+    result = Opening(ws).apply(spec)
+    facts = {f["id"]: f for f in _load(camp, "facts.json")}
+    known = facts[result["facts"][0]]
+    assert known["fact"].startswith("Ro has fed Fearghas on credit")
+    assert known["holders"] == ["player"] and "at" not in known
+    assert {"npc:Auntie Ro", "npc:Dekker"} <= set(known["about"])
+    from lib.cards import Cards
+    from lib.json_ops import JsonOperations
+    card = "\n".join(Cards(JsonOperations(str(camp))).npc_card("Auntie Ro"))
+    assert result["facts"][0] in card

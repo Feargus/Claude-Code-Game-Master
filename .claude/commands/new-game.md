@@ -275,7 +275,8 @@ bash tools/gm-session.sh opening <<'EOF'
              "description": "<what it is like, a sentence or two>", "aliases": ["<short name>"]}],
   "npcs": [{"name": "<Name>", "who": "<who they are>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
             "aliases": ["<short name>"], "physique": "<…>", "style": "<…>",
-            "presence": "<…>", "big_five": "<O1 C0 E2 A-1 N1>", "voice": "<…>"}],
+            "presence": "<…>", "big_five": "<O1 C0 E2 A-1 N1>", "voice": "<…>",
+            "character_knows": "<what the character knows of them; leave out for a stranger>"}],
   "plot": {"name": "<short name, one to four words>", "kind": "main",
            "hook": "<the problem that will not wait: where it stands at the start>",
            "goal": "<what it is after: the owner's aim, or what solving the character's trouble means>",
@@ -283,7 +284,7 @@ bash tools/gm-session.sh opening <<'EOF'
            "involves": ["<people and places it involves; each a record already, sketches too>"]},
   "developments": [
     {"fact": "<the premise, or a secret>", "holders": ["<who knows it>"]},
-    {"fact": "<what the antagonist is doing>", "holders": [],
+    {"fact": "<what the antagonist is doing>", "holders": ["<the antagonist: npc:<name> or faction:<id>>"],
      "clock": {"name": "<short name, one to three words>", "text": "<the antagonist's aim>",
                "segments": 4, "due_in": "<3d>",
                "consequence": "<what happens in the world when it fills>"}}]
@@ -298,6 +299,11 @@ features), `style` (outfit, aesthetic, scent), `presence` (how they carry themse
 `voice`; `tells`, `want` and `fears` too if you know them. Ground them in the bible.
 Only the people on this stage: the rest get theirs when they walk on
 (`gm-npc.sh set "<NPC>" --physique "..." ...`).
+
+**Say what the character knows of everyone they would know** (`character_knows`, a
+sentence: who they are to the character, and what anyone like them would know): it
+becomes a fact the character holds, on that person's card, and the narration
+introduces them by it the first time their name comes up (`gm-craft`).
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 

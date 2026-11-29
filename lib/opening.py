@@ -34,8 +34,12 @@ after the character exists and the player has said where and when to start.
   (sheet.TEXT_FIELDS: physique, style, presence, big_five, voice, tells, want,
   fears, ...). `attitude`, their attitude towards the player as one or more adjectives
   ("wary", "fond, exasperated"; leave it out if they have none), becomes a fact
-  they hold. A new NPC or place whose name is close to an existing one is
-  refused unless the entry has `"another": true`.
+  they hold. `character_knows`: what the character knows of them, a sentence
+  ("Rook has known Mother Sable since he was nineteen: she runs the Velvet
+  Concern"), becomes a fact only the character holds, so it is on their card;
+  leave it out for someone the character has never heard of. A new NPC or place
+  whose name is close to an existing one is refused unless the entry has
+  `"another": true`.
 - The plot is required: every campaign starts with at least one. Its `name` is a
   short key (plot_manager.check_key); its `hook`, the problem that won't wait, is
   where it stands at the start; its `goal` is what it is after (the owner's aim,
@@ -270,6 +274,33 @@ class Opening:
             raise OpeningError(f"The NPC '{name}' was refused")
         return name
 
+    def _people(self, spec: dict[str, Any], place: str):
+        """(who is in the scene, [(NPC, what the character knows of them)]), each
+        NPC made or found."""
+        present, known = [], []
+        for raw in _as_list(spec.get("npcs")):
+            key = self._npc(raw, place)
+            if _entry(raw).get("present", True) and key not in present:
+                present.append(key)
+            if str(_entry(raw).get("character_knows") or "").strip():
+                known.append((key, str(_entry(raw)["character_knows"]).strip()))
+        return present, known
+
+    def _character_knows(self, known: list[tuple[str, str]]) -> list[str]:
+        """What the character knows of each person ("character_knows"): a fact only
+        the character holds, about them, true nowhere in particular, recorded once
+        everyone exists so the names in it link. Their card shows it."""
+        from note_manager import NoteManager
+        notes = NoteManager(self.wsd or "world-state")
+        ids = []
+        for key, text in known:
+            fid = notes.add_fact(text, check=False, about=[f"npc:{key}"], holders=["player"],
+                                 nowhere=True, first_line=False)
+            if not fid:
+                raise OpeningError(f"What the character knows of {key} could not be recorded")
+            ids.append(fid)
+        return ids
+
     def _plot(self, spec: dict[str, Any]) -> tuple[str, str]:
         """(plot key, hook): the opening's plot, made or found; the hook is where it
         stands at the start."""
@@ -320,13 +351,10 @@ class Opening:
             exits.append(key)
         SessionManager(self.wsd).move_party(place)
 
-        present = []
-        for raw in _as_list(spec.get("npcs")):
-            key = self._npc(raw, place)
-            if _entry(raw).get("present", True) and key not in present:
-                present.append(key)
+        present, known = self._people(spec, place)
         if present:
             SceneManager(self.wsd).enter(present)
+        known_facts = self._character_knows(known)
 
         plot, hook = self._plot(spec)
         developments = [dict(d) for d in spec.get("developments") or [] if isinstance(d, dict)]
@@ -347,7 +375,7 @@ class Opening:
         now = TimeManager(self.wsd).get_game_time()
         return {"time": describe(now) if now else "", "place": place, "exits": exits,
                 "present": present, "plot": plot, "hook": hook,
-                "horizon": self.horizon(plot), "facts": written["facts"],
+                "horizon": self.horizon(plot), "facts": known_facts + written["facts"],
                 "clocks": written["clocks"], "consequences": written["consequences"]}
 
 
