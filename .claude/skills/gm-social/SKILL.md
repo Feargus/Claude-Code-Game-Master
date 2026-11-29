@@ -44,6 +44,8 @@ A conversation is where most knowledge moves. Anything said in the scene that ma
 ## 5. Consequences
 Positive (NPC helps later) / negative (NPC hinders) → `bash tools/gm-consequence.sh add "[event]" "[the fact it waits for]"`, or `add "[event]" --trigger-type on_npc --match "[name]"`. **Mandatory** whenever the interaction leaves ongoing fallout — a failed ask that changes how this NPC treats you later is exactly that.
 
+**A deadline, a meeting or a threat with a time** ("noon tomorrow, with the girl", "four o'clock at the Tower") is a clock due then, with what happens when it comes or passes: `bash tools/gm-clock.sh add "<name>" 1 --due "YYYY-MM-DD HH:MM" --consequence "<what happens>"`. **A plan that waits for its moment** (his men follow the character to her; she sells the chip as soon as she has it) is a consequence with the trigger that sets it off (`--trigger-type on_location --match "<where she hides>"`), `--offscreen` if it happens out of sight. Give them the plot they belong to (`--plot "<plot>"`). Both are made when they are said, so they happen whether or not you remember them; the brief shows each clock with its due time under its plot.
+
 ## Failure — the ask is DENIED and it costs (see `gm-skills → Narrate by quality`)
 Decide before rolling what refusal COSTS (never tell the player). On a failed social check:
 - **The ask does not happen.** Don't refund the stake by ending on a softer re-ask that costs nothing. If the NPC leaves a door open, that's escalation the fiction has to price — new leverage, new information, or something the player gives up.

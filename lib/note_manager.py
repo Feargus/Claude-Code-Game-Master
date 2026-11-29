@@ -79,6 +79,36 @@ def fact_text(entry, player: str = "the character") -> str:
     return text
 
 
+_WEEKDAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+_NUMBERS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+TIME_WORDS = re.compile(
+    rf"\b(?:(?:{_WEEKDAYS})(?:\s+(?:morning|afternoon|evening|night|noon|midnight))?"
+    rf"|tomorrow|tonight|after dark|next (?:week|month)|noon|midnight"
+    rf"|in (?:\d+|an?|{_NUMBERS}) (?:minutes?|hours?|days?|weeks?)"
+    rf"|(?:at|by|until|before) \d{{1,2}}(?::\d{{2}})?"
+    rf"|(?:{_NUMBERS}|\d{{1,2}}) o.clock"
+    rf"|\d{{1,2}}:\d{{2}})\b", re.IGNORECASE)
+
+
+def times_named(text: str) -> list[str]:
+    """The times a fact's text names ("Thursday noon", "at 23:40", "four o'clock",
+    "tomorrow"), each once: a deadline or a meeting set in play is a clock due then,
+    or nothing fires when it comes."""
+    return list(dict.fromkeys(m.group(0) for m in TIME_WORDS.finditer(str(text or ""))))
+
+
+def time_note(fact_id: str, text: str, plots=()) -> str:
+    """The [CHECK] text for a fact that names a time, or ''; the clock goes into
+    the fact's plots."""
+    named = times_named(text)
+    if not named:
+        return ""
+    return (f"{fact_id} names a time ({', '.join(named)}): if it is a deadline or a meeting "
+            f"with no clock yet: bash tools/gm-clock.sh add \"<name>\" 1 --due "
+            f"\"YYYY-MM-DD HH:MM\" --consequence \"<what happens then>\""
+            + "".join(f" --plot \"{p}\"" for p in plots))
+
+
 NOBODY_KNOWS = "is known to nobody, though it is about"
 
 
@@ -198,7 +228,8 @@ class NoteManager:
         (or an empty list) means nobody: what nobody knows yet. A fact nobody holds
         that is about people or factions names them, since whoever did it or saw it
         knows it (nobody_knows_note; `unaware`: ids that can't, such as the dead
-        about their own death). Afterwards semantic
+        about their own death). A fact that names a time (times_named) gets the
+        clock command, unless it happened earlier (`when`). Afterwards semantic
         recall compares it with the waiting triggers, the plots and the people
         (recall_notes.py), unless `check` is False (a caller that records several
         and checks them together). It needs the model: without it nothing is recorded.
@@ -294,6 +325,9 @@ class NoteManager:
                                    skip=set(unaware) | self._dead(about_ids))
         if nobody:
             print(f"[CHECK] {nobody}")
+        due = "" if happened else time_note(fact_id, fact, plot_keys)   # recorded late: past
+        if due:
+            print(f"[CHECK] {due}")
         for note in version_notes:
             print(f"[NOTE] {note}")
         from consequence_manager import print_fired
