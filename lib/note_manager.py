@@ -988,7 +988,9 @@ def _print_found(found: list, limit: int, filtered: bool = True) -> None:
 def main():
     """CLI interface for note management."""
     import argparse
-    parser = argparse.ArgumentParser(description="Facts")
+
+    from cli_output import Parser
+    parser = Parser(description="Facts")
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("add", help="record a fact")
     p.add_argument("fact")

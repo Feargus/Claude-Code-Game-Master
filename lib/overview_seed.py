@@ -25,8 +25,8 @@ def seed_overview(campaign_dir, fields: dict = None) -> dict:
 
 
 def main():
-    import argparse
-    parser = argparse.ArgumentParser(description="Seed campaign-overview")
+    from cli_output import Parser
+    parser = Parser(description="Seed campaign-overview")
     parser.add_argument("campaign_dir")
     parser.add_argument("--fields-json", nargs="?", const="-",
                         help="JSON object of overview fields to set; without a value: "

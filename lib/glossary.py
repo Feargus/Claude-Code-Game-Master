@@ -131,12 +131,10 @@ def _missing(json_ops, raw: str) -> str:
 
 
 def main() -> int:
-    import argparse
-
     from campaign_manager import CampaignManager
+    from cli_output import Parser
     from json_ops import JsonOperations
-
-    parser = argparse.ArgumentParser(description="The world's own terms")
+    parser = Parser(description="The world's own terms")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("list")
     sub.add_parser("show").add_argument("term")

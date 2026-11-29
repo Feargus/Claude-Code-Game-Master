@@ -851,8 +851,8 @@ COMMANDS = {"list": _cmd_list, "show": _cmd_show, "change": _cmd_change, "set": 
 
 
 def _parser():
-    import argparse
-    parser = argparse.ArgumentParser(description="The world's own rules")
+    from cli_output import Parser
+    parser = Parser(description="The world's own rules")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("list", help="every rule, and where it stands")
     for action, words in (("show", "<rule> [holder]"),

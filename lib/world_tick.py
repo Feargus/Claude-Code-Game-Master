@@ -272,14 +272,12 @@ def main():
     rollback         undo the most recent tick
     history          show all ticks
     """
-    import argparse
     import contextlib
     import io
     import json
 
-    from cli_output import emit_error
-
-    parser = argparse.ArgumentParser(description="Between-session world tick")
+    from cli_output import Parser, emit_error
+    parser = Parser(description="Between-session world tick")
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("apply")
     p.add_argument("developments", nargs="?",

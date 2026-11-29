@@ -401,8 +401,8 @@ def _suggest_facts(key: str) -> None:
 
 
 def main() -> int:
-    import argparse
-    parser = argparse.ArgumentParser(description="Plots")
+    from cli_output import Parser
+    parser = Parser(description="Plots")
     sub = parser.add_subparsers(dest="action", required=True)
     p = sub.add_parser("add", help="a new plot")
     p.add_argument("key", help='its short name, e.g. "Eleventh Question"')

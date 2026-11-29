@@ -242,10 +242,10 @@ def validate_world_state(campaign_dir: str) -> dict[str, list[str]]:
 
 def main():
     """CLI interface for schema validation."""
-    import argparse
     import sys
 
-    parser = argparse.ArgumentParser(description='Validate world state schemas')
+    from cli_output import Parser
+    parser = Parser(description='Validate world state schemas')
     parser.add_argument('campaign_dir', nargs='?', help='Campaign directory to validate')
     parser.add_argument('--all', action='store_true', help='Validate all campaigns')
 

@@ -230,10 +230,10 @@ def _presence(manager, args) -> None:
 
 def main():
     """CLI interface for location management"""
-    import argparse
     import json
 
-    parser = argparse.ArgumentParser(description='Location management')
+    from cli_output import Parser
+    parser = Parser(description='Location management')
     subparsers = parser.add_subparsers(dest='action', help='Action to perform')
 
     # Add location

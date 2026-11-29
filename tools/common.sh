@@ -35,6 +35,8 @@ cd "$PROJECT_ROOT" || exit 1
 # Tool directories
 TOOLS_DIR="$PROJECT_ROOT/tools"
 LIB_DIR="$PROJECT_ROOT/lib"
+# The tool's name as the GM calls it, for the errors of the Python behind it
+export GM_TOOL="$(basename "$0")"
 
 # Base world state directory. GM_WORLD_STATE_BASE redirects the whole tool layer
 # at another world-state tree (tests run against a tmp one so the player's live

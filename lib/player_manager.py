@@ -419,11 +419,8 @@ def _int(text: str, what: str) -> int:
 
 
 def main():
-    import argparse
-
-    from cli_output import emit_error
-
-    parser = argparse.ArgumentParser(description='The player character')
+    from cli_output import Parser, emit_error
+    parser = Parser(description='The player character')
     sub = parser.add_subparsers(dest='action')
 
     sub.add_parser('show', help='The whole sheet, readable')

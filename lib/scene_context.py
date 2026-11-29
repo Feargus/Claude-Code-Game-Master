@@ -69,9 +69,8 @@ class SceneContext:
 
 
 def main():
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Unified scene context for the GM")
+    from cli_output import Parser
+    parser = Parser(description="Unified scene context for the GM")
     parser.add_argument("location", nargs="?", help="Location (defaults to current)")
     parser.add_argument("--entity", action="append", default=[], help="Named entity to include (repeatable)")
     args = parser.parse_args()

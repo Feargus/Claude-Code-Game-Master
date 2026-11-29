@@ -380,9 +380,9 @@ class WorldSearcher:
 
 def main():
     """CLI interface for searching"""
-    import argparse
 
-    parser = argparse.ArgumentParser(description='Search world state')
+    from cli_output import Parser
+    parser = Parser(description='Search world state')
     parser.add_argument('query', nargs='*', help='Search query')
     parser.add_argument('--tag-location', help='Search NPCs by location tag (substring discovery, not scene presence)')
     parser.add_argument('--tag-quest', help='Search NPCs by quest tag (substring discovery, not scene presence)')

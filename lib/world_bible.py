@@ -117,12 +117,10 @@ class WorldBible:
 
 
 def main():
-    import argparse
     import json
 
-    from cli_output import emit_error
-
-    parser = argparse.ArgumentParser(description="World Bible")
+    from cli_output import Parser, emit_error
+    parser = Parser(description="World Bible")
     parser.add_argument('action', nargs='?', default='validate',
                         choices=['validate', 'show', 'review', 'confirm'])
     args = parser.parse_args()

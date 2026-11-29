@@ -189,12 +189,10 @@ def card_lines(place: dict[str, Any], indent: str = "") -> list[str]:
 
 
 def main() -> int:
-    import argparse
-
     from campaign_manager import CampaignManager
-    from cli_output import emit_error
+    from cli_output import Parser, emit_error
     from json_ops import JsonOperations
-    parser = argparse.ArgumentParser(description="Items changing hands")
+    parser = Parser(description="Items changing hands")
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("give", help="move an item from the player, an NPC or a place to another")
     p.add_argument("item")

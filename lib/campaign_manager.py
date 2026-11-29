@@ -429,9 +429,9 @@ class CampaignManager:
 
 def main():
     """CLI interface for campaign management"""
-    import argparse
 
-    parser = argparse.ArgumentParser(description='Campaign management')
+    from cli_output import Parser
+    parser = Parser(description='Campaign management')
     subparsers = parser.add_subparsers(dest='action', help='Action to perform')
 
     # List campaigns

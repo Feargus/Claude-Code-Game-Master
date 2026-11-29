@@ -281,8 +281,8 @@ class Mobs:
 
 
 def main() -> int:
-    import argparse
-    parser = argparse.ArgumentParser(description="Mobs: interchangeable enemies with stats")
+    from cli_output import Parser
+    parser = Parser(description="Mobs: interchangeable enemies with stats")
     sub = parser.add_subparsers(dest="action")
     sub.add_parser("list")
     p = sub.add_parser("show")

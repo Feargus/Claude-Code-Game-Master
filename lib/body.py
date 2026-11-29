@@ -326,7 +326,8 @@ def show(sheet: dict[str, Any]) -> str:
 # --- The command line ---
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Wounds, armor and cyberware of the player.")
+    from cli_output import Parser
+    parser = Parser(description="Wounds, armor and cyberware of the player.")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("show")
     for action in ("hit", "heal"):

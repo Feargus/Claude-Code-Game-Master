@@ -677,11 +677,10 @@ def _tags(given) -> list[str]:
 # ---------- the command line ----------
 
 def main() -> int:
-    import argparse
-
     from campaign_manager import CampaignManager
+    from cli_output import Parser
     from json_ops import JsonOperations
-    parser = argparse.ArgumentParser(description="Factions")
+    parser = Parser(description="Factions")
     sub = parser.add_subparsers(dest="action", required=True)
     p = sub.add_parser("create", help="a new faction")
     p.add_argument("name")

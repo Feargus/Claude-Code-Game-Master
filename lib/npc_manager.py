@@ -428,10 +428,10 @@ def death_fact(args) -> dict[str, Any]:
 
 
 def main():
-    import argparse
 
 
-    parser = argparse.ArgumentParser(description='NPC sheets')
+    from cli_output import Parser
+    parser = Parser(description='NPC sheets')
     sub = parser.add_subparsers(dest='action')
 
     p = sub.add_parser('create', help='Create an NPC')

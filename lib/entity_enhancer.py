@@ -790,9 +790,9 @@ class EntityEnhancer:
 
 def main():
     """CLI interface for entity enhancement."""
-    import argparse
 
-    parser = argparse.ArgumentParser(description='Entity enhancement using RAG')
+    from cli_output import Parser
+    parser = Parser(description='Entity enhancement using RAG')
     subparsers = parser.add_subparsers(dest='action', help='Action to perform')
 
     # Find entity

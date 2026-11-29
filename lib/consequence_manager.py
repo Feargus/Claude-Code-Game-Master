@@ -1024,10 +1024,10 @@ def print_fired(fired: list[dict[str, Any]]) -> None:
 
 def main():
     """CLI interface for consequence management"""
-    import argparse
     import json
 
-    parser = argparse.ArgumentParser(description='Consequence management')
+    from cli_output import Parser
+    parser = Parser(description='Consequence management')
     subparsers = parser.add_subparsers(dest='action', help='Action to perform')
 
     # Add consequence

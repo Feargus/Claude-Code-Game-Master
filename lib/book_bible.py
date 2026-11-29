@@ -153,9 +153,8 @@ def draft_bible(campaign_dir, name: str = None, voice: dict[str, Any] = None,
 
 
 def main():
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Book Bible import chain")
+    from cli_output import Parser
+    parser = Parser(description="Book Bible import chain")
     sub = parser.add_subparsers(dest="action", required=True)
 
     p_bible = sub.add_parser("draft-bible", help="draft/refresh an unconfirmed world-bible.json")

@@ -234,9 +234,9 @@ class WorldStats:
 
 def main():
     """CLI interface for world statistics"""
-    import argparse
 
-    parser = argparse.ArgumentParser(description='World state statistics')
+    from cli_output import Parser
+    parser = Parser(description='World state statistics')
     parser.add_argument('action', nargs='?', default='overview',
                         choices=['overview', 'counts', 'json'],
                         help='Action to perform')

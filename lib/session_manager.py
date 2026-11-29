@@ -209,9 +209,9 @@ class SessionManager(EntityManager):
 
 def main():
     """CLI interface for session management"""
-    import argparse
 
-    parser = argparse.ArgumentParser(description='Session management')
+    from cli_output import Parser
+    parser = Parser(description='Session management')
     subparsers = parser.add_subparsers(dest='action', help='Action to perform')
 
     subparsers.add_parser('location', help='the current location, alone on a line')

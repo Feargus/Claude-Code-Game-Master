@@ -408,9 +408,8 @@ class ThreatClockManager(EntityManager):
 
 
 def main():
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Threat clocks")
+    from cli_output import Parser
+    parser = Parser(description="Threat clocks")
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("add")
     p.add_argument("name", help='the short key triggers and commands use, e.g. "Tracker"')

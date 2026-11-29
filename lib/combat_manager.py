@@ -157,11 +157,8 @@ class CombatManager(EntityManager):
 
 
 def main():
-    import argparse
-
-    from cli_output import emit_error
-
-    parser = argparse.ArgumentParser(description="Persisted fight state")
+    from cli_output import Parser, emit_error
+    parser = Parser(description="Persisted fight state")
     sub = parser.add_subparsers(dest='action')
     sub.add_parser('start')
     p = sub.add_parser('add-enemy')

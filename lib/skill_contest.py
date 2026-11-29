@@ -339,7 +339,8 @@ def practise(campaign_dir: Path, skill: str, quality: int) -> list:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    from cli_output import Parser
+    parser = Parser(
         description="Roll a skill contest. Prints the quality; >= 0 means the active side succeeds.")
 
     spec = ("NAME", "SKILL", "ATTR", "ATTR", "ATTR")

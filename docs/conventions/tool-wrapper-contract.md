@@ -52,6 +52,11 @@ Every wrapper sources it, and inherits:
   into the developer's world-state during tests, so the rule is that a wrapper hands its
   manager the base explicitly — `--world-state "$WORLD_STATE_BASE"` (`gm-extract.sh`)
   or a `$CAMPAIGN_DIR` built from it.
+- **`GM_TOOL`** — the wrapper's own name (`gm-note.sh`), exported for the Python behind
+  it. Every manager builds its command line with `cli_output.Parser`, so a mistake in a
+  command is one `[ERROR]` line naming the tool as the GM calls it, never the Python file:
+  for an unrecognized argument, its usual cause (a name of several words without quotes);
+  otherwise, the usage of the subcommand that failed.
 - **`require_active_campaign`** — multi-campaign support is a single file,
   `world-state/active-campaign.txt`. Every tool reads it; nothing takes a campaign
   argument by default. It is the ONLY campaign guard (`gm-extract.sh`'s `require_campaign`

@@ -117,10 +117,10 @@ class Loremaster(EntityManager):
 
 
 def main():
-    import argparse
     import json
 
-    parser = argparse.ArgumentParser(description="Loremaster scene brief")
+    from cli_output import Parser
+    parser = Parser(description="Loremaster scene brief")
     parser.add_argument("location", nargs="+")
     parser.add_argument("--important", action="store_true")
     parser.add_argument("--full", action="store_true",

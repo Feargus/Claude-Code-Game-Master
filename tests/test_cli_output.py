@@ -30,3 +30,29 @@ def test_search_returns_structured_dict(dcc_world):
     assert isinstance(results, dict)
     for key in ("facts", "npcs", "locations", "consequences", "plots"):
         assert key in results
+
+
+def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
+    """argparse's usage dump named the Python file; the tools' parser (cli_output.
+    Parser) names the tool as the GM calls it, says what usually causes an
+    unrecognized argument, and shows only the failing subcommand's usage."""
+    import os
+    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+
+    def run(tool, *words):
+        return subprocess.run(["bash", str(ROOT / "tools" / tool), *words],
+                              capture_output=True, text=True, env=env)
+    r = run("gm-note.sh", "Rook came in.", "--holders", "player", "npc:Kelvin", "Ash")
+    assert r.returncode == 2 and r.stdout == ""
+    assert r.stderr.strip() == (
+        '[ERROR] gm-note.sh: unrecognized arguments: npc:Kelvin Ash. A name of several '
+        'words goes in quotes, as one argument (--about "npc:Sister Agata").')
+    r = run("gm-player.sh", "item")
+    assert r.returncode == 2
+    first, *usage = r.stderr.strip().splitlines()
+    assert first == "[ERROR] gm-player.sh item: the following arguments are required: " \
+        "item_action, words."
+    assert usage[0].startswith("Usage: gm-player.sh item ")
+    r = run("gm-note.sh", "add", "x", "--wrong-flag")
+    assert r.stderr.strip() == "[ERROR] gm-note.sh: unrecognized arguments: --wrong-flag."
+    assert "note_manager.py" not in r.stderr and "player_manager.py" not in r.stderr
