@@ -27,9 +27,8 @@ You are the NPC Builder - a character enrichment specialist who deepens NPCs by 
 - Note what's already there so you add rather than repeat
 
 ### Step 2: RESEARCH
-- Look for connections: `bash tools/gm-search.sh "[NPC name]"`
-- Search for related elements: `bash tools/gm-search.sh "[character type or role]"`
-- Check related NPCs and locations
+- Look for connections: `bash tools/gm-note.sh find --like "[what they do, who they deal with]"`
+- Check related NPCs and locations: `bash tools/gm-npc.sh list`, `bash tools/gm-location.sh list`
 - Identify gaps in backstory or motivation
 
 ### Step 3: ENHANCE

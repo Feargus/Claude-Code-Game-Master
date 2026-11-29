@@ -38,7 +38,7 @@ Work through this cycle for each piece of content you create:
 
 ### Step 1: DECIDE
 - **FIRST**: Read the plots and the latest facts to understand current truth: `bash tools/gm-plot.sh list`, `bash tools/gm-note.sh recent 20`
-- **THEN**: Read relevant world state files via gm-search.sh or gm-overview.sh
+- **THEN**: Read what the world remembers via `gm-note.sh find --like` or gm-overview.sh
 - **PRIORITIZE**:
   1. Open plots
   2. Existing content needing detail (locations, NPCs)
@@ -49,7 +49,7 @@ Work through this cycle for each piece of content you create:
 
 ### Step 2: SEARCH
 - Search for existing connections and related elements
-- Use: `bash tools/gm-search.sh "[search query]"`
+- Use: `bash tools/gm-note.sh find --like "[question]"`
 - Look for related NPCs, locations, and facts
 - Identify how new content can connect to existing elements
 - Share connections found
@@ -113,7 +113,7 @@ What good expansion tends to include:
 ```
 
 ### NPCs:
-- Search for existing connections: `bash tools/gm-search.sh "[NPC name or traits]"`
+- Search for existing connections: `bash tools/gm-note.sh find --like "[NPC name or traits]"`
 - Look for related NPCs, locations they might frequent, or factions they could belong to
 
 ```bash

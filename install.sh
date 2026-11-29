@@ -356,7 +356,7 @@ main() {
     echo
     echo "  Useful commands:"
     echo "    uv run python lib/dice.py \"1d20+5\"     Roll dice"
-    echo "    bash tools/gm-search.sh \"query\"         Search world state"
+    echo "    bash tools/gm-note.sh find --like \"question\"  Search what the world remembers"
     echo "    bash tools/gm-overview.sh               Campaign overview"
     echo
     if ! command -v claude >/dev/null 2>&1; then

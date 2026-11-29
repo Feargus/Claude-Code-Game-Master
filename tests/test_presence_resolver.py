@@ -1,8 +1,8 @@
 """Tests for presence-resolver-unification.
 
 One who-is-here helper (party OR the scene list); one entity resolver.
-Scene presence must not go through substring search_npcs_by_tag, nor through
-location tags, which only say where an NPC is usually found.
+Scene presence must not go through location tags, which only say where an NPC is
+usually found.
 """
 
 import ast
@@ -15,8 +15,6 @@ import pytest
 
 from lib.consequence_manager import ConsequenceManager
 from lib.entity_manager import npcs_present, npcs_usually_at
-from lib.scene_context import SceneContext
-from lib.search import WorldSearcher
 from lib.session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,56 +65,39 @@ def presence_world(isolated_world_state):
 
 
 def _doors(world):
-    """Names present according to session, SceneContext.build, and tick_from_session."""
+    """Names present according to the session and tick_from_session."""
     sm = SessionManager(world)
     npcs = sm.json_ops.load_json("npcs.json") or {}
     session = set(npcs_present(npcs, LOC, sm._scene()))
-    scene = set(SceneContext(world).build(LOC)["world"]["npcs_present"])
     captured = {}
     cm = ConsequenceManager(world)
     cm.tick = lambda world_state, limit=2: captured.update(present=world_state["present_npcs"]) or []
     cm.tick_from_session()
-    return session, scene, set(captured["present"])
+    return session, set(captured["present"])
 
 
 def test_single_presence_and_resolution_implementations():
-    callers = ("cards.py", "consequence_manager.py", "scene_context.py")
+    callers = ("cards.py", "consequence_manager.py")
     for name in callers:
         text = (LIB / name).read_text(encoding="utf-8")
         assert "npcs_present(" in text, f"{name} must call npcs_present"
         assert "loc_l in locs" not in text, f"{name} still has a copied presence loop"
-    scene = (LIB / "scene_context.py").read_text(encoding="utf-8")
-    assert "search_npcs_by_tag" not in scene
 
     tree = ast.parse((LIB / "entity_manager.py").read_text(encoding="utf-8"))
     defs = [n.name for n in ast.walk(tree)
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == "npcs_present"]
     assert defs == ["npcs_present"]
 
-    search = ast.parse((LIB / "search.py").read_text(encoding="utf-8"))
-    cls = next(n for n in search.body if isinstance(n, ast.ClassDef) and n.name == "WorldSearcher")
-    for method in ("get_npc", "get_location"):
-        fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == method)
-        called = [n.func.id for n in ast.walk(fn)
-                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)]
-        assert "resolve_entity_name" in called, f"{method} must call resolve_entity_name"
-
 
 def test_doors_agree_tagged_party_alias_and_substring_trap(presence_world):
-    session, scene, tick = _doors(presence_world)
-    assert session == scene == tick
+    session, tick = _doors(presence_world)
+    assert session == tick
     assert {"Mara", "Pip"} <= session          # tagged NPC + untagged party
     assert "Voss" not in session               # "The Inn" is not "The Inner Sanctum"
     assert "Odo" not in session                # tagged here, but not in the scene
-    assert WorldSearcher(presence_world).get_npc("The Barkeep") is not None
-    assert WorldSearcher(presence_world).get_location("The Public House") is not None
 
 
-def test_tag_search_stays_substring_discovery(presence_world):
-    hits = WorldSearcher(presence_world).search_npcs_by_tag("locations", LOC)
-    assert "Mara" in hits
-    assert "Voss" in hits                      # substring: Inn ⊂ Inner Sanctum
-    assert "Pip" not in hits                   # party is presence, not tag-search
+def test_usually_here_is_exact(presence_world):
     npcs = json.loads(
         (Path(presence_world) / "campaigns" / "presence-camp" / "npcs.json").read_text()
     )
@@ -124,7 +105,7 @@ def test_tag_search_stays_substring_discovery(presence_world):
     assert set(npcs_usually_at(npcs, LOC)) == {"Mara", "Odo"}   # exact, no party
 
 
-def test_alias_status_wrapper_and_context_presence(presence_world):
+def test_an_alias_reaches_the_npc_through_the_wrapper(presence_world):
     env = {**os.environ, "GM_WORLD_STATE_BASE": presence_world}
     status = subprocess.run(
         ["bash", str(ROOT / "tools" / "gm-npc.sh"), "status", "The Barkeep"],
@@ -132,15 +113,3 @@ def test_alias_status_wrapper_and_context_presence(presence_world):
     )
     assert status.returncode == 0, status.stdout + status.stderr
     assert "Keeps the tap" in status.stdout
-
-    ctx = subprocess.run(
-        ["bash", str(ROOT / "tools" / "gm-context.sh")],
-        cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=60,
-    )
-    assert ctx.returncode == 0, ctx.stdout + ctx.stderr
-    line = next(ln for ln in ctx.stdout.splitlines() if ln.startswith("NPCs present: "))
-    present = line[len("NPCs present: "):].split(", ")
-    assert "Mara" in present
-    assert "Pip" in present
-    assert "Voss" not in present
-    assert "Odo" not in present

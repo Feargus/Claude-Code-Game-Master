@@ -123,7 +123,6 @@ READ_VERBS = [
     ("tools/gm-npc.sh", "list"),
     ("tools/gm-session.sh", "header"),
     ("tools/gm-note.sh", "recent", "1"),
-    ("tools/gm-search.sh", "carl", "--world-only"),
     ("tools/gm-plot.sh", "list"),
     ("tools/gm-campaign.sh", "list"),
     ("tools/gm-clock.sh", "list"),

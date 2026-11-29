@@ -1,19 +1,11 @@
-# Scene context — the two doors
+# Scene context — the brief and the cards
 
 *Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
 
 This is the mechanism the whole product rests on: instead of hoping the model remembers,
-the harness *pushes* the campaign at it every beat. Two different commands both call
-themselves "context" and return almost disjoint things. Calling the wrong one is the
-most common way a beat comes out flat.
-
-| Command | Code | Returns |
-|---|---|---|
-| `gm-session.sh context` | `Brief` (`lib/brief.py`) | The **start brief** — everything below, as formatted prose for the model |
-| `gm-context.sh ["loc"]` | `SceneContext.build` (`lib/scene_context.py:37`) | The **place brief** — this location, NPCs present, named entities, plus grounded source passages |
-
-Neither contains the other. The session brief has no source passages; the place brief has
-no history, threads, clocks, voice, or rules. Narrating a scene generally wants both.
+the harness *pushes* the campaign at it. The start brief (`gm-session.sh context`, `Brief`
+in `lib/brief.py`) at the start of a sitting; the cards (`lib/cards.py`) with every command
+that changes the scene.
 
 ## What the start brief carries, and why (rebuilt 2026-11-15)
 
@@ -50,23 +42,12 @@ A fact is printed once; later it is named by id ("also f12"). There is no `--ful
 KEY FACTS by category, and no session summary (the session log is gone). `DM_DEBUG_CONTEXT=1`
 prints an approximate token count to stderr without changing the output.
 
-## RAG is optional everywhere, and fails to empty
-
-`SceneContext.build` wraps the entire enhancer call in a bare `except Exception: pass`
-(`lib/scene_context.py:56-64`). A campaign with no indexed book, semantic recall not installed, or
-a runtime error inside the enhancer all produce the same thing: `passages: []` and
-`rag_available: false`. Play continues on world state alone.
-
-The cost of that choice: **a broken RAG install is indistinguishable from a campaign that
-was never vectorized.** Neither logs. If passages are unexpectedly empty, check
-the "Source passages" line of `gm-context.sh`, then confirm the campaign actually has vectors
-rather than assuming the import worked. See [RAG stack](rag-stack.md).
-
 ## Which search tool
 
-`gm-search.sh` is the free-text door and takes a mode flag: `--world-only`, `--rag-only`,
-or neither for both. `gm-enhance.sh query` is **not** a search — it takes an entity *name*.
-Reaching for it with a free-text phrase returns nothing and looks like an empty world.
+What the world remembers: `gm-note.sh find --like "<question>"`, by meaning
+([recall](campaign-memory.md)). In a campaign made from a book, `gm-search.sh "<question>"`
+searches the book by meaning ([RAG stack](rag-stack.md)); without a book it is refused.
+`gm-enhance.sh query` is **not** a search — it takes an entity *name*.
 
 Who is here is one helper, `npcs_present` (`lib/entity_manager.py`): party members
 always, plus the NPCs on the **scene list** (`campaign-overview.json` → `scene`), which
@@ -77,13 +58,9 @@ case-insensitive), shown in the brief as "Usually found here, not in the scene".
 presence was the tags, so an NPC was "here" whenever the player stood where they were
 tagged, and never anywhere else; in rust-chrome that meant nobody was ever present except
 in "Lanternside" itself.
-Both context doors, consequence tick, a fact's default holders and the ready-threads
-nudge call it.
-Substring was the place-brief bug — "The Inn" must not count as "The Inner Sanctum",
-and an untagged party member must still stand in the room. CLI `gm-search.sh
---tag-location` / `--tag-quest` may still substring-search for discovery; that is not
-presence. The field those tags live in used to have two spellings — see
-the NPC location tag split.
+The cards, the consequence tick and a fact's default holders call it. "The Inn" must
+not count as "The Inner Sanctum", and an untagged party member must still stand in the
+room.
 
 ## Related
 

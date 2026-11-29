@@ -312,7 +312,7 @@ introduces them by it the first time their name comes up (`gm-craft`).
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 
-When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>"` (with a binder, search it first: `gm-search.sh "<name>" --rag-only`).
+When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>"` (with a binder, search it first: `gm-search.sh "<name>"`).
 
 ---
 

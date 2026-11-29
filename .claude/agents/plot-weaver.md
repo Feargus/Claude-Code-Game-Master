@@ -30,9 +30,9 @@ You run off the critical path so the GM keeps playing.
 ## Step 1 — Ground the seed (RAG is mandatory)
 Pull real source and real state before inventing anything:
 ```bash
-bash tools/gm-search.sh "<the seed, in a few words>" --rag-only     # book text
-bash tools/gm-context.sh ["<a location the seed touches>"]           # world-state + grounded passages
-bash tools/gm-lore.sh "<location>"                                   # a chapter brief, if a place is central
+bash tools/gm-note.sh find --like "<the seed, in a few words>"   # what the world remembers
+bash tools/gm-search.sh "<the seed, in a few words>"               # a campaign from a book: its text
+bash tools/gm-lore.sh "<location>"                                  # a book's chapter brief, if a place is central
 ```
 If RAG returns nothing usable, keep the thread minimal and mark it low-confidence in the
 description — never fabricate canon to fill the gap.
@@ -42,7 +42,7 @@ description — never fabricate canon to fill the gap.
 bash tools/gm-session.sh context     # the plots with their clocks and secrets, the scene
 bash tools/gm-npc.sh list            # the world's people, sketches included
 bash tools/gm-plot.sh list           # existing plots — do NOT duplicate one
-bash tools/gm-search.sh "<seed>" --world-only   # established NPCs / locations / facts
+bash tools/gm-location.sh list       # the world's places
 ```
 - Use the real names of the records (people, places, kinds of enemy, glossary terms),
   not invented ones.

@@ -120,7 +120,7 @@ class Brief:
         prefs = self.get_preferences()
         if prefs.get("rag_inspiration", False):
             lines.append("Inspiration: every beat (or every other beat), run "
-                         "`gm-search.sh \"<what's happening now>\" --rag-only` and mine the "
+                         "`gm-search.sh \"<what's happening now>\"` and mine the "
                          "returned passages for a concrete image, phrase, or sensory detail "
                          "from the source. Synthesize — never paste raw passages.")
         if not prefs.get("action_menu", True):

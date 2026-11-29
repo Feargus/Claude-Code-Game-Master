@@ -35,7 +35,7 @@ show_usage() {
     echo "  2. Use 'query' for entity-specific passages"
     echo "  3. Use 'apply' with --context to add passages"
     echo ""
-    echo "For direct RAG search, use: gm-search.sh --rag-only <query>"
+    echo "For direct RAG search, use: gm-search.sh \"<query>\""
     echo ""
     echo "Note: Requires a populated vector store (run /import first)"
 }

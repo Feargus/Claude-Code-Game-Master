@@ -67,8 +67,7 @@ Display all available commands and tools.
   gm-plot.sh        Plot threads
   gm-recall.sh      Semantic recall: setup, status (recall itself: gm-note.sh find --like)
   Source material and search
-  gm-search.sh      Search world state and the source book
-  gm-context.sh     Scene context with source passages
+  gm-search.sh      Search the source book (a campaign made from a book)
   gm-lore.sh        A grounded brief from the source book
   gm-enhance.sh     Enrich entities from the source book
   gm-extract.sh     Extract a book into a campaign

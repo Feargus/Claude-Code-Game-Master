@@ -206,7 +206,7 @@ A stage is:
 - **1 hook** that will not wait until morning
 
 ```bash
-bash tools/gm-search.sh --rag-only "<character or opening scene>" 8
+bash tools/gm-search.sh "<character or opening scene>" -n 8
 bash tools/gm-lore.sh "<place>" --important
 ```
 
@@ -256,7 +256,7 @@ bash tools/gm-session.sh opening <<'EOF'
 EOF
 ```
 
-When play walks toward a new name: `gm-search.sh "<name>" --rag-only` for what the book
+When play walks toward a new name: `gm-search.sh "<name>"` for what the book
 says, then `gm-npc.sh create` or `gm-location.sh add`.
 
 Enhance **only** the people in this room (so they speak in the book's words):
@@ -312,8 +312,8 @@ faction's first plot, as Phase E step 3 says: it touches the character only indi
 
 ## Step 6: Open the door
 
-Narrate the room. Let them talk. One beat. The book is right there — `gm-context.sh`
-and `gm-search.sh --rag-only` when someone new walks on. Persist that one new face
+Narrate the room. Let them talk. One beat. The book is right there — `gm-search.sh`
+when someone new walks on, `gm-lore.sh` for a place. Persist that one new face
 or place, then keep playing.
 
 The campaign JSON is a journal of where you've been. Grow it from the table.

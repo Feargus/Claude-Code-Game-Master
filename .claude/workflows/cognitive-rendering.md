@@ -132,7 +132,7 @@ The Floating City (13 words):
 
 2. **Search for Connections**
    ```bash
-   gm-search.sh "[location type] [related elements]"
+   gm-note.sh find --like "[location type] [related elements]"
    ```
 
 3. **Add Appropriate Detail**

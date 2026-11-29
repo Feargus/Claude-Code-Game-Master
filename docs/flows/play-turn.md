@@ -7,9 +7,9 @@ the harness adds over "a model pretending to be a GM" lives in the first and fou
 
 ## The loop, concretely
 
-1. **CONTEXT** — the session brief (`gm-session.sh context`) and, when the beat is about a
-   place or a person, the place brief (`gm-context.sh`). These are two different commands
-   returning almost disjoint data; see [scene context](../modules/scene-context.md).
+1. **CONTEXT** — the session brief (`gm-session.sh context`) at the start, then the cards
+   that come with the commands that change the scene; see
+   [scene context](../modules/scene-context.md).
 2. **DECIDE** — route on what the player said. The table in `CLAUDE.md` maps phrasing to a
    Skill; the Skill is loaded on demand rather than living in the always-on core. See
    [lean core and skill routing](../conventions/lean-core-and-skill-routing.md).

@@ -10,7 +10,7 @@ the campaign file is a journal; the book is the world.
 
 1. **`prepare` + immediate `switch`.** Extract text, chunk it, build the vector
    index, then make the campaign active. Every later RAG read
-   (`gm-search.sh --rag-only`, `gm-lore.sh`, `gm-context.sh`) resolves against
+   (`gm-search.sh`, `gm-lore.sh`) resolves against
    the *active* store. Assert the switch (`gm-campaign.sh active` matches the
    slug). A silent mismatch here grounds the opening in the wrong book — or none.
 2. **The door.** Ask who they are, or who they came to meet. Do not preview

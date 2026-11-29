@@ -17,5 +17,5 @@ else
 fi
 
 echo ""
-echo "Use gm-search.sh to search for specific content"
+echo "Use gm-note.sh find --like \"<question>\" to search what the world remembers"
 exit $RESULT

@@ -85,7 +85,7 @@ def test_a_search_before_indexing_finishes_uses_what_is_done(book, monkeypatch):
 
 
 def test_the_enhancer_searches_the_book(book, monkeypatch, tmp_path):
-    """search_raw, which gm-search.sh --rag-only and gm-context.sh use."""
+    """search_raw, which gm-search.sh uses."""
     import json
 
     from lib.entity_enhancer import EntityEnhancer
@@ -103,6 +103,39 @@ def test_the_enhancer_searches_the_book(book, monkeypatch, tmp_path):
     passages = EntityEnhancer(str(ws)).search_raw("bread from the baker", n_results=1)
     assert passages and "baker" in passages[0]["text"]
     assert Path(camp, "vectors", "chunks.json").exists()
+
+
+def _search(world, *words):
+    import os
+    import subprocess
+    tool = Path(__file__).resolve().parent.parent / "tools" / "gm-search.sh"
+    return subprocess.run(["bash", str(tool), *words], capture_output=True, text=True,
+                          env=dict(os.environ, GM_WORLD_STATE_BASE=str(world), GM_EMBEDDER="fake"))
+
+
+def test_the_command_searches_only_a_book(dcc_world):
+    """gm-search.sh is the book's search: a campaign without one is sent to the facts."""
+    r = _search(dcc_world, "the ferry")
+    assert r.returncode == 1 and r.stderr.startswith("[ERROR] This campaign has no book to search")
+    assert 'gm-note.sh find --like "the ferry"' in r.stderr
+    r = _search(dcc_world, "the", "ferry")
+    assert r.returncode == 2 and "unrecognized argument: ferry" in r.stderr
+
+
+@pytest.mark.skipif(not CampaignVectorStore.is_available(), reason="needs the model files")
+def test_the_command_finds_a_passage_in_the_book(book, tmp_path):
+    import json
+    path, _ = book
+    ws = tmp_path / "ws"
+    camp = ws / "campaigns" / "c"
+    camp.mkdir(parents=True)
+    (ws / "active-campaign.txt").write_text("c")
+    for name in ("npcs.json", "locations.json", "facts.json"):
+        (camp / name).write_text(json.dumps({}))
+    RAGExtractor(str(camp), chunk_size=200, embedder=FakeEmbedder()).extract_from_document(path)
+    r = _search(ws, "bread from the baker", "-n", "1")
+    assert r.returncode == 0, r.stderr
+    assert "baker" in r.stdout
 
 
 # ---------- a book is indexed once, and only a finished index is used ----------

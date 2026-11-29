@@ -28,10 +28,7 @@ Two consequences worth knowing before you rely on it:
   entity whose name also normalized to empty.
 
 `EntityManager._get_entity` routes manager lookups through it, so NPC/location/plot
-managers inherit alias tolerance for free. `WorldSearcher.get_npc` / `get_location`
-call the same resolver — named lookups used to be exact-key only, so an alias that
-`gm-npc.sh status` could see was invisible to `gm-context.sh`. One resolution path;
-do not add a second.
+managers inherit alias tolerance for free. One resolution path; do not add a second.
 
 ## Import repairs run in a fixed order, and the order is the design
 

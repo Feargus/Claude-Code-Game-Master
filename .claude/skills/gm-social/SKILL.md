@@ -7,7 +7,7 @@ description: Social / NPC interaction workflow — load NPC context, how they re
 
 ## 1. Load NPC context
 If the NPC isn't in the scene yet (the brief's NPC block), put them there first: `bash tools/gm-scene.sh enter "[name]"`. Presence decides what they get to know and which consequences wait for them.
-`bash tools/gm-context.sh "[npc]"` + `bash tools/gm-npc.sh show "[name]"`. Play them from their sheet: role, Big Five, demeanor, `voice` (how they talk), `tells` (what their body gives away), `want` and `goal`, `fears`; and from what they know (the brief's 'they know' lines, and `show`'s list of what they know and feel about the player: play what they hide as hidden). Check prior interactions + active plots.
+`bash tools/gm-npc.sh show "[name]"`. Play them from their sheet: role, Big Five, demeanor, `voice` (how they talk), `tells` (what their body gives away), `want` and `goal`, `fears`; and from what they know (the brief's 'they know' lines, and `show`'s list of what they know and feel about the player: play what they hide as hidden). Check prior interactions + active plots.
 
 ## 1b. Flesh a stub on first real contact
 NPCs correctly START with little: a name, a role, a usual place — that is the anti-gazetteer rule, not a bug. But the moment the player **meaningfully engages** one (talks to them, presses them, reads them), give them an interior so nobody the player actually talks to stays a stub: a **personality**, a **want**, a **secret**, how they **sound** and what gives them away, and persist them —

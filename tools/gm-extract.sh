@@ -86,7 +86,7 @@ Commands:
   clean [campaign]          Remove a campaign folder (a failed import)
 
 Records are not extracted: they are made when play walks toward someone
-(gm-search.sh "<name>" --rag-only, then gm-npc.sh create / gm-location.sh add).
+(gm-search.sh "<name>", then gm-npc.sh create / gm-location.sh add).
 
 Examples:
   $0 prepare "curse_of_strahd.pdf"

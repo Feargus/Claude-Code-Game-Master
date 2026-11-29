@@ -10,7 +10,7 @@ Two independent retrieval paths over the same book. They do not share an index.
 | Storage | the campaign's `vectors/`: `chunks.json` (the texts) and `book.npz` (the vectors, 16-bit) | rebuilt in memory per instance, never persisted |
 | Embeddings | EmbeddingGemma-300m, the facts' model (`lib/embedder.py`, through the helper process) | **none by default** (see below) |
 | Returns | passage text, with cosine distances | pointers `{index, title, score}` |
-| Feeds | `/enhance`, `gm-search --rag-only`, scene passages | [the Loremaster](campaign-memory.md) |
+| Feeds | `/enhance`, `gm-search.sh` | [the Loremaster](campaign-memory.md) |
 
 ## Indexing (rebuilt 2026-11-16)
 
