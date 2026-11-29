@@ -182,3 +182,26 @@ def test_a_new_name_close_to_an_existing_one_is_refused_unless_another(world, ca
     assert not places.add_location("The Lantern", "on Lantern Row", "A stall.")
     assert "close to location:The Lantern noodle stall" in capsys.readouterr().err
     assert places.add_location("The Lantern", "on Lantern Row", "A bar.", another=True)
+
+
+def test_a_long_name_needs_a_short_one_on_the_command_line(world):
+    """As for the player: `gm-npc.sh create` refuses a name of several words with no
+    --alias, unless --no-alias says there is none; aliases given and all left out
+    leave a note with the command."""
+    ws, camp = world
+
+    def create(*args):
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "npc_manager.py"), "create",
+                               *args], capture_output=True, text=True, cwd=str(Path(ws).parent))
+
+    r = create("Kelvin Ash", "a corporate scout")
+    assert r.returncode == 1
+    assert "[ERROR] 'Kelvin Ash' needs --alias" in r.stderr and '--alias "Kelvin"' in r.stderr
+    assert "Kelvin Ash" not in json.loads((camp / "npcs.json").read_text())
+    assert create("Kelvin Ash", "a scout", "--alias", "Ash", "--no-alias").returncode == 1
+    r = create("Kelvin Ash", "a corporate scout", "--alias", "the suit")
+    assert r.returncode == 0, r.stderr
+    assert ('[NOTE] Kelvin Ash has no short name now, and facts and triggers find people only '
+            'by a name they know: bash tools/gm-npc.sh alias "Kelvin Ash" "<short name>"') in r.stdout
+    assert create("Ines Calderon", "a sergeant", "--no-alias").returncode == 0
+    assert create("Sir Wren", "a knight").returncode == 0       # one word, titles aside

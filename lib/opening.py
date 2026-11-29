@@ -27,7 +27,8 @@ after the character exists and the player has said where and when to start.
   alone and used as it is; a place with no description yet needs one given. A new place, exits included, needs a `description`
   (what it is like, a sentence or two: on disk before it is narrated) and a
   `position` (an exit's defaults to "next to <the place>"). A new NPC needs
-  `who`, and is usually found in the place unless `location` or
+  `who`, and `aliases` when the name has several words (`[]` if there is no
+  shorter name: check_short_names), and is usually found in the place unless `location` or
   `"nowhere": true` says otherwise. NPCs are in the
   scene unless `"present": false`. Any sheet text field can be given too
   (sheet.TEXT_FIELDS: physique, style, presence, big_five, voice, tells, want,
@@ -45,7 +46,8 @@ after the character exists and the player has said where and when to start.
   there. An existing plot can be given by name ("plot": "<name>", plus "hook").
 - `developments`: the premise, the secrets, the antagonist's clock and any
   consequences, in the form /gm world takes (world_tick.py): each a fact with its
-  holders (none given: nobody knows it), optionally a consequence and a clock.
+  holders, whoever did it or saw it ("Nausicaa hid the chip": Nausicaa; none
+  given: nobody, for what nobody knows yet), optionally a consequence and a clock.
   Each belongs to the opening's plot unless it names another ("plot").
 """
 
@@ -129,6 +131,26 @@ class Opening:
             raise OpeningError("Create the character first (/create-character): the "
                                "opening is built for them.")
 
+    def check_short_names(self, spec: dict[str, Any]) -> None:
+        """A new NPC whose name has several words needs "aliases", as the player
+        does (world_ids.needs_short_name): all of them named at once, before
+        anything is written. `[]` says there is none."""
+        from world_ids import needs_short_name, short_name_example
+        missing = []
+        for raw in _as_list(spec.get("npcs")):
+            entry = _entry(raw)
+            name = str(entry["name"]).strip()
+            if entry.get("aliases") is None and needs_short_name(name) \
+                    and not self._resolve(name, "npc"):
+                missing.append(name)
+        if missing:
+            raise OpeningError(
+                f"A new NPC whose name has several words needs \"aliases\", the shorter "
+                f"names the story will use (e.g. \"aliases\": "
+                f"[\"{short_name_example(missing[0])}\"]), since facts, triggers and rolls "
+                f"find people only by a name they know; none given for {', '.join(missing)}. "
+                f"Never a family name others share. If there is none: []. Nothing was written.")
+
     # ---------- all or nothing ----------
 
     def _snapshot(self) -> dict[str, bytes]:
@@ -147,6 +169,7 @@ class Opening:
         every campaign file goes back to what it was."""
         self.check(spec)
         self.refuse_if_started()
+        self.check_short_names(spec)
         snapshot = self._snapshot()
         out, err = io.StringIO(), io.StringIO()
         try:
@@ -163,8 +186,10 @@ class Opening:
                     "add --another", 'add "another": true to its entry')
                 raise OpeningError(f"{text}. Nothing of the opening was kept.") from error
             raise
+        from note_manager import NOBODY_KNOWS
         result["notes"] = [ln.strip() for ln in out.getvalue().splitlines()
-                           if "[NOTE]" in ln or (" alias " in ln and "bash tools/" in ln)]
+                           if "[NOTE]" in ln or NOBODY_KNOWS in ln
+                           or (" alias " in ln and "bash tools/" in ln)]
         result["notes"] += self._unset_relations()
         return result
 

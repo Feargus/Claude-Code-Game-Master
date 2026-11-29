@@ -318,10 +318,11 @@ def test_npc_create_joins_factions(borant, dcc_world):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-npc.sh"), *words],
                               capture_output=True, text=True, env=env)
 
-    bad = run("create", "Ilse Varga", "a guard", "--nowhere", "--faction", "Nobody")
+    bad = run("create", "Ilse Varga", "a guard", "--nowhere", "--alias", "Ilse",
+              "--faction", "Nobody")
     assert bad.returncode == 1 and "No faction" in bad.stderr
     assert "Ilse Varga" not in _npcs(JsonOperations(str(Path(dcc_world) / "campaigns" / CAMPAIGN)))
-    made = run("create", "Ilse Varga", "a guard", "--nowhere", "--faction", "Meridian",
+    made = run("create", "Ilse Varga", "a guard", "--nowhere", "--alias", "Ilse", "--faction", "Meridian",
                "--secret-faction", "system")
     assert made.returncode == 0, made.stderr
     assert "npc:Ilse Varga joined faction:meridian-group" in made.stdout

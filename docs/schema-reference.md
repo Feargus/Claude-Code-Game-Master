@@ -264,9 +264,9 @@ consequence that tells it, an NPC's death) can't be removed.
 - `holders`: ids of who knows the fact: `player`, `npc:<key>`, `street`, `public` (a place
   can't be one). `gm-note.sh` defaults to the player plus the NPCs present (the party and
   the scene list, `gm-scene.sh`; never the dead); `--also` adds to that, `--holders` replaces it,
-  `--secret` stores `[]`. Off-screen facts from the world tick default to `[]`. `[]` means
-  nobody knows: a GM-only secret. A missing field (facts from before 2026-11-06) means not
-  recorded. `gm-note.sh tell <fact id> <holder>...` adds holders.
+  `--secret` stores `[]`, and so do off-screen facts from the world tick given none. `[]`
+  means nobody knows it yet; what happened behind the character's back is held by whoever
+  did it. `gm-note.sh tell <fact id> <holder>...` adds holders.
 - `told` (optional): who told it to whom, a list of `{"to": [ids], "by": id, "at":
   location id, "game_time"}`; written by `tell --from` (the teller must hold the fact) and
   by recording with `--from` (`{"to", "by"}`; a version needs the teller to hold a version

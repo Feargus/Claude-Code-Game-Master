@@ -397,6 +397,20 @@ def close_name_refusal(close: list[str], kind: str, name: str) -> str:
             f"{what}, add --another.")
 
 
+def needs_short_name(name: str) -> bool:
+    """A name of several words, titles aside, needs aliases: the story will say
+    "Dogen", not "Dogen Mabuchi", and facts, triggers and rolls find people only by
+    a name they know."""
+    return len(normalize_entity_name(name).split()) > 1
+
+
+def short_name_example(name: str) -> str:
+    """The first word of a name that isn't a title ("Ishbel" for "Lady Ishbel Rue"),
+    for an example."""
+    words = str(name).split()
+    return next((w for w in words if normalize_entity_name(w)), words[0] if words else name)
+
+
 def check_player_aliases(json_ops, character: dict[str, Any], given: bool,
                          canon: str = None) -> list[str]:
     """The aliases of a player character that is being created, tidied, or
@@ -407,8 +421,8 @@ def check_player_aliases(json_ops, character: dict[str, Any], given: bool,
     character: their own names don't count as taken."""
     name = sheet_name(character)
     aliases = list(dict.fromkeys(str(a).strip() for a in sheet_aliases(character) if str(a).strip()))
-    if not given and len(normalize_entity_name(name).split()) > 1:
-        first = name.split()[0]
+    if not given and needs_short_name(name):
+        first = short_name_example(name)
         raise ValueError(
             f"'{name}' needs \"aliases\" under identity: the shorter names the story will use "
             f"(e.g. [\"{first}\"]), since facts, triggers and rolls find the character only by "

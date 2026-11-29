@@ -12,7 +12,7 @@ the last one can be rolled back.
 A development (JSON object):
   {"fact": "Dekker has hired a tracker who hunts the grey sleeve.",   required
    "about": ["npc:Dekker"],     optional; names in the fact are added anyway
-   "holders": ["npc:Dekker"],   optional; default nobody (it happened off-screen)
+   "holders": ["npc:Dekker"],   optional: whoever did it or saw it; none: nobody knows it yet
    "truth": "wrong", "version_of": "f12",   optional: a cover story, a planted lie
    "consequence": {"text": "The tracker finds Fearghas",              optional
                    "triggers": [{"type": "on_location", "match": "Old Iron's Yard"}]},

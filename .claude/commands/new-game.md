@@ -218,7 +218,7 @@ play.
    ```bash
    bash tools/gm-location.sh add "<place>" "<where it is>"
    bash tools/gm-location.sh presence "<place>" <faction id>=N ...
-   bash tools/gm-npc.sh create "<Name>" --background "<one sentence>" --location "<place>" [--faction <id>]   # a sketch; any few fields
+   bash tools/gm-npc.sh create "<Name>" --background "<one sentence>" --location "<place>" --alias "<short name>" [--faction <id>]   # a sketch; any few fields
    ```
    Places first, so people can be usually found there. **Every person needs a way back
    into the story on its own:** a usual place (`--location`, a bare place is fine: the
@@ -301,7 +301,7 @@ Only the people on this stage: the rest get theirs when they walk on
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 
-When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"]` or `gm-location.sh add "<place>" "<where>" "<what it is like>"` (with a binder, search it first: `gm-search.sh "<name>" --rag-only`).
+When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>"` (with a binder, search it first: `gm-search.sh "<name>" --rag-only`).
 
 ---
 

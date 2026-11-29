@@ -2,7 +2,7 @@
 
 In a scene the default is the player plus the NPCs present (party members and
 the scene list; never the dead). --holders replaces
-the default, --secret means nobody (a GM-only secret), and `gm-note.sh tell`
+the default, --secret means nobody (what nobody knows yet), and `gm-note.sh tell`
 adds holders later. Off-screen facts from /gm world default to nobody. A place
 can't be a holder.
 """
@@ -72,6 +72,32 @@ def test_secret_means_nobody(dcc_world, capsys):
     assert _fact(dcc_world, fid)["holders"] == []
     assert "[CHECK] holders: nobody (secret)" in capsys.readouterr().out
     assert nm.add_fact("x", holders=["Carl"], secret=True) == ""
+
+
+def test_a_fact_nobody_knows_names_who_it_is_about(dcc_world, capsys):
+    """Whoever did it or saw it knows it: a fact nobody holds that is about people
+    or factions names them, with the tell; one about a thing, a fact someone holds
+    and the dead name nobody."""
+    nm = NoteManager(dcc_world)
+    fid = nm.add_fact("Mordecai hid the map under the floor", secret=True)
+    out = capsys.readouterr().out
+    assert f"[CHECK] {fid} is known to nobody, though it is about npc:Mordecai: whoever " \
+        f"did it or saw it knows it. If they do: bash tools/gm-note.sh tell {fid} " \
+        f"\"npc:Mordecai\"" in out
+    nm.add_fact("The vault code is 0451", secret=True)
+    nm.add_fact("Mordecai hid the key", holders=["Mordecai"])
+    _edit_npcs(dcc_world, lambda npcs: npcs["Mongo"].update(status={"state": "dead"}))
+    nm.add_fact("Mongo swallowed the key", secret=True)
+    assert "known to nobody, though" not in capsys.readouterr().out
+    WorldTick(dcc_world).apply([{"fact": "Mordecai sold the map."}])
+    assert "is known to nobody, though it is about npc:Mordecai" in capsys.readouterr().out
+
+
+def test_a_secret_death_does_not_name_the_dead(dcc_world):
+    from lib.npc_manager import NPCManager
+    manager = NPCManager(dcc_world)
+    manager.kill_npc("Mordecai", "poisoned by Mongo", secret=True)
+    assert "npc:Mongo" in manager.death_lines and "npc:Mordecai\"" not in manager.death_lines
 
 
 def test_a_place_cannot_know(dcc_world, capsys):

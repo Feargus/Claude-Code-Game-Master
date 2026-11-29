@@ -135,6 +135,11 @@ class NPCManager(EntityManager):
         print(f"[SUCCESS] Created NPC {name}{sketch}{feeling}")
         for note in dropped:
             print(f"[NOTE] {note}")
+        from world_ids import needs_short_name
+        if dropped and not aliases and needs_short_name(name):
+            print(f"[NOTE] {name} has no short name now, and facts and triggers find people "
+                  f"only by a name they know: bash tools/gm-npc.sh alias \"{name}\" "
+                  f"\"<short name>\"")
         self._witness_hint(name)
         return True
 
@@ -295,7 +300,7 @@ class NPCManager(EntityManager):
         report = io.StringIO()                    # the fact's lines, after the first line
         with contextlib.redirect_stdout(report):
             fact_id = notes.add_fact(f"{key} died" + (f": {cause}" if cause else "."),
-                                     first_line=False, **fact)
+                                     first_line=False, unaware=(f"npc:{key}",), **fact)
         self.death_lines = report.getvalue()
         if not fact_id:
             return {'success': False, 'error': f"the death of {key} was not recorded"}
@@ -436,7 +441,10 @@ def main():
     p.add_argument('--location', action='append', dest='locations',
                    help='where they are usually found (repeatable)')
     p.add_argument('--nowhere', action='store_true', help='no usual place')
-    p.add_argument('--alias', action='append', dest='aliases', help='a shorter name (repeatable)')
+    p.add_argument('--alias', action='append', dest='aliases',
+                   help='a shorter name (repeatable); a name of several words needs one')
+    p.add_argument('--no-alias', action='store_true', dest='no_alias',
+                   help='a name of several words with no shorter name')
     p.add_argument('--another', action='store_true',
                    help='someone else, though the name is close to an existing NPC')
     p.add_argument('--faction', action='append', default=[],
@@ -510,6 +518,16 @@ def main():
             sys.exit(1)
         print(text)
     elif args.action == 'create':
+        from world_ids import needs_short_name, short_name_example
+        if args.aliases and args.no_alias:
+            print("[ERROR] Give --alias or --no-alias, not both.", file=sys.stderr)
+            sys.exit(1)
+        if not args.aliases and not args.no_alias and needs_short_name(args.name):
+            print(f"[ERROR] '{args.name}' needs --alias: the shorter name the story will use "
+                  f"(e.g. --alias \"{short_name_example(args.name)}\"), since facts, triggers "
+                  f"and rolls find people only by a name they know. Never a family name "
+                  f"others share. If there is none: --no-alias.", file=sys.stderr)
+            sys.exit(1)
         joins = _faction_ids(manager, args.faction, args.secret_factions)   # checked first
         if not manager.create_npc(args.name, args.role, args.attitude, locations=args.locations,
                                   nowhere=args.nowhere, aliases=args.aliases,

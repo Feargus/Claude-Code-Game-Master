@@ -55,7 +55,7 @@ def current_attitudes(facts: list) -> dict:
 
 def fact_text(entry, player: str = "the character") -> str:
     """A fact's text as the GM should read it, wherever it is shown or searched:
-    a secret (holders recorded and empty: nobody knows it) is marked [SECRET], one
+    a secret (holders recorded and empty: nobody knows it yet) is marked [SECRET], one
     that others know but the player character doesn't is marked [HIDDEN FROM PLAYER],
     a wrong or partial version is marked with the id of the truth. An attitude,
     stored as its adjectives only, is written out: "Mama Seo regards Dogen: fond"
@@ -77,6 +77,23 @@ def fact_text(entry, player: str = "the character") -> str:
     if truth == 'partial':
         return f"[PARTIAL; fuller: {of}] {text}" if of else f"[PARTIAL] {text}"
     return text
+
+
+NOBODY_KNOWS = "is known to nobody, though it is about"
+
+
+def nobody_knows_note(fact_id: str, holders, about, skip=()) -> str:
+    """For a fact nobody holds: the people and factions it is about (but `skip`),
+    who may well know it, since whoever did it or saw it does; with the command
+    that tells them. '' when someone holds it or it names nobody."""
+    if holders:
+        return ""
+    named = [i for i in about or [] if i.startswith(("npc:", "faction:")) and i not in skip]
+    if not named:
+        return ""
+    return (f"{fact_id} {NOBODY_KNOWS} {', '.join(named)}: whoever did it or saw it "
+            f"knows it. If they do: bash tools/gm-note.sh tell {fact_id} "
+            + " ".join(f'"{i}"' for i in named))
 
 
 class NoteManager:
@@ -148,8 +165,8 @@ class NoteManager:
 
     def _holders(self, holders=None, secret: bool = False, also=None):
         """(holder ids, errors) for a new fact. None = the default: the player and
-        the NPCs present; `also` adds to the default. `secret` = nobody (a GM-only
-        secret)."""
+        the NPCs present; `also` adds to the default. `secret` = nobody: what
+        nobody knows yet."""
         from world_ids import WorldIds
         if sum([holders is not None, secret, bool(also)]) > 1:
             return [], ["Give one of --holders (instead of the default), --also (on top "
@@ -167,7 +184,7 @@ class NoteManager:
                  about=None, not_about=None, holders=None, secret: bool = False,
                  also=None, truth=None, version_of=None, at=None, nowhere: bool = False,
                  auto_at: bool = True, plots=None,
-                 when=None, by=None, first_line: bool = True) -> str:
+                 when=None, by=None, first_line: bool = True, unaware=()) -> str:
         """Record a fact. Returns its id, or "" on failure. Everything but the
         text is given by name (a fact has no category: facts.py).
 
@@ -178,7 +195,10 @@ class NoteManager:
         unknown id refuses the fact. `holders` lists who knows it: by default
         the player and the NPCs present (`also` adds to that); a list given
         replaces it; `secret`
-        (or an empty list) means nobody, a GM-only secret. Afterwards semantic
+        (or an empty list) means nobody: what nobody knows yet. A fact nobody holds
+        that is about people or factions names them, since whoever did it or saw it
+        knows it (nobody_knows_note; `unaware`: ids that can't, such as the dead
+        about their own death). Afterwards semantic
         recall compares it with the waiting triggers, the plots and the people
         (recall_notes.py), unless `check` is False (a caller that records several
         and checks them together). It needs the model: without it nothing is recorded.
@@ -270,6 +290,10 @@ class NoteManager:
             check_line.append(f"at: nowhere, since none of its holders is here; if it happened "
                               f"at a known place: bash tools/gm-note.sh at {fact_id} \"<place>\"")
         print(f"[CHECK] {'' if first_line else fact_id + ' '}{'; '.join(check_line)}")
+        nobody = nobody_knows_note(fact_id, holder_ids, about_ids,
+                                   skip=set(unaware) | self._dead(about_ids))
+        if nobody:
+            print(f"[CHECK] {nobody}")
         for note in version_notes:
             print(f"[NOTE] {note}")
         from consequence_manager import print_fired
@@ -328,6 +352,12 @@ class NoteManager:
         npcs = self.json_ops.load_json("npcs.json") or {}
         return any(factions.knows(h, list(holder_ids), npcs)
                    for h in WorldIds(self.json_ops).present())
+
+    def _dead(self, ids) -> set[str]:
+        """The NPCs among `ids` who are dead."""
+        from sheet import is_dead
+        npcs = self.json_ops.load_json("npcs.json") or {}
+        return {i for i in ids or [] if i.startswith("npc:") and is_dead(npcs.get(i[4:]) or {})}
 
     def set_at(self, fact_id: str, place: str | None = None,
                nowhere: bool = False) -> tuple[str | None, str | None]:
@@ -939,7 +969,8 @@ def main():
                             "and the NPCs present. player, npc:<name>, street, public")
     p_add.add_argument("--also", action="append",
                        help="who else knows it, on top of the default (repeatable)")
-    p_add.add_argument("--secret", action="store_true", help="nobody knows it (GM only)")
+    p_add.add_argument("--secret", action="store_true", help="nobody knows it yet (a clue nobody has found); what only others "
+                            "know is theirs: --holders")
     p_add.add_argument("--truth", choices=list(TRUTH_VALUES),
                        help="partial (true, but leaves things out) or wrong; default true")
     p_add.add_argument("--version-of", dest="version_of",

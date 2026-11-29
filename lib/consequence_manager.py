@@ -345,6 +345,9 @@ class ConsequenceManager(EntityManager):
         known = ", ".join(entry.get('holders') or []) or "nobody (secret)"
         lines = [f"recorded as {fid}, known to: {known}"
                  + (f"; at {entry['at']}" if entry.get('at') else "")]
+        from note_manager import NOBODY_KNOWS
+        lines += [ln.replace("[CHECK] ", "", 1) for ln in out.getvalue().splitlines()
+                  if NOBODY_KNOWS in ln]
         for c in notes.last_fired:
             lines.append(f"that fired {c['id']}: {c['consequence']}")
             lines += [f"  {line}" for line in c.get('effects_done', [])]

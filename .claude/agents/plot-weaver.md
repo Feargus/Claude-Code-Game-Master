@@ -23,7 +23,7 @@ You run off the critical path so the GM keeps playing.
 - **Hang it on records that exist.** The world's people, places and kinds of enemy
   are records, many of them sketches (`gm-npc.sh list`, `gm-location.sh list`,
   `gm-mob.sh list`, `gm-glossary.sh list`). If the thread needs someone new, make a
-  sketch (`gm-npc.sh create "<Name>" --background "<one sentence>" --location "<place>"`),
+  sketch (`gm-npc.sh create "<Name>" --background "<one sentence>" --location "<place>" --alias "<short name>"`),
   with a usual place or a part in the thread's clock, so something brings them back.
 - **Persist before you report.** If it isn't saved, it didn't happen.
 

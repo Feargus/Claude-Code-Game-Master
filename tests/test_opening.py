@@ -26,9 +26,10 @@ SPEC = {
     "npcs": [{"name": "Auntie Ro", "who": "runs the noodle stall", "attitude": "friendly",
               "aliases": ["Ro"], "location": "The Lantern noodle stall"},
              {"name": "Dekker", "who": "a Reclaimer crew boss", "attitude": "hostile"},
-             {"name": "Mags Teller", "who": "a fixer", "nowhere": True, "present": False},
+             {"name": "Mags Teller", "who": "a fixer", "aliases": ["Mags"], "nowhere": True,
+              "present": False},
              {"name": "Seraphine Halcyon-Vey", "who": "the sleeve's first owner",
-              "nowhere": True, "present": False}],
+              "aliases": [], "nowhere": True, "present": False}],
     "plot": {"name": "The Writ", "kind": "main",
              "hook": "Dekker's crew walks into the market with a writ for a sleeve.",
              "owner": "Dekker", "goal": "bring the sleeve back to Meridian",
@@ -260,3 +261,37 @@ def test_the_opening_names_tied_factions_with_no_relation(world):
     assert "Tied but no Relation set: The Houses and The Tenders" in text
     assert "Relation\" \"houses+tenders\" N" in text
     assert "The Tenders and The Wardens" not in text
+
+
+def test_a_new_npc_with_a_long_name_needs_aliases(world):
+    """As for the player: a new NPC whose name has several words gives "aliases"
+    ([] if there is no shorter name), all of them named at once, before anything is
+    written. A name of one word, titles aside, needs none."""
+    ws, camp = world
+    spec = json.loads(json.dumps(SPEC))
+    del spec["npcs"][2]["aliases"]                       # Mags Teller
+    del spec["npcs"][3]["aliases"]                       # Seraphine Halcyon-Vey
+    spec["npcs"].append({"name": "Brother Aurelio", "who": "a preacher", "present": False,
+                         "aliases": ["Aurelio"]})
+    spec["npcs"].append({"name": "Sir Wren", "who": "a knight", "present": False})
+    with pytest.raises(OpeningError, match='none given for Mags Teller, Seraphine Halcyon-Vey\\.'):
+        Opening(ws).apply(json.loads(json.dumps(spec)))
+    assert _load(camp, "npcs.json") == {}
+    spec["npcs"][2]["aliases"] = ["Mags"]
+    spec["npcs"][3]["aliases"] = []
+    Opening(ws).apply(spec)
+    assert _load(camp, "npcs.json")["Mags Teller"]["identity"]["aliases"] == ["Mags"]
+
+
+def test_a_development_nobody_knows_names_who_it_is_about(world):
+    """Whoever did it knows it: a development held by nobody that is about people
+    names them in the opening's notes, with the tell."""
+    ws, camp = world
+    spec = json.loads(json.dumps(SPEC))
+    spec["developments"][1].pop("holders")           # "Auntie Ro hid the sleeve ..."
+    result = Opening(ws).apply(spec)
+    fid = result["facts"][1]
+    note = next(n for n in result["notes"] if "known to nobody" in n)
+    assert note.startswith(f"[CHECK] {fid} is known to nobody, though it is about npc:Auntie Ro")
+    assert f'bash tools/gm-note.sh tell {fid} "npc:Auntie Ro"' in note
+    assert note in summary(result)

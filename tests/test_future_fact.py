@@ -63,6 +63,19 @@ def test_who_knows_it_when_nothing_is_given(dcc_world):
     assert away["holders"] == [] and "at" not in away
 
 
+def test_one_nobody_knows_names_who_it_is_about(dcc_world):
+    """Fired off-screen with no holders, it names the people it is about: whoever
+    did it knows it."""
+    cm = ConsequenceManager(dcc_world)
+    before = {f["id"] for f in _facts(dcc_world)}
+    hit = cm.fire(cm.add_consequence("Mordecai burns the map", "y", offscreen=True,
+                                     effects=[{"type": "fact"}]))
+    [away] = _new(dcc_world, before)
+    assert hit["effects_done"][1] == (
+        f"{away['id']} is known to nobody, though it is about npc:Mordecai: whoever did it "
+        f"or saw it knows it. If they do: bash tools/gm-note.sh tell {away['id']} \"npc:Mordecai\"")
+
+
 def test_its_plots_go_with_it(dcc_world):
     from lib.plot_manager import PlotManager
     PlotManager(dcc_world).add("The Flood", "Flood the floor before the crawlers reach it.")

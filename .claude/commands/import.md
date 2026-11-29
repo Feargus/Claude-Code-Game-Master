@@ -288,7 +288,7 @@ things only. Merge the lists by name, then make one record per entry, places fir
 
 ```bash
 bash tools/gm-location.sh add "<place>" "<where it is, from the book>"          # bare: described before it is narrated
-bash tools/gm-npc.sh create "<Name>" --background "<the note>" --location "<place>" # a sketch
+bash tools/gm-npc.sh create "<Name>" --background "<the note>" --location "<place>" --alias "<short name>" # a sketch
 bash tools/gm-mob.sh add "<creature>" --note "<the note>"                         # stats before it is fought
 bash tools/gm-glossary.sh add "<item or term>" "<the note>"                       # relics, institutions, the book's words
 ```
