@@ -278,6 +278,13 @@ def main():
     # List locations
     subparsers.add_parser('list', help='List all locations')
 
+    item_parser = subparsers.add_parser('item', help='What the story left or hid at a place')
+    item_parser.add_argument('item_action', choices=['add', 'remove'])
+    item_parser.add_argument('name', help='Location name')
+    item_parser.add_argument('item', help='The item')
+    item_parser.add_argument('--concealed', action='store_true', help='hidden there')
+    item_parser.add_argument('--note', default='', help='where in the place')
+
     # Get connections
     connections_parser = subparsers.add_parser('connections', help='Get location connections')
     connections_parser.add_argument('name', help='Location name')
@@ -321,6 +328,16 @@ def main():
         if location:
             print(json.dumps({args.name: location}, indent=2))
         else:
+            sys.exit(1)
+
+    elif args.action == 'item':
+        import items
+        try:
+            print(items.add_to_place(manager.json_ops, args.name, args.item, args.concealed,
+                                     args.note) if args.item_action == 'add' else
+                  items.remove_from_place(manager.json_ops, args.name, args.item))
+        except items.ItemError as error:
+            print(f"[ERROR] {error}", file=sys.stderr)
             sys.exit(1)
 
     elif args.action == 'list':

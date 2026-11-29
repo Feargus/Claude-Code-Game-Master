@@ -22,6 +22,9 @@ if [ "$#" -lt 1 ]; then
     echo "  connect <from> <to> <path>         - Connect two locations"
     echo "  describe <name> <description>      - Replace the description with a fuller one"
     echo "                                       (prints the old one)"
+    echo "  item add|remove <name> <item> [--concealed] [--note <where in it>]"
+    echo "                                     - What the story left or hid here, not all"
+    echo "                                       that is there (handed over: gm-item.sh give)"
     echo "  get <name> (or show <name>)        - Get location info"
     echo "  list                               - List all locations"
     echo "  connections <name>                 - Show location connections"
@@ -79,6 +82,14 @@ case "$ACTION" in
         $PYTHON_CMD "$LIB_DIR/location_manager.py" describe "$1" "$2"
         ;;
 
+    item)
+        if [ "$#" -lt 3 ]; then
+            echo "Usage: gm-location.sh item add|remove <name> <item> [--concealed] [--note <where in it>]"
+            exit 1
+        fi
+        $PYTHON_CMD "$LIB_DIR/location_manager.py" item "$@"
+        ;;
+
     get|show)
         if [ "$#" -lt 1 ]; then
             echo "Usage: gm-location.sh get <name>"
@@ -103,7 +114,7 @@ case "$ACTION" in
 
     *)
         echo "Unknown action: $ACTION"
-        echo "Valid actions: add, alias, presence, connect, describe, get, list, connections"
+        echo "Valid actions: add, alias, presence, connect, describe, item, get, list, connections"
         exit 1
         ;;
 esac

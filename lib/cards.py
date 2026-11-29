@@ -144,7 +144,8 @@ class Cards:
 
     def location_lines(self, location: str) -> list[str]:
         """A place on its own, as on a move within its site: "<name>: <description>",
-        and the exits of a location that has its own (a site's layout: site-architect)."""
+        the exits of a location that has its own (a site's layout: site-architect),
+        and what was left or hidden there (items.py)."""
         import sites
         from session_manager import SessionManager
         place = self.locations.get(location)
@@ -160,6 +161,9 @@ class Cards:
             lines.append("  Exits: " + "; ".join(
                 f"{sites.own_name(c['to']) if sites.same_site(c['to'], location) else c['to']}"
                 + (f" ({c['path']})" if c.get("path") else "") for c in exits))
+        if sites.in_site(location):
+            import items
+            lines += items.card_lines(place, "  ")
         import world_rules
         if sites.in_site(location):
             lines += [f"  Rule here: {line}" for line in
@@ -182,7 +186,8 @@ class Cards:
                 f"(if one is actually here: bash tools/gm-scene.sh enter \"<name>\")"] if usual else []
 
     def site_card(self, site: str, plots: bool = True) -> list[str]:
-        """A site as recorded: its description and exits, presence, who is usually
+        """A site as recorded: its description and exits, presence, what was left or
+        hidden there (items.py), who is usually
         found in it (with their location), (with `plots`) the open plots that involve
         it or one of its locations; then the facts that fit the scene best, those the
         character knows and those they don't, a fact anywhere in the site counting
@@ -200,6 +205,8 @@ class Cards:
                 lines.append("Exits: " + "; ".join(
                     f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits))
             lines += self._presence_line(site)
+            import items
+            lines += items.card_lines(place)
         else:
             lines.append(f"{site or '(no location)'}: (not recorded)")
         lines += self._usual_line(site)

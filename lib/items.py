@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Items changing hands (gm-item.sh give): from the character, an NPC or a place to
+another. An item moves whole, its note and all, so it exists once.
+
+Where it lands is decided at the hand-over, not carried over: a person gets it in
+their inventory (in bags and packs, hidden), unless `into` says gear (worn or
+within reach, seen) or `concealed` (on them, hidden: gear, concealed). A place
+keeps it in sight unless `concealed` (hidden there); `note` says where in it
+("in the dry box by the gate", "behind the mirror"), and replaces the item's own.
+
+A place holds only what the story left, hid, dropped or stashed there (`items` in
+locations.json), never all that is there: its card lists them (cards.py). Who
+knows it is there is a fact, as for a hidden item on a person.
+"""
+
+import sys
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import sheet as sheet_mod
+
+FILES = {"player": "character.json", "npc": "npcs.json", "location": "locations.json"}
+
+
+class ItemError(ValueError):
+    """The hand-over can't be made. Nothing was changed."""
+
+
+def _resolve(json_ops, who: str) -> tuple[str, str]:
+    """(kind, key) for `player`, `here` (the current place), an NPC or a place, by
+    name, alias or id."""
+    text = str(who or "").strip()
+    if text.lower() == "player":
+        return "player", ""
+    if text.lower() == "here":
+        overview = json_ops.load_json("campaign-overview.json") or {}
+        pos = overview.get("player_position") or {}
+        here = pos.get("current_location", "") if isinstance(pos, dict) else ""
+        if not here:
+            raise ItemError("The character is nowhere yet, so 'here' is no place.")
+        return "location", here
+    from world_ids import WorldIds
+    cid, error = WorldIds(json_ops).resolve_as(text, ("npc", "location"))
+    if error:
+        raise ItemError(f"{error} An item goes from or to the player, an NPC or a place "
+                        f"('here' for the current one).")
+    kind, _, key = cid.partition(":")
+    return kind, key
+
+
+def _label(stores: dict, kind: str, key: str) -> str:
+    if kind == "player":
+        return sheet_mod.name(stores["player"]) or "the character"
+    return key
+
+
+def place_items(place: dict[str, Any]) -> list[dict[str, Any]]:
+    return [sheet_mod.item(i) for i in place.get("items") or []]
+
+
+def _take_from_place(place: dict[str, Any], key: str, name: str) -> dict[str, Any]:
+    """Remove the first item whose name matches (exactly, then as part of the name)."""
+    wanted = str(name).strip().lower()
+    stored = place.get("items") or []
+    for exact in (True, False):
+        for index, value in enumerate(stored):
+            low = sheet_mod.item(value)["name"].lower()
+            if (low == wanted) if exact else (wanted in low):
+                return sheet_mod.item(stored.pop(index))
+    left = [i["name"] for i in place_items(place)]
+    raise ItemError(f"No item '{name}' at {key}. Left there: {', '.join(left) or 'nothing'}.")
+
+
+def _sheet(stores: dict, kind: str, key: str) -> dict[str, Any]:
+    return stores["player"] if kind == "player" else stores[kind][key]
+
+
+def _check(into, concealed) -> None:
+    if into is not None and into not in sheet_mod.ITEM_PLACES:
+        raise ItemError(f"--into gear or inventory, not '{into}'.")
+    if into == "inventory" and concealed:
+        raise ItemError("The inventory is hidden anyway: --concealed is for gear, on them "
+                        "but hidden.")
+
+
+def _stores(json_ops, src, dst) -> dict:
+    """The files the two holders are in, loaded; ItemError if one isn't there."""
+    stores = {kind: json_ops.load_json(FILES[kind]) or {} for kind in {src[0], dst[0]}}
+    for kind, key in (src, dst):
+        if kind == "player" and not stores["player"]:
+            raise ItemError("No character yet.")
+        if kind != "player" and key not in stores[kind]:
+            raise ItemError(f"No {kind} '{key}'.")
+    return stores
+
+
+def _take(stores, src, name: str) -> dict[str, Any]:
+    if src[0] == "location":
+        return _take_from_place(stores["location"][src[1]], src[1], name)
+    entry = sheet_mod.remove_item(_sheet(stores, *src), name)
+    entry.pop("place", None)
+    return entry
+
+
+def _put(stores, dst, moved: dict[str, Any], into, concealed: bool) -> str:
+    """Put the item with `dst`; returns where it went, for the line."""
+    note = moved.get("note", "")
+    if dst[0] == "location":
+        entry = {"name": moved["name"], **({"concealed": True} if concealed else {}),
+                 **({"note": note} if note else {})}
+        stores["location"][dst[1]].setdefault("items", []).append(entry)
+        return (f"{dst[1]} ({'hidden' if concealed else 'left'} there"
+                + (f", {note})" if note else ")"))
+    place = into or ("gear" if concealed else "inventory")
+    sheet_mod.add_item(_sheet(stores, *dst), place, moved["name"], concealed, note)
+    return f"{_label(stores, *dst)}'s {place}" + (" (concealed)" if concealed else "")
+
+
+def give(json_ops, name: str, source: str, target: str, into: str | None = None,
+         concealed: bool = False, note: str | None = None) -> str:
+    """Move an item from `source` to `target` (see the module docstring). Returns
+    the [SUCCESS] line; raises ItemError and changes nothing on a refusal."""
+    _check(into, concealed)
+    src, dst = _resolve(json_ops, source), _resolve(json_ops, target)
+    if src == dst:
+        raise ItemError("An item is given to someone or somewhere else.")
+    if dst[0] == "location" and into:
+        raise ItemError("A place has no gear or inventory: --concealed hides it there.")
+    stores = _stores(json_ops, src, dst)
+    try:
+        entry = _take(stores, src, name)
+        moved = {"name": entry["name"], "note": entry.get("note", "") if note is None else note}
+        where = _put(stores, dst, moved, into, concealed)
+    except sheet_mod.SheetError as error:
+        raise ItemError(str(error)) from error
+    for kind, data in stores.items():
+        if not json_ops.save_json(FILES[kind], data):
+            raise ItemError(f"Could not save {FILES[kind]}.")
+    return f"[SUCCESS] \"{moved['name']}\" from {_label(stores, *src)} to {where}"
+
+
+def add_to_place(json_ops, place: str, name: str, concealed: bool = False,
+                 note: str = "") -> str:
+    """Put an item in a place without a hand-over (the chip hidden behind the mirror
+    before play began). Returns the [SUCCESS] line; raises ItemError."""
+    kind, key = _resolve(json_ops, place)
+    if kind != "location":
+        raise ItemError(f"'{place}' is no place.")
+    if not str(name).strip():
+        raise ItemError("An item needs a name.")
+    locations = json_ops.load_json(FILES["location"]) or {}
+    entry = {"name": str(name).strip()}
+    if concealed:
+        entry["concealed"] = True
+    if note:
+        entry["note"] = note
+    locations[key].setdefault("items", []).append(entry)
+    json_ops.save_json(FILES["location"], locations)
+    return (f"[SUCCESS] \"{entry['name']}\" is {'hidden' if concealed else 'left'} at {key}"
+            + (f" ({note})" if note else ""))
+
+
+def remove_from_place(json_ops, place: str, name: str) -> str:
+    """Take an item out of a place's list (gone, used up, recorded by mistake)."""
+    kind, key = _resolve(json_ops, place)
+    if kind != "location":
+        raise ItemError(f"'{place}' is no place.")
+    locations = json_ops.load_json(FILES["location"]) or {}
+    entry = _take_from_place(locations[key], key, name)
+    json_ops.save_json(FILES["location"], locations)
+    return f"[SUCCESS] Removed \"{entry['name']}\" from {key}"
+
+
+def card_lines(place: dict[str, Any], indent: str = "") -> list[str]:
+    """A place's card: what was left there, then what is hidden there."""
+    def text(i):
+        return i["name"] + (f" ({i['note']})" if i.get("note") else "")
+    listed = place_items(place)
+    seen = [text(i) for i in listed if not i.get("concealed")]
+    hidden = [text(i) for i in listed if i.get("concealed")]
+    lines = []
+    if seen:
+        lines.append(f"{indent}Left here: {'; '.join(seen)}")
+    if hidden:
+        lines.append(f"{indent}Hidden here, found only by looking: {'; '.join(hidden)}")
+    return lines
+
+
+def main() -> int:
+    import argparse
+
+    from campaign_manager import CampaignManager
+    from cli_output import emit_error
+    from json_ops import JsonOperations
+    parser = argparse.ArgumentParser(description="Items changing hands")
+    sub = parser.add_subparsers(dest="action")
+    p = sub.add_parser("give", help="move an item from the player, an NPC or a place to another")
+    p.add_argument("item")
+    p.add_argument("source", help="player, an NPC, a place, or here")
+    p.add_argument("target", help="player, an NPC, a place, or here")
+    p.add_argument("--into", choices=sheet_mod.ITEM_PLACES,
+                   help="where a person keeps it (default: inventory)")
+    p.add_argument("--concealed", action="store_true",
+                   help="on them but hidden (gear); at a place: hidden there")
+    p.add_argument("--note", help="where in the place, or a word about the item")
+    args = parser.parse_args()
+    if args.action != "give":
+        parser.print_help()
+        return 1
+    campaign = CampaignManager().get_active_campaign_dir()
+    if campaign is None:
+        return emit_error("No active campaign.")
+    try:
+        print(give(JsonOperations(str(campaign)), args.item, args.source,
+                   args.target, args.into, args.concealed, args.note))
+    except ItemError as error:
+        return emit_error(str(error))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

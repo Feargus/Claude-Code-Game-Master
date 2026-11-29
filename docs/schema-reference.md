@@ -199,6 +199,8 @@ A dictionary keyed by location name (a site, or `<site>#<location>`: below).
     ],
     "discovered": "ISO timestamp",
     "presence": {"<faction id>": 4, "<another>": 0},
+    "items": [{"name": "burner kit", "note": "in the dry box by the gate"},
+              {"name": "data chip", "concealed": true, "note": "behind the mirror"}],
     "notes": "optional string",
     "source": "optional string",
     "background": true,
@@ -214,6 +216,11 @@ Notes:
   (`gm-location.sh presence`, `lib/factions.py`). A faction present (1 or more) gets a
   card in the scene; at 4 or 5 it has eyes here: what happens here, it learns only
   by `gm-note.sh tell`, never automatically.
+- **`items`**: what the story left, hid, dropped or stashed here, never all that is
+  there (`lib/items.py`): `concealed` is hidden, `note` says where in the place. The
+  place's card lists them. They come and go with `gm-item.sh give` (from or to the
+  player, an NPC or another place) and `gm-location.sh item add|remove`; who knows an
+  item is there is a fact.
 - **`low_confidence: true` marks a reconcile stub** (`location_reconcile`): the source
   referenced this place from a plot, an NPC tag, or a connection, but no extractor
   produced a node for it, so the import created one and wired it to the most-connected
