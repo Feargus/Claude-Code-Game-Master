@@ -149,9 +149,14 @@ def test_a_kind_of_enemy_belongs_to_a_faction_and_the_fight_says_whose(dcc_world
                                          "down": ["tower guard 1"]},
                             "showrunners": {"in": ["a showrunner drone"], "down": []}}
     lines = m.after_fight_lines(out["sides"])
-    assert lines[0].startswith("[CHECK] In this fight for The Crawlers: tower guard 1 (down), "
-                               "tower guard 2. Standing, once it learns of it: bash tools/"
-                               "gm-rule.sh change \"Standing\" \"faction:crawlers\" -N")
-    assert lines[1].startswith("  Its presence at Warehouse Street Level (not set), if the fight "
-                               "changed its hold there: bash tools/gm-location.sh presence "
-                               "\"Warehouse Street Level\" crawlers=N")
+    assert lines[:2] == [
+        '[CHECK] tower guard 2 got away. If The Crawlers learns of this fight, its Standing will '
+        'change: bash tools/gm-rule.sh change "Standing" "faction:crawlers" -N (word not there '
+        'yet: a consequence with --rule-effect)',
+        '  Its hold on Warehouse Street Level may change too (presence not set): bash tools/'
+        'gm-location.sh presence "Warehouse Street Level" crawlers=N']
+    assert lines[2].startswith("[CHECK] a showrunner drone got away. If The Showrunners learns")
+    all_down = m.after_fight_lines({"crawlers": {"in": ["tower guard 1"], "down": ["tower guard 1"]}})
+    assert all_down[0].startswith("[CHECK] If The Crawlers learns of this fight")
+    two = m.after_fight_lines({"crawlers": {"in": ["a", "b", "c"], "down": []}})
+    assert two[0].startswith("[CHECK] a, b and c got away. If")

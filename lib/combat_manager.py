@@ -190,16 +190,18 @@ class CombatManager(EntityManager):
         places = self.json_ops.load_json("locations.json") or {}
         lines = []
         for fid, side in sides.items():
-            who = ", ".join(n + (" (down)" if n in side['down'] else "") for n in side['in'])
-            lines.append(f"[CHECK] In this fight for {names.get(fid, fid)}: {who}. Standing, "
-                         f"once it learns of it: bash tools/gm-rule.sh change \"Standing\" "
-                         f"\"faction:{fid}\" -N (word still on its way: a consequence with "
+            away = [n for n in side['in'] if n not in side['down']]   # the end line names the down
+            escaped = (f"{', '.join(away[:-1])} and {away[-1]}" if len(away) > 1 else
+                       away[0]) + " got away. " if away else ""
+            lines.append(f"[CHECK] {escaped}If {names.get(fid, fid)} learns of this fight, its "
+                         f"Standing will change: bash tools/gm-rule.sh change \"Standing\" "
+                         f"\"faction:{fid}\" -N (word not there yet: a consequence with "
                          f"--rule-effect)")
             if here in places:
-                now = ((places[here].get("presence") or {}).get(fid))
-                lines.append(f"  Its presence at {here} ({'now ' + str(now) if now is not None else 'not set'}), "
-                             f"if the fight changed its hold there: bash tools/gm-location.sh "
-                             f"presence \"{here}\" {fid}=N")
+                now = (places[here].get("presence") or {}).get(fid)
+                lines.append(f"  Its hold on {here} may change too (presence "
+                             f"{'now ' + str(now) if now is not None else 'not set'}): bash tools/"
+                             f"gm-location.sh presence \"{here}\" {fid}=N")
         return lines
 
     def header(self) -> str:
