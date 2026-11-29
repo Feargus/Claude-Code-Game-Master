@@ -17,6 +17,15 @@ someone or something given with `--about`, 0.05 when it happened at `--at`, 0.05
 when it belongs to `--plot`, and up to 0.05 for recency (the newest fact, fading
 to nothing over the last 50). The numbers are first guesses, to tune in play.
 
+- **The question is asked without the character's name** (and aliases): nearly every
+  fact names them, so the name only drowns the rest.
+- **A question that reads like one person** by their sheet ("the ripperdoc"), when
+  no `--about` is given, ranks that person's facts higher, as `--about` would; the
+  output says so.
+- **Attitudes are left out**: their text is only adjectives.
+- **The output shows each score**, which compares only within one question, and
+  marks a clear drop after the top results.
+
 Without semantic recall installed (embedder.py), the same filters and bonuses
 apply to a keyword score (BM25), and the output says so.
 """
@@ -31,6 +40,15 @@ sys.path.insert(0, str(Path(__file__).parent))
 ABOUT_BONUS, AT_BONUS, PLOT_BONUS, RECENCY_BONUS, RECENCY_SPAN = 0.10, 0.05, 0.05, 0.05, 50
 EMBED_AT_ONCE = 10      # facts not embedded yet that a query embeds itself; the rest count as average
 NEAR_MISSES = 3
+# Measured on the Neon Sump playtest (2026-11-29), five questions: scores don't compare
+# between questions (right facts at 0.38-0.44 for one, wrong ones at 0.51-0.57 for
+# another), but a clear match stands out from the rest of its own list (0.76, then 0.65;
+# 0.60, then 0.47). A role finds its person among the sheets ("has met a preacher
+# before?": Brother Aurelio 0.38, the next 0.25; "the ripperdoc": Doc Sol 0.53, next
+# 0.32), and of eight questions about no one, none had a person at 0.35 and 0.08 ahead.
+# First guesses.
+SCORE_GAP = 0.08        # a drop this big after the top results is marked
+PERSON_FLOOR, PERSON_LEAD = 0.35, 0.08   # a question read as about one person
 
 
 import facts as fact_file  # noqa: E402 (after the path line above, like every lib import)
@@ -73,16 +91,24 @@ def bm25(question: str, texts: list[str], k1: float = 1.5, b: float = 0.75) -> l
 
 # ---------- similarity by meaning ----------
 
-def similarities(campaign_dir, question: str, facts: list[dict]):
-    """({fact id: similarity}, embedder name, how many weren't embedded yet), or
-    (None, None, 0) when semantic recall isn't installed."""
+def _prepared(campaign_dir, question: str):
+    """(embedder, stored vectors, the question's vector), or None when semantic
+    recall isn't installed."""
     from embedder import get_embedder
     from embedding_store import EmbeddingStore
     embedder = get_embedder()
     if embedder is None:
+        return None
+    return embedder, EmbeddingStore(campaign_dir).vectors(embedder.name), embedder.query(question)
+
+
+def similarities(campaign_dir, question: str, facts: list[dict], prepared=None):
+    """({fact id: similarity}, embedder name, how many weren't embedded yet), or
+    (None, None, 0) when semantic recall isn't installed."""
+    prepared = prepared or _prepared(campaign_dir, question)
+    if prepared is None:
         return None, None, 0
-    stored = EmbeddingStore(campaign_dir).vectors(embedder.name)
-    q = embedder.query(question)
+    embedder, stored, q = prepared
     sims, missing = {}, []
     for f in facts:
         v = stored.get(f"fact:{f['id']}")
@@ -98,6 +124,38 @@ def similarities(campaign_dir, question: str, facts: list[dict]):
         for f in rest:
             sims[f["id"]] = average
     return sims, embedder.name, len(rest)
+
+
+# ---------- the question ----------
+
+def without_character(json_ops, question: str) -> tuple[str, str]:
+    """(the question without the character's name and aliases, the name left out or
+    ''): nearly every fact names the character, so the name only drowns the rest
+    ("has Rook met a preacher before?" found every fact about Rook)."""
+    import sheet as sheet_mod
+    character = json_ops.load_json("character.json") or {}
+    names = sorted({n for n in [sheet_mod.name(character), *sheet_mod.aliases(character)] if n},
+                   key=len, reverse=True)
+    asked = question
+    for name in names:
+        asked = re.sub(rf"\b{re.escape(name)}(?:'s|\u2019s)?\b", " ", asked, flags=re.IGNORECASE)
+    asked = " ".join(asked.split())
+    if asked == " ".join(question.split()) or not re.search(r"\w", asked):
+        return question, ""
+    return asked, sheet_mod.name(character)
+
+
+def reads_like_person(prepared) -> str:
+    """The person a question reads like, by their sheet ("the ripperdoc": Doc Sol),
+    when one leads clearly (PERSON_FLOOR, PERSON_LEAD); else ''."""
+    _, stored, q = prepared
+    ranked = sorted(((float(v @ q), k) for k, v in stored.items() if k.startswith("npc:")),
+                    reverse=True)
+    if not ranked or ranked[0][0] < PERSON_FLOOR:
+        return ""
+    if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < PERSON_LEAD:
+        return ""
+    return ranked[0][1]
 
 
 # ---------- the ranking ----------
@@ -156,12 +214,20 @@ def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, s
     if errors:
         raise ValueError("; ".join(errors))
 
-    everything = notes.find()
+    # An attitude is only its adjectives ("grim, listening"): it matches any vague
+    # question, and the cards show it anyway.
+    everything = [f for f in notes.find() if not f.get("attitude")]
+    allowed = [f for f in allowed if not f.get("attitude")]
     newest = max((_number(f) for f in everything), default=0)
-    sims, method, not_embedded = similarities(notes.campaign_dir, question, everything)
+    asked, dropped = without_character(notes.json_ops, question)
+    prepared = _prepared(notes.campaign_dir, asked)
+    sims, method, not_embedded = similarities(notes.campaign_dir, asked, everything, prepared)
+    read_as = reads_like_person(prepared) if prepared and not abouts else ""
+    if read_as:
+        abouts = [read_as]
     if sims is None:
         scores = dict(zip((f["id"] for f in everything),
-                          bm25(question, [f.get("fact", "") for f in everything]), strict=True))
+                          bm25(asked, [f.get("fact", "") for f in everything]), strict=True))
         method = "keywords"
     else:
         scores, method = sims, "meaning"
@@ -182,15 +248,28 @@ def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, s
             if f["id"] not in allowed_ids:
                 near.append((f["id"], _why_out(notes, f, hard)))
     return {"facts": shown, "method": method, "near_misses": near, "not_embedded": not_embedded,
-            "total": len(allowed)}
+            "total": len(allowed), "without": dropped, "read_as": read_as}
 
 
 def print_found(result: dict, fact_line) -> None:
-    how = ("ranked by meaning" if result["method"] == "meaning" else
+    """Each fact with its score, best first; the scores compare within this question
+    only, and a clear drop after the top results is marked (SCORE_GAP)."""
+    meaning = result["method"] == "meaning"
+    how = ("ranked by meaning" if meaning else
            "ranked by keywords (semantic recall is off: bash tools/gm-recall.sh status)")
-    print(f"Facts {how}, best first:")
-    for f in result["facts"]:
-        print(fact_line(f))
+    print(f"Facts {how}, best first (a score compares only within this question):")
+    if result.get("without"):
+        print(f"  (asked without {result['without']}'s name, which nearly every fact has)")
+    if result.get("read_as"):
+        print(f"  (read as about {result['read_as']}: their facts rank higher; "
+              f"--about \"<who>\" to say whom)")
+    facts = result["facts"]
+    drop = next((i for i in range(len(facts) - 1)
+                 if facts[i]["score"] - facts[i + 1]["score"] >= SCORE_GAP), None) if meaning else None
+    for i, f in enumerate(facts):
+        print(f"{f['score']:.2f} {fact_line(f)}")
+        if i == drop:
+            print("— a clear drop: the rest score lower —")
     if not result["facts"]:
         print("No facts match.")
     more = result["total"] - len(result["facts"])

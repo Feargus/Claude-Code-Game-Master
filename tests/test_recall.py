@@ -385,3 +385,58 @@ def test_the_facts_of_a_beat_that_look_part_of_one_plot_get_one_command(
         nm.set_plots(fid, ["Stolen Loot"])
     assert all("Stolen Loot" in (f.get("plots") or [])
                for f in fact_file.load(nm.json_ops) if f["id"] in ids)
+
+
+# ---------- find --like: the question, the people, the scores ----------
+
+def test_the_question_is_asked_without_the_characters_name(notes):
+    """Nearly every fact names the character: the name only drowns the rest."""
+    from lib.recall import without_character
+    n, _ = notes
+    assert without_character(n.json_ops, "has Tandy met a clown before?") == \
+        ("has met a clown before?", "Tandy")
+    assert without_character(n.json_ops, "Tandy's pack") == ("pack", "Tandy")
+    assert without_character(n.json_ops, "a clown") == ("a clown", "")
+    assert without_character(n.json_ops, "Tandy") == ("Tandy", "")     # nothing else left
+    result = find_like(n, "has Tandy met a clown?", limit=3)
+    assert result["without"] == "Tandy"
+
+
+def test_a_question_that_reads_like_one_person_ranks_their_facts_higher():
+    """By their sheet's vector: one who leads clearly, above the floor; else nobody."""
+    import numpy as np
+
+    from lib.recall import PERSON_FLOOR, PERSON_LEAD, reads_like_person
+    q = np.array([1.0, 0.0, 0.0])
+
+    def stored(a, b):
+        return {"npc:Aurelio": np.array([a, (1 - a * a) ** 0.5, 0.0]),
+                "npc:Lev": np.array([b, 0.0, (1 - b * b) ** 0.5]),
+                "fact:f1": np.array([1.0, 0.0, 0.0])}         # a fact is no person
+    assert reads_like_person((None, stored(0.40, 0.25), q)) == "npc:Aurelio"
+    close = PERSON_FLOOR + 0.10
+    assert reads_like_person((None, stored(close, close - PERSON_LEAD / 2), q)) == ""
+    assert reads_like_person((None, stored(PERSON_FLOOR - 0.05, 0.0), q)) == ""
+
+
+def test_attitudes_are_left_out(notes):
+    n, _ = notes
+    feeling = n.set_attitude("Mordecai", "sad, juggling clown", "player")
+    ids = [f["id"] for f in find_like(n, "a sad juggling clown", limit=0)["facts"]]
+    assert feeling not in ids and ids
+
+
+def test_each_score_is_shown_and_a_clear_drop_is_marked(capsys):
+    from lib.recall import print_found
+    facts = [{"id": "f61", "score": 0.76}, {"id": "f138", "score": 0.65},
+             {"id": "f78", "score": 0.64}]
+    result = {"facts": facts, "method": "meaning", "near_misses": [], "not_embedded": 0,
+              "total": 3, "without": "Rook Calloway", "read_as": "npc:Mother Sable"}
+    print_found(result, lambda f: f["id"])
+    assert capsys.readouterr().out.splitlines() == [
+        "Facts ranked by meaning, best first (a score compares only within this question):",
+        "  (asked without Rook Calloway's name, which nearly every fact has)",
+        '  (read as about npc:Mother Sable: their facts rank higher; --about "<who>" to say whom)',
+        "0.76 f61", "— a clear drop: the rest score lower —", "0.65 f138", "0.64 f78"]
+    print_found(dict(result, method="keywords", without="", read_as=""), lambda f: f["id"])
+    assert "clear drop" not in capsys.readouterr().out

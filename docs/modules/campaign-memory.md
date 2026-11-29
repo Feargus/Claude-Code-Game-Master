@@ -30,6 +30,12 @@ facts, and before that session summaries and arc entries).
   is only a bonus (`--about` +0.10, `--at` +0.05, `--plot` +0.05, recency up to +0.05),
   because those links can be missing. Facts a hard filter removed but that would have
   ranked among the shown ones are named as near-misses, so a gap in the data shows.
+  The question is asked without the character's name, which nearly every fact has; one
+  that reads like a single person by their sheet (0.35 or more, 0.08 ahead of the next)
+  gives that person's facts the `--about` bonus, and says so. Attitudes are left out.
+  Each fact is shown with its score, which compares only within one question (right
+  facts scored 0.38–0.44 for one, wrong ones 0.51–0.57 for another), and a drop of 0.08
+  or more after the best ones is marked.
 - **Suggestions:** `gm-plot.sh add` lists the recorded facts closest to the new plot; once
   play has begun, `gm-npc.sh create` and `gm-location.sh add` refuse a record that reads like
   an existing one (similarity 0.70 or more; a person re-described scored 0.63 to 0.74,
