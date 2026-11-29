@@ -123,6 +123,18 @@ def _when(stamp: str) -> datetime | None:
         return None
 
 
+def goal_check(key: str, goal: str) -> str:
+    """After `stands`: the goal beside where the plot now stands, so a goal reached
+    or lost ends the plot and gets the one that replaces it."""
+    return (f"[CHECK] Its goal: {goal.rstrip('.')}. If it is reached or lost: bash tools/gm-plot.sh "
+            f"complete|fail \"{key}\" \"<what came of it>\" --next \"<the plot that replaces it, "
+            f"added first>\"")
+
+
+ACHIEVEMENT = ("[CHECK] If the character brought this about, it is an achievement: bash tools/"
+               "gm-player.sh award --size large --reason \"<what>\"")
+
+
 def plot_order(json_ops, plots: dict[str, Any] | None = None) -> list[str]:
     """The open plots' keys, most pressing first:
 
@@ -439,6 +451,7 @@ def main() -> int:
         elif args.action == "stands":
             key, _ = m.set_stands(args.key, args.stands)
             print(f"[SUCCESS] Where {key} stands is updated")
+            print(goal_check(key, m.plots()[key].get("goal", "")))
         elif args.action == "involve":
             have = m.involve(args.key, args.ids, args.remove)
             print(f"{m.key(args.key)} involves: {', '.join(have) or 'nobody yet'}")
@@ -450,6 +463,7 @@ def main() -> int:
                         args.outcome, args.next)
             print(f"[SUCCESS] {key} {args.action}d" if args.action == "complete"
                   else f"[SUCCESS] {key} failed")
+            print(ACHIEVEMENT)
         elif args.action == "show":
             print(m.show(args.key))
         else:

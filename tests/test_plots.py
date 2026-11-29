@@ -178,3 +178,27 @@ def test_an_owners_plot_with_nothing_to_move_it_says_so(world):
     assert "[NOTE] Nothing moves The Heist yet" in out and '--plot "The Heist"' in out
     assert "--on event for a faction's plan" in out and "--due-in <when> for anyone else's" in out
     assert "[NOTE] Nothing moves" not in add("The Rot", "--goal", "find what spreads the rot")
+
+
+def test_stands_shows_the_goal_and_an_ending_the_achievement(world):
+    """Where a plot stands is written beside its goal, so a goal reached or lost
+    ends the plot; an ending names the award, if the character brought it about."""
+    import os
+    import subprocess
+    root = Path(__file__).resolve().parent.parent
+    env = dict(os.environ, GM_WORLD_STATE_BASE=str(world))
+
+    def plot(*words):
+        return subprocess.run(["bash", str(root / "tools/gm-plot.sh"), *words],
+                              capture_output=True, text=True, env=env)
+    assert plot("add", "Nausicaa", "--goal", "find Nausicaa before her hunters do.").returncode == 0
+    out = plot("stands", "Nausicaa", "Rook found her in the Drain.").stdout
+    assert out.splitlines()[1] == (
+        '[CHECK] Its goal: find Nausicaa before her hunters do. If it is reached or lost: '
+        'bash tools/gm-plot.sh complete|fail "Nausicaa" "<what came of it>" --next '
+        '"<the plot that replaces it, added first>"')
+    out = plot("complete", "Nausicaa", "Found alive among the Children.").stdout
+    assert out.splitlines() == [
+        "[SUCCESS] Nausicaa completed",
+        '[CHECK] If the character brought this about, it is an achievement: '
+        'bash tools/gm-player.sh award --size large --reason "<what>"']

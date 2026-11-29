@@ -176,7 +176,9 @@ Everything that happened is on disk already (persist before narrating). What is 
 
 - **For each plot that moved,** rewrite where it stands, one sentence for the whole state
   or its major turns, not every detail: `bash tools/gm-plot.sh stands "<plot>" "<…>"`.
-  A plot that ended: `gm-plot.sh complete|fail "<plot>" "<what came of it>" [--next "<plot>"]`.
+  It prints the plot's goal: one that was reached or lost ended the plot, `gm-plot.sh
+  complete|fail "<plot>" "<what came of it>" [--next "<plot>"]` (an achievement, if the
+  character brought it about).
 - **Stop where the story is.** If the player stopped mid-action, that is where the next
   time begins: no new events, twists, arrivals or reveals, and no off-screen developments.
 - **`/gm cliffhanger`:** the same, but you may close on a real new development: a twist,
