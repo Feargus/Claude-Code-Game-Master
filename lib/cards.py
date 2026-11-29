@@ -225,7 +225,7 @@ class Cards:
         # who knows it, so the GM sees at once what the character can draw on.
         known, hidden = [], []
         for f in self.facts:
-            if f.get("attitude") or fact_file.unheard(f):
+            if f.get("attitude"):
                 continue
             if {"player", "public"} & set(f.get("holders") or []):
                 known.append(f)
@@ -272,7 +272,7 @@ class Cards:
         mine = knowers(nid, self.npcs)            # they know what their factions know
         knows, wrong, about, shared = [], [], [], 0
         for f in self.facts:
-            if f.get("attitude") or fact_file.unheard(f):
+            if f.get("attitude"):
                 continue
             holders = f.get("holders") or []
             if mine & set(holders) or "public" in holders:  # public: known to everyone, them too
