@@ -516,7 +516,8 @@ def main():
                     char = c["character"]
                     who = " ".join(x for x in (char['race'], char['role']) if x)
                     char_info = f"{char['name']}" + (f" ({who})" if who else "") + f" L{char['level']}"
-                where = f", at {c['current_location']}" if c.get("current_location") else ""
+                import sites
+                where = f", at {sites.own_name(c['current_location'])}" if c.get("current_location") else ""
                 print(f"{marker} {c['name']:24}{char_info}{where}")
             print()
             if active:

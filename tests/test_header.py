@@ -70,3 +70,25 @@ def test_amounts_are_in_the_worlds_money(dcc_world, capsys):
     assert ops.load_json("character.json")["possessions"]["credits"] == 37
     bible = ops.load_json("world-bible.json")
     assert validate_bible({**bible, "currency": " "})[1][-1].startswith("currency is the word")
+
+
+def test_a_location_in_a_site_by_its_own_name(dcc_world):
+    """The player reads the header: a location in a site is named as itself, never
+    by the "<site>#<location>" key."""
+    ops = _ops(dcc_world)
+    _set(ops, "campaign-overview.json", lambda o: o["player_position"].update(
+        current_location="The Vat District#Saito-Vance Tower Atrium"))
+    assert header.line(ops).startswith("Saito-Vance Tower Atrium · ")
+
+
+def test_the_campaign_menu_names_the_place_the_same_way(dcc_world):
+    import os
+    import subprocess
+    ops = _ops(dcc_world)
+    _set(ops, "campaign-overview.json", lambda o: o["player_position"].update(
+        current_location="The Vat District#Saito-Vance Tower Atrium"))
+    root = Path(__file__).resolve().parent.parent
+    out = subprocess.run(["bash", str(root / "tools" / "gm-campaign.sh"), "list"],
+                         capture_output=True, text=True,
+                         env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)).stdout
+    assert ", at Saito-Vance Tower Atrium" in out and "#" not in out

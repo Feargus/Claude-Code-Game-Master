@@ -7,7 +7,7 @@ session at 40 XP).
     The Back Lanes · 16:55 · right arm critical
     Mama Ossu's · Tuesday, 15 March 2089 · 11:40 · 28 credits · level-up due
 
-- always: the place and the time;
+- always: the place (a location in a site by its own name) and the time;
 - the date: when the day changed since the header was last shown, or with --full
   (the start of a session);
 - credits: when they changed since then, or with --full;
@@ -51,7 +51,9 @@ def line(json_ops, full: bool = False) -> str:
     sheet = json_ops.load_json("character.json") or {}
     shown = overview.get("header_shown") or {}
     position = overview.get("player_position") or {}
-    parts = [position.get("current_location") or "nowhere yet"]
+    import sites
+    here = position.get("current_location")
+    parts = [sites.own_name(here) if here else "nowhere yet"]   # the player reads it: no site key
     now = current_time(json_ops)
     if now is not None:
         day = now.strftime("%Y-%m-%d")
