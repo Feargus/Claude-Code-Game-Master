@@ -158,7 +158,7 @@ bash tools/gm-skill-contest.sh --active-dc 15 "nerve toxin" --reactive Fearghas 
 
 The script prints one line, such as `quality: 7`. Quality 0 or more means the **active** side succeeds, so a tie goes to the active side. When the player is the reactive side, read the result from their opponent's point of view: a positive quality is bad for the player.
 
-`quality: 0 (lucky)` or `quality: -1 (lucky)` means the player's luck turned a narrow loss into a narrow win. Luck is automatic, belongs to the player alone, and is never a choice. The narration may say so when it fits: that it was close, or a lucky break ("the lock gives on the last try"), never in game terms.
+`quality: 0 (lucky)` or `quality: -1 (lucky)` means the player's luck turned a narrow loss into a narrow win. Luck is automatic, belongs to the player alone, and is never a choice. When the scene allows it, let luck land as an improbable or comic turn: the win comes from somewhere it shouldn't, not from skill. He slips on the wet tiles and the punch meant for him lands on the man behind; the lock gives because he stumbles against the door. In a grave scene, keep it to a close call. Never in game terms.
 
 ## Narrate by quality
 
