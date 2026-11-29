@@ -110,6 +110,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
     player = vectors.get("player")
     from facts import number
     out, log, links = [], [], []
+    part_of = {}                     # plot: [(fact id, score)], one command per plot
     for fid in fact_ids:
         fact, v = facts.get(fid), vectors.get(f"fact:{fid}")
         if fact is None or v is None or fact.get("attitude"):
@@ -140,8 +141,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
                     out.append(f"  {fid} put in {plot} by recall ({score:.2f}); if wrong: "
                                f"bash tools/gm-note.sh plot {fid} --remove \"{plot}\"")
                 elif score >= PLOT_NOTE and gap >= PLOT_MARGIN:
-                    out.append(f"  {fid} looks part of {plot} ({score:.2f}): "
-                               f"bash tools/gm-note.sh plot {fid} --add \"{plot}\"")
+                    part_of.setdefault(plot, []).append((fid, score))
         about = set(fact.get("about") or [])
         floor = max([float(v @ player)] if player is not None else [0.0])
         floor = max([floor] + [float(v @ people[a]) for a in about if a in people])
@@ -159,8 +159,22 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
                            f"linked: bash tools/gm-note.sh about {fid} --add \"{best[1]}\"")
         if twins:
             out += _twins(fid, fact, facts, v, vectors, log, number)
+    out += _part_of_lines(part_of)
     _log(campaign_dir, log)
     return out, links
+
+
+def _part_of_lines(part_of: dict) -> list[str]:
+    """The facts that look part of a plot, one line and one command per plot."""
+    lines = []
+    for plot, hits in part_of.items():
+        ids = " ".join(fid for fid, _ in hits)
+        scores = ", ".join(f"{score:.2f}" for _, score in hits)
+        who = (f"{hits[0][0]} looks" if len(hits) == 1
+               else f"{', '.join(fid for fid, _ in hits)} look")
+        lines.append(f"  {who} part of {plot} ({scores}): bash tools/gm-note.sh plot {ids} "
+                     f"--add \"{plot}\"")
+    return lines
 
 
 def _waits(campaign_dir, c) -> str:

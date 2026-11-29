@@ -361,3 +361,27 @@ def test_a_new_consequence_or_clock_that_reads_like_one_waiting_is_named(dcc_wor
     clock = run("gm-clock.sh", "add", "Second Raid", "2", "--on", "event",
                 "--consequence", "The raiders empty the vault under the bridge again")
     assert "[CHECK] clock Second Raid's outcome (c" in clock and ") reads like" in clock
+
+
+def test_the_facts_of_a_beat_that_look_part_of_one_plot_get_one_command(
+        dcc_world, monkeypatch, capsys):
+    """After a beat, the facts that look part of the same plot are named together,
+    with one gm-note.sh plot command for all of them, which takes several ids."""
+    import facts as fact_file
+    import recall_notes
+    from lib.plot_manager import PlotManager
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    monkeypatch.setattr(recall_notes, "CONFIDENT", 0.99)    # suggested, not linked
+    PlotManager(dcc_world).add("Stolen Loot", "Who buys the stolen crawler loot, and for whom.")
+    nm = NoteManager(dcc_world)
+    capsys.readouterr()
+    ids = nm.beat([{"fact": "The fence was buying stolen crawler loot again.", "holders": ["player"]},
+                   {"fact": "Stolen crawler loot was sold to the fence at dawn.", "holders": ["player"]}])
+    printed = capsys.readouterr().out
+    line = next(ln for ln in printed.splitlines() if "part of Stolen Loot" in ln)
+    assert line.startswith(f"  {ids[0]}, {ids[1]} look part of Stolen Loot (")
+    assert line.endswith(f'bash tools/gm-note.sh plot {ids[0]} {ids[1]} --add "Stolen Loot"')
+    for fid in ids:
+        nm.set_plots(fid, ["Stolen Loot"])
+    assert all("Stolen Loot" in (f.get("plots") or [])
+               for f in fact_file.load(nm.json_ops) if f["id"] in ids)

@@ -16,7 +16,7 @@ usage() {
     echo "       gm-note.sh remove <fact id>                  recorded by mistake, or twice"
     echo "       gm-note.sh at <fact id> \"<place>\" | --nowhere    where it happened"
     echo "       gm-note.sh about <fact id> [--add <id>]... [--remove <id>]..."
-    echo "       gm-note.sh plot <fact id> [--add <plot>]... [--remove <plot>]..."
+    echo "       gm-note.sh plot <fact id>... [--add <plot>]... [--remove <plot>]..."
     echo "       gm-note.sh truth <fact id> wrong|partial|true [--version-of <id>]"
     echo "       gm-note.sh beat <<'EOF' <json list> EOF     several facts of one beat at once"
     echo "                                                    (version_of \"#1\": an earlier fact of it)"

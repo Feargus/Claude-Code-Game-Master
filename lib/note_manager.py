@@ -1020,8 +1020,8 @@ def main():
     p_add.add_argument("--from", dest="by",
                        help="who said it (an NPC): they know it too; a version they tell "
                             "needs them to know a version of its truth")
-    p = sub.add_parser("plot", help="add a recorded fact to a plot, or take it out")
-    p.add_argument("fact_id")
+    p = sub.add_parser("plot", help="add recorded facts to a plot, or take them out")
+    p.add_argument("fact_id", nargs="+")
     p.add_argument("--add", action="append", default=[])
     p.add_argument("--remove", action="append", default=[])
     p = sub.add_parser("truth", help="mark a recorded fact true, partial or wrong")
@@ -1133,8 +1133,9 @@ def main():
             from consequence_manager import print_fired
             print_fired(manager.last_fired)
         elif args.action == 'plot':
-            keys = manager.set_plots(args.fact_id, args.add, args.remove)
-            print(f"{args.fact_id} plots: {', '.join(keys) or '(none)'}")
+            for fact_id in args.fact_id:
+                keys = manager.set_plots(fact_id, args.add, args.remove)
+                print(f"{fact_id} plots: {', '.join(keys) or '(none)'}")
         elif args.action == 'at':
             before, now = manager.set_at(args.fact_id, args.place, args.nowhere)
             print(f"[SUCCESS] {args.fact_id} happened "
