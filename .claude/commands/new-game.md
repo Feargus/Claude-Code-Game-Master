@@ -163,13 +163,13 @@ you suggest, each in a sentence or two with its numbers.
      "<power>" "faction:<id>" --by 1 --toward N`), or a pair (`gm-rule.sh rate
      "Relation" "<id>+<id>" --toward N`: a Relation drifts toward its point by itself).
    Check with `bash tools/gm-faction.sh show <id>`: Power and Relations.
-3. **The frame's places, enemies and words:** the districts and landmarks from the
-   geography, each faction's stronghold, with who is around where; the kinds of enemy;
-   a few of the world's own words. No people yet (Phase E).
+3. **The frame's places and words:** the districts and landmarks from the geography,
+   each faction's stronghold, with who is around where; a few of the world's own words.
+   No people yet (Phase E), and no kinds of enemy: each is made in play, the first time
+   one appears, fitted to the scene (`CLAUDE.md`, the stats row).
    ```bash
    bash tools/gm-location.sh add "<place>" "<where it is>"                  # a bare place: described before it is narrated
    bash tools/gm-location.sh presence "<place>" <faction id>=N ...          # who is around: 0 (never: a rival's HQ) to 5 (they run it)
-   bash tools/gm-mob.sh add "<kind of enemy>" --note "<one sentence>"       # stats before it is fought
    bash tools/gm-glossary.sh add "<term>" "<what it means here>"            # relics, institutions, slang
    ```
    A name close to one already made is refused (one record per person or place).
