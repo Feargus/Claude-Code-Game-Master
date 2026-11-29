@@ -278,12 +278,15 @@ def close_in_meaning(json_ops, kind: str, text: str):
     """(name, similarity) of the existing person or place (`kind` "npc" or
     "location") closest in meaning to `text`, when it reaches SAME_MEANING; else
     None. Only once play has begun (the opening has run): building a world makes
-    many records at once, and each check loads the model (about 7 s)."""
+    many records at once, and each check loads the model (about 7 s). Raises
+    EmbedderError without semantic recall; with GM_EMBEDDER=off (tests without
+    vectors) nothing is checked."""
     if not (json_ops.load_json("campaign-overview.json") or {}).get("opened"):
         return None
-    from embedder import get_embedder
+    from embedder import require_embedder
     from embedding_store import EmbeddingStore, location_text, npc_text
-    embedder = get_embedder()
+    embedder = require_embedder(f"comparing a new {'person' if kind == 'npc' else 'place'} "
+                                f"with those recorded")
     if embedder is None:
         return None
     records = json_ops.load_json("npcs.json" if kind == "npc" else "locations.json") or {}

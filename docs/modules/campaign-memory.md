@@ -12,8 +12,8 @@ facts, and before that session summaries and arc entries).
 - **The model** (`lib/embedder.py`): EmbeddingGemma-300m, 4-bit, on ONNX Runtime; no
   PyTorch. Chosen by a benchmark on a Raspberry Pi 4: about 6 s to load, under a second per
   text, 0.5 GB of RAM. Part of the game since 2026-11-22 (the packages come with `uv sync`,
-  the model with `gm-recall.sh setup`): recording a fact, `find --like` and
-  `gm-plot.sh add` are refused without it.
+  the model with `gm-recall.sh setup`): recording a fact, `find --like`,
+  `gm-plot.sh add` and, once play has begun, a new person or place are refused without it.
 - **The helper** (`lib/embed_helper.py`): a process that keeps the model loaded, reached
   through a Unix socket in a RAM folder. The first command that needs the model starts it;
   it exits after 30 minutes unused; a command that finds it outdated (other model files or

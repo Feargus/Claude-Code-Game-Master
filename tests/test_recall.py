@@ -177,6 +177,23 @@ def test_a_person_like_an_existing_one_is_refused_in_play(dcc_world, monkeypatch
     assert npcs.create_npc("Pell", "a baker of glowing bread", nowhere=True)     # nothing like it
 
 
+def test_in_play_without_the_model_a_new_person_or_place_is_refused(dcc_world, monkeypatch,
+                                                                    capsys):
+    import embedder
+
+    from lib.location_manager import LocationManager
+    from lib.npc_manager import NPCManager
+    monkeypatch.setenv("GM_EMBEDDER", "")
+    monkeypatch.setattr(embedder, "files_missing", lambda: ["model_q4.onnx_data"])
+    _open(dcc_world)
+    assert not NPCManager(dcc_world).create_npc("Pell", "a baker of glowing bread", nowhere=True)
+    assert "comparing a new person with those recorded needs it" in capsys.readouterr().err
+    assert not LocationManager(dcc_world).add_location("Pell's Bakery", "on the corner",
+                                                       description="Warm, and it glows.")
+    assert "comparing a new place with those recorded needs it" in capsys.readouterr().err
+    assert "Pell" not in NPCManager(dcc_world).list_npcs()
+
+
 def test_before_the_opening_nothing_is_checked(dcc_world, monkeypatch):
     """Building a world makes many records at once; each check would load the model."""
     from lib.npc_manager import NPCManager

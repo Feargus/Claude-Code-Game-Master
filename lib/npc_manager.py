@@ -63,6 +63,18 @@ class NPCManager(EntityManager):
 
     # ---------- creating ----------
 
+    def _like_another(self, name: str, sheet: dict) -> str:
+        """Why a new person reads like one who exists, once play has begun ('' if
+        they don't), or why that can't be checked (no model)."""
+        from embedder import EmbedderError
+        from embedding_store import npc_text
+        from recall import close_in_meaning, meaning_refusal
+        try:
+            hit = close_in_meaning(self.json_ops, "npc", npc_text(name, sheet))
+        except EmbedderError as error:
+            return str(error)
+        return meaning_refusal("npc", name, hit) if hit else ""
+
     def create_npc(self, name: str, role: str = "", attitude: str | None = None,
                    locations=None, nowhere: bool = False, aliases=None,
                    fields: dict[str, str] | None = None, another: bool = False) -> bool:
@@ -116,11 +128,7 @@ class NPCManager(EntityManager):
         except sheet_mod.SheetError as problem:
             errors.append(str(problem))
         if not errors and not another:            # someone like this exists (recall.py)
-            from embedding_store import npc_text
-            from recall import close_in_meaning, meaning_refusal
-            hit = close_in_meaning(self.json_ops, "npc", npc_text(name, sheet))
-            if hit:
-                errors.append(meaning_refusal("npc", name, hit))
+            errors = [e for e in [self._like_another(name, sheet)] if e]
         if errors:
             for error in errors:
                 print(f"[ERROR] {error}", file=sys.stderr)

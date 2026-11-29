@@ -101,10 +101,14 @@ class LocationManager(EntityManager):
         refusal = close_name_refusal(close, "location", name)
         if refusal:
             return refusal
+        from embedder import EmbedderError
         from embedding_store import location_text
         from recall import close_in_meaning, meaning_refusal
-        hit = close_in_meaning(self.json_ops, "location", location_text(
-            name, {"description": description, "position": position}))
+        try:
+            hit = close_in_meaning(self.json_ops, "location", location_text(
+                name, {"description": description, "position": position}))
+        except EmbedderError as error:
+            return str(error)
         return meaning_refusal("location", name, hit) if hit and kin(hit[0]) else ""
 
     def connect_locations(self, from_loc: str, to_loc: str, path: str) -> bool:
