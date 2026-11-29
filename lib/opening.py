@@ -26,7 +26,10 @@ after the character exists and the player has said where and when to start.
 - A place or NPC that already exists (an import made it) is given by its name
   alone and used as it is; a place with no description yet needs one given. A new place, exits included, needs a `description`
   (what it is like, a sentence or two: on disk before it is narrated) and a
-  `position` (an exit's defaults to "next to <the place>"). A new NPC needs
+  `position` (an exit's defaults to "next to <the place>"). An exit inside the
+  place (a room upstairs, its back alley) is a location in its site:
+  "<the place>#<the room>", with no path, since every location in a site
+  reaches every other. A new NPC needs
   `who`, and `aliases` when the name has several words (`[]` if there is no
   shorter name: check_short_names), and is usually found in the place unless `location` or
   `"nowhere": true` says otherwise. NPCs are in the
@@ -345,9 +348,11 @@ class Opening:
 
         place, _ = self._place(spec["place"])
         exits = []
+        import sites
         for raw in _as_list(spec.get("exits")):
             key, _ = self._place(raw, near=place)
-            self._connect(place, key, _entry(raw).get("path") or "visible from here")
+            if not sites.same_site(place, key):      # a room of the place needs no path
+                self._connect(place, key, _entry(raw).get("path") or "visible from here")
             exits.append(key)
         SessionManager(self.wsd).move_party(place)
 

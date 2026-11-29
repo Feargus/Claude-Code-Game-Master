@@ -313,3 +313,20 @@ def test_what_the_character_knows_of_someone_is_a_fact_on_their_card(world):
     from lib.json_ops import JsonOperations
     card = "\n".join(Cards(JsonOperations(str(camp))).npc_card("Auntie Ro"))
     assert result["facts"][0] in card
+
+
+def test_a_room_of_the_place_is_a_location_in_its_site(world):
+    """An exit inside the opening's place (a room upstairs) is a location in its
+    site, "<place>#<room>": the place is made first, so the site exists."""
+    ws, camp = world
+    spec = json.loads(json.dumps(SPEC))
+    spec["exits"].append({"name": "Lanternside#Ro's Back Room",
+                          "description": "A curtained storeroom behind the stall."})
+    result = Opening(ws).apply(spec)
+    assert "Lanternside#Ro's Back Room" in result["exits"]
+    room = _load(camp, "locations.json")["Lanternside#Ro's Back Room"]
+    assert room["description"].startswith("A curtained storeroom") and not room.get("connections")
+    from lib.cards import Cards
+    from lib.json_ops import JsonOperations
+    card = Cards(JsonOperations(str(camp))).site_card("Lanternside", plots=False)
+    assert "Inside: Ro's Back Room" in card

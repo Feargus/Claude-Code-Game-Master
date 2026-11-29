@@ -186,7 +186,8 @@ class Cards:
                 f"(if one is actually here: bash tools/gm-scene.sh enter \"<name>\")"] if usual else []
 
     def site_card(self, site: str, plots: bool = True) -> list[str]:
-        """A site as recorded: its description and exits, presence, what was left or
+        """A site as recorded: its description, exits and the locations inside it,
+        presence, what was left or
         hidden there (items.py), who is usually
         found in it (with their location), (with `plots`) the open plots that involve
         it or one of its locations; then the facts that fit the scene best, those the
@@ -204,6 +205,11 @@ class Cards:
             if exits:
                 lines.append("Exits: " + "; ".join(
                     f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits))
+            import sites
+            inside = [sites.own_name(k) for k in self.locations
+                      if sites.in_site(k) and sites.site_of(k) == site]
+            if inside:
+                lines.append(f"Inside: {'; '.join(inside)}")
             lines += self._presence_line(site)
             import items
             lines += items.card_lines(place)

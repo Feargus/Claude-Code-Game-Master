@@ -391,10 +391,27 @@ def close_name_refusal(close: list[str], kind: str, name: str) -> str:
             "faction": "gm-faction.sh show"}[kind]
     first = close[0].partition(":")[2]
     what = {"npc": "person", "location": "place", "faction": "faction"}[kind]
+    part = _part_of(close, name) if kind == "location" else ""
     return (f"'{name}' is close to {', '.join(close[:3])}. The same {what} under two names "
             f"splits what is known about them, so this is refused: look at bash tools/{tool} "
-            f"\"{first}\". A second name for them is an alias. If it really is another "
+            f"\"{first}\". A second name for them is an alias. {part}If it really is another "
             f"{what}, add --another.")
+
+
+def _part_of(close: list[str], name: str) -> str:
+    """For a new place whose name holds a close site's ("Velvet Room Alley" beside
+    The Velvet Room): the site form, as a sentence, or ''."""
+    words = str(name).split()
+    for cid in close:
+        site = cid.partition(":")[2]
+        if "#" in site:
+            continue
+        own = set(normalize_entity_name(site).split())
+        rest = [w for w in words if normalize_entity_name(w) and normalize_entity_name(w) not in own]
+        if own and own <= set(normalize_entity_name(name).split()) and rest:
+            return (f"If it is part of {site} (a room, a yard, an alley), it is a location in "
+                    f"that site: \"{site}#{' '.join(rest)}\". ")
+    return ""
 
 
 def needs_short_name(name: str) -> bool:

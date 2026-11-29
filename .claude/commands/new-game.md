@@ -272,7 +272,8 @@ bash tools/gm-session.sh opening <<'EOF'
   "time": "<YYYY-MM-DD HH:MM>",
   "place": {"name": "<the place>", "position": "<where it is>", "description": "<what it is like>"},
   "exits": [{"name": "<what you can see>", "position": "<where it is>",
-             "description": "<what it is like, a sentence or two>", "aliases": ["<short name>"]}],
+             "description": "<what it is like, a sentence or two>", "aliases": ["<short name>"]},
+            {"name": "<the place>#<a room in it>", "description": "<what it is like>"}],
   "npcs": [{"name": "<Name>", "who": "<who they are>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
             "aliases": ["<short name>"], "physique": "<…>", "style": "<…>",
             "presence": "<…>", "big_five": "<O1 C0 E2 A-1 N1>", "voice": "<…>",
@@ -291,6 +292,10 @@ bash tools/gm-session.sh opening <<'EOF'
 }
 EOF
 ```
+
+**A room of the place** (upstairs, the back office, its alley) is a location in its site,
+`"<the place>#<the room>"`, not a place beside it: it shares the place's presence, people
+and facts, and the place's card lists it.
 
 **Give every NPC on the stage a look and a personality** in the opening (the PC gets
 theirs at `/create-character`): `physique` (sex, age, ethnicity, build, distinguishing

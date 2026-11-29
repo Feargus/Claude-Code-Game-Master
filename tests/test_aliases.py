@@ -205,3 +205,14 @@ def test_a_long_name_needs_a_short_one_on_the_command_line(world):
             'by a name they know: bash tools/gm-npc.sh alias "Kelvin Ash" "<short name>"') in r.stdout
     assert create("Ines Calderon", "a sergeant", "--no-alias").returncode == 0
     assert create("Sir Wren", "a knight").returncode == 0       # one word, titles aside
+
+
+def test_a_place_named_after_a_site_is_offered_the_site_form(world, capsys):
+    """'Lanternside Stairwells' beside Lanternside: refused as close, with the site
+    form offered beside the alias and --another."""
+    ws, camp = world
+    assert not LocationManager(ws).add_location("Lanternside Stairwells", "below", "Wet stairs.")
+    err = capsys.readouterr().err
+    assert ('If it is part of Lanternside (a room, a yard, an alley), it is a location in that '
+            'site: "Lanternside#Stairwells".') in err
+    assert "add --another" in err
