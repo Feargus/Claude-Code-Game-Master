@@ -741,6 +741,25 @@ class ConsequenceManager(EntityManager):
         self.json_ops.save_json(self.consequences_file, data)
         return c
 
+    def edit(self, consequence_id: str, text: str) -> tuple[dict[str, Any], str]:
+        """Reword a waiting consequence (a clock's outcome too), when the story has
+        moved on from what it says. One that fired has played out: refused. Its
+        triggers and effects stay; with a future fact (--fact), the new text is the
+        fact it becomes. Returns (the consequence, its old text); raises ValueError."""
+        if not str(text or "").strip():
+            raise ValueError("Say what happens, in a sentence.")
+        data = self.json_ops.load_json(self.consequences_file)
+        c, error = self._find_active(data, consequence_id)
+        if not c:
+            raise ValueError(error)
+        if c.get('fired'):
+            raise ValueError(f"{c['id']} has fired already: what happened is its facts now "
+                             f"(gm-note.sh edit).")
+        before = c['consequence']
+        c['consequence'] = " ".join(str(text).split())
+        self.json_ops.save_json(self.consequences_file, data)
+        return c, before
+
     def tick_from_session(self, on_the_way: bool = False) -> dict[str, list[dict[str, Any]]]:
         """Build world_state from current campaign state, then tick(). `on_the_way`
         (a journey's time, gm-session.sh move --takes): the character is at no place
@@ -1072,6 +1091,9 @@ def main():
     subparsers.add_parser('tick', help='Fire consequences whose triggers match the current scene')
 
     subparsers.add_parser('log', help='Why each consequence fired')
+    edit_parser = subparsers.add_parser('edit', help='Reword a waiting consequence')
+    edit_parser.add_argument('id', help='Consequence id (c12)')
+    edit_parser.add_argument('text', help='What happens, as it now stands')
     rearm_parser = subparsers.add_parser('rearm', help='A fired consequence waits again')
     rearm_parser.add_argument('id', help='Consequence id (c12)')
 
@@ -1167,6 +1189,13 @@ def main():
             for p in prov:
                 print(f"  {p['id']} {p['consequence']}")
                 print(f"      ↳ {p['reason']} @ {p['fired_at']}")
+
+    elif args.action == 'edit':
+        try:
+            c, before = manager.edit(args.id, args.text)
+        except ValueError as error:
+            sys.exit(emit_error(str(error)))
+        print(f"[SUCCESS] {c['id']} reworded (was: {before})")
 
     elif args.action == 'rearm':
         try:

@@ -16,6 +16,8 @@ Actions:
   fire <id> [--by <fact id>] [--reason "..."]
                                  - Fire a consequence by hand (its condition happened)
   resolve <id>                   - Resolve a fired consequence (once it has played out)
+  edit <id> "<what happens>"     - Reword a waiting one (a clock's outcome too) when the
+                                   story has moved on; its triggers and effects stay
   rearm <id>                     - A fired consequence waits again (the moment was wrong)
   log                            - Why things fired
   list-resolved                  - List resolved consequences
@@ -102,6 +104,14 @@ case "$ACTION" in
         $PYTHON_CMD "$LIB_DIR/consequence_manager.py" log
         ;;
 
+    edit)
+        if [ "$#" -lt 2 ]; then
+            echo "Usage: gm-consequence.sh edit <id> \"<what happens>\""
+            exit 1
+        fi
+        $PYTHON_CMD "$LIB_DIR/consequence_manager.py" edit "$1" "$2"
+        ;;
+
     rearm)
         if [ "$#" -lt 1 ]; then
             echo "Usage: gm-consequence.sh rearm <id>"
@@ -132,7 +142,7 @@ case "$ACTION" in
 
     *)
         echo "Unknown action: $ACTION"
-        echo "Valid actions: add, check, tick, log, rearm, fire, resolve, list-resolved"
+        echo "Valid actions: add, check, tick, log, edit, rearm, fire, resolve, list-resolved"
         exit 1
         ;;
 esac

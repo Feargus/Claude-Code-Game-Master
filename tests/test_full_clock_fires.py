@@ -104,3 +104,24 @@ def test_the_command(dcc_world):
     assert made.stdout.splitlines()[0] == f"[SUCCESS] Added clock Doom, with its outcome {outcome['id']}"
     removed = run("remove", "Doom")
     assert removed.stdout.strip() == f"[SUCCESS] Removed clock Doom, and what waited on it: {outcome['id']}"
+
+
+def test_an_outcome_can_be_reworded_until_it_fires(dcc_world):
+    """The story moves on from what a waiting consequence says: `edit` rewords it,
+    triggers and all kept; one that fired has played out."""
+    env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world))
+
+    def run(*words):
+        return subprocess.run(["bash", str(ROOT / "tools" / "gm-consequence.sh"), *words],
+                              capture_output=True, text=True, env=env)
+    outcome = ThreatClockManager(dcc_world).add_clock("Doom", 1, advance_on="event",
+                                                      consequence=DOOM)["outcome"]
+    r = run("edit", outcome, "The floor collapses under the Drain instead.")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == f"[SUCCESS] {outcome} reworded (was: {DOOM})"
+    [c] = [c for c in _store(dcc_world)["active"] if c["id"] == outcome]
+    assert c["consequence"] == "The floor collapses under the Drain instead."
+    assert c["triggers"] == [{"type": "on_clock", "match": "clock:Doom:1"}]
+    ThreatClockManager(dcc_world).advance("Doom")
+    r = run("edit", outcome, "Something else.")
+    assert r.returncode == 1 and "has fired already" in r.stderr
