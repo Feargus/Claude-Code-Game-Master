@@ -66,13 +66,6 @@ def test_choices_on_confirmation_says_exactly_three(dcc_world, capsys, monkeypat
     assert "exactly three numbered" in out
 
 
-def test_tight_pacing_keeps_opt_in_cap(dcc_world):
-    sm = SessionManager(dcc_world)
-    sm.set_preference("beat_length", "tight")
-    ctx = SessionManager(dcc_world).get_full_context()
-    assert "AT MOST ONE new world development" in ctx
-
-
 def test_pending_consequences_render_real_text_not_unknown(dcc_world):
     """Regression guard for the consequence-display bug.
 

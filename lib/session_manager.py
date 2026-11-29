@@ -21,13 +21,11 @@ class SessionManager(EntityManager):
     # Per-campaign play-style defaults. `action_menu` controls whether the GM ends
     # each beat with exactly three numbered choices (on) or an open prompt (off). Stored
     # under overview.preferences; surfaced in get_full_context so the GM honors it.
-    # `beat_length` picks the pacing line. Same storage + surfacing.
     # `rag_inspiration` makes the GM pull source passages every beat or so for
     # grounded narration detail rather than improvising from memory. Off by default
     # (a campaign without a book has nothing to search); on with
     # "rag_inspiration": true here or in a campaign's overview.preferences.
-    DEFAULT_PREFERENCES = {"action_menu": True,
-                           "beat_length": "adaptive", "rag_inspiration": False}
+    DEFAULT_PREFERENCES = {"action_menu": True, "rag_inspiration": False}
 
     def __init__(self, world_state_dir: str = None):
         super().__init__(world_state_dir)

@@ -115,19 +115,9 @@ class Brief:
     def _section_play_style(self) -> list[str]:
         lines = []
         # --- Play style: only what differs from the defaults CLAUDE.md states ---
-        # (action menu on, adaptive pacing, no book inspiration). A line
+        # (action menu on, no book inspiration). A line
         # that only repeated CLAUDE.md cost 300 tokens a brief and drifted from it.
         prefs = self.get_preferences()
-        if prefs.get("beat_length", "adaptive") == "tight":
-            lines.append("Pacing: TIGHT — a beat is the player's action, its immediate "
-                         "consequence, and AT MOST ONE new world development. Then stop at "
-                         "the first moment the player could plausibly act. Scene-state "
-                         "changes (distance closing, arrivals, reveals, an NPC deciding "
-                         "something new) do not happen on their own — each waits for a "
-                         "player action to carry it, and each is its own beat. Before "
-                         "sending, test: could the player reasonably say 'wait — I do X' "
-                         "anywhere in this reply? If yes, cut there. Keep prose short: a few "
-                         "sentences to a short paragraph.")
         if prefs.get("rag_inspiration", False):
             lines.append("Inspiration: every beat (or every other beat), run "
                          "`gm-search.sh \"<what's happening now>\" --rag-only` and mine the "
