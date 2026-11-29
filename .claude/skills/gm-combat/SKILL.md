@@ -20,7 +20,7 @@ bash tools/gm-combat.sh add-enemy "street thug 2" --as "street thug"
 bash tools/gm-combat.sh add-enemy "Rook" --as "Rook"
 ```
 
-Contests use the sheet's name ("street thug"), not the numbered line; the fight shows each line's sheet. An enemy without stats gets them first, as [Rolling](../gm-skills/SKILL.md#rolling) describes.
+Contests use the sheet's name ("street thug"), not the numbered line; the fight shows each line's sheet, and the faction it fights for (from the sheet, or `add-enemy … --faction <id>`). An enemy without stats gets them first, as [Rolling](../gm-skills/SKILL.md#rolling) describes. For interchangeable enemies, look for a kind that fits (`gm-mob.sh list`, `--faction <id>` for whose people they are); if none does, make one now, fitted to the scene (`CLAUDE.md`, the stats row).
 
 ## Order
 
@@ -96,4 +96,4 @@ The fourth wound in head, chest or groin kills. There is no dying state and no r
 bash tools/gm-combat.sh end
 ```
 
-A fight is won by any means, not only by killing: driving the enemy off, an escape, a trick. `end` pays XP for every enemy taken out by itself; driving them off or escaping is an achievement (`gm-growth`).
+A fight is won by any means, not only by killing: driving the enemy off, an escape, a trick. `end` pays XP for every enemy taken out by itself; driving them off or escaping is an achievement (`gm-growth`). For each faction whose people fought, `end` asks about the two things a fight can change: its Standing (once it learns of it) and its presence here.

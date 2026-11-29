@@ -19,10 +19,13 @@ written onto the sheet at creation (new_character.py).
 campaign's mobs.json (the repo's mobs.json in gm-skills is the scale, read-only).
 Everything is checked before it is saved; the GM never edits these files by hand.
 
-    gm-mob.sh list
+    gm-mob.sh list [--faction <faction>]
     gm-mob.sh show "<mob>"
-    gm-mob.sh add "<mob>" --note "..." [--attr STR=14]... [--skill Brawling=3]... [--wounds N]
-    gm-mob.sh stats "<mob>" [--attr ...] [--skill ...] [--remove-skill X] [--wounds N] [--note ...]
+    gm-mob.sh add "<mob>" --note "..." [--faction <faction>] [--attr STR=14]... [--skill Brawling=3]... [--wounds N]
+    gm-mob.sh stats "<mob>" [--attr ...] [--skill ...] [--remove-skill X] [--wounds N] [--note ...] [--faction ...]
+
+A kind of enemy can be one faction's people (`--faction`, in identity.factions): the
+fight names it, and its end asks about that faction's Standing and presence.
 """
 
 import difflib
@@ -166,8 +169,29 @@ def is_sketch(entry: dict[str, Any]) -> bool:
                 and "wounds" in (entry.get("body") or {}))
 
 
-def describe(name: str, entry: dict[str, Any]) -> str:
-    """One readable block."""
+def mob_faction(entry: dict[str, Any]) -> str:
+    """The faction a kind of enemy belongs to, by id, or '': whose people they are.
+    Not a membership as an NPC's: a mob knows nothing (it holds no facts)."""
+    found = ((entry or {}).get("identity") or {}).get("factions") or []
+    return next((m["id"] for m in found if isinstance(m, dict) and m.get("id")), "")
+
+
+def set_faction(entry: dict[str, Any], json_ops, faction: str) -> None:
+    """Make the kind of enemy the people of `faction` (name, alias or id); '' for
+    none. Raises StatError for an unknown faction."""
+    identity = entry.setdefault("identity", {})
+    if not str(faction).strip():
+        identity.pop("factions", None)
+        return
+    from world_ids import WorldIds
+    cid, error = WorldIds(json_ops).resolve_as(faction, ("faction",))
+    if error:
+        raise StatError(error)
+    identity["factions"] = [{"id": cid.partition(":")[2]}]
+
+
+def describe(name: str, entry: dict[str, Any], factions: dict | None = None) -> str:
+    """One readable block; `factions`: {id: record}, so a faction reads by name."""
     stats = entry.get("stats") or {}
     attrs = stats.get("attributes") or {}
     order = [a for a in ATTRIBUTES if a in attrs] + (["default"] if "default" in attrs else [])
@@ -176,6 +200,10 @@ def describe(name: str, entry: dict[str, Any]) -> str:
     note = (entry.get("identity") or {}).get("background")
     if note:
         lines.append(f"  {note}")
+    fid = mob_faction(entry)
+    if fid:
+        lines.append(f"  people of: {((factions or {}).get(fid) or {}).get('name', fid)} "
+                     f"(faction:{fid})")
     lines.append("  attributes: " + (", ".join(f"{a} d{attrs[a]}" for a in order) or "(none: can't roll)"))
     lines.append("  skills: " + (", ".join(f"{k} {v}" for k, v in skills.items()) or "(none listed)"))
     if "default" in skills:
@@ -280,16 +308,43 @@ class Mobs:
         return warnings
 
 
+def _list(mobs: "Mobs", names: dict, faction: str | None) -> None:
+    """The campaign's kinds of enemy (with `faction`, only its people), then the
+    repo's examples, the scale; with none of a faction's, how to make one."""
+    campaign = mobs.campaign()
+    if faction:
+        from world_ids import WorldIds
+        cid, error = WorldIds(mobs.json_ops).resolve_as(faction, ("faction",))
+        if error:
+            raise StatError(error)
+        fid = cid.partition(":")[2]
+        name = (names.get(fid) or {}).get("name", fid)
+        campaign = {k: e for k, e in campaign.items() if mob_faction(e) == fid}
+        print(f"Kinds of enemy that belong to {name}:" if campaign else
+              f"No kind of enemy belongs to {name} yet. If one appears, make it, fitted to the scene: "
+              f"bash tools/gm-mob.sh add \"<kind>\" --note \"<one line>\" --faction {fid} "
+              f"--attr ... --wounds N")
+    else:
+        print("This campaign's mobs:" if campaign else "This campaign has no mobs of its own.")
+    for key, entry in campaign.items():
+        print(describe(key, entry, names))
+    print("\nThe repo's example mobs (the scale for new ones):")
+    for key, entry in mobs.repo().items():
+        print(describe(key, entry, names))
+
+
 def main() -> int:
     from cli_output import Parser
     parser = Parser(description="Mobs: interchangeable enemies with stats")
     sub = parser.add_subparsers(dest="action")
-    sub.add_parser("list")
+    p = sub.add_parser("list")
+    p.add_argument("--faction", help="only the kinds that are this faction's people")
     p = sub.add_parser("show")
     p.add_argument("name")
     for action in ("add", "stats"):
         p = sub.add_parser(action)
         p.add_argument("name")
+        p.add_argument("--faction", help='whose people they are: a faction ("" for none)')
         p.add_argument("--attr", action="append", default=[], help="ATTR=DIE, e.g. STR=12; default=10 for the rest")
         p.add_argument("--skill", action="append", default=[], help="Skill=VALUE, e.g. Brawling=3")
         p.add_argument("--remove-skill", dest="remove_skill", action="append", default=[])
@@ -298,23 +353,22 @@ def main() -> int:
     args = parser.parse_args()
     try:
         mobs = Mobs()
+        import factions as faction_records
+        names = faction_records.known(mobs.json_ops)
         if args.action == "list":
-            campaign = mobs.campaign()
-            print("This campaign's mobs:" if campaign else "This campaign has no mobs of its own.")
-            for key, entry in campaign.items():
-                print(describe(key, entry))
-            print("\nThe repo's example mobs (the scale for new ones):")
-            for key, entry in mobs.repo().items():
-                print(describe(key, entry))
+            _list(mobs, names, args.faction)
         elif args.action == "show":
             key, entry, where = mobs.find(args.name)
-            print(describe(key, entry) + ("" if where == "campaign" else "\n  (a repo example mob)"))
+            print(describe(key, entry, names)
+                  + ("" if where == "campaign" else "\n  (a repo example mob)"))
         elif args.action in ("add", "stats"):
             create = args.action == "add"
             current = {} if create else mobs.campaign().get(
                 mobs._key(mobs.campaign(), args.name) or "", {})
             entry = merged(current, parse_pairs(args.attr, "attr"), parse_pairs(args.skill, "skill"),
                            args.remove_skill, args.wounds, args.note)
+            if args.faction is not None:
+                set_faction(entry, mobs.json_ops, args.faction)
             warnings = mobs.save(args.name, entry, create)
             key = mobs._key(mobs.campaign(), args.name)
             print("\n".join(saved_lines(key, entry, warnings, create)))

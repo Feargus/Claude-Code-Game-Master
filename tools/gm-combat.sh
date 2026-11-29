@@ -5,6 +5,7 @@
 #   gm-combat.sh add-enemy "street thug 1" --as "street thug"   # wounds from its sheet
 #   gm-combat.sh add-enemy "Rook" --as Rook                      # an NPC, the same way
 #   gm-combat.sh add-enemy "something odd" 2                     # or the wounds by hand
+#                                  [--faction <faction>]           # who it fights for, if its sheet says none
 #   gm-combat.sh wound "street thug 1" 1 --note "right arm disabled"
 #   gm-combat.sh condition "street thug 1" add prone
 #   gm-combat.sh header        # show the fight

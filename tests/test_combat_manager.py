@@ -112,3 +112,46 @@ def test_each_command_says_what_it_did(dcc_world):
     ended = run("end").stdout.splitlines()               # the test character has growth due
     assert ended[0] == "[SUCCESS] The fight is over. Taken out: rat 1; +10 XP"
     assert ended[1].startswith("[DO] Growth due (") and len(ended) == 2
+
+
+def test_a_kind_of_enemy_belongs_to_a_faction_and_the_fight_says_whose(dcc_world):
+    """A mob can be a faction's people (`gm-mob.sh --faction`); an NPC's open
+    memberships count the same. Each fight line names who it fights for, and the
+    end asks, per faction, about its Standing and its presence here."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+
+    def mob(*words):
+        return subprocess.run([sys.executable, str(root / "lib" / "stat_block.py"), *words],
+                              capture_output=True, text=True, cwd=str(Path(dcc_world).parent))
+    made = mob("add", "tower guard", "--note", "a guard in grey", "--faction", "The Crawlers",
+               "--attr", "default=10", "--wounds", "2")
+    assert made.returncode == 0, made.stderr
+    listed = mob("list", "--faction", "crawlers").stdout
+    assert listed.startswith("Kinds of enemy that belong to The Crawlers:\ntower guard:")
+    assert "people of: The Crawlers (faction:crawlers)" in listed
+    nobody = mob("list", "--faction", "showrunners").stdout
+    assert nobody.startswith("No kind of enemy belongs to The Showrunners yet.")
+    assert "--faction showrunners" in nobody
+    assert mob("add", "odd guard", "--note", "x", "--faction", "Nobody At All").returncode == 1
+
+    m = CombatManager(dcc_world)
+    m.start()
+    m.add_combatant("tower guard 1", sheet="tower guard")
+    m.add_combatant("tower guard 2", sheet="tower guard")
+    m.add_combatant("a showrunner drone", 1, faction="showrunners")
+    assert "tower guard 1, The Crawlers [rolls as tower guard]: ○○" in m.header()
+    m.wound("tower guard 1", 2)
+    out = m.end()
+    assert out["sides"] == {"crawlers": {"in": ["tower guard 1", "tower guard 2"],
+                                         "down": ["tower guard 1"]},
+                            "showrunners": {"in": ["a showrunner drone"], "down": []}}
+    lines = m.after_fight_lines(out["sides"])
+    assert lines[0].startswith("[CHECK] In this fight for The Crawlers: tower guard 1 (down), "
+                               "tower guard 2. Standing, once it learns of it: bash tools/"
+                               "gm-rule.sh change \"Standing\" \"faction:crawlers\" -N")
+    assert lines[1].startswith("  Its presence at Warehouse Street Level (not set), if the fight "
+                               "changed its hold there: bash tools/gm-location.sh presence "
+                               "\"Warehouse Street Level\" crawlers=N")
