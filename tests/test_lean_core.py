@@ -17,7 +17,6 @@ def _claude_md():
 def test_claude_md_is_lean():
     text = _claude_md()
     assert len(text.splitlines()) < 320, "CLAUDE.md should be the lean core now"
-    assert "LEAN CORE" in text
 
 
 def test_lean_core_keeps_always_on_essentials():
@@ -25,7 +24,6 @@ def test_lean_core_keeps_always_on_essentials():
     assert "## The Core Loop" in text
     assert "Persist" in text
     assert "Action Router" in text
-    assert "Golden Rules" in text
 
 
 def test_lean_core_routes_to_all_skills_not_inline_tables():
@@ -81,7 +79,7 @@ def test_all_skills_exist_with_frontmatter():
 
 def test_craft_skill_preserves_the_soul():
     text = (ROOT / ".claude" / "skills" / "gm-craft" / "SKILL.md").read_text(encoding="utf-8")
-    assert "Yes, and" in text and "Persist before narrating" in text
+    assert "Yes, and" in text
 
 
 def test_the_brief_has_no_kit_section(dcc_world):

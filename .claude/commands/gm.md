@@ -93,8 +93,8 @@ fitting default (an iconic opening for this world/character) but make it plain t
 their own: a specific location, a particular scene, or a point in the timeline. Build the
 opening around **that** start and write it in one call: `bash tools/gm-session.sh opening <<'EOF'`, the JSON, a line `EOF`
 (the place, its exits, the people there and what the character knows of them, the main plot (the character's trouble) and its hook,
-the premise and secrets, the antagonist's clock, the start time; the fields and an example: `lib/opening.py` and
-`/new-game` Phase E). Then narrate the first scene from what it prints.
+the premise and secrets, the antagonist's clock, the start time; the fields and an example: `/new-game`, Phase E,
+in `.claude/commands/new-game.md`). Then narrate the first scene from what it prints.
 
 ---
 

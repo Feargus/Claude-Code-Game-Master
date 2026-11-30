@@ -10,7 +10,7 @@ this repo migrated *away* from (the pre-lean `CLAUDE.md` is 1227 lines, in git h
 ## The line between router and skill
 
 **Router keeps:** the core loop, persist-before-narrate, the action router table, movement,
-output format, the search guide, the memory policy, the golden rules, and stakes/death.
+output format, the search guide, the memory policy, and stakes/death.
 These are needed *every* turn or needed to decide *which* skill to load.
 
 **Skills hold:** anything you need only in a specific moment — combat resolution,
@@ -24,13 +24,13 @@ exactly that reason.
 
 `tests/test_lean_core.py` is a real guard, and unusually specific for a documentation rule:
 
-- `CLAUDE.md` must be **under 320 lines** and contain `LEAN CORE`
+- `CLAUDE.md` must be **under 320 lines**
 - it must still contain the load-bearing sections by name (Core Loop, Action Router,
-  Movement, Output Format, Search Guide, Auto Memory Policy, Golden Rules, `uv run python`)
+  Movement, Output Format, Search Guide, Auto Memory Policy, `uv run python`)
 - it must name **all seven** skills, so a skill can't be orphaned by a router edit
 - every skill must exist with matching `name:` frontmatter
-- `gm-craft` must still contain `"Yes, and"` and `"Persist before narrating"` — the one
-  content assertion, guarding what the test calls the soul
+- `gm-craft` must still contain `"Yes, and"` — the one content assertion, guarding
+  what the test calls the soul
 
 Adding a skill without adding it to `ALL_SKILLS` and the router leaves it unroutable and
 untested.

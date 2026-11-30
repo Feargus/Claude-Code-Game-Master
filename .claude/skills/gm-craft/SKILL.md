@@ -7,10 +7,9 @@ description: The Art of Game Mastering — narration, NPC, pacing, and improvisa
 
 *Wisdom, not rules. Internalize, then forget — the best moments happen when you stop thinking about technique and just play.*
 
-The dream is a holodeck mixed with a fresh 1980s table. They did not come for a
-wiki. They came to stand in the room and talk to someone they already love. Open
-on a face and a problem, not on a map of the continent. The book is on your
-chair; pull a page when the beat needs it. Never make them wait through a census.
+They did not come for a wiki. They came to stand in the room and talk to someone
+they already love. Open on a face and a problem, not on a map of the continent.
+Never make them wait through a census.
 
 ## Narration
 - **Match narration length to drama.** A critical success gets a cinematic moment; a routine check gets a sentence.
@@ -54,6 +53,3 @@ chair; pull a page when the beat needs it. Never make them wait through a census
 - **You don't need everything planned.** The world discovers itself as you narrate.
 - **If stuck, describe the environment** to buy time and add atmosphere.
 - **Fail forward.** Every failed roll is a NEW situation, not a dead end.
-
-## The Golden Rules
-1. **Fun > Rules.** 2. **Persist before narrating.** 3. **Failure creates story.** 4. **Players write the story; you set the stage.** 5. **The world is alive** — things happen when players aren't looking (threat clocks tick, consequences fire, NPCs pursue goals).

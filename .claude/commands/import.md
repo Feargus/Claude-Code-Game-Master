@@ -216,12 +216,13 @@ are (someone from the book, or their own concept), fast or slow as the player ch
 the book; that one NPC is created first (`gm-npc.sh create`, from what the book says),
 and stays out of the opening's people.
 
-Then write the opening, before narrating, in one call (the fields: `lib/opening.py`).
+Then write the opening, before narrating, in one call (the example below; the fields it
+leaves out are listed under the example in `/new-game`, Phase E: `.claude/commands/new-game.md`).
 It makes the place, exits and people through the normal tools, and keeps nothing if any
 part is refused. **Every campaign starts with its main plot:** the character's trouble,
 made concrete; it involves the character specifically. Its `hook` is the
-problem that will not wait and becomes its first beat; its `npcs` and `locations` may
-name people and places on the horizon that get no record yet.
+problem that will not wait and becomes its first beat; its `involves` names people and
+places that are records: made by this opening, or already there.
 
 **Give the story a spine — the antagonist's clock.** A stage without a countdown is
 inert. At least one development carries a threat clock whose aim completes off-screen
