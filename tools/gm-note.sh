@@ -29,7 +29,7 @@ usage() {
     echo "                                                    facts by who knows them, who they're about"
     echo "       gm-note.sh recent [N]                        the last N facts (default 10)"
     echo ""
-    echo "A fact is one sentence or two; it has no category."
+    echo "A fact is one sentence or two."
     echo "about: who or what the fact concerns: player, npc:<name>, location:<name>."
     echo "Names found in the text are added by themselves; --not-about drops a wrong one."
     echo "holders: who knows it. Default: the player and the NPCs present."
@@ -43,6 +43,10 @@ usage() {
 if [ "$#" -lt 1 ]; then
     usage
     exit 1
+fi
+if [ "$1" = "help" ] || [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+    usage
+    exit 0
 fi
 
 require_active_campaign

@@ -64,3 +64,13 @@ def test_a_beat_or_a_development_with_a_category_is_refused(dcc_world):
                        env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
     assert r.returncode == 1 and "has no category" in r.stdout + r.stderr
     assert _facts(dcc_world) == before
+
+
+def test_help_is_the_overview_of_every_command(dcc_world):
+    """--help is no fact, and no add's help alone: the list of every command."""
+    before = _facts(dcc_world)
+    for word in ("--help", "-h", "help"):
+        r = _run(dcc_world, word)
+        assert r.returncode == 0 and r.stdout.startswith("Usage: gm-note.sh"), word
+        assert "gm-note.sh witness" in r.stdout and "gm-note.sh truth" in r.stdout
+    assert _facts(dcc_world) == before
