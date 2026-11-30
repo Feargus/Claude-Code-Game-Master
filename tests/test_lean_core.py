@@ -56,7 +56,7 @@ def test_the_death_protocol_is_a_skill_stated_once():
         if "gm-death" in line:
             assert "gm-player.sh kill --cause" in line, line
             assert line.index("gm-player.sh kill --cause") < line.index("gm-death"), line
-    assert sum("gm-death" in line for line in claude.splitlines()) == 3
+    assert sum("gm-death" in line for line in claude.splitlines()) == 2
     assert "Stakes & Death" in claude                                   # the rules before a death stay
 
 
