@@ -8,12 +8,9 @@ player and pushes the right thing into the scene.
 
 ---
 
-## First-Time Setup (auto-detect, run BEFORE greeting)
-1. `[ -d ".venv" ] && uv run python -c "import onnxruntime"` fails → run `/setup`.
-2. `bash tools/gm-campaign.sh list` empty → route to `/gm` (offers New Adventure: a world made together, from one sentence, or from a book).
-3. Campaigns exist but none is active (no `world-state/active-campaign.txt`) → show `bash tools/gm-campaign.sh list` and have the player pick, then `bash tools/gm-campaign.sh switch <name>`. Do NOT run `/setup`; state tools refuse to run until one is active.
-4. Active campaign but no `character.json` → "Who are you in this world?" (their own concept, a role from this world, or someone from the book), then the `/create-character` interview. In a new campaign, then the opening: `/gm` → ENTERING A WORLD.
-5. All good → greet, offer `/gm`.
+## Before play
+If `[ -d ".venv" ] && uv run python -c "import onnxruntime"` fails, run `/setup`. Otherwise greet and offer `/gm`: it
+shows the campaigns, starts a new one, and asks who the character is when there is none yet.
 
 ## The Core Loop
 Every interaction: **CONTEXT → DECIDE → EXECUTE → PERSIST → NARRATE.**
@@ -62,32 +59,27 @@ outcome is genuinely certain (trivial, or literally impossible).
   already keeps every roll). Diegetic interfaces like the header, `gm-body.sh show`
   and the character sheet are the exceptions during play; character creation and
   `/gm character` are exceptions too.
-- **Other dice:** a world rule that rolls (a price, a first reaction: YOUR WORLD'S
-  RULES) rolls with `gm-rule.sh roll`, which reads its result. A one-off chance in
-  the story: `bash tools/gm-dice.sh "1d20+5"` (also `2d6`, `2d6+1d4-1`). It prints
-  the sum and nothing else.
 - **Things nobody does:** a skill contest is for an action someone takes. A process
   that just runs its course (water seeping into a cracked seal, a fire spreading,
   a cheap part failing) or pure chance (a coin toss, a die rolled in the story)
   takes no skill. Decide it from the established facts when the outcome follows
-  from them; when it is truly uncertain, roll plain dice (`gm-dice.sh`, e.g. a d6 with
-  the odds set before the roll); when it unfolds over time, use a clock. A character
+  from them; when it is truly uncertain, roll plain dice (`gm-dice.sh "1d6"`, also `"2d6+1"`:
+  it prints the sum; set the odds before the roll); when it unfolds over time, use a clock. A character
   who steers the process (working the water in by hand) is acting again: a skill.
 
 ## Movement (everyday places)
 1. Validate destination (`gm-location.sh show "<place>"`); reachable? obstacles? 2. Travel time: minutes within a site, about half an hour from one place to the next; the ground, a vehicle, running or sneaking change it. 3. A place is on disk before it is narrated: a new one, or one without a description, first (the row "A new place" below). Then `bash tools/gm-session.sh move "<loc>" --takes <travel time>` (e.g. `20m`, `2h`): the travel time passes first, then the move (it refuses a place that isn't recorded or described, before any time passes). The journey **stops on the way** for what has to be played now, as `gm-time.sh advance` does (`--through "<name>"` too): the party has not arrived and doesn't move; the output gives the `move` with the time left. A fact noted during such a stop takes `--nowhere` or `--at`, since the records still place the character at the start. Without `--takes`, no time passes. The new scene holds only the party: `gm-scene.sh enter` whoever is there (the place's card, which `move` prints, lists who is usually found there). 4. Arrival awareness: if something here is hidden, roll the player's Awareness and mention only what they notice. 5. Narrate.
 
 ## Scene context (read at session start) and scene cards (come by themselves)
-`bash tools/gm-session.sh context` is the brief, read at session start: PLOTS (every open plot, most pressing
-first: where it stands, its clocks, its consequences waiting for a recorded fact, and what the character doesn't know of it), IN NO
-PLOT (the same for what belongs to none), the character, YOUR WORLD'S RULES (full, never truncated), the voice, THE
-SCENE and LATEST (the newest facts not shown above). THE SCENE is cards: the place (description, exits, who is usually found
-there, the facts that fit the scene best: what the character knows, then what they don't), then a card for each person present (their sheet; their attitude towards the player
-first; what they know that the player doesn't; what they believe wrongly; what is true about them that they don't
-know; a count of what they share with the player), then a card for each faction here (present at the place, with a member in the scene, or with a plot tied to the place). Play people and factions from their cards: a faction from its impulses and values. During play the cards come with
-the commands that change the scene: `gm-session.sh move` prints the new site's card when it comes from another site (with the plots that involve it or one of its locations, who is usually found in it and where, the facts that fit anywhere in it), then the location's description; a move within one site prints only the location's description. `gm-scene.sh enter` prints a card for each person who enters, `gm-scene.sh` alone the whole
-scene. A fact already printed above is named by id ("also f12"). More than three facts in a list: the card names
-the `gm-note.sh find` that lists the rest.
+`bash tools/gm-session.sh context` is the brief, read at session start; its sections say what they hold. Its THE SCENE
+is cards, and during play the cards come with the commands that change the scene: `gm-session.sh move` prints the new
+site's card when it comes from another site, then the location's description (within one site, only the description);
+`gm-scene.sh enter` prints a card for each person who enters, `gm-scene.sh` alone the whole scene. Narrate a place from
+its description. A place's card lists the facts that fit the scene best, what the character knows and then what they
+don't; a person's card starts with their attitude towards the player, then their sheet, what they know that the player
+doesn't and what they believe wrongly; a faction's card comes when the faction is here (present at the place, with a
+member in the scene, or with a plot tied to the place). Play people and factions from their cards: a faction from its
+impulses and values.
 
 **Never write a guess as a fact.** If something doesn't add up (a condition with no recorded cause, a pause that contradicts
 later facts), ask the player out of character before narrating or noting it.
