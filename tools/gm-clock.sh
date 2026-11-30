@@ -19,13 +19,14 @@
 #                                             recomputed at once (may fill and fire)
 #   gm-clock.sh text "Name" "new text"        Reword what a clock is about (its name stays)
 #   gm-clock.sh beats                         Filled clocks = dramatic beats due
-#   gm-clock.sh remove "Name"                 Remove a clock
+#   gm-clock.sh remove "Name"                 Remove a clock (and what waits only on it)
+#   gm-clock.sh <action> --help               An action's options in full
 
 
 source "$(dirname "$0")/common.sh"
 
 if [ "$#" -lt 1 ] || [ "$1" = "help" ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
-    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '3,23p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
 fi
 
