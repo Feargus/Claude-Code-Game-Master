@@ -6,8 +6,7 @@ description: Social / NPC interaction workflow — load NPC context, how they re
 # Social / NPC Interaction
 
 ## 1. Load NPC context
-If the NPC isn't in the scene yet (the brief's NPC block), put them there first: `bash tools/gm-scene.sh enter "[name]"`. Presence decides what they get to know and which consequences wait for them.
-`bash tools/gm-npc.sh show "[name]"`. Play them from their sheet: role, Big Five, demeanor, `voice` (how they talk), `tells` (what their body gives away), `want` and `goal`, `fears`; and from what they know (the brief's 'they know' lines, and `show`'s list of what they know and feel about the player: play what they hide as hidden). Check prior interactions + active plots.
+If the NPC isn't in the scene yet, `gm-scene.sh enter` them first. Play them from their card (`gm-npc.sh show "[name]"` for the whole sheet): role, Big Five, demeanor, `voice` (how they talk), `tells` (what their body gives away), `want` and `goal`, `fears`; and from what they know (the card's lists of what they know and feel about the player: play what they hide as hidden). Check prior interactions + active plots.
 
 ## 1b. Flesh a stub on first real contact
 NPCs correctly START with little: a name, a role, a usual place — that is the anti-gazetteer rule, not a bug. But the moment the player **meaningfully engages** one (talks to them, presses them, reads them), give them an interior so nobody the player actually talks to stays a stub: a **personality**, a **want**, a **secret**, how they **sound** and what gives them away, and persist them —
@@ -20,7 +19,7 @@ The Big Five: openness, conscientiousness, extraversion, agreeableness, neurotic
 Only on real contact — do not pre-flesh NPCs the player never engages. Once set, it rides into every future scene they're in.
 
 ## 2. Attitude
-Friendly (helpful, warm) · Neutral (professional, cautious) · Hostile (dismissive, cold). Read it from their recorded attitude towards the player (`gm-npc.sh attitude "<name>"`, also first under them in the brief and in `gm-npc.sh show`), what else they hold about the player, and their personality.
+Friendly (helpful, warm) · Neutral (professional, cautious) · Hostile (dismissive, cold). Read it from their recorded attitude towards the player (first on their card; `gm-npc.sh attitude "<name>"`), what else they hold about the player, and their personality.
 
 ## 3. Social mechanics — when to roll
 Roll with `gm-skill-contest.sh` (see `gm-skills`).

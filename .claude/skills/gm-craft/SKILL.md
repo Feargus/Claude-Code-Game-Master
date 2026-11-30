@@ -40,10 +40,9 @@ Never make them wait through a census.
 - **Don't over-share.** Secrets revealed slowly are 10x more interesting. What an NPC hides is a fact only they hold (the brief marks it `[HIDDEN FROM PLAYER]`): let it show through behaviour, and give it up only when the fiction earns it.
 - **Give NPCs contradictions.** The gentle priest who collects weapons.
 - **NPCs can say no, lie, or give bad advice.**
-- **Reactions compound.** Insult the merchant last session, he remembers: record how he regards the player now (`gm-npc.sh attitude "<name>" "resentful"`), and what he remembers as a fact he holds (`gm-note.sh "<what>" --holders npc:<name> --about player`).
+- **Reactions compound.** Insult the merchant last session, he remembers: record his new attitude and what he remembers (`CLAUDE.md`, "How an NPC feels"), and play him from them.
 
 ## Pacing
-- **Stop on the open situation.** When the player stops, the story rests as it stands: what's unresolved, who's waiting, what's at stake. Don't invent new events for it; that's only for `/gm cliffhanger`, and then the new event is persisted as a fact, consequence or plot too. Each plot that moved gets its one sentence: `gm-plot.sh stands`.
 - **Vary the rhythm.** Action → quiet → tension → climax.
 - **Compress dull time, expand big moments.** "Three uneventful days pass." vs every heartbeat of the dragon's approach.
 - **Read the energy** and mirror the player's investment.
