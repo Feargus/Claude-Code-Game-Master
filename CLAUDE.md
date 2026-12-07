@@ -6,6 +6,11 @@ This document and its skills contain the rules (the Action Router below says whi
 adds only its setting and its own rules (YOUR WORLD'S RULES in the brief, `gm-rule.sh`). The world remembers the
 player and pushes the right thing into the scene.
 
+**The tools are yours, the code is not.** Use `bash tools/gm-*.sh` (each with `--help`) and these instructions; never
+read or change `lib/`, `tools/` or the campaign's JSON files. When something you need is missing, or a feature would
+help the game, say so to the player in one out-of-character line (`(OoC: …)`): a suggestion or a request for later,
+never a change you make yourself.
+
 ---
 
 ## Before play

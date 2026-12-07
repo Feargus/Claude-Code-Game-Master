@@ -662,9 +662,9 @@ bash tools/gm-consequence.sh add "The precinct learns who shot Officer Hale" "th
 
 ### The repo's faction rules: power, Relation and the faction bag
 
-Every campaign with factions also has six rules of the repo's (`lib/faction_rules.py`),
-the same everywhere; they can't be defined or removed, and show on the faction cards,
-not in YOUR WORLD'S RULES:
+Every campaign with factions also has six rules of the repo's, the same everywhere;
+they can't be defined or removed, and show on the faction cards, not in YOUR WORLD'S
+RULES:
 - **Military, Economic, Political, Covert**: a faction's power, 0–10, held by factions
   (start 3). A faction acts with one of them, and a contest compares the same power.
 - **Relation**: how two factions stand, −5 (war) to +5 (allies), held by a pair of

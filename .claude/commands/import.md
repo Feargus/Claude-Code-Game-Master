@@ -45,15 +45,7 @@ Reading the book and putting it on the shelf...
 bash tools/gm-extract.sh prepare "<file-path>" "<campaign-name>"
 
 # REQUIRED here — every RAG read resolves against the ACTIVE campaign.
-bash tools/gm-campaign.sh switch "<campaign-name>"
-
-EXPECTED=$(uv run python lib/campaign_manager.py slugify "<campaign-name>")
-ACTIVE=$(bash tools/gm-campaign.sh active)
-ACTIVE_SLUG=$(uv run python lib/campaign_manager.py slugify "$ACTIVE")
-if [ "$ACTIVE_SLUG" != "$EXPECTED" ]; then
-    echo "MISMATCH — active is '$ACTIVE', expected '$EXPECTED'" >&2
-    exit 1
-fi
+bash tools/gm-campaign.sh switch "<campaign-name>" || exit 1
 CAMPAIGN_DIR=$(bash tools/gm-campaign.sh path)
 ```
 
@@ -128,7 +120,7 @@ bash tools/gm-extract.sh draft-bible --fields-json <<'EOF'
   "geography": {"nodes": [{"id":"maul","name":"The Maul"},{"id":"tower","name":"Elephant Tower"}], "edges": [{"from":"maul","to":"tower","adjacency":"across the temple quarter"}]}
 }
 EOF
-uv run python lib/world_bible.py validate
+bash tools/gm-bible.sh validate
 ```
 
 The factions are records of their own, not part of the bible (`gm-faction.sh create
@@ -148,13 +140,6 @@ the steps are `/new-game`'s Phase C step 2 and Phase E step 1 (`.claude/commands
 faction has 3 in each power and 0 with every other, which makes them all alike.
 
 Attributes are always the nine from `gm-skills`, actions are skill contests, and growth is `gm-growth`'s.
-
-```bash
-CAMPAIGN_DIR=$(bash tools/gm-campaign.sh path)
-uv run python lib/overview_seed.py "$CAMPAIGN_DIR" --fields-json <<'EOF'
-{"campaign_name": "<World>"}
-EOF
-```
 
 **The book's own rules.** Load the `gm-rules` skill. Model what the book's world
 runs on (a menace that grows, a price for sorcery, a city's patience) with its
@@ -191,12 +176,12 @@ bash tools/gm-extract.sh draft-bible --voice-json <<'EOF'
   "sample_passages": ["<verbatim 1>", "<verbatim 2>"]
 }
 EOF
-uv run python lib/world_bible.py validate
-uv run python lib/world_bible.py review
+bash tools/gm-bible.sh validate
+bash tools/gm-bible.sh review
 ```
 
 Ask them: **looks right — play it** / **change something**.
-`uv run python lib/world_bible.py confirm` only after they say so.
+`bash tools/gm-bible.sh confirm` only after they say so.
 
 ---
 

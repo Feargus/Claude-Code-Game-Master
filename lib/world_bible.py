@@ -121,33 +121,80 @@ class WorldBible:
         }
 
 
-def main():
-    import json
+def bible_lines(bible: dict[str, Any]) -> list[str]:
+    """The world bible as text, to read and to show the player for approval: its
+    name, tone, themes, voice, money, the world's own words and its places."""
+    lines = [str(bible.get("name") or "(no name yet)")
+             + ("" if bible.get("confirmed", True) else " (a draft, not confirmed yet)")]
+    if bible.get("tone"):
+        lines.append(f"Tone: {bible['tone']}")
+    themes = [t for t in bible.get("themes") or [] if str(t).strip()]
+    if themes:
+        lines.append("Themes:")
+        lines += [f"  - {t}" for t in themes]
+    voice = bible.get("voice") if isinstance(bible.get("voice"), dict) else {}
+    if voice.get("narration"):
+        lines.append(f"Narration: {voice['narration']}")
+    if voice.get("style"):
+        lines.append(f"Voice: {voice['style']}")
+    lines += [f"  | {p}" for p in voice.get("sample_passages") or []]
+    money = bible.get("currency")
+    lines.append(f"Money: {money.strip() if isinstance(money, str) and money.strip() else DEFAULT_CURRENCY}")
+    glossary = bible.get("glossary") if isinstance(bible.get("glossary"), dict) else {}
+    if glossary:
+        lines.append("The world's own words:")
+        lines += [f"  {term}: {(entry or {}).get('description', '')}" for term, entry in glossary.items()]
+    geography = bible.get("geography") if _is_graph(bible.get("geography")) else None
+    if geography and geography["nodes"]:
+        names = {n.get("id"): n.get("name") or n.get("id") for n in geography["nodes"] if isinstance(n, dict)}
+        lines.append("Places: " + ", ".join(str(n) for n in names.values()))
+        lines += [f"  {names.get(e.get('from'), e.get('from'))} – {names.get(e.get('to'), e.get('to'))}: "
+                  f"{e.get('adjacency', '')}" for e in geography["edges"] if isinstance(e, dict)]
+    return lines
 
+
+def review_lines(summary: dict[str, Any]) -> list[str]:
+    """The draft to show the player before play (WorldBible.review_summary)."""
+    lines = [f"{summary.get('name') or '(no name yet)'}: "
+             f"{'confirmed' if summary.get('confirmed') else 'a draft, not confirmed yet'}"]
+    for label, key in (("Tone", "tone"), ("Narration", "narration"), ("Voice", "voice_style")):
+        if summary.get(key):
+            lines.append(f"{label}: {summary[key]}")
+    if summary.get("themes"):
+        lines.append("Themes:")
+        lines += [f"  - {t}" for t in summary["themes"]]
+    for label, key in (("Factions", "factions"), ("The world's own rules", "rules")):
+        if summary.get(key):
+            lines.append(f"{label}: {', '.join(str(x) for x in summary[key])}")
+    return lines
+
+
+def main():
     from cli_output import Parser, emit_error
-    parser = Parser(description="World Bible")
-    parser.add_argument('action', nargs='?', default='validate',
-                        choices=['validate', 'show', 'review', 'confirm'])
+    parser = Parser(description="The world bible: check it, show it, confirm it")
+    parser.add_argument('action', choices=['validate', 'show', 'review', 'confirm'])
     args = parser.parse_args()
 
     wb = WorldBible()
+    if not wb.exists():
+        sys.exit(emit_error("No world-bible.json in this campaign yet: write it first "
+                            "(/new-game, Phase B; /import: gm-extract.sh draft-bible)."))
     if args.action == 'validate':
         ok, errs = wb.validate()
-        result = {'valid': ok, 'errors': errs, 'name': wb.bible.get('name')}
-        print(json.dumps(result, indent=2))
-        sys.exit(0 if ok else 1)
+        if not ok:
+            for error in errs:
+                print(f"[ERROR] world-bible.json: {error}", file=sys.stderr)
+            sys.exit(1)
+        print(f"[SUCCESS] The world bible of {wb.bible.get('name')} is complete")
     elif args.action == 'review':
         # The human-facing draft. A drafted world is `confirmed: false` until the
         # PLAYER approves what this prints — never confirm on their behalf.
-        summary = wb.review_summary()
-        print(json.dumps(summary, indent=2))
+        print("\n".join(review_lines(wb.review_summary())))
     elif args.action == 'confirm':
-        if not wb.exists():
-            sys.exit(emit_error('no world-bible.json to confirm'))
         wb.confirm()
-        print(f"World bible confirmed: {wb.bible.get('name')}")
+        print(f"[SUCCESS] World bible confirmed: {wb.bible.get('name')}")
     else:
-        print(json.dumps(wb.bible, indent=2))
+        print("\n".join(bible_lines(wb.bible)))
 
 
 if __name__ == "__main__":

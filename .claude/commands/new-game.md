@@ -94,7 +94,7 @@ all the seed context is fresh in mind. This is the world's identity — get it r
 here; everything else grows from the table.
 
 Write `world-bible.json` to the campaign dir with `confirmed: false` and ALL
-required keys (validated by `lib/world_bible.py`): `name`, `voice`
+required keys (checked by `gm-bible.sh validate`): `name`, `voice`
 (`narration`/`style`/`sample_passages`), `tone`, `themes`, `geography` (a graph of places:
 `{"nodes": [...], "edges": [...]}`, below). The factions are records of their own
 (`gm-faction.sh create`, below), not part of the bible.
@@ -135,8 +135,8 @@ world's own rules are not in the bible: they go into the ruleset in Phase C.
 
 Validate, then present for approval:
 ```bash
-uv run python lib/world_bible.py validate
-uv run python lib/world_bible.py show
+bash tools/gm-bible.sh validate
+bash tools/gm-bible.sh show
 bash tools/gm-faction.sh list
 ```
 

@@ -57,8 +57,8 @@ immediately, and only a freshly auto-drafted bible carrying `confirmed: false` i
 for human review. A campaign with no bible at all is playable — that is the `/new-game`
 path before consolidation.
 
-The gate is closed by a person, not by the pipeline: `world_bible.py review` prints the
-draft and `world_bible.py confirm` stamps it, and both `/import` and `/new-game` put a
+The gate is closed by a person, not by the pipeline: `gm-bible.sh review` prints the
+draft and `gm-bible.sh confirm` stamps it, and both `/import` and `/new-game` put a
 human between them. Nothing in the runtime confirms a bible on its own.
 
 `validate_bible` requires `name`, `voice`, `tone`, `themes`, `factions`, `geography`,
