@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from lib.cards import Cards
-from lib.items import ItemError, add_to_place, give, remove_from_place
+from lib.items import ItemError, add_to_place, give, remove_from_place, rename
 from lib.json_ops import JsonOperations
 
 CAMPAIGN = "dungeon-crawler-carl"
@@ -115,3 +115,43 @@ def test_the_commands(dcc_world, ops):
     assert r.returncode == 0 and "is hidden at Bone Garden" in r.stdout
     assert json.loads(json.dumps(ops.load_json("locations.json")["Bone Garden"]["items"])) == \
         [{"name": "a rusted key", "concealed": True}]
+
+
+def test_an_item_whose_state_changes_is_renamed_where_it_is(ops):
+    """The new key went live (Tithonus): renamed, not removed and added again, so it
+    stays the one item where it was, hidden as it was, with its note."""
+    give(ops, "Hunting Trap", "player", "Mordecai", concealed=True)
+    assert rename(ops, "hunting trap", "Hunting Trap (sprung)") == \
+        '[SUCCESS] "Hunting Trap" is now "Hunting Trap (sprung)" (Mordecai\'s gear)'
+    assert _npc_items(ops, "Mordecai")["gear"] == [{"name": "Hunting Trap (sprung)",
+                                                    "concealed": True}]
+    add_to_place(ops, "Bone Garden", "a rusted key", concealed=True, note="under a skull")
+    assert rename(ops, "a rusted key", "a bent key").endswith("(at Bone Garden)")
+    assert ops.load_json("locations.json")["Bone Garden"]["items"] == \
+        [{"name": "a bent key", "concealed": True, "note": "under a skull"}]
+
+
+def test_a_rename_is_refused_when_unclear_and_changes_nothing(ops):
+    give(ops, "Maul", "player", "Mordecai")
+    add_to_place(ops, "Bone Garden", "Maul")
+    stores = ("character.json", "npcs.json", "locations.json")
+    before = [ops.load_json(f) for f in stores]
+    for args, message in ((("Maul", "Old Maul"), "More than one has an item called 'Maul': "
+                           "Mordecai's inventory, at Bone Garden. Say whose: --with"),
+                          (("Lantern", "Lamp"), "No item 'Lantern':"),
+                          (("Maul", "Old Maul", "Carl"), "No item 'Maul' with Carl"),
+                          (("Maul", "  "), "An item needs a name"),
+                          (("Maul", "Maul", "Mordecai"), "called 'Maul' already")):
+        with pytest.raises(ItemError, match=message):
+            rename(ops, *args)
+    assert [ops.load_json(f) for f in stores] == before
+    assert rename(ops, "Maul", "Old Maul", "Bone Garden").endswith("(at Bone Garden)")
+    assert _names(_npc_items(ops, "Mordecai")["inventory"]) == ["Maul"]
+
+
+def test_the_rename_command(dcc_world, ops):
+    r = subprocess.run(["bash", str(ROOT / "tools" / "gm-item.sh"), "rename", "Maul",
+                        "Maul (cracked)", "--with", "player"], capture_output=True, text=True,
+                       env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == '[SUCCESS] "Maul" is now "Maul (cracked)" (Tandy\'s gear)\n'

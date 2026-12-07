@@ -173,6 +173,68 @@ def remove_from_place(json_ops, place: str, name: str) -> str:
     return f"[SUCCESS] Removed \"{entry['name']}\" from {key}"
 
 
+def _lists(json_ops) -> tuple[dict, list]:
+    """Every list that holds items, loaded: (stores, [(kind, key, gear|inventory|'',
+    the list)]): the character's, each NPC's, each place's."""
+    stores = {kind: json_ops.load_json(name) or {} for kind, name in FILES.items()}
+    lists = []
+    for kind in ("player", "npc"):
+        sheets = {"": stores["player"]} if kind == "player" else stores["npc"]
+        for key, sheet in sheets.items():
+            for place in sheet_mod.ITEM_PLACES:
+                stored = sheet_mod.get(sheet, "items", place) if isinstance(sheet, dict) else None
+                if stored:
+                    lists.append((kind, key, place, stored))
+    for key, place in stores["location"].items():
+        if isinstance(place, dict) and place.get("items"):
+            lists.append(("location", key, "", place["items"]))
+    return stores, lists
+
+
+def rename(json_ops, name: str, new_name: str, holder: str | None = None) -> str:
+    """Give an item a new name where it is, when its state changes (a key that went
+    live): where it is, whether it is hidden and its note stay, and it is still the
+    one item. Found by name (exactly, then as part of the name) with the character,
+    an NPC or at a place; `holder` (player, an NPC, a place, here) says whose, when
+    more than one has one by that name. Returns the [SUCCESS] line; raises
+    ItemError and changes nothing on a refusal."""
+    new_name = " ".join(str(new_name or "").split())
+    if not new_name:
+        raise ItemError("An item needs a name.")
+    only = _resolve(json_ops, holder) if holder else None
+    stores, lists = _lists(json_ops)
+    wanted = " ".join(str(name or "").split()).lower()
+    found = []
+    for exact in (True, False):
+        found = [(kind, key, place, stored, index)
+                 for kind, key, place, stored in lists if only in (None, (kind, key))
+                 for index, value in enumerate(stored)
+                 if ((low := sheet_mod.item(value)["name"].lower()) == wanted
+                     if exact else wanted in low)]
+        if found:
+            break
+
+    def where(kind, key, place):
+        return (f"{_label(stores, kind, key)}'s {place}" if place else f"at {key}")
+    if not found:
+        whose = "" if not only else (f" at {only[1]}" if only[0] == "location"
+                                     else f" with {_label(stores, *only)}")
+        raise ItemError(f"No item '{name}'{whose}: gm-player.sh item list, gm-npc.sh show "
+                        f"\"<npc>\" or gm-location.sh show \"<place>\" lists them.")
+    if len({(kind, key) for kind, key, *_ in found}) > 1:
+        places = ", ".join(dict.fromkeys(where(kind, key, place) for kind, key, place, *_ in found))
+        raise ItemError(f"More than one has an item called '{name}': {places}. Say whose: "
+                        f"--with player, an NPC or a place.")
+    kind, key, place, stored, index = found[0]
+    entry = sheet_mod.item(stored[index])
+    if entry["name"] == new_name:
+        raise ItemError(f"It is called '{new_name}' already; nothing was changed.")
+    stored[index] = dict(entry, name=new_name)
+    if not json_ops.save_json(FILES[kind], stores[kind]):
+        raise ItemError(f"Could not save {FILES[kind]}.")
+    return f"[SUCCESS] \"{entry['name']}\" is now \"{new_name}\" ({where(kind, key, place)})"
+
+
 def card_lines(place: dict[str, Any], indent: str = "") -> list[str]:
     """A place's card: what was left there, then what is hidden there."""
     def text(i):
@@ -203,16 +265,22 @@ def main() -> int:
     p.add_argument("--concealed", action="store_true",
                    help="on them but hidden (gear); at a place: hidden there")
     p.add_argument("--note", help="where in the place, or a word about the item")
+    p = sub.add_parser("rename", help="a new name for an item where it is (its state changed)")
+    p.add_argument("item")
+    p.add_argument("new_name")
+    p.add_argument("--with", dest="holder",
+                   help="whose it is (player, an NPC, a place, here), when more than one has one")
     args = parser.parse_args()
-    if args.action != "give":
+    if args.action not in ("give", "rename"):
         parser.print_help()
         return 1
     campaign = CampaignManager().get_active_campaign_dir()
     if campaign is None:
         return emit_error("No active campaign.")
+    ops = JsonOperations(str(campaign))
     try:
-        print(give(JsonOperations(str(campaign)), args.item, args.source,
-                   args.target, args.into, args.concealed, args.note))
+        print(give(ops, args.item, args.source, args.target, args.into, args.concealed, args.note)
+              if args.action == "give" else rename(ops, args.item, args.new_name, args.holder))
     except ItemError as error:
         return emit_error(str(error))
     return 0
