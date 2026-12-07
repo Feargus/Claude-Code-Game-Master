@@ -26,10 +26,10 @@ Roll with `gm-skill-contest.sh` (see `gm-skills`).
 
 | Skill | Difficulty (Friendly / Neutral / Hostile) | Use |
 |-------|-----------------------------------|-----|
-| Persuasion | 15 / 20 / 25 | Change their mind |
-| Deception | 15 / 20 / 25 (plausible→outrageous) | Hide truth |
-| Intimidation | 15 / 20 / 25 (weak→strong-willed) | Force compliance |
-| Insight | opposed vs Deception, or 15-25 | Read them |
+| Persuasion | 20 / 25 / 30 | Change their mind |
+| Deception | 20 / 25 / 30 (plausible→outrageous) | Hide truth |
+| Intimidation | 20 / 25 / 30 (weak→strong-willed) | Force compliance |
+| Insight | opposed vs Deception, or 20-30 | Read them |
 
 Modifiers for the player: unreasonable request −5; good rapport +2.
 **No roll needed:** public info, normal commerce at listed prices, casual talk, giving things freely.

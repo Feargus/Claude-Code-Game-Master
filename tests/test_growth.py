@@ -10,7 +10,7 @@ from lib import growth
 
 
 def test_the_numbers():
-    assert [growth.learnings(q) for q in (0, -2, 3, -5, 6, 10, -11, 30)] == [3, 3, 2, 2, 1, 1, 0, 0]
+    assert [growth.learnings(q) for q in (0, -5, 6, -10, 11, 15, -16, 30)] == [3, 3, 2, 2, 1, 1, 0, 0]
     assert [growth.xp_for_level(n) for n in range(5)] == [0, 100, 400, 900, 1600]
     assert [growth.level_for_xp(x) for x in (0, 99, 100, 399, 400, 2500)] == [0, 0, 1, 1, 2, 5]
     assert growth.fight_xp(6) == 360 and growth.fight_xp(2) == 40
@@ -49,7 +49,7 @@ def test_an_untrained_skill_never_holds_enough_to_skip_a_step(tmp_path):
     """Five learnings on an untrained skill: 3 make it 0, 2 are left, short of 1."""
     character = {"identity": {"name": "Lullaby"}, "progress": {"level": 0}, "stats": {"skills": {}}}
     growth.learn(tmp_path, character, "Tech", 2)        # 3
-    growth.learn(tmp_path, character, "Tech", 4)        # 2 more
+    growth.learn(tmp_path, character, "Tech", 7)        # 2 more
     assert character["stats"]["skills"]["Tech"] == 0
     assert character["progress"]["practice"]["Tech"] == 2
 

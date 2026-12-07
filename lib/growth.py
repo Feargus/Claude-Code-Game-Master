@@ -29,7 +29,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 
 LOG_FILE = "xp.log"
-LEARNING_BANDS = ((2, 3), (5, 2), (10, 1))      # |quality| up to → learnings
+LEARNING_BANDS = ((5, 3), (10, 2), (15, 1))      # |quality| up to → learnings
 LEARNINGS_PER_RANK = 3                            # reaching skill N costs 3 × N
 XP_PER_RANK = 10                                  # gaining skill N grants 10 × N XP
 XP_PER_WOUND_SQUARED = 10                         # a defeated enemy: wounds² × 10
