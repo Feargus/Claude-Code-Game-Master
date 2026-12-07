@@ -157,6 +157,36 @@ def time_note(fact_id: str, text: str, plots=(), now: datetime | None = None) ->
             + "".join(f" --plot \"{p}\"" for p in plots))
 
 
+FACT_ID = re.compile(r"f\d+")
+
+
+def tell_words(words) -> tuple[list[str], list[str]]:
+    """`tell`'s words split: the leading fact ids (f and a number: no one is called
+    that), then who learns them. Raises ValueError."""
+    words = list(words)
+    count = next((i for i, w in enumerate(words) if not FACT_ID.fullmatch(w)), len(words))
+    if count == 0:
+        raise ValueError(f"'{words[0]}' is no fact: gm-note.sh tell <fact id>... <holder>..., "
+                         f"the facts first. Nothing was told.")
+    if count == len(words):
+        raise ValueError("Who learns it? gm-note.sh tell <fact id>... <holder>... "
+                         "Nothing was told.")
+    return words[:count], words[count:]
+
+
+def told_line(told: dict) -> str:
+    """One line for a `tell` of one or more facts: who is new to each, the facts with
+    the same new holders together, and the facts they all knew already."""
+    groups: dict[tuple, list[str]] = {}
+    for fact_id, new in told.items():
+        groups.setdefault(tuple(new), []).append(fact_id)
+    knew = groups.pop((), [])
+    if not groups:
+        return f"[SUCCESS] Nothing to tell: they knew {', '.join(knew)} already"
+    line = "; ".join(f"{', '.join(ids)} to {', '.join(new)}" for new, ids in groups.items())
+    return f"[SUCCESS] Told {line}" + (f"; they knew {', '.join(knew)} already" if knew else "")
+
+
 NOBODY_KNOWS = "is known to nobody, though it is about"
 
 
@@ -660,6 +690,32 @@ class NoteManager:
             self._learned(fact_id, entry, new)
         return new
 
+    def tell_many(self, fact_ids, holders, by=None) -> dict:
+        """Several facts told at once to the same holders (`tell`, each in turn),
+        all or nothing: every fact, holder and teller is checked first. Returns
+        {fact id: who is new}; `last_fired` holds what all of them fired. Raises
+        ValueError with every problem found, and nothing is changed."""
+        from world_ids import WorldIds
+        fact_ids = list(dict.fromkeys(fact_ids))
+        errors = list(WorldIds(self.json_ops).resolve_all(holders, holders=True)[1])
+        facts = fact_file.load(self.json_ops)
+        for fact_id in fact_ids:
+            try:
+                self._entry(facts, fact_id)
+                if by:
+                    self._teller(facts, by, fact_id)
+            except ValueError as error:
+                errors.append(str(error))
+        if errors:
+            said = (e.removesuffix("Nothing was changed.").strip().rstrip(".") for e in errors)
+            raise ValueError("; ".join(dict.fromkeys(said)) + ". Nothing was told.")
+        told, fired = {}, []
+        for fact_id in fact_ids:
+            told[fact_id] = self.tell(fact_id, holders, by=by)
+            fired += self.last_fired
+        self.last_fired = fired
+        return told
+
     def edit_fact(self, fact_id: str, text: str) -> dict:
         """Give a recorded fact a new text (a mistake, or what is left of it once
         the part someone told is a `tell` of the fact it repeats). Names that only
@@ -1084,9 +1140,9 @@ def main():
     p.add_argument("text")
     p = sub.add_parser("remove", help="take a fact recorded by mistake out of play")
     p.add_argument("fact_id")
-    p = sub.add_parser("tell", help="someone learns a recorded fact")
-    p.add_argument("fact_id")
-    p.add_argument("holders", nargs="+")
+    p = sub.add_parser("tell", help="someone learns recorded facts")
+    p.add_argument("words", nargs="+", metavar="<fact id>... <holder>",
+                   help="the facts first, then who learns them")
     p.add_argument("--from", dest="by", help="who told them (they must know it)")
     p = sub.add_parser("at", help="change where a recorded fact happened")
     p.add_argument("fact_id")
@@ -1176,9 +1232,8 @@ def main():
                                       keep_version=not args.no_version)
             print(f"{args.fact_id}: {fact_text(entry)}")
         elif args.action == 'tell':
-            new = manager.tell(args.fact_id, args.holders, by=args.by)
-            print(f"[SUCCESS] Told {args.fact_id} to {', '.join(new)}" if new else
-                  f"[SUCCESS] Nothing to tell: they knew {args.fact_id} already")
+            fact_ids, holders = tell_words(args.words)
+            print(told_line(manager.tell_many(fact_ids, holders, by=args.by)))
             from consequence_manager import print_fired
             print_fired(manager.last_fired)
         elif args.action == 'plot':

@@ -157,6 +157,43 @@ def test_cli(dcc_world):
     assert r.returncode == 0 and "[CHECK] holders: npc:Carl, player" in r.stdout
 
 
+def test_several_facts_are_told_at_once_in_one_line(dcc_world):
+    """`tell f1 f2 <holder>...`: the fact ids first, then who learns them; one line
+    for all. Anything unknown, and nothing is told: one line too."""
+    import json
+    root = Path(__file__).resolve().parent.parent
+
+    def run(*words):
+        return subprocess.run([sys.executable, str(root / "lib" / "note_manager.py"), *words],
+                              capture_output=True, text=True, cwd=str(Path(dcc_world).parent))
+    nm = NoteManager(dcc_world)
+    first, second, known = (nm.add_fact(t, holders=["npc:Carl"], nowhere=True) for t in
+                            ("The code is 0451", "The vault is under the bridge",
+                             "The guard sleeps at noon"))
+    nm.tell(known, ["Mordecai"])
+    before = (_cdir(dcc_world) / "facts.json").read_text(encoding="utf-8")
+    for wrong, why in (((first, "f999", "Mordecai"), "No fact 'f999'"),
+                       ((first, second, "Nobody Atall"), "Nothing called 'Nobody Atall'"),
+                       ((first, "Mordecai", "--from", "Donut"), "doesn't know"),
+                       (("Mordecai", first), "'Mordecai' is no fact"),
+                       ((first, second), "Who learns it?")):
+        r = run("tell", *wrong)
+        assert r.returncode == 1 and r.stdout == "", wrong
+        assert why in r.stderr and r.stderr.count("\n") == 1, r.stderr
+        assert "Nothing was told." in r.stderr
+    assert (_cdir(dcc_world) / "facts.json").read_text(encoding="utf-8") == before
+    r = run("tell", first, second, known, "Mordecai", "--from", "Carl")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == (f"[SUCCESS] Told {first}, {second} to npc:Mordecai; "
+                        f"they knew {known} already\n")
+    facts = {f["id"]: f for f in json.loads((_cdir(dcc_world) / "facts.json").read_text())}
+    for fid in (first, second):
+        assert facts[fid]["holders"] == ["npc:Carl", "npc:Mordecai"]
+        assert facts[fid]["told"][0]["by"] == "npc:Carl"
+    r = run("tell", first, second, "Mordecai")
+    assert r.stdout == f"[SUCCESS] Nothing to tell: they knew {first}, {second} already\n"
+
+
 # --- where it happened: here only if someone here knows it ---------------------
 
 HERE = "location:Warehouse Street Level"     # the fixture's current place

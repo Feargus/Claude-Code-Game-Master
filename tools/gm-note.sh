@@ -11,7 +11,7 @@ usage() {
     echo "                                               someone here knows it; else nowhere)"
     echo "                  [--plot <plot>]...           the plot it belongs to"
     echo "                  [--from <npc>]               who said it (what they told, a lie, half of it)"
-    echo "       gm-note.sh tell <fact id> <holder>... [--from <npc>]   someone learns it (from whom)"
+    echo "       gm-note.sh tell <fact id>... <holder>... [--from <npc>]   someone learns them (from whom)"
     echo "       gm-note.sh edit <fact id> \"<text>\"          a new text for it"
     echo "       gm-note.sh remove <fact id>                  recorded by mistake, or twice"
     echo "       gm-note.sh at <fact id> \"<place>\" | --nowhere    where it happened"
