@@ -80,7 +80,8 @@ add:
     --starts-clock "<short name>" [--clock-text "<what it is about>"] [--clock-segments N] [--clock-on time|event]
                    [--clock-due-in 3d | --clock-due "YYYY-MM-DD HH:MM"] [--clock-consequence "..."]
                              (signs on that clock can be added at once, before it exists)
-    --tells <fact id> --to <holder> [--to <holder>...]
+    --tells <fact id> [--tells <fact id>...] --to <holder> [--to <holder>...]
+                             (each holder learns each fact)
     --rule-effect '<json>'   a world rule's effect, as a rule's result has it, with "of":
                    '{"change": "Standing", "of": "faction:police", "by": -4}'
                    '{"rate_of": "Standing", "of": "faction:kin", "shift": 1}'  (repeatable)

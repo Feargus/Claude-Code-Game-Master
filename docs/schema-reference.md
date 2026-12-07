@@ -388,7 +388,8 @@ after `consequences.json` is saved; a clock of that name that already exists is 
 is. The fired consequence comes back with `effects_done` (what happened, in words; not
 saved).
 
-A `tell` effect (`--tells <fact id> --to <holder>`, checked when added) adds holders to
+A `tell` effect (`--tells <fact id> --to <holder>`, checked when added; one per fact when
+`--tells` is given several times, each to all the `--to` holders) adds holders to
 the fact through `gm-note.sh tell`'s own path, so their `on_learn` consequences fire too
 and are listed in `effects_done`. Someone who already knows learns nothing, which is what
 ends a chain.

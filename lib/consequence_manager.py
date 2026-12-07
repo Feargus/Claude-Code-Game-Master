@@ -1063,10 +1063,11 @@ def main():
                             help='With --fact: who or what it is about, beyond the names in it')
     add_parser.add_argument('--at', metavar='PLACE',
                             help='With --fact: where it will happen')
-    add_parser.add_argument('--tells', metavar='FACT_ID',
-                            help='When it fires, these holders (--to) learn this fact')
+    add_parser.add_argument('--tells', action='append', default=[], metavar='FACT_ID',
+                            help='When it fires, the --to holders learn this fact (repeatable: '
+                                 'they learn each one)')
     add_parser.add_argument('--to', action='append', default=[], metavar='HOLDER',
-                            help='Who learns the --tells fact (repeatable)')
+                            help='Who learns the --tells facts (repeatable)')
     add_parser.add_argument('--rule-effect', dest='rule_effects', action='append', default=[],
                             metavar='JSON',
                             help='When it fires, a world rule\'s effect (repeatable), e.g. '
@@ -1140,8 +1141,8 @@ def main():
                                 "describe the fact it becomes: give --fact too"))
         if bool(args.tells) != bool(args.to):
             sys.exit(emit_error("--tells <fact id> and --to <holder> go together"))
-        if args.tells:
-            effects.append({'type': 'tell', 'fact': args.tells, 'holders': args.to})
+        for fact_id in dict.fromkeys(args.tells):
+            effects.append({'type': 'tell', 'fact': fact_id, 'holders': list(args.to)})
         effects += _rule_effects(args.rule_effects)
         if args.starts_clock:
             effect = {'type': 'start_clock', 'name': args.starts_clock,

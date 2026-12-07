@@ -111,3 +111,23 @@ def test_cli_tells_flags(dcc_world):
     stored = json.loads((Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
                          / "consequences.json").read_text())["active"][-1]
     assert f"tells {fid} to npc:Mordecai, public" in describe_effects(stored["effects"])
+
+
+def test_several_tells_each_go_to_every_holder(dcc_world):
+    """--tells given twice: each fact goes to all the --to holders, none is dropped."""
+    first, second = _secret(dcc_world), _secret(dcc_world, "Tandy hid the priest's ledger")
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([sys.executable, str(root / "lib" / "consequence_manager.py"), "add",
+                        "The witness talks", "y", "--tells", first, "--to", "Mordecai",
+                        "--tells", second, "--to", "street"],
+                       capture_output=True, text=True, cwd=str(Path(dcc_world).parent))
+    assert r.returncode == 0, r.stderr
+    stored = json.loads((Path(dcc_world) / "campaigns" / CAMPAIGN
+                         / "consequences.json").read_text())["active"][-1]
+    assert stored["effects"] == [
+        {"type": "tell", "fact": first, "holders": ["npc:Mordecai", "street"]},
+        {"type": "tell", "fact": second, "holders": ["npc:Mordecai", "street"]}]
+    hit = ConsequenceManager(dcc_world).fire(stored["id"])
+    assert len(hit["effects_done"]) == 2
+    for fid in (first, second):
+        assert {"npc:Mordecai", "street"} <= set(_fact(dcc_world, fid)["holders"])
