@@ -1,4 +1,5 @@
-"""Plain dice (lib/dice.py): a notation in, the sum out, nothing else.
+"""Plain dice (lib/dice.py): a notation and what the results mean in, the sum out,
+and a line in the campaign's dice.log.
 
 The old script read only the start of a notation: "2d6+1d4" rolled 2d6+1, and
 anything after a readable start was ignored. It also printed colour codes and
@@ -59,21 +60,42 @@ def test_what_it_cannot_read_in_full_is_refused(notation):
         roll(notation, Loaded())
 
 
-def test_the_command_prints_the_sum_and_nothing_else():
-    out = subprocess.run([sys.executable, str(DICE), "1d1000+1000"], capture_output=True, text=True)
+def test_the_command_prints_the_sum_with_what_it_means(isolated_world_state):
+    out = subprocess.run([sys.executable, str(DICE), "1d1000+1000", "--for", "high wins"],
+                         capture_output=True, text=True)
     assert out.returncode == 0 and out.stderr == ""
-    assert out.stdout.strip().isdigit() and 1001 <= int(out.stdout) <= 2000
-    assert out.stdout == out.stdout.strip() + "\n"       # one line, no colour codes
+    total, meaning = out.stdout.split(" ", 1)
+    assert 1001 <= int(total) <= 2000 and meaning == "(high wins)\n"
 
-    bad = subprocess.run([sys.executable, str(DICE), "2d6+1x4"], capture_output=True, text=True)
+    bad = subprocess.run([sys.executable, str(DICE), "2d6+1x4", "--for", "x"],
+                         capture_output=True, text=True)
     assert bad.returncode == 1 and bad.stdout == "" and "Can't read the dice" in bad.stderr
 
 
-def test_the_wrapper_rolls_and_says_how_to_use_it():
+def test_a_roll_needs_its_meaning_before_it_falls(isolated_world_state):
+    """--for is required and can't be blank: the odds are set before the roll."""
+    for extra in ([], ["--for", "  "]):
+        out = subprocess.run([sys.executable, str(DICE), "1d6", *extra],
+                             capture_output=True, text=True)
+        assert out.returncode != 0 and out.stdout == ""
+
+
+def test_each_roll_goes_to_the_campaigns_dice_log(dcc_world, monkeypatch):
+    monkeypatch.setenv("GM_WORLD_STATE_BASE", dcc_world)
+    out = subprocess.run([sys.executable, str(DICE), "1d6", "--for", "home on 1-4"],
+                         capture_output=True, text=True)
+    total = int(out.stdout.split()[0])
+    log = (Path(dcc_world) / "campaigns" / "dungeon-crawler-carl" / "dice.log").read_text()
+    stamp, game, dice, meaning = log.rstrip("\n").split("\t")
+    assert game.startswith("game ") and dice == f"1d6 = {total}" and meaning == "for: home on 1-4"
+
+
+def test_the_wrapper_rolls_and_says_how_to_use_it(isolated_world_state):
     root = Path(__file__).parent.parent
-    out = subprocess.run(["bash", str(root / "tools" / "gm-dice.sh"), "2d6"], capture_output=True, text=True)
-    assert out.returncode == 0 and 2 <= int(out.stdout) <= 12
-    bad = subprocess.run(["bash", str(root / "tools" / "gm-dice.sh"), "2d6+1x4"], capture_output=True, text=True)
+    wrapper = str(root / "tools" / "gm-dice.sh")
+    out = subprocess.run(["bash", wrapper, "2d6", "--for", "a test"], capture_output=True, text=True)
+    assert out.returncode == 0 and 2 <= int(out.stdout.split()[0]) <= 12
+    bad = subprocess.run(["bash", wrapper, "2d6+1x4", "--for", "a test"], capture_output=True, text=True)
     assert bad.returncode == 1 and bad.stderr.startswith("[ERROR] Can't read the dice")
-    usage = subprocess.run(["bash", str(root / "tools" / "gm-dice.sh")], capture_output=True, text=True)
-    assert usage.returncode == 1 and "gm-rule.sh roll" in usage.stdout
+    usage = subprocess.run(["bash", wrapper], capture_output=True, text=True)
+    assert usage.returncode == 1 and "gm-rule.sh roll" in usage.stdout and "--for" in usage.stdout

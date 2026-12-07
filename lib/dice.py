@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Plain dice: roll a notation and print the sum, nothing else.
+"""Plain dice: roll a notation and print the sum, with what each result means.
 
-    dice.py "1d20+5"        a die plus a constant (the usual case)
-    dice.py "2d6"           several dice of one size
-    dice.py "d6"            one die
-    dice.py "2d6+1d4-1"     dice of different sizes and constants, added or subtracted
+    dice.py "1d6" --for "Aurelio is home on 1-4"
+    "1d20+5" a die plus a constant, "2d6" several dice of one size, "d6" one die,
+    "2d6+1d4-1" dice of different sizes and constants, added or subtracted.
+
+`--for` is required: what the results mean, said before the dice fall. It is
+printed with the sum and written, with the game time, to the active campaign's
+dice.log, so a roll can be checked against what was committed to.
 
 Skill contests don't use this (skill_contest.py rolls its own dice). A world rule's
 roll uses `roll` (rule_roll.py, gm-rule.sh roll); the GM rolls a one-off chance in
@@ -12,9 +15,16 @@ the story with `tools/gm-dice.sh` (a d6 with the odds set before the roll). Anyt
 it can't read in full is refused, never half-rolled.
 """
 
+import argparse
 import random
 import re
 import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+LOG_FILE = "dice.log"
 
 MAX_DICE = 100      # per term
 MAX_SIDES = 1000
@@ -59,16 +69,39 @@ def roll(notation: str, rng=random) -> int:
     return total
 
 
-def main() -> int:
-    if len(sys.argv) != 2:
-        print('Usage: dice.py "<dice>"   e.g. 1d20, 1d20+5, 2d6, d6, 2d6+1d4-1',
+def write_log(campaign_dir: Path, notation: str, total: int, meaning: str) -> None:
+    """One line per roll in dice.log: when (real and game time), the dice, the sum
+    and what the results meant."""
+    from game_time import stored_time
+    from json_ops import JsonOperations
+    game = stored_time(JsonOperations(str(campaign_dir))) or "-"
+    stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with (campaign_dir / LOG_FILE).open("a", encoding="utf-8") as log:
+        log.write(f"{stamp}\tgame {game}\t{notation} = {total}\tfor: {meaning}\n")
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="gm-dice.sh", description="Plain dice for a one-off chance in the story.")
+    parser.add_argument("dice", help="e.g. 1d20, 1d20+5, 2d6, d6, 2d6+1d4-1")
+    parser.add_argument("--for", dest="meaning", required=True,
+                        help='what the results mean, set before the roll: "Aurelio is home on 1-4"')
+    args = parser.parse_args(argv)
+    meaning = " ".join(args.meaning.split())
+    if not meaning:
+        print('[ERROR] Say what the results mean before the roll: --for "home on 1-4".',
               file=sys.stderr)
         return 1
     try:
-        print(roll(sys.argv[1]))
+        total = roll(args.dice)
     except DiceError as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
+    from campaign_manager import CampaignManager
+    campaign = CampaignManager().get_active_campaign_dir()
+    if campaign is not None:
+        write_log(Path(campaign), args.dice, total, meaning)
+    print(f"{total} ({meaning})")
     return 0
 
 

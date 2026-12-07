@@ -37,7 +37,7 @@ Run this command to install GM Claude dependencies. This runs automatically on f
 
 5. **Verify installation**
    ```bash
-   bash tools/gm-dice.sh "1d20"
+   bash tools/gm-dice.sh "1d20" --for "a test roll"
    ```
 
    If the dice roll works, installation is complete.

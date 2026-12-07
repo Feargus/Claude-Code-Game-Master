@@ -68,9 +68,11 @@ outcome is genuinely certain (trivial, or literally impossible).
   that just runs its course (water seeping into a cracked seal, a fire spreading,
   a cheap part failing) or pure chance (a coin toss, a die rolled in the story)
   takes no skill. Decide it from the established facts when the outcome follows
-  from them; when it is truly uncertain, roll plain dice (`gm-dice.sh "1d6"`, also `"2d6+1"`:
-  it prints the sum; set the odds before the roll); when it unfolds over time, use a clock. A character
-  who steers the process (working the water in by hand) is acting again: a skill.
+  from them; when it is truly uncertain, roll plain dice: `gm-dice.sh "1d6" --for
+  "<what the results mean>"` (also `"2d6+1"`), with the odds set in `--for` before
+  the roll ("home on 1-4"); it prints the sum, and the log keeps both. When it
+  unfolds over time, use a clock. A character who steers the process (working the
+  water in by hand) is acting again: a skill.
 
 ## Movement (everyday places)
 1. Validate destination (`gm-location.sh show "<place>"`); reachable? obstacles? 2. Travel time: minutes within a site, about half an hour from one place to the next; the ground, a vehicle, running or sneaking change it. 3. A place is on disk before it is narrated: a new one, or one without a description, first (the row "A new place" below). Then `bash tools/gm-session.sh move "<loc>" --takes <travel time>` (e.g. `20m`, `2h`): the travel time passes first, then the move (it refuses a place that isn't recorded or described, before any time passes). The journey **stops on the way** for what has to be played now, as `gm-time.sh advance` does (`--through "<name>"` too): the party has not arrived and doesn't move; the output gives the `move` with the time left. A fact noted during such a stop takes `--nowhere` or `--at`, since the records still place the character at the start. Without `--takes`, no time passes. The new scene holds only the party: `gm-scene.sh enter` whoever is there (the place's card, which `move` prints, lists who is usually found there). 4. Arrival awareness: if something here is hidden, roll the player's Awareness and mention only what they notice. 5. Narrate.
