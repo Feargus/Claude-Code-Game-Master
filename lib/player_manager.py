@@ -126,7 +126,7 @@ class PlayerManager(EntityManager):
         print(f"[SUCCESS] {result['total']} XP in all")
         if result['due']:
             print(f"[DO] Growth due ({result['due']} level{'s' if result['due'] > 1 else ''}): at "
-                  f"the next quiet moment (rest, sleep, time alone), gm-growth. Don't tell the player.")
+                  f"the next quiet moment (rest, sleep, time alone), gm-growth.")
         return {'success': True, 'name': char_name, 'xp_gained': int(amount),
                 'current_xp': result['total'], 'growth_due': result['due']}
 
