@@ -318,6 +318,37 @@ def test_a_new_fact_that_repeats_an_earlier_one_is_named_with_the_fix(dcc_world,
     assert f"may repeat {news}" not in capsys.readouterr().out
 
 
+BAY = "Mordecai watches Tandy sign out a hull suit at the bay lockers, alone, with no work order."
+LATER = "Carl watches Tandy at the bay lockers, half into a hull suit, alone, with no work order."
+
+
+@pytest.mark.parametrize("text, place, minutes, named", [
+    (LATER, "Bone Garden", 4, False),                                  # 0.83, the same scene
+    (BAY.replace("sign out", "pull on"), "Bone Garden", 4, True),     # 0.89: recorded twice
+    (LATER, "Cricket Nest", 4, True),                                  # elsewhere
+    (LATER, "Bone Garden", 90, True),                                  # later
+])
+def test_a_moment_of_the_same_scene_is_named_only_when_much_closer(
+        dcc_world, monkeypatch, capsys, text, place, minutes, named):
+    """A scene's moments share people, place and things, so they read alike (Tithonus,
+    the engineering bay): an earlier fact at the same site within the hour is named
+    from SCENE_TWIN_NOTE, one from elsewhere or longer ago from TWIN_NOTE."""
+    from datetime import datetime, timedelta
+
+    from lib.recall_notes import SCENE_TWIN_NOTE, TWIN_NOTE
+    from lib.time_manager import TimeManager
+    assert TWIN_NOTE < 0.83 < SCENE_TWIN_NOTE < 0.89
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    clock, start = TimeManager(dcc_world), datetime(2091, 11, 14, 7, 35)
+    clock.set_time(start)
+    nm = NoteManager(dcc_world)
+    first = nm.add_fact(BAY, holders=["player"], at="Bone Garden")
+    clock.set_time(start + timedelta(minutes=minutes))
+    capsys.readouterr()
+    nm.add_fact(text, holders=["player"], at=place)
+    assert (f"may repeat {first}" in capsys.readouterr().out) is named
+
+
 def test_an_edit_is_not_checked_for_repeats_again(dcc_world, monkeypatch, capsys):
     """An edit is mostly the answer to the repeat note; naming the same pair again
     after it is noise. The rest of recall still runs on the new text."""

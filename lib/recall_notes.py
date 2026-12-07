@@ -19,7 +19,8 @@ the model loaded), and each is compared with:
   trigger, and would then happen twice. The GM resolves it. What a clock brings
   when full needs OUTCOME_NOTE: the facts leading up to it (a faction's plan, the
   meeting set, an offer) read like it by design;
-- **an earlier fact it repeats** (TWIN_NOTE or more; versions of one truth
+- **an earlier fact it repeats** (TWIN_NOTE or more; SCENE_TWIN_NOTE for one from
+  the same scene, whose moments share people, place and things; versions of one truth
   aside): "Seren told Ilaria she is to marry Strake" after the betrothal is on
   record. The GM then tells the earlier fact to those who don't hold it and
   edits the new one down to what is new, or removes it. Not after an edit: an
@@ -56,6 +57,10 @@ ABOUT_NOTE = 0.55
 TWIN_NOTE = 0.80            # What Remains: a repeat 0.83, the next beat of the same scene
                             # (no repeat) 0.70–0.77; the Long Hull's "X told Y …" facts
                             # and their twins 0.66–0.81, which tell --from records now
+SCENE_TWIN_NOTE = 0.85      # Tithonus: moments of one scene (same site, within the hour)
+                            # 0.74–0.81 as each other's closest, a repeat from another
+                            # scene 0.84; a first guess
+SCENE_TIME = 3600           # seconds of game time two facts of one scene lie apart at most
 EVENT_NOTE = 0.60           # What Remains: Dessa's report of the man in the lobby and the
                             # consequence that was to bring him 0.63, any other fact and a
                             # waiting consequence at most 0.53; a consequence and the clock
@@ -319,9 +324,25 @@ def _quoted(holder: str) -> str:
     return f'"{holder}"' if " " in holder else holder
 
 
+def same_scene(a: dict, b: dict) -> bool:
+    """Whether two facts are moments of one scene: at the same site (or place, if it
+    is in none) and within SCENE_TIME of game time."""
+    from datetime import datetime
+
+    import sites
+    if not (a.get("at") and b.get("at") and sites.same_site(a["at"], b["at"])):
+        return False
+    try:
+        apart = datetime.fromisoformat(a["game_time"]) - datetime.fromisoformat(b["game_time"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return abs(apart.total_seconds()) <= SCENE_TIME
+
+
 def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
     """The earlier facts this one repeats, with what to do: tell the earlier one
-    to whoever doesn't hold it, and keep only what is new here."""
+    to whoever doesn't hold it, and keep only what is new here. One from the same
+    scene from SCENE_TWIN_NOTE: a scene's moments read alike."""
     root = fact.get("version_of") or fid
     ranked = sorted(((float(v @ vectors[f"fact:{k}"]), k) for k, other in facts.items()
                      if number(other) < number(fact) and f"fact:{k}" in vectors
@@ -330,7 +351,8 @@ def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
     if ranked and ranked[0][0] >= LOG_FLOOR:
         log.append(f"{fid} repeats {ranked[0][1]} {ranked[0][0]:.2f}")
     out = []
-    for score, k in [r for r in ranked if r[0] >= TWIN_NOTE][:2]:
+    for score, k in [(s, k) for s, k in ranked
+                     if s >= (SCENE_TWIN_NOTE if same_scene(fact, facts[k]) else TWIN_NOTE)][:2]:
         known = set(facts[k].get("holders") or [])
         missing = [] if "public" in known else [h for h in fact.get("holders") or []
                                                 if h not in known]
