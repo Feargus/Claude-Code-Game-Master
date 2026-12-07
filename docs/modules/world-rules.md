@@ -111,6 +111,13 @@ campaign defines it, and scripts read it by this name, so a rule of that name mu
 counter held by factions. A faction's own point is a holder's rate `toward`
 (`gm-rule.sh rate --toward`).
 
+**A holder's own rate** (`rule_time.set_rate`) replaces the rule's for that holder. For a
+rule with one holder (held by the world or the player alone) a rate set by command is the
+rule's own instead, so there is one rate to read; one an effect sets (`rate_of`) stays the
+holder's, on top. When a rate is defined or set, the output says where it takes the value
+in the world's words (`rule_time.heading_check`: "goes down by itself, 1 every 7d, to 0
+(\"Cascade\", at 0)"), so a sign set the wrong way round shows at once.
+
 **`on_rule`** (`consequence_manager.py`, an event trigger like `on_clock`): the match is
 stored as `"<rule>:<value>@<holder>"`; `world_rules.change` fires it for every value the
 change reached, after the effects. How the GM uses all this: the `gm-rules` skill.

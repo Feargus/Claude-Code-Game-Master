@@ -983,9 +983,10 @@ def _cmd_rate(ops, args):
                                   toward=args.toward, shift=args.shift)
     rule = find_rule(ops, name)
     who = holder_name(ops, resolve_holder(ops, rule, holder))
+    check = rule_time.heading_check(rule, new, who)
     return ({"before": old, "after": new},
             f"[SUCCESS] {rule['name']} ({who}): rate {rule_time.describe(old, rule['name'])} → "
-            f"{rule_time.describe(new, rule['name'])}")
+            f"{rule_time.describe(new, rule['name'])}" + (f"\n{check}" if check else ""))
 
 
 def _cmd_known(ops, args):
@@ -1003,8 +1004,14 @@ def _cmd_define(ops, args):
         given = json_input(None, "the rules")
     except ValueError as error:
         raise RulesError(str(error)) from error
+    import rule_time
     done = define(ops, given)
     lines = [f"[SUCCESS] {n}: {h}" for n, h in done]
+    for n, _ in done:
+        rule = find_rule(ops, n)
+        if rule.get("block") == "counter" and rule.get("rate"):
+            check = rule_time.heading_check(rule, rule["rate"])
+            lines += [check] if check else []
     lines += [f"[CHECK] {n} has no cases, the situations that show how it is judged "
               f"(gm-rules, \"Cases\"): write three to five with the player, then define it "
               f"again with them (its values are kept)"

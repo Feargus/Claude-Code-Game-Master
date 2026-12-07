@@ -84,6 +84,60 @@ def describe(rate: dict[str, Any], rule_name: str = "") -> str:
     return f"{rate['by']:+d} every {rate['every']}"
 
 
+def _gist(text: str) -> str:
+    """A result's name, if its text starts with one ("Cascade: the seals fail …"), else
+    the text."""
+    head, colon, _ = str(text).partition(":")
+    return head.strip() if colon and len(head.split()) <= 4 else str(text).strip().rstrip(".")
+
+
+def heading(rule: dict[str, Any], rate: dict[str, Any]) -> str:
+    """Where a rate takes the value by itself, in the world's words, or '' when it
+    holds it there: 'goes down by itself, 1 every 7d, to 0 ("Cascade", at 0)'. Said
+    when a rate is set, so one set the wrong way round shows at once."""
+    import faction_rules
+    import rule_counter
+    if rule.get("name") == faction_rules.RELATION or not rate:
+        return ""
+    low, high = rule["range"]
+    by, point = rate.get("by", 0), rate.get("toward")
+    if "share" in rate:
+        end, words = point, f"goes {describe(rate)} by itself"
+    elif point is not None and by > 0:
+        end, words = point, f"goes back to {point} by itself, {by} every {rate['every']}"
+    elif point is not None:
+        return f"moves away from {point} by itself, {abs(by)} every {rate['every']}" if by else ""
+    elif by:
+        end = high if by > 0 else low
+        words = f"goes {'up' if by > 0 else 'down'} by itself, {abs(by)} every {rate['every']}, to {end}"
+    else:
+        return ""
+    held = [r for r in rule.get("results") or [] if r["from"] <= end <= r.get("to", high)]
+    result = min(held, key=lambda r: r.get("to", high) - r["from"], default=None)
+    if result:
+        return f'{words} ("{_gist(result["text"])}", {rule_counter.result_label(result)})'
+    return words + (" (the top of its range)" if end == high else
+                    " (the bottom of its range)" if end == low else "")
+
+
+def heading_check(rule: dict[str, Any], rate: dict[str, Any], who: str = "") -> str:
+    """The [CHECK] line for a rate just set, with how to turn it round; '' for none."""
+    words = heading(rule, rate)
+    if not words:
+        return ""
+    name = rule["name"]
+    single = rule["held_by"] in (["player"], ["world"])
+    holder = "" if single or not who else f' "{who}"'
+    if not single and not who:                       # defined: every holder has it
+        fix = "define it again with the rate turned round"
+    elif "share" in rate or rate.get("toward") is not None:
+        fix = f'bash tools/gm-rule.sh rate "{name}"{holder} --toward <N>'
+    else:
+        fix = f'bash tools/gm-rule.sh rate "{name}"{holder} --by {-rate["by"]:+d}'
+    return (f"[CHECK] {name}{f' ({who})' if who and not single else ''} {words}. "
+            f"If that is the wrong way: {fix}")
+
+
 def step(value: int, rate: dict[str, Any], periods: int, low: int, high: int) -> int:
     """The value after `periods` periods of `rate`."""
     toward = rate.get("toward")
@@ -130,7 +184,10 @@ def set_rate(json_ops, raw_rule, raw_holder=None, by: int | None = None,
              shift: int | None = None) -> tuple[dict, dict]:
     """A holder's own rate: `by` steps (or `add` to the steps it has) every `every`,
     and its own point: `toward` (or `shift` the one it has; a faction's standing
-    resting at +2). Returns (the rate before, after)."""
+    resting at +2). Set by command for a campaign's rule with one holder (held by
+    the world or the player alone), it is the rule's own rate: one rate to read.
+    An effect's (`add`, `shift`) stays the holder's, on top of the rule's. Returns
+    (the rate before, after)."""
     import world_rules
     from time_manager import TimeError, parse_duration
     rule = world_rules.counter(json_ops, raw_rule)
@@ -159,7 +216,13 @@ def set_rate(json_ops, raw_rule, raw_holder=None, by: int | None = None,
             raise world_rules.RulesError(f"--every: {error}") from error
         new["every"] = every
     _set_point(rule, old, new, toward, shift)
-    if new == rule["rate"]:
+    ruleset = world_rules._ruleset(json_ops)
+    own = next((r for r in ruleset.get("rules") or [] if r.get("name") == rule["name"]), None)
+    if own is not None and add is None and shift is None and rule["held_by"] in (["player"], ["world"]):
+        own["rate"] = new                                     # its only holder: the rule's rate
+        json_ops.save_json(world_rules.RULESET, ruleset)
+        stored.pop("rate", None)
+    elif new == rule["rate"]:
         stored.pop("rate", None)
     else:
         stored["rate"] = new

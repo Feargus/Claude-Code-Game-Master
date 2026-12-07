@@ -134,6 +134,56 @@ def test_a_rate_can_be_changed_for_one_holder(dcc_world, ops):
         rule_time.set_rate(ops, "Heat", "Bone Garden", by=1)
 
 
+def test_a_rate_set_for_the_only_holder_is_the_rules_own(dcc_world, ops):
+    """Seals (Tithonus): a rule held by the world alone has one value, so a rate the
+    GM sets for it is the rule's rate, not a second one beside it. An effect's
+    stays the holder's, on top of the rule's; a rule with many holders keeps
+    theirs."""
+    from lib import rule_time
+    rule_time.set_rate(ops, "Sea level", by=-1, every="7d")
+    assert wr.find_rule(ops, "Sea level")["rate"] == {"by": -1, "every": "7d"}
+    assert "rate" not in wr.load_state(ops).get("world", {}).get("Sea level", {})
+    lines = wr.rule_lines(ops, wr.find_rule(ops, "Sea level"))
+    assert "  Rate: -1 every 7d, by itself as game time passes." in lines
+    assert not any("its own rate" in line for line in lines)
+    wr.change(ops, "Storms", by=3)                            # an effect: the holder's
+    assert wr.load_state(ops)["world"]["Sea level"]["rate"]["by"] == 0
+    assert wr.find_rule(ops, "Sea level")["rate"]["by"] == -1
+    rule_time.set_rate(ops, "Patience", "faction:crawlers", by=-1)
+    assert wr.find_rule(ops, "Patience")["rate"]["by"] == 1
+
+
+def test_where_a_rate_takes_the_value_is_said_when_it_is_set(dcc_world, ops):
+    """Seals' rate was set the wrong way round (+1 for "decays by itself"): when a
+    rate is defined or changed, the output says in the world's words where it takes
+    the value, with how to turn it round."""
+    import json
+    import os
+    import subprocess
+    seals = _counter("Seals", "world", range=[0, 5], start=3, rate={"by": 1, "every": "7d"},
+                     results=[{"from": 4, "text": "Sound: doors sigh open and closed."},
+                              {"from": 0, "to": 3, "text": "Sticky: doors seal on their own."},
+                              {"from": 0, "to": 0, "text": "Cascade: the seals fail."}])
+    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+
+    def run(*words, given=None):
+        return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words], input=given,
+                              capture_output=True, text=True, env=env)
+    r = run("define", given=json.dumps([seals]))
+    assert r.returncode == 0, r.stderr
+    assert ('[CHECK] Seals goes up by itself, 1 every 7d, to 5 ("Sound", from 4). If that is '
+            'the wrong way: bash tools/gm-rule.sh rate "Seals" --by -1') in r.stdout
+    r = run("rate", "Seals", "--by", "-1")
+    assert r.stdout.splitlines()[1] == ('[CHECK] Seals goes down by itself, 1 every 7d, to 0 '
+                                        '("Cascade", at 0). If that is the wrong way: bash '
+                                        'tools/gm-rule.sh rate "Seals" --by +1')
+    from lib import rule_time
+    patience = wr.find_rule(ops, "Patience")
+    assert rule_time.heading_check(patience, patience["rate"]).endswith(
+        "If that is the wrong way: define it again with the rate turned round")
+    assert rule_time.heading_check(patience, {"by": 0, "every": "7d", "toward": 3}) == ""
+
+
 # ---------- hysteresis, overflow, streaks ----------
 
 def test_hysteresis_keeps_a_result_on_until_off_at(ops):
@@ -200,5 +250,7 @@ def test_time_prints_what_the_rates_did(dcc_world, ops):
             in out.stdout)
     rate = subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), "rate", "Sea level",
                            "--by", "3"], capture_output=True, text=True, env=env)
-    assert rate.stdout.strip() == ("[SUCCESS] Sea level (the world): rate +1 every 90d → "
-                                   "+3 every 90d")
+    assert rate.stdout.splitlines() == [
+        "[SUCCESS] Sea level (the world): rate +1 every 90d → +3 every 90d",
+        '[CHECK] Sea level goes up by itself, 3 every 90d, to 10 ("The docks flood", from 3). '
+        'If that is the wrong way: bash tools/gm-rule.sh rate "Sea level" --by -3']

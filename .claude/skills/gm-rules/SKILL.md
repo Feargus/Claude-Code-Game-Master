@@ -212,11 +212,17 @@ a change by hand doesn't reset the count.
 
 ```json
 "rate": {"by": 1, "every": "90d"}                    +1 every 90 days (the sea rises)
+"rate": {"by": -1, "every": "7d"}                     -1 every 7 days (the seals wear down)
 "rate": {"by": 1, "every": "7d", "toward": 5}         back by 1 a week, up to 5 (patience)
 "rate": {"share": 0.5, "every": "1d", "toward": 0}    half the way to 0 a day (heat cools: 8, 4, 2, 1, 0)
 ```
 
 Without `toward`, the sign of `by` says up or down: a drift, to the end of the range.
+A number's sign is its direction, whichever end is good: + raises the value, − lowers
+it. Something good that wears down (seals, air) is −1; a danger that grows (the sea, a
+debt) is +1. The rule's results show which end is which. When a rate is set, the
+output says where it takes the value (`goes down by itself, 1 every 7d, to 0
+("Cascade", at 0)`): check that it is the way you meant.
 With `toward`, the sign belongs to the point, whichever side the value is on:
 
 - **`by` above 0 pulls:** `{"by": 1, "every": "7d", "toward": 0}` heals 1 a week down to
