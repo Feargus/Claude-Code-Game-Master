@@ -212,6 +212,21 @@ class LocationManager(EntityManager):
         return []
 
 
+def list_lines(keys: list[str]) -> list[str]:
+    """The places as a list, sorted by name: each site, with its locations
+    indented under it ("The Keel#Scrubber Plant" under "The Keel")."""
+    import sites
+    groups: dict[str, list[str]] = {}
+    for key in keys:
+        groups.setdefault(sites.site_of(key), []).append(key)
+    lines = []
+    for site in sorted(groups, key=str.casefold):
+        inside = sorted((k for k in groups[site] if sites.in_site(k)), key=str.casefold)
+        lines.append(f"  - {site}")
+        lines += [f"    - {key}" for key in inside]
+    return lines
+
+
 def _show(manager, name: str) -> str | None:
     """A place as the GM reads it: where it is, its other names, then its card, the
     one a move there prints (cards.py). None, with the error printed, if unknown."""
@@ -364,12 +379,8 @@ def main():
             sys.exit(1)
 
     elif args.action == 'list':
-        locations = manager.list_locations()
-        if locations:
-            for loc in locations:
-                print(f"  - {loc}")
-        else:
-            print("No locations found")
+        lines = list_lines(manager.list_locations())
+        print("\n".join(lines) if lines else "No locations found")
 
     elif args.action == 'connections':
         from session_manager import SessionManager

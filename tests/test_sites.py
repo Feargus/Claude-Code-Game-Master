@@ -139,3 +139,12 @@ def test_a_move_through_a_locations_own_exit_adds_no_traveled_link(dcc_world):
     places = json.loads((_camp(dcc_world) / "locations.json").read_text())
     assert not any(c["to"] == HOUSE for c in places["Warehouse Street Level"]["connections"])
     assert not places[HOUSE]["connections"]
+
+
+def test_the_list_shows_each_sites_locations_under_it():
+    """Sorted by name, each location indented under its site, whatever the order
+    they were recorded in."""
+    from lib.location_manager import list_lines
+    assert list_lines(["Strand House", SALON, "The Well", HOUSE, KITCHENS]) == [
+        "  - Strand House", f"  - {HOUSE}", f"    - {KITCHENS}", f"    - {SALON}",
+        "  - The Well"]
