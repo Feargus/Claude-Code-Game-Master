@@ -16,7 +16,9 @@ the model loaded), and each is compared with:
   is about the character (a copy of them) isn't suggested for every fact;
 - **a consequence still waiting that it reads like** (EVENT_NOTE or more): what
   the consequence is to bring may have happened already, played before its
-  trigger, and would then happen twice. The GM resolves it;
+  trigger, and would then happen twice. The GM resolves it. What a clock brings
+  when full needs OUTCOME_NOTE: the facts leading up to it (a faction's plan, the
+  meeting set, an offer) read like it by design;
 - **an earlier fact it repeats** (TWIN_NOTE or more; versions of one truth
   aside): "Seren told Ilaria she is to marry Strake" after the betrothal is on
   record. The GM then tells the earlier fact to those who don't hold it and
@@ -58,6 +60,9 @@ EVENT_NOTE = 0.60           # What Remains: Dessa's report of the man in the lob
                             # consequence that was to bring him 0.63, any other fact and a
                             # waiting consequence at most 0.53; a consequence and the clock
                             # it overtook 0.69, any other pair at most 0.58
+OUTCOME_NOTE = 0.75         # Tithonus: what a full clock brings against the facts leading
+                            # to it (a faction's plan, the hearing set, an offer to help)
+                            # 0.59–0.71, none its event; a first guess above them
 CASE_NOTE = 0.50            # a first guess: Tithonus's facts against sample cases written
                             # without the character's name, the right ones 0.48–0.54, the
                             # nearest wrong one 0.47
@@ -196,14 +201,19 @@ def _waits(campaign_dir, c) -> str:
 def _happened(campaign_dir, fid, v, vectors, events, named, store, log) -> list[str]:
     """The consequences still waiting that a new fact reads like: what each is to
     bring may have happened already, and would then happen again when it fires.
-    `named`: consequences this fact may trigger, named already."""
+    From EVENT_NOTE; what a clock brings when full from OUTCOME_NOTE. `named`:
+    consequences this fact may trigger, named already."""
+    from threat_clocks import outcomes
     by_id = {c["id"]: c for c in store.get("active", []) if isinstance(c, dict) and c.get("id")}
+    clocks = _load(Path(campaign_dir) / "threat-clocks.json") or {}
+    full = {c.get("id") for waiting in outcomes(store, clocks).values() for c in waiting}
     ranked = sorted(((float(v @ vectors[k]), k.partition(":")[2]) for k in events
                      if k in vectors and k.partition(":")[2] not in named), reverse=True)
     if ranked and ranked[0][0] >= LOG_FLOOR:
         log.append(f"{fid} event {ranked[0][1]} {ranked[0][0]:.2f}")
     out = []
-    for score, cid in [r for r in ranked if r[0] >= EVENT_NOTE][:2]:
+    for score, cid in [(s, c) for s, c in ranked
+                       if s >= (OUTCOME_NOTE if c in full else EVENT_NOTE)][:2]:
         c = by_id[cid]
         out.append(f"[CHECK] {fid} may be what {cid} waits to bring ({score:.2f}): "
                    f"\"{c.get('consequence', '')}\" (waits for {_waits(campaign_dir, c)})")

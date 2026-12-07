@@ -363,6 +363,35 @@ def test_a_fact_that_reads_like_a_waiting_consequence_names_it(dcc_world, monkey
     assert "waits to bring" not in capsys.readouterr().out
 
 
+def test_what_a_full_clock_brings_needs_a_closer_fact(dcc_world, monkeypatch, capsys):
+    """A faction's plan reads like what its clock brings when full (Tithonus): the
+    facts leading up to an outcome are named from OUTCOME_NOTE, a sign on the same
+    clock from EVENT_NOTE."""
+    from lib.consequence_manager import ConsequenceManager
+    from lib.recall_notes import EVENT_NOTE, OUTCOME_NOTE
+    from lib.threat_clocks import ThreatClockManager
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    raid = "The raiders empty the vault under the bridge"
+    outcome = ThreatClockManager(dcc_world).add_clock("Vault Raid", 3, advance_on="event",
+                                                      consequence=raid)["outcome"]
+    nm = NoteManager(dcc_world)
+    capsys.readouterr()
+    plan = "Tandy hears that raiders mean to empty the vault under the old bridge on Friday."
+    nm.add_fact(plan, holders=["player"], nowhere=True)              # 0.70
+    assert "waits to bring" not in capsys.readouterr().out
+    assert EVENT_NOTE < 0.70 < OUTCOME_NOTE
+    sign = ConsequenceManager(dcc_world).add_consequence(raid, trigger_type="on_clock",
+                                                         match="Vault Raid:2")
+    capsys.readouterr()
+    fid = nm.add_fact(plan.replace("Tandy", "Mordecai"), holders=["player"], nowhere=True)
+    printed = capsys.readouterr().out
+    assert f"[CHECK] {fid} may be what {sign} waits to bring" in printed
+    assert f"may be what {outcome} waits" not in printed
+    fid = nm.add_fact("The raiders empty the vault under the bridge.", holders=["player"],
+                      nowhere=True)
+    assert f"[CHECK] {fid} may be what {outcome} waits to bring" in capsys.readouterr().out
+
+
 def test_a_new_consequence_or_clock_that_reads_like_one_waiting_is_named(dcc_world):
     """Thale's team summoned to Kettle Yard while the clock still brought it to the
     flat (What Remains): the same event, twice. A sign on its own clock is meant

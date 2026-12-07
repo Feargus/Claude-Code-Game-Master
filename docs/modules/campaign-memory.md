@@ -45,7 +45,8 @@ facts, and before that session summaries and arc entries).
   fire it; nothing fires by itself), the open plots (0.45, clearly the best), the people
   (0.55, and closer than the character and everyone it is linked to), the consequences
   still waiting (0.60: one whose event it may already be, played before its trigger, with
-  the command to resolve it) and the earlier facts (0.80, versions of one truth aside, not
+  the command to resolve it; 0.75 for what a clock brings when full, which the facts leading
+  up to it read like: a faction's plan, a meeting set) and the earlier facts (0.80, versions of one truth aside, not
   after an edit: a fact it may repeat, with the commands to tell the earlier one and edit
   the new one down to what is new) and the cases of the world's rules (0.50, a first guess:
   the closest, with how the rule was judged there and the command to change it; only
