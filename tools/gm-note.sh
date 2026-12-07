@@ -16,6 +16,7 @@ usage() {
     echo "       gm-note.sh remove <fact id>                  recorded by mistake, or twice"
     echo "       gm-note.sh at <fact id> \"<place>\" | --nowhere    where it happened"
     echo "       gm-note.sh about <fact id> [--add <id>]... [--remove <id>]..."
+    echo "       gm-note.sh holders <fact id> --remove <id>...   who was put there by mistake"
     echo "       gm-note.sh plot <fact id>... [--add <plot>]... [--remove <plot>]..."
     echo "       gm-note.sh truth <fact id> wrong|partial|true [--version-of <id>]"
     echo "       gm-note.sh beat <<'EOF' <json list> EOF     several facts of one beat at once"
@@ -64,7 +65,7 @@ case "$1" in
         echo "  gm-note.sh recent [N]  |  find --about <id> / --held-by <id> / --plot <plot> / --text \"words\" / --like \"<question>\"  |  show <fact id>" >&2
         exit 1
         ;;
-    tell|at|about|plot|truth|edit|remove|show|find|recent|beat|witness)
+    tell|at|about|holders|plot|truth|edit|remove|show|find|recent|beat|witness)
         $PYTHON_CMD "$LIB_DIR/note_manager.py" "$@"
         ;;
     *)

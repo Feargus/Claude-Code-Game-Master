@@ -533,6 +533,30 @@ class NoteManager:
         fact_file.save(self.json_ops, facts)
         return about
 
+    def remove_holders(self, fact_id: str, remove) -> list:
+        """Take holders off a recorded fact who were put there by mistake (an NPC
+        still in the scene list after they had left), with them out of its
+        tellings. Someone who learned a fact can't unlearn it: this corrects the
+        record. Returns the holders left; raises ValueError for an unknown fact or
+        id, or one who doesn't hold it, and changes nothing."""
+        from world_ids import WorldIds
+        removing, errors = WorldIds(self.json_ops).resolve_all(remove, holders=True)
+        facts = fact_file.load(self.json_ops)
+        entry = self._entry(facts, fact_id) if not errors else None
+        held = (entry or {}).get('holders') or []
+        errors += [f"{h} doesn't hold {fact_id}" for h in removing if entry and h not in held]
+        if errors:
+            raise ValueError("; ".join(errors) + ". Nothing was changed.")
+        entry['holders'] = [h for h in held if h not in removing]
+        told = [dict(t, to=[h for h in t.get('to') or [] if h not in removing])
+                for t in entry.get('told') or []]
+        if any(t['to'] for t in told):
+            entry['told'] = [t for t in told if t['to']]
+        else:
+            entry.pop('told', None)
+        fact_file.save(self.json_ops, facts)
+        return entry['holders']
+
     def _learned(self, fact_id: str, entry: dict, new_holders) -> list:
         """Fire the on_learn consequences for holders who just learned a fact. A fact
         that becomes public is learned by everyone who didn't know it: the player,
@@ -1153,6 +1177,9 @@ def main():
     p.add_argument("fact_id")
     p.add_argument("--add", action="append", default=[])
     p.add_argument("--remove", action="append", default=[])
+    p = sub.add_parser("holders", help="take off a recorded fact who was put there by mistake")
+    p.add_argument("fact_id")
+    p.add_argument("--remove", action="append", required=True)
     p = sub.add_parser("show", help="facts in full, by id")
     p.add_argument("fact_ids", nargs="+")
     p = sub.add_parser("find", help="facts by who knows them, who they are about, ...")
@@ -1247,6 +1274,9 @@ def main():
         elif args.action == 'about':
             about = manager.set_about(args.fact_id, args.add, args.remove)
             print(f"{args.fact_id} about: {', '.join(about) or '(nothing)'}")
+        elif args.action == 'holders':
+            left = manager.remove_holders(args.fact_id, args.remove)
+            print(f"{args.fact_id} holders: {', '.join(left) or 'nobody (secret)'}")
         elif args.action == 'beat':
             from cli_output import json_input
             manager.beat(json_input(args.facts, "the beat"))

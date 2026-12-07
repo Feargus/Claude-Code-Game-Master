@@ -248,3 +248,38 @@ def test_where_a_fact_happened_can_be_changed(dcc_world):
                         "Bone Garden"], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
     assert r.stdout == f"[SUCCESS] {fid} happened at location:Bone Garden (was: nowhere)\n"
+
+
+def test_a_holder_put_there_by_mistake_is_taken_off(dcc_world):
+    """Solt still in the scene list after she had left (Tithonus): the fact named
+    her as a holder. `holders --remove` corrects it in one call, keeping the fact's
+    id, and takes her out of its tellings; anyone who doesn't hold it, and nothing
+    changes."""
+    import json
+    root = Path(__file__).resolve().parent.parent
+
+    def run(*words):
+        return subprocess.run([sys.executable, str(root / "lib" / "note_manager.py"), *words],
+                              capture_output=True, text=True, cwd=str(Path(dcc_world).parent))
+    nm = NoteManager(dcc_world)
+    fid = nm.add_fact("Carl offered to go down with Mordecai tonight.",
+                      holders=["player", "npc:Carl"], nowhere=True)
+    nm.tell(fid, ["Mordecai", "Donut"], by="npc:Carl")
+    before = (_cdir(dcc_world) / "facts.json").read_text(encoding="utf-8")
+    for wrong, why in ((("holders", fid, "--remove", "Nobody Atall"), "Nothing called 'Nobody Atall'"),
+                       (("holders", "f999", "--remove", "Carl"), "No fact 'f999'"),
+                       (("holders", fid, "--remove", "Mordecai", "--remove", "street"),
+                        f"street doesn't hold {fid}. Nothing was changed.")):
+        r = run(*wrong)
+        assert r.returncode == 1 and why in r.stderr, r.stderr
+    assert (_cdir(dcc_world) / "facts.json").read_text(encoding="utf-8") == before
+    r = run("holders", fid, "--remove", "Mordecai")
+    assert r.returncode == 0 and r.stdout == f"{fid} holders: player, npc:Carl, npc:Princess Donut\n"
+    fact = next(f for f in json.loads((_cdir(dcc_world) / "facts.json").read_text())
+                if f.get("id") == fid)
+    assert fact["told"] == [{**fact["told"][0], "to": ["npc:Princess Donut"]}]
+    r = run("holders", fid, "--remove", "Donut", "--remove", "Carl", "--remove", "player")
+    assert r.stdout == f"{fid} holders: nobody (secret)\n"
+    fact = next(f for f in json.loads((_cdir(dcc_world) / "facts.json").read_text())
+                if f.get("id") == fid)
+    assert "told" not in fact and fact["holders"] == []
