@@ -66,6 +66,32 @@ def test_a_beat_or_a_development_with_a_category_is_refused(dcc_world):
     assert _facts(dcc_world) == before
 
 
+def test_every_subcommand_is_passed_on_not_recorded(dcc_world):
+    """gm-note.sh passes each subcommand of note_manager.py on: none is taken for a
+    fact to record, so a new subcommand can't be left out of the wrapper."""
+    names = set(re.findall(r'sub\.add_parser\("(\w+)"',
+                           (ROOT / "lib" / "note_manager.py").read_text(encoding="utf-8")))
+    assert {"tell", "at", "about", "plot", "witness"} <= names
+    for name in sorted(names - {"add"}):
+        r = _run(dcc_world, name, "--help")
+        assert r.returncode == 0, (name, r.stderr)
+        assert r.stdout.startswith(f"usage: gm-note.sh {name} "), (name, r.stdout[:80])
+
+
+def test_at_moves_a_recorded_fact(dcc_world):
+    """gm-note.sh at <fact id> "<place>" | --nowhere: where a recorded fact happened."""
+    r = _run(dcc_world, "The drop is at dawn", "--secret", "--nowhere")
+    fid = r.stdout.split("[SUCCESS] Recorded ")[1].split()[0]
+    place = next(iter(json.loads((Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
+                                  / "locations.json").read_text(encoding="utf-8"))))
+    r = _run(dcc_world, "at", fid, place)
+    assert r.returncode == 0 and r.stdout.startswith(f"[SUCCESS] {fid} happened at "), r.stderr
+    assert _facts(dcc_world)[-1]["at"] == f"location:{place}"
+    r = _run(dcc_world, "at", fid, "--nowhere")
+    assert r.returncode == 0 and "nowhere in particular" in r.stdout, r.stderr
+    assert "at" not in _facts(dcc_world)[-1]
+
+
 def test_help_is_the_overview_of_every_command(dcc_world):
     """--help is no fact, and no add's help alone: the list of every command."""
     before = _facts(dcc_world)

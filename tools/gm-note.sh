@@ -64,7 +64,7 @@ case "$1" in
         echo "  gm-note.sh recent [N]  |  find --about <id> / --held-by <id> / --plot <plot> / --text \"words\" / --like \"<question>\"  |  show <fact id>" >&2
         exit 1
         ;;
-    tell|about|plot|truth|edit|remove|show|find|recent|beat|witness)
+    tell|at|about|plot|truth|edit|remove|show|find|recent|beat|witness)
         $PYTHON_CMD "$LIB_DIR/note_manager.py" "$@"
         ;;
     *)
