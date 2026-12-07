@@ -124,9 +124,9 @@ class Brief:
                          "returned passages for a concrete image, phrase, or sensory detail "
                          "from the source. Synthesize — never paste raw passages.")
         if not prefs.get("action_menu", True):
-            lines.append("Play style: action menu OFF — end beats with an open prompt; do "
-                         "NOT list numbered choices. The player drives freely. "
-                         "(Toggle: /gm choices on|off)")
+            lines.append("Play style: action menu OFF — no numbered choices and no closing "
+                         "question: the narration stops where the player could act. The player "
+                         "drives freely. (Toggle: /gm choices on|off)")
         return lines
 
     def _section_voice(self) -> list[str]:

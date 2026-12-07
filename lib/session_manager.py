@@ -19,7 +19,7 @@ class SessionManager(EntityManager):
     """Manage session operations. Inherits from EntityManager for common functionality."""
 
     # Per-campaign play-style defaults. `action_menu` controls whether the GM ends
-    # each beat with exactly three numbered choices (on) or an open prompt (off). Stored
+    # each beat with exactly three numbered choices (on) or with the narration (off). Stored
     # under overview.preferences; surfaced in get_full_context so the GM honors it.
     # `rag_inspiration` makes the GM pull source passages every beat or so for
     # grounded narration detail rather than improvising from memory. Off by default
@@ -291,7 +291,7 @@ def main():
             print(f"Action menu is {state}.")
         else:
             print(f"Action menu turned {state}. "
-                  f"{'Beats will end with exactly three numbered choices.' if current else 'Beats will end with an open prompt.'}")
+                  f"{'Beats will end with exactly three numbered choices.' if current else 'Beats will end with the narration: no choices, no closing question.'}")
 
 
 if __name__ == "__main__":
