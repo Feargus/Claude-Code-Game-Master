@@ -158,14 +158,18 @@ EOF
 
 **The book's own rules.** Load the `gm-rules` skill. Model what the book's world
 runs on (a menace that grows, a price for sorcery, a city's patience) with its
-building blocks: one to three rules, each a plain sentence for the player, who
-approves them with the bible. Then write them:
+building blocks: one to three rules, each a plain sentence for the player with its
+cases (`gm-rules`, "Cases: how a rule is judged"), which the player approves with the
+bible. Then write them:
 
 ```bash
 bash tools/gm-rule.sh define <<'EOF'
 [{"name": "Menace", "block": "counter", "held_by": "player", "range": [0, 6],
   "summary": "How much the city has come to fear the character.",
   "when": "+1 for each killing seen in public, +2 for a noble's.",
+  "cases": [{"case": "The character knifes a cutpurse in a crowded market", "then": "+1"},
+            {"case": "The character kills a guard in an empty alley, unseen", "then": "no change: nobody saw it"},
+            {"case": "The character hangs a count from the city gate", "then": "+2: a noble's, in public"}],
   "results": [{"from": 3, "text": "Men step aside for the character; nobody meets their eye."},
               {"from": 6, "text": "The city turns out to hunt them."}]}]
 EOF

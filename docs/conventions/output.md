@@ -150,6 +150,7 @@ files. A new idea gets its word here before it is used.
 | **site** | A location that holds others (`<site>#<location>`, `lib/sites.py`); one level only | area, zone, building |
 | **link**, **suggest** | Recall *links* a fact to a plot or NPC by itself, or *suggests* it | tag, offer |
 | **world rule** | A rule of the campaign's own (`gm-rule.sh`); **Standing**, **Relation**, the **powers** are the repo's | signature system, mechanic |
+| **case** | A situation from the world and how a world rule is judged in it: the player's (canon), the GM's **from play**, or **banned** | example, precedent, anchor |
 | **the character** | The player's character, in text | the player, the PC |
 | **currency** | What amounts are shown in (the world bible's word) | credits (only the data's name) |
 

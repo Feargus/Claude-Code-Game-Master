@@ -60,8 +60,8 @@ def test_the_brief_shows_the_rules_in_full_once(dcc_world, ops):
     assert LONG in section                                            # never cut
     assert "Notes: A dry night lowers it by 1." in section
     assert 'Command: gm-rule.sh change "Bleed" +N|-N' in section
-    assert "Now, Tandy: 4 (from 2, from 4)" in section
-    assert "Now, The Crawlers: 1 (from 0 to 1) " + wr.HIDDEN in section
+    assert f"Now, Tandy: 4 (from 2: Intrusions.; from 4: {LONG})" in section   # what it means now
+    assert "Now, The Crawlers: 1 (from 0 to 1: Warnings.) " + wr.HIDDEN in section
     assert "Now, the world" not in section                  # 2 does nothing: no line (has_effect)
     assert "Carl" not in section                                       # people: on their cards
     assert 'values of people and places are on their cards (all: gm-rule.sh show "Heat")' in section

@@ -202,7 +202,8 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
         stored = world_rules.entry(json_ops, rule, holder, state)
         since = f" (since {stored['entered']})" if stored.get("entered") else ""
         mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
-        lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {stored['state']}{since}{mark}")
+        lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {stored['state']}{since}: "
+                     f"{rule['states'][stored['state']]['text']}{mark}")
     return lines
 
 

@@ -58,8 +58,9 @@ play:
 The player picks, changes or drops them; you can offer two ways of modelling the
 same thing. One rule that links to another (a warm year speeds up the sea, a lease
 raises Bleed) makes a world feel alive; more than a link or two makes it hard to
-follow. Show the chosen ones with the bible for approval, with their numbers.
-Numbers are first guesses: play decides whether they are right.
+follow. Show the chosen ones with the bible for approval, with their numbers and
+their cases (§3, "Cases: how a rule is judged"), the situations that show how you will
+judge them in play. Numbers are first guesses: play decides whether they are right.
 
 ## 3. The building blocks
 
@@ -95,6 +96,34 @@ Every rule has these, whatever its block (the block's own fields follow below):
   player only its signs; every output marks it `[HIDDEN: show only its signs]`.
 - **`summary`** (what it is about) and **`when`** (when the GM changes it) are
   required: without a `when`, a rule is forgotten in play. **`notes`** is for the rest.
+- **`cases`**: how it is judged, below.
+
+### Cases: how a rule is judged
+
+A `when` says what changes a rule; in play the hard part is the size of things: does
+one resealed gland move a whole station's Seals? Before the player approves a rule,
+write three to five **cases** for it, situations from this world, each with how you
+would judge it, and show them with the rule: "this is how I'd judge these; change
+any." What the player says goes into them.
+
+```json
+"cases": [
+  {"case": "Noor reseals one cracked gland", "then": "no change: a symptom, part of the hiccups"},
+  {"case": "A crew replaces the valve bank feeding the Crown's doors", "then": "+1"},
+  {"case": "A hull strike holes a deck", "then": "-2: a breach"}
+]
+```
+
+- **Near misses:** a case on each side of the line, the one that just counts and the
+  one that just doesn't.
+- **The extremes:** the biggest thing that can happen to it, and the smallest that
+  still moves it.
+- **The holder's scale:** a value held by the world moves for what changes the whole
+  world; one held by a person or a place, for what changes them.
+- **In the fiction's words:** what happens as the story tells it, never a roll.
+
+The brief shows them under the rule's When, and so does `gm-rule.sh list`: judge by
+them in play. The player's cases are the rule's own (`canon`).
 
 ### The counter: one number in a range
 
@@ -724,7 +753,9 @@ EOF
 
 ## 5. Before the player approves
 
-- Every rule has a `when` that says what changes it, in the fiction's terms.
+- Every rule has a `when` that says what changes it, in the fiction's terms, and three
+  to five cases that show how it is judged: near misses on both sides of the line,
+  the extremes, at the holder's scale.
 - Every result, state, region, token and part has a `text` that says what happens
   in the fiction, not only a number.
 - Effects do only what is mechanical; deaths, facts, wounds and arrivals are a `gm`

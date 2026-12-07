@@ -242,7 +242,9 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     for holder in holders:
         stored = world_rules.entry(json_ops, rule, holder, state)
         at = ", ".join(f"{a} {v}" for a, v in stored["axes"].items())
-        on = ", ".join(stored.get("on") or []) or "no region"
+        by_name = {r["name"]: r for r in rule["regions"]}
+        on = "; ".join(f"{n}: {by_name[n]['text']}" for n in stored.get("on") or []
+                       if n in by_name) or "no region"
         mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {at} ({on}){mark}")
     return lines

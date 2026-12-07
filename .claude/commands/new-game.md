@@ -132,7 +132,8 @@ bash tools/gm-faction.sh list
 ```
 
 Show the user the `name`, voice style, themes, factions, and the world's own rules
-you suggest, each in a sentence or two with its numbers.
+you suggest, each in a sentence or two with its numbers and its cases (`gm-rules`,
+"Cases: how a rule is judged"): how you will judge it in play, for the player to correct.
 **Gate play on their approval** — let them edit or accept. Then Phase C. The bible stays `confirmed: false` until they accept.
 
 ---

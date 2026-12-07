@@ -524,6 +524,8 @@ without rules of its own has no file.
     {"name": "Bleed", "block": "counter", "held_by": "player", "known": true,
      "range": [0, 6], "start": 0,
      "summary": "what it is about", "when": "when the GM changes it", "notes": "the rest",
+     "cases": [{"case": "what happens, in the fiction", "then": "how it is judged: +1"},
+               {"case": "…", "then": "no change: why", "status": "improvised", "game_time": "2089-08-15T22:10"}],
      "results": [{"from": 2, "text": "what happens"}, {"from": 0, "to": 1, "text": "only in 0–1"}]}
   ],
   "plain_rules": ["Credits are zeds (Lull scrip). A meal costs 1."]
@@ -532,6 +534,9 @@ without rules of its own has no file.
 
 - `rules` and `plain_rules` are written by `gm-rule.sh define` and `plain`
   (`lib/world_rules.py`); every rule is checked when it is defined.
+- `cases` show how a rule is judged: the player's (no `status`: canon), the GM's from
+  play (`improvised`, with its `game_time`) or `banned`. A rule defined again keeps them
+  if it gives none; if it gives some, they replace the player's, and the others stay.
 - The attributes are not set here: every campaign uses the nine in `lib/skill_contest.py`.
   Growth is the same for every campaign (`lib/growth.py`).
 

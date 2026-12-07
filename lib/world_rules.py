@@ -69,7 +69,11 @@ STANDING = "Standing"    # how each faction regards the character: every campaig
                          # and scripts read it by this name (design-notes.md, "Factions")
 BLOCKS = {"counter": "rule_counter", "roll": "rule_roll", "states": "rule_states",
           "plane": "rule_plane", "bag": "rule_bag", "budget": "rule_budget"}
-COMMON_FIELDS = ("name", "block", "held_by", "known", "summary", "when", "notes")
+COMMON_FIELDS = ("name", "block", "held_by", "known", "summary", "when", "notes", "cases")
+CASE_FIELDS = ("case", "then", "status", "game_time")
+# A case's status: the player's (`canon`, the default), the GM's from play (`improvised`),
+# or a judgment never to make again (`banned`); only the player changes them.
+CASE_STATUSES = ("canon", "improvised", "banned")
 MAX_NAME_WORDS = 3
 MAX_NAME_CHARS = 30
 HIDDEN = "[HIDDEN: show only its signs]"
@@ -165,6 +169,35 @@ def _unknown(fields, allowed, where: str, what: str, problems: list[str]) -> Non
             problems.append(f"unknown field '{field}'{where}; {what} has {', '.join(allowed)}")
 
 
+def _check_cases(rule: dict, problems: list[str]) -> None:
+    """`cases`, how the rule is judged: [{"case": what happens, in the fiction, "then":
+    how it is judged ("+1", "no change: a symptom")}], each the player's (`status`
+    `canon`, the default, left out), the GM's from play (`improvised`, with its
+    `game_time`) or `banned`. Tidied in place."""
+    cases = rule.get("cases")
+    if cases is None:
+        return
+    if not isinstance(cases, list) or not all(isinstance(c, dict) for c in cases):
+        problems.append('\'cases\' must be a list: [{"case": "<what happens>", '
+                        '"then": "<how it is judged>"}, ...]')
+        return
+    tidy = []
+    for n, case in enumerate(cases, 1):
+        _unknown(case, CASE_FIELDS, f" in case {n}", "a case", problems)
+        texts = {k: " ".join(case[k].split()) if isinstance(case.get(k), str) else ""
+                 for k in ("case", "then")}
+        status = case.get("status", "canon")
+        if not all(texts.values()):
+            problems.append(f'case {n} needs "case" (what happens, in the fiction) and '
+                            f'"then" (how it is judged)')
+        elif status not in CASE_STATUSES:
+            problems.append(f"case {n}: 'status' is one of {', '.join(CASE_STATUSES)}")
+        else:
+            tidy.append({**texts, **({"status": status} if status != "canon" else {}),
+                         **({"game_time": str(case["game_time"])} if case.get("game_time") else {})})
+    rule["cases"] = tidy
+
+
 def _is_int(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
@@ -192,6 +225,7 @@ def check_rule(raw: Any) -> dict[str, Any]:
     _text(rule, "summary", problems)
     _text(rule, "when", problems)
     _text(rule, "notes", problems, required=False)
+    _check_cases(rule, problems)
     block(kind).check(rule, problems)
     if rule["name"].lower() == STANDING.lower() and (kind != "counter" or rule.get("held_by") != ["faction"]):
         problems.append(f"{STANDING} is how each faction regards the character, and scripts read "
@@ -263,6 +297,13 @@ def _replace(old: dict[str, Any], rule: dict[str, Any], state: dict) -> dict[str
                          f"Remove it first (gm-rule.sh remove), or give the new rule "
                          f"another name. Nothing was saved.")
     rule["name"] = old["name"]                                     # the key stays as it was
+    if "cases" not in rule:                    # cases left out: the old ones stay
+        if old.get("cases"):
+            rule["cases"] = old["cases"]
+    else:                                      # given: they replace the player's, not play's
+        given = {c["case"].lower() for c in rule["cases"]}
+        rule["cases"] += [c for c in old.get("cases") or []
+                          if c.get("status", "canon") != "canon" and c["case"].lower() not in given]
     lost = []
     for holder in holders:
         why = block(rule).on_redefine(rule, state[holder][rule["name"]])
@@ -554,10 +595,27 @@ def _fired_lines(fired, indent: str) -> list[str]:
 
 
 def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
-    """A rule in full: what it is, its words, its outcomes, its command, and where it
-    stands for `holders` (default: every holder with a value, plus the player or the
-    world when they hold it)."""
-    return block(rule).rule_lines(json_ops, rule, holders)
+    """A rule in full: what it is, its words and its cases (under its When), its
+    outcomes, its command, and where it stands for `holders` (default: every holder
+    with a value, plus the player or the world when they hold it)."""
+    lines = block(rule).rule_lines(json_ops, rule, holders)
+    at = next((i + 1 for i, line in enumerate(lines) if line.startswith("  When: ")), 1)
+    lines[at:at] = case_lines(rule)
+    return lines
+
+
+CASE_LABELS = {"canon": "Case", "improvised": "Case from play", "banned": "Banned (never judge so)"}
+
+
+def case_lines(rule: dict[str, Any]) -> list[str]:
+    """How a rule is judged, a line per case: "  Case: <what happens> → <judgment>"; the
+    GM's from play with their game date, the banned ones marked."""
+    lines = []
+    for case in rule.get("cases") or []:
+        status = case.get("status", "canon")
+        day = f" ({case['game_time'][:10]})" if status == "improvised" and case.get("game_time") else ""
+        lines.append(f"  {CASE_LABELS[status]}{day}: {case['case']} → {case['then']}")
+    return lines
 
 
 def has_effect(stored: dict[str, Any]) -> bool:
@@ -827,8 +885,12 @@ def _cmd_define(ops, args):
     except ValueError as error:
         raise RulesError(str(error)) from error
     done = define(ops, given)
-    return ({"defined": [{"name": n, "how": h} for n, h in done]},
-            "\n".join(f"[SUCCESS] {n}: {h}" for n, h in done))
+    lines = [f"[SUCCESS] {n}: {h}" for n, h in done]
+    lines += [f"[CHECK] {n} has no cases, the situations that show how it is judged "
+              f"(gm-rules, \"Cases\"): write three to five with the player, then define it "
+              f"again with them (its values are kept)"
+              for n, _ in done if n.lower() != STANDING.lower() and not find_rule(ops, n).get("cases")]
+    return {"defined": [{"name": n, "how": h} for n, h in done]}, "\n".join(lines)
 
 
 def _cmd_plain(ops, args):

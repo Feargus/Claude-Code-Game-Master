@@ -138,7 +138,7 @@ def test_planes_in_the_brief_the_cards_the_summary_and_the_hud(dcc_world, ops):
     assert "  Rate of Anchor: 1 every 14d toward 0, by itself as game time passes." in text
     assert "  Drifting (Chrome > Anchor and Chrome < Anchor + 4): Cold moments." in text
     assert 'Command: gm-rule.sh change "Humanity" --axis <Chrome|Anchor> +N|-N' in text
-    assert "Now, Tandy: Chrome 0, Anchor 5 (Steady)" in text
+    assert "Now, Tandy: Chrome 0, Anchor 5 (Steady: Themselves.)" in text     # what it means now
     from lib.cards import Cards
     assert "  rule: Alignment: Law 2, Good 0 (plane): Lawful: Officials trust them." in \
         Cards(ops).npc_card("Carl")

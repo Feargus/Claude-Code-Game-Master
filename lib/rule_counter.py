@@ -312,7 +312,8 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     state = world_rules.load_state(json_ops)
     for holder in world_rules.holders_of(json_ops, rule, state) if holders is None else holders:
         stored = world_rules.entry(json_ops, rule, holder, state)
-        on = ", ".join(stored.get("on") or []) or "no result"
+        on = "; ".join(f"{label}: {_result(rule, label)['text']}"
+                       for label in stored.get("on") or []) or "no result"
         mark_ = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {stored.get('value')} "
                      f"({on}){_extras(stored, rule)}{mark_}")
