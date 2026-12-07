@@ -262,6 +262,9 @@ def main():
                             help='another place, though the name is close to an existing one')
     add_parser.add_argument('--alias', action='append', dest='aliases',
                             help='a shorter name the story will use (repeatable)')
+    add_parser.add_argument('--no-alias', action='store_true', dest='no_alias',
+                            help='no shorter name (as gm-npc.sh create takes it; a place '
+                                 'needs none, so it changes nothing)')
 
     # Aliases
     alias_parser = subparsers.add_parser('alias', help="Add or remove a location's aliases")
@@ -313,6 +316,9 @@ def main():
     manager = LocationManager()
 
     if args.action == 'add':
+        if args.aliases and args.no_alias:
+            print("[ERROR] Give --alias or --no-alias, not both.", file=sys.stderr)
+            sys.exit(1)
         if not manager.add_location(args.name, args.position, args.description,
                                     aliases=args.aliases, another=args.another):
             sys.exit(1)

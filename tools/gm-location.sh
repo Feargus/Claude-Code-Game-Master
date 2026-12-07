@@ -7,7 +7,7 @@ if [ "$#" -lt 1 ]; then
     echo "Usage: gm-location.sh <action> [args]"
     echo ""
     echo "Actions:"
-    echo "  add <name> <position> [<description>] [--alias <short name>]... [--another]"
+    echo "  add <name> <position> [<description>] [--alias <short name>]... [--no-alias] [--another]"
     echo "                                     - Add a new location: where it is, and what it"
     echo "                                       is like in a sentence or two. Without one it is"
     echo "                                       a sketch: a move there waits until it is"
@@ -46,7 +46,7 @@ shift
 case "$ACTION" in
     add)
         if [ "$#" -lt 2 ]; then
-            echo "Usage: gm-location.sh add <name> <position> [<description>] [--alias <short name>]... [--another]"
+            echo "Usage: gm-location.sh add <name> <position> [<description>] [--alias <short name>]... [--no-alias] [--another]"
             exit 1
         fi
         $PYTHON_CMD "$LIB_DIR/location_manager.py" add "$@"

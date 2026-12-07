@@ -56,6 +56,19 @@ def test_the_command_takes_the_description(dcc_world):
     assert _load(dcc_world, "locations.json")["The Annex"]["description"] == "A capsule hostel."
 
 
+def test_a_place_takes_no_alias_as_a_person_does(dcc_world):
+    """--no-alias, as gm-npc.sh create takes it: a place needs no shorter name, so it
+    changes nothing; with --alias as well, it is refused."""
+    result = _tool(dcc_world, "gm-location.sh", "add", "The Inquiry Office", "behind the bar",
+                   "A narrow office.", "--no-alias")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not _load(dcc_world, "locations.json")["The Inquiry Office"].get("aliases")
+    both = _tool(dcc_world, "gm-location.sh", "add", "The Sensor Room", "behind the bar",
+                 "Screens.", "--alias", "the screens", "--no-alias")
+    assert both.returncode == 1 and "Give --alias or --no-alias, not both." in both.stderr
+    assert "The Sensor Room" not in _load(dcc_world, "locations.json")
+
+
 def test_describe_replaces_by_alias_and_shows_the_old_text(dcc_world, capsys):
     locations = LocationManager(dcc_world)
     locations.add_location("The Kettle", "two streets down", "A capsule hostel.",
