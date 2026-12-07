@@ -272,12 +272,16 @@ SAME_MEANING = 0.70     # measured 2026-11-15: a person re-described scored 0.63
                         # against the original; different people at most 0.65, typically 0.37.
                         # Raised from 0.60 after the carnaval playtest (2026-11-20), where both
                         # refusals were wrong (0.62, 0.67); watch for doubles that now get through.
+SAME_SITE_MEANING = 0.75  # Tithonus: the rooms of one site, plainly different, 0.62-0.72 against
+                          # each other (they share where they are and what they are like); a
+                          # first guess above them
 
 
-def close_in_meaning(json_ops, kind: str, text: str):
+def close_in_meaning(json_ops, kind: str, text: str, among=None, needed=None):
     """(name, similarity) of the existing person or place (`kind` "npc" or
-    "location") closest in meaning to `text`, when it reaches SAME_MEANING; else
-    None. Only once play has begun (the opening has run): building a world makes
+    "location") closest in meaning to `text` that reaches `needed(name)`
+    (SAME_MEANING if not given), among the names `among` keeps (all if not given);
+    else None. Only once play has begun (the opening has run): building a world makes
     many records at once, and each check loads the model (about 7 s). Raises
     EmbedderError without semantic recall; with GM_EMBEDDER=off (tests without
     vectors) nothing is checked."""
@@ -296,7 +300,7 @@ def close_in_meaning(json_ops, kind: str, text: str):
     new = embedder.document(text)
     best, inline = None, 0
     for name, record in records.items():
-        if not isinstance(record, dict):
+        if not isinstance(record, dict) or (among is not None and not among(name)):
             continue
         v = stored.get(f"{kind}:{name}")
         if v is None and inline < EMBED_AT_ONCE:
@@ -305,9 +309,9 @@ def close_in_meaning(json_ops, kind: str, text: str):
                                   location_text(name, record))
         if v is not None:
             sim = float(v @ new)
-            if best is None or sim > best[1]:
+            if sim >= (needed(name) if needed else SAME_MEANING) and (best is None or sim > best[1]):
                 best = (name, sim)
-    return best if best and best[1] >= SAME_MEANING else None
+    return best
 
 
 def meaning_refusal(kind: str, new: str, hit) -> str:

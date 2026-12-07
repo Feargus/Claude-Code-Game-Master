@@ -177,6 +177,33 @@ def test_a_person_like_an_existing_one_is_refused_in_play(dcc_world, monkeypatch
     assert npcs.create_npc("Pell", "a baker of glowing bread", nowhere=True)     # nothing like it
 
 
+OFFICE = "A bare white room on the command deck with a steel desk and two bolted chairs."
+HEARING = "A bare white room on the command deck with a long table, a dais and benches."
+
+
+def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, monkeypatch,
+                                                                       capsys):
+    """The rooms of one site share where they are and what they are like (Tithonus:
+    the Wardhouse's Hearing Room refused as its Inquiry Office, 0.72): a room needs
+    SAME_SITE_MEANING to read like another room of its site; places outside a site
+    SAME_MEANING, as before."""
+    from lib.location_manager import LocationManager
+    from lib.recall import SAME_MEANING, SAME_SITE_MEANING
+    assert SAME_MEANING < 0.71 < 0.73 < SAME_SITE_MEANING
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    places = LocationManager(dcc_world)
+    assert places.add_location("Bone Hall", "under the stairs", "A hall of bone.")
+    assert places.add_location("Bone Hall#Inquiry Office", "on the command deck", OFFICE)
+    assert places.add_location("Inquiry Office", "on the command deck", OFFICE)
+    _open(dcc_world)
+    capsys.readouterr()
+    assert places.add_location("Bone Hall#Hearing Room", "on the command deck", HEARING)  # 0.73
+    assert not places.add_location("Bone Hall#Study", "on the command deck", OFFICE)     # the same
+    assert "reads like Bone Hall#Inquiry Office" in capsys.readouterr().err
+    assert not places.add_location("Hearing Room", "on the command deck", HEARING)        # 0.71
+    assert "reads like Inquiry Office" in capsys.readouterr().err
+
+
 def test_in_play_without_the_model_a_new_person_or_place_is_refused(dcc_world, monkeypatch,
                                                                     capsys):
     import embedder

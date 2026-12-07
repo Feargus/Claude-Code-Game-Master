@@ -90,7 +90,8 @@ class LocationManager(EntityManager):
         name (world_ids.close_names) or, once play has begun, a close meaning.
         Compared with its own kind only: a site with sites, a location with the
         other locations of its site ("Kitchen" may be in every House; a room
-        reads like its house)."""
+        reads like its house). The rooms of a site share where they are and what
+        they are like, so a room needs SAME_SITE_MEANING to read like another."""
         import sites
         from world_ids import close_name_refusal
 
@@ -103,13 +104,15 @@ class LocationManager(EntityManager):
             return refusal
         from embedder import EmbedderError
         from embedding_store import location_text
-        from recall import close_in_meaning, meaning_refusal
+        from recall import SAME_MEANING, SAME_SITE_MEANING, close_in_meaning, meaning_refusal
+        needed = SAME_SITE_MEANING if sites.in_site(name) else SAME_MEANING
         try:
             hit = close_in_meaning(self.json_ops, "location", location_text(
-                name, {"description": description, "position": position}))
+                name, {"description": description, "position": position}),
+                among=kin, needed=lambda other: needed)
         except EmbedderError as error:
             return str(error)
-        return meaning_refusal("location", name, hit) if hit and kin(hit[0]) else ""
+        return meaning_refusal("location", name, hit) if hit else ""
 
     def _key(self, name: str) -> str | None:
         """The key of a recorded place, found as `show` finds it: the full name (a
