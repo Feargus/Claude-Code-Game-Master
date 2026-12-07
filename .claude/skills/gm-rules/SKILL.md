@@ -108,7 +108,7 @@ any." What the player says goes into them.
 
 ```json
 "cases": [
-  {"case": "Noor reseals one cracked gland", "then": "no change: a symptom, part of the hiccups"},
+  {"case": "One cracked gland in a service chase is resealed", "then": "no change: a symptom, part of the hiccups"},
   {"case": "A crew replaces the valve bank feeding the Crown's doors", "then": "+1"},
   {"case": "A hull strike holes a deck", "then": "-2: a breach"}
 ]
@@ -121,6 +121,10 @@ any." What the player says goes into them.
 - **The holder's scale:** a value held by the world moves for what changes the whole
   world; one held by a person or a place, for what changes them.
 - **In the fiction's words:** what happens as the story tells it, never a roll.
+- **Without the character's name** ("the character" where it matters): the character
+  may not exist yet, and their name is in nearly every fact, which would make every
+  case read alike to recall. Recall names the case a new fact reads most like, with how
+  it was judged.
 
 The brief shows them under the rule's When, and so does `gm-rule.sh list`: judge by
 them in play. The player's cases are the rule's own (`canon`). In play the GM's

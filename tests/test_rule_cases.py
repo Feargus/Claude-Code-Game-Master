@@ -157,3 +157,25 @@ def test_the_cases_closest_to_what_happened(dcc_world):
     assert off.returncode == 1 and "[ERROR]" in off.stderr
     from lib.embedding_store import texts
     assert texts(Path(dcc_world) / "campaigns" / CAMPAIGN)["case:Seals:2"] == CASES[1]["case"]
+
+
+def test_a_new_fact_that_reads_like_a_case_names_it(dcc_world, monkeypatch, capsys):
+    """Recall compares a new fact with every case (what happens in it) and names the
+    closest from CASE_NOTE, with how it was judged and the command; the log keeps the
+    best score, for tuning."""
+    from lib.note_manager import NoteManager
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    wr.define(_ops(dcc_world), [SEALS])
+    capsys.readouterr()
+    notes = NoteManager(dcc_world)
+    fid = notes.add_fact("A crew replaces the valve bank feeding the Crown's doors tonight.",
+                         holders=["player"], nowhere=True)
+    printed = capsys.readouterr().out
+    assert f"[CHECK] {fid} reads like a case of Seals (" in printed
+    assert "Case: A crew replaces the valve bank feeding the Crown's doors → +1" in printed
+    assert ('  If it changes Seals: bash tools/gm-rule.sh change "Seals" +N|-N '
+            '--for "<what happened>"') in printed
+    log = (Path(dcc_world) / "campaigns" / CAMPAIGN / "recall-check.log").read_text(encoding="utf-8")
+    assert f"{fid} case Seals:2 " in log
+    notes.add_fact("Rain fell on the quiet market.", holders=["player"], nowhere=True)
+    assert "reads like a case" not in capsys.readouterr().out

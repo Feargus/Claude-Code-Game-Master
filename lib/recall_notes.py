@@ -21,7 +21,9 @@ the model loaded), and each is compared with:
   aside): "Seren told Ilaria she is to marry Strake" after the betrothal is on
   record. The GM then tells the earlier fact to those who don't hold it and
   edits the new one down to what is new, or removes it. Not after an edit: an
-  edit is mostly the answer to this note, and the note would come again.
+  edit is mostly the answer to this note, and the note would come again;
+- **the case of a world rule it reads most like** (CASE_NOTE or more): how the
+  rule was judged there, so this one is judged alike (world_rules.py, "cases").
 
 A new consequence (a new clock's outcome is one) is compared in the same way with
 the consequences still waiting (check_events): one that reads like it may be the
@@ -56,6 +58,9 @@ EVENT_NOTE = 0.60           # What Remains: Dessa's report of the man in the lob
                             # consequence that was to bring him 0.63, any other fact and a
                             # waiting consequence at most 0.53; a consequence and the clock
                             # it overtook 0.69, any other pair at most 0.58
+CASE_NOTE = 0.50            # a first guess: Tithonus's facts against sample cases written
+                            # without the character's name, the right ones 0.48–0.54, the
+                            # nearest wrong one 0.47
 CONFIDENT = 0.65            # a plot or person linked by itself from here
 LOG_FLOOR = 0.40            # triggers logged from here, so the misses show too
 LOG = "recall-check.log"
@@ -93,12 +98,14 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
     target), which the lines already announce. `skip`: consequence ids not to
     name (a faction turn's own). `twins`: look for an earlier fact each repeats
     (not after an edit)."""
-    from embedding_store import EmbeddingStore, event_texts, trigger_texts
+    from embedding_store import EmbeddingStore, case_texts, event_texts, trigger_texts
     campaign_dir = Path(campaign_dir)
     store = _load(campaign_dir / "consequences.json") or {}
     triggers = trigger_texts(store)
     events = list(event_texts(store))
-    keys = [f"fact:{fid}" for fid in fact_ids] + list(triggers) + events
+    ruleset = _load(campaign_dir / "ruleset.json") or {}
+    cases = list(case_texts(ruleset))
+    keys = [f"fact:{fid}" for fid in fact_ids] + list(triggers) + events + cases
     vectors = EmbeddingStore(campaign_dir).embed(embedder, keys)
     facts = {f["id"]: f for f in _load(campaign_dir / "facts.json") or []
              if isinstance(f, dict) and f.get("id")}
@@ -128,6 +135,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
                            f"({score:.2f}) → {effects.get(cid, '')}")
                 out.append(f"    If it does: bash tools/gm-consequence.sh fire {cid} --by {fid}")
         out += _happened(campaign_dir, fid, v, vectors, events, named, store, log)
+        out += _judged(fid, v, vectors, cases, ruleset, log)
         if not fact.get("plots"):
             ranked = sorted(((float(v @ vectors[f"plot:{k}"]), k) for k in plots
                              if f"plot:{k}" in vectors), reverse=True)
@@ -202,6 +210,27 @@ def _happened(campaign_dir, fid, v, vectors, events, named, store, log) -> list[
         out.append(f"  If it has happened, it won't again: bash tools/gm-consequence.sh "
                    f"resolve {cid}")
     return out
+
+
+def _judged(fid, v, vectors, cases, ruleset, log) -> list[str]:
+    """The case of a world rule that a new fact reads most like, from CASE_NOTE: how
+    the rule was judged there, with the command to change it if this fact does."""
+    ranked = sorted(((float(v @ vectors[k]), k) for k in cases if k in vectors), reverse=True)
+    if not ranked or ranked[0][0] < LOG_FLOOR:
+        return []
+    score, key = ranked[0]
+    name, _, number = key.partition(":")[2].rpartition(":")
+    log.append(f"{fid} case {name}:{number} {score:.2f}")
+    if score < CASE_NOTE:
+        return []
+    import world_rules
+    rule = next(r for r in ruleset.get("rules") or [] if isinstance(r, dict) and r.get("name") == name)
+    how = world_rules.HOW[rule["block"]].format(name=name)
+    if world_rules._kinds(rule) in ("the player", "the world"):
+        how = how.replace(" [holder]", "")
+    return [f"[CHECK] {fid} reads like a case of {name} ({score:.2f}): "
+            f"{world_rules.case_line(rule['cases'][int(number) - 1])}",
+            f"  If it changes {name}: bash tools/{how} --for \"<what happened>\""]
 
 
 def check_events(campaign_dir, keys, embedder) -> list[str]:
