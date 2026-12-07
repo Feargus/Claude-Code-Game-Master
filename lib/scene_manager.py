@@ -7,6 +7,11 @@ Party members are always present and never listed. Every move resets the list,
 so only the party comes along; a list stored for another location counts as
 empty. Location tags only say where an NPC is usually found.
 
+Listeners ({"scene": {..., "listening": ["npc:Feyre", "faction:wardens"]}}) hear the
+scene without being in it (gm-scene.sh listen): a bug, a tapped comm, eyes in a
+public place. They are default holders of every fact recorded here
+(world_ids.present), never present, and every move resets them too.
+
 Presence is read by entity_manager.npcs_present: the session brief's NPC block,
 on_npc triggers, a fact's default holders, the ready-threads nudge.
 """
@@ -50,10 +55,59 @@ class SceneManager:
             return []
         return list(scene.get("present") or [])
 
-    def _save(self, overview: dict, listed: list[str]) -> None:
+    def _save(self, overview: dict, listed: list[str], listening=None) -> None:
+        """The scene list (and the listeners: kept unless given)."""
         pos = overview.get("player_position") or {}
-        overview["scene"] = {"location": pos.get("current_location", ""), "present": listed}
+        here = pos.get("current_location", "")
+        if listening is None:
+            listening = self.listening(overview)
+        overview["scene"] = {"location": here, "present": listed,
+                             **({"listening": listening} if listening else {})}
         self.json_ops.save_json(OVERVIEW, overview)
+
+    def listening(self, overview: dict = None) -> list[str]:
+        """The scene's listeners (holder ids)."""
+        from entity_manager import scene_listeners
+        overview = overview if overview is not None else self._overview()
+        return scene_listeners(self.location(), overview.get("scene"))
+
+    def _listeners(self, names) -> list[str]:
+        """Holder ids of NPCs or factions, or ValueError (and nothing changes)."""
+        from world_ids import WorldIds
+        ids, errors = WorldIds(self.json_ops).resolve_all(names, holders=True)
+        npcs = self._npcs()
+        errors += [f"{h}: a listener is an NPC or a faction" for h in ids
+                   if not h.startswith(("npc:", "faction:"))]
+        errors += [f"{h[4:]} is dead." for h in ids
+                   if h.startswith("npc:") and is_dead(npcs.get(h[4:]) or {})]
+        if errors:
+            raise ValueError("; ".join(errors))
+        return ids
+
+    def listen(self, names) -> dict[str, list[str]]:
+        """NPCs or factions listen to the scene without being in it, until the next
+        move. Returns {"listening", "already", "here"} (here: in the scene, so they
+        hear it anyway); raises ValueError for an unknown or dead one."""
+        ids = self._listeners(names)
+        overview = self._overview()
+        listening = self.listening(overview)
+        here = [h for h in ids if h.startswith("npc:") and h[4:] in self.present()]
+        already = [h for h in ids if h in listening]
+        new = [h for h in ids if h not in listening and h not in here]
+        if new:
+            self._save(overview, self._listed(overview), listening + new)
+        return {"listening": new, "already": already, "here": here}
+
+    def stop_listening(self, names) -> list[str]:
+        """Listeners who stop. Returns those who did; raises ValueError for an
+        unknown one."""
+        ids = self._listeners(names)
+        overview = self._overview()
+        listening = self.listening(overview)
+        stopped = [h for h in ids if h in listening]
+        if stopped:
+            self._save(overview, self._listed(overview), [h for h in listening if h not in stopped])
+        return stopped
 
     def present(self) -> dict[str, dict]:
         overview = self._overview()
@@ -108,12 +162,45 @@ class SceneManager:
         return gone
 
     def reset(self) -> None:
-        """A move: the new scene starts with only the party."""
-        self._save(self._overview(), [])
+        """A move: the new scene starts with only the party, and no listeners."""
+        self._save(self._overview(), [], [])
 
 
 def _names(keys) -> str:
     return " and ".join([", ".join(keys[:-1]), keys[-1]] if len(keys) > 1 else keys)
+
+
+def listener_names(json_ops, ids) -> list[str]:
+    """How the output names listeners: an NPC by their name, a faction by its."""
+    from factions import known
+    factions = known(json_ops)
+    return [factions.get(h[8:], {}).get("name", h[8:]) if h.startswith("faction:")
+            else h.removeprefix("npc:") for h in ids]
+
+
+def _listen(sm, words) -> None:
+    stop = "--stop" in words
+    names = [w for w in words if w != "--stop"]
+    if not names:
+        raise ValueError("Who? gm-scene.sh listen <npc or faction:id>... [--stop]")
+    label = lambda ids: _names(listener_names(sm.json_ops, ids))     # noqa: E731
+    if stop:
+        ids = sm._listeners(names)
+        gone = sm.stop_listening(names)
+        print(f"[SUCCESS] {label(gone)} no longer {'listens' if len(gone) == 1 else 'listen'}"
+              if gone else f"[SUCCESS] Nothing to do: {label(ids)} wasn't listening")
+        return
+    result = sm.listen(names)
+    new, already, here = result["listening"], result["already"], result["here"]
+    if new:
+        print(f"[SUCCESS] {label(new)} {'listens' if len(new) == 1 else 'listen'} to the scene, "
+              f"not here, until the next move: every fact recorded here goes to them too")
+    else:
+        print(f"[SUCCESS] Nothing to do: {label(already + here)} "
+              f"{'hears' if len(already + here) == 1 else 'hear'} it already")
+    for ids, why in ((already, "listening already"), (here, "in the scene, so they hear it anyway")):
+        if new and ids:
+            print(f"[NOTE] {label(ids)}: {why}")
 
 
 def main() -> int:
@@ -137,6 +224,8 @@ def main() -> int:
                 from cards import Cards
                 cards = Cards(sm.json_ops)
                 print("\n\n".join("\n".join(cards.npc_card(name)) for name in entered))
+        elif action == "listen" and args[1:]:
+            _listen(sm, args[1:])
         elif action == "leave" and args[1:]:
             keys, _ = sm._resolve(args[1:])
             gone = sm.leave(args[1:])
@@ -147,7 +236,8 @@ def main() -> int:
             if gone and away:
                 print(f"[NOTE] {_names(away)} {'was' if len(away) == 1 else 'were'}n't in the scene")
         else:
-            print("Usage: scene_manager.py [show] | enter <npc>... | leave <npc>...", file=sys.stderr)
+            print("Usage: gm-scene.sh [show] | enter <npc>... | leave <npc>... | "
+                  "listen <npc or faction:id>... [--stop]", file=sys.stderr)
             return 1
     except (RuntimeError, ValueError) as error:
         print(f"[ERROR] {error}", file=sys.stderr)

@@ -352,6 +352,12 @@ class Cards:
             when = f", {moment:%H:%M} ({derive_time_of_day(moment)})"
         lines = [f"SCENE: {location or '(no location)'}{when}"]
         lines += self.location_card(location, plots=plots)
+        from entity_manager import scene_listeners
+        from scene_manager import listener_names
+        listening = scene_listeners(location, self.overview.get("scene"))
+        if listening:
+            lines.append("Listening, not here (every fact recorded here goes to them too): "
+                         + ", ".join(listener_names(self.json_ops, listening)))
         present = npcs_present(self.npcs, location, self.overview.get("scene"))
         for name in present:
             lines += [""] + self.npc_card(name)

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from lib.cards import Cards
-from lib.items import ItemError, add_to_place, give, remove_from_place, rename
+from lib.items import ItemError, add_to_place, describe, give, remove_from_place, rename
 from lib.json_ops import JsonOperations
 
 CAMPAIGN = "dungeon-crawler-carl"
@@ -155,3 +155,18 @@ def test_the_rename_command(dcc_world, ops):
                        env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
     assert r.returncode == 0, r.stderr
     assert r.stdout == '[SUCCESS] "Maul" is now "Maul (cracked)" (Tandy\'s gear)\n'
+
+
+def test_an_items_note_is_changed_where_it_is(ops):
+    """Where in a place it is, or a word about it, changed in place; "" takes it off."""
+    add_to_place(ops, "Bone Garden", "a rusted key", concealed=True, note="under a skull")
+    assert describe(ops, "a rusted key", "in the moss by the gate") == (
+        '[SUCCESS] "a rusted key" (at Bone Garden): in the moss by the gate (was: under a skull)')
+    assert ops.load_json("locations.json")["Bone Garden"]["items"] == [
+        {"name": "a rusted key", "concealed": True, "note": "in the moss by the gate"}]
+    give(ops, "Maul", "player", "Mordecai")
+    assert describe(ops, "Maul", "cracked down the haft").endswith("(was: no note)")
+    assert describe(ops, "Maul", "").endswith(": no note (was: cracked down the haft)")
+    assert _npc_items(ops, "Mordecai")["inventory"] == [{"name": "Maul"}]
+    with pytest.raises(ItemError, match="nothing was changed"):
+        describe(ops, "Maul", "")

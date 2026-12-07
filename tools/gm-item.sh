@@ -8,11 +8,14 @@
 #   gm-item.sh rename "<item>" "<new name>" [--with <whose>]
 #       its state changed (a key that went live): a new name where it is, still one item;
 #       --with player, an NPC or a place when more than one has an item by that name.
+#   gm-item.sh describe "<item>" "<note>" [--with <whose>]
+#       a new note where it is: at a place, where in it; on a person, a word about it
+#       ("" takes it off); found as rename finds it.
 
 source "$(dirname "$0")/common.sh"
 
 if [ "$#" -lt 1 ] || [ "$1" = "help" ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
-    sed -n '4,10p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,13p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
 fi
 

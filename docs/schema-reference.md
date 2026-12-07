@@ -56,13 +56,14 @@ Most of these are created lazily — a campaign that was never imported has no `
     "arrival_time": "ISO timestamp"
   },
   "scene": {"location": "the location this list belongs to",
-            "present": ["NPC keys in the scene besides the party (gm-scene.sh)"]},
+            "present": ["NPC keys in the scene besides the party (gm-scene.sh)"],
+            "listening": ["npc:<key> or faction:<id>: listeners, default holders, never present"]},
   "current_character": "string (character name)",
   "session_count": 0,
 
   "story_spine": {"arc": ["ordered plot names"], "through_line": "string"},
   "preferences": {"action_menu": true, "rag_inspiration": false},
-  "scene": {"location": "string", "present": ["NPC keys in the scene"]},
+  "scene": {"location": "string", "present": ["NPC keys in the scene"], "listening": ["holder ids"]},
   "opened": "YYYY-MM-DDTHH:MM (when gm-session.sh opening set up the first scene)"
 }
 ```
@@ -270,7 +271,8 @@ consequence that tells it, an NPC's death) can't be removed.
   before 2026-11-06 have none yet.
 - `holders`: ids of who knows the fact: `player`, `npc:<key>`, `street`, `public` (a place
   can't be one). `gm-note.sh` defaults to the player plus the NPCs present (the party and
-  the scene list, `gm-scene.sh`; never the dead); `--also` adds to that, `--holders` replaces it,
+  the scene list, `gm-scene.sh`; never the dead) and the scene's listeners
+  (`gm-scene.sh listen`); `--also` adds to that, `--holders` replaces it,
   `--secret` stores `[]`, and so do off-screen facts from the world tick given none. `[]`
   means nobody knows it yet; what happened behind the character's back is held by whoever
   did it. `gm-note.sh tell <fact id> <holder>...` adds holders.

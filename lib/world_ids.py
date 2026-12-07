@@ -349,15 +349,22 @@ class WorldIds:
                         f"public, or the NPCs there.")
         return cid, error
 
-    def present(self) -> list[str]:
+    def present(self, listening: bool = True) -> list[str]:
         """Default holders in a scene: the player plus the NPCs present (party
-        members and the scene list; never the dead)."""
-        from entity_manager import npcs_present
+        members and the scene list; never the dead), and the scene's listeners
+        unless `listening` is False (who is really here)."""
+        from entity_manager import is_dead, npcs_present, scene_listeners
         overview = self.json_ops.load_json("campaign-overview.json") or {}
         pos = overview.get("player_position") or {}
         here = pos.get("current_location", "") if isinstance(pos, dict) else ""
-        present = npcs_present(self._load()["npc"], here, overview.get("scene"))
-        return ["player"] + [f"npc:{name}" for name in present]
+        npcs = self._load()["npc"]
+        present = ["player"] + [f"npc:{name}" for name in
+                                npcs_present(npcs, here, overview.get("scene"))]
+        if listening:
+            present += [h for h in scene_listeners(here, overview.get("scene"))
+                        if h not in present and not (h.startswith("npc:")
+                                                     and is_dead(npcs.get(h[4:]) or {}))]
+        return present
 
     def resolve_all(self, raws, holders: bool = False) -> tuple[list[str], list[str]]:
         """(ids, errors) for several; duplicates collapse, order is kept.

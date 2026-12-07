@@ -200,3 +200,63 @@ def test_untag_location_matches_old_tags_loosely(dcc_world, capsys):
     assert _tags(dcc_world, "Mordecai") == []
     assert not nm.untag_location("Mordecai", "Bone Garden")
     assert "has no usual place 'Bone Garden'" in capsys.readouterr().err
+
+
+# ---------- listeners: they hear the scene without being in it ----------
+
+def test_a_listener_learns_the_scenes_facts_without_being_here(dcc_world):
+    """Feyre's office reading Noor's messages (Tithonus): a listener is a default
+    holder of every fact recorded here, but has no card and is not present; a
+    message to someone away goes to them with --also, not with --holders."""
+    from lib.note_manager import NoteManager
+    from lib.world_ids import WorldIds
+    sm = SceneManager(dcc_world)
+    assert sm.listen(["Mordecai", "faction:showrunners"]) == {
+        "listening": ["npc:Mordecai", "faction:showrunners"], "already": [], "here": []}
+    assert "Mordecai" not in sm.present()
+    assert WorldIds(sm.json_ops).present(listening=False) == ["player"] + [
+        f"npc:{n}" for n in sm.present()]
+    nm = NoteManager(dcc_world)
+    held = lambda fid: next(f for f in json.loads((_cdir(dcc_world) / "facts.json").read_text())  # noqa: E731
+                            if f.get("id") == fid)["holders"]
+    said = nm.add_fact("Carl tells Donut the stairs are on the far side of the garden.")
+    assert {"npc:Mordecai", "faction:showrunners"} <= set(held(said))
+    sent = nm.add_fact("Carl messages Imani that he found the stairs.", also=["Imani"])
+    assert {"npc:Mordecai", "faction:showrunners", "npc:Imani"} <= set(held(sent))
+    whisper = nm.add_fact("Carl whispers to Donut that he is scared.", holders=["player", "Donut"])
+    assert "npc:Mordecai" not in held(whisper)
+    assert sm.listen(["Mordecai", "Carl"]) == {"listening": [], "already": ["npc:Mordecai"],
+                                                "here": ["npc:Carl"]}
+    assert sm.stop_listening(["Mordecai"]) == ["npc:Mordecai"]
+    assert sm.listening() == ["faction:showrunners"]
+
+
+def test_a_move_resets_the_listeners_as_the_scene(dcc_world):
+    sm = SceneManager(dcc_world)
+    sm.listen(["Mordecai"])
+    sm.enter(["The Butcher"])
+    assert sm.listening() == ["npc:Mordecai"]                 # entering keeps them
+    LocationManager(dcc_world).set_description("Bone Garden", "Ribcages grown over with moss.")
+    SessionManager(dcc_world).move_party("Bone Garden")
+    assert sm.listening() == []
+    with pytest.raises(ValueError, match="a listener is an NPC or a faction"):
+        sm.listen(["street"])
+
+
+def test_the_listen_command_and_the_scene_card(dcc_world):
+    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+
+    def run(*words):
+        return subprocess.run(["bash", str(ROOT / "tools" / "gm-scene.sh"), *words],
+                              capture_output=True, text=True, env=env)
+    r = run("listen", "Mordecai", "faction:showrunners")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.splitlines()[0].startswith("[SUCCESS] Mordecai and ")
+    assert "until the next move" in r.stdout
+    shown = run().stdout
+    assert "Listening, not here (every fact recorded here goes to them too): Mordecai, " in shown
+    assert "=== Mordecai" not in shown and "\nMordecai (" not in shown        # no card
+    r = run("listen", "--stop", "Mordecai")
+    assert r.stdout == "[SUCCESS] Mordecai no longer listens\n"
+    r = run("listen", "Nobody Atall")
+    assert r.returncode == 1 and r.stderr.startswith("[ERROR] ")

@@ -30,6 +30,16 @@ def usual_places(data) -> list:
     return list(((data.get("places") or {}).get("usual")) or [])
 
 
+def scene_listeners(location, scene=None) -> list[str]:
+    """Who listens to this scene without being in it (gm-scene.sh listen): holder
+    ids, npc:<name> or faction:<id>. They learn every fact recorded here with the
+    default holders, but are not present. Reset by every move, as the scene list
+    is: a list stored for another location is stale and counts as empty."""
+    if isinstance(scene, dict) and str(scene.get("location", "")).lower() == str(location or "").lower():
+        return [str(h) for h in scene.get("listening") or []]
+    return []
+
+
 def npcs_present(npcs, location, scene=None):
     """Who is in this scene: party members, plus the NPCs on the scene list.
 

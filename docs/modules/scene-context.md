@@ -52,7 +52,9 @@ searches the book by meaning ([RAG stack](rag-stack.md)); without a book it is r
 Who is here is one helper, `npcs_present` (`lib/entity_manager.py`): party members
 always, plus the NPCs on the **scene list** (`campaign-overview.json` → `scene`), which
 `gm-scene.sh enter` / `leave` keep and every move resets to the party (since 2026-11-07).
-A list stored for another location counts as empty. Location tags no longer decide
+A list stored for another location counts as empty. Beside it, the scene's **listeners**
+(`gm-scene.sh listen`: a bug, a tapped comm, eyes in a public place) are default holders of
+every fact recorded there but never present, and every move resets them too. Location tags no longer decide
 presence: they say where an NPC is usually found (`npcs_usually_at`, exact,
 case-insensitive), shown in the brief as "Usually found here, not in the scene". Before,
 presence was the tags, so an NPC was "here" whenever the player stood where they were

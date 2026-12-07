@@ -459,12 +459,12 @@ class NoteManager:
     def _held_here(self, holder_ids) -> bool:
         """Whether someone in the scene holds a fact with these holders: the
         character, an NPC present, a faction one of them belongs to, or everyone
-        (`public`)."""
+        (`public`). A listener is not in the scene."""
         import factions
         from world_ids import WorldIds
         npcs = self.json_ops.load_json("npcs.json") or {}
         return any(factions.knows(h, list(holder_ids), npcs)
-                   for h in WorldIds(self.json_ops).present())
+                   for h in WorldIds(self.json_ops).present(listening=False))
 
     def _dead(self, ids) -> set[str]:
         """The NPCs among `ids` who are dead."""

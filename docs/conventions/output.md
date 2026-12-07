@@ -145,6 +145,7 @@ files. A new idea gets its word here before it is used.
 | **clock** | Segments that fill; **full**, or **due** at a time | timer, countdown |
 | **plot** | What the story turns on; it **stands** somewhere, has an **owner**, **involves** NPCs, locations and factions | thread, quest, arc |
 | **scene** | Who is **present** where the character is; NPCs **enter** and **leave** | |
+| **listener** | An NPC or faction who learns what is said in the scene without being in it (`gm-scene.sh listen`: a bug, a tapped comm, eyes in public places): a default holder until the next move, never present | eavesdropper, watcher |
 | **NPC** | Anyone in the world but the character (`gm-npc.sh`, `npc:<name>`) | person |
 | **location** | A place in the world (`gm-location.sh`, `location:<name>`) | place, spot |
 | **site** | A location that holds others (`<site>#<location>`, `lib/sites.py`); one level only | area, zone, building |
