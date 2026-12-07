@@ -1,0 +1,64 @@
+# Claude Code's own messages
+
+*Claude, 2026-12-07. Read from Claude Code 2.1.337 and from the transcripts of game
+sessions; an update can change any of it.*
+
+Besides the player's words and the tools' output, Claude Code adds messages of its own to
+what the GM reads: at the start of a session, and between and during turns. The player
+does not see them; the GM does, and some of them tell it how to talk to the user. Most are
+documented nowhere. This page lists the ones that can reach a game, and which of them the
+game turns off.
+
+## Turned off: the silent-turn reminder
+
+After a stretch of tool calls with no text to the user (by default 5 steps, or a minute in
+a timed variant), Claude Code adds:
+
+> The user hasn't heard from you in a while — say in a few words what you're doing, then continue.
+
+(The wording comes from Anthropic's servers and changes.) A GM's turn is mostly tool calls
+before the narration (recording facts, rolling, moving), so the reminder comes often, and
+the GM answers it with status lines about its tools in the middle of the fiction.
+
+**How:** `CLAUDE_CODE_SILENT_TURN_REMINDER=0` in the environment Claude Code starts in:
+
+```bash
+CLAUDE_CODE_SILENT_TURN_REMINDER=0 claude
+```
+
+or, for a Claude Code started by a service, the service's environment (a systemd unit:
+`Environment=CLAUDE_CODE_SILENT_TURN_REMINDER=0`). The sessions it starts inherit it. The
+`env` block of `.claude/settings.json` does not work: Claude Code does not take this
+variable from there. The variable is undocumented; `_TEXT`, `_TURNS` and `_SECONDS`
+after its name set the wording, the steps and the time instead.
+
+**Checking it:** a game session's transcript holds no `silent_turn_reminder` (below).
+
+## The others that can reach a game
+
+| What the GM is told | When | For play |
+|---|---|---|
+| "While auto mode is active: You can do much of your work through the Bash tool…" | In auto mode (the permission mode a session is started in) | A hint about which tool to use; harmless. A longer version, which game sessions have not been sent, also says to work on without stopping for questions, against a GM's asking the player what they do. |
+| "The date has changed. Today's date is now …" | When the real date changes during a session | The real date, not the world's; the world's time is in the campaign. |
+| "Note: <file> changed on disk since you last read it…", with the changes | When a file the GM read is changed by something else | Not sent in game sessions so far: the GM reads the campaign through the tools. |
+| `<total_tokens>N tokens left</total_tokens>` | For some models; `CLAUDE_CODE_TOTAL_TOKENS_REMINDER` | Not sent in game sessions so far. |
+| "Elapsed time so far: 3m 05s" | For some models, chosen by Anthropic's servers; no switch | Not sent in game sessions so far. |
+| Reminders to use the todo or task tools, or to load tools by searching | When those tools are in use | Not sent in game sessions so far. |
+| A subagent's report, a background command's end, a hook's output | When one of them happens | Needed: the GM acts on them. |
+
+At the start of a session it is also given `CLAUDE.md`, the skill and agent lists, the
+tools it can load, the date, the model, the folder and the git status: the GM needs these.
+`CLAUDE_CODE_DISABLE_ATTACHMENTS` turns off every added message, and with them `CLAUDE.md`
+and the skill list, which come the same way, so it is no option.
+
+## Finding them
+
+What a session was sent is in its transcript, `~/.claude/projects/<folder>/<session>.jsonl`
+(`<folder>`: the session's folder with every character other than a letter or digit
+replaced by `-`), as lines of type `attachment`. Counting their kinds over all sessions:
+
+```bash
+jq -r 'select(.type=="attachment") | .attachment.type' ~/.claude/projects/<folder>/*.jsonl | sort | uniq -c
+```
+
+After a Claude Code update, a kind not in this page is worth a look.
