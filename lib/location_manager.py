@@ -111,27 +111,30 @@ class LocationManager(EntityManager):
             return str(error)
         return meaning_refusal("location", name, hit) if hit and kin(hit[0]) else ""
 
+    def _key(self, name: str) -> str | None:
+        """The key of a recorded place, found as `show` finds it: the full name (a
+        location in a site too, "The Gilt House#The Kitchens"), any case, an alias,
+        or a location's own name while no other location has it. None, with the
+        error printed, if there is no such place."""
+        from world_ids import WorldIds
+        cid, error = WorldIds(self.json_ops).resolve_as(name, ("location",))
+        if error:
+            print(f"[ERROR] {error}", file=sys.stderr)
+            return None
+        return cid.partition(":")[2]
+
     def connect_locations(self, from_loc: str, to_loc: str, path: str) -> bool:
         """
-        Connect two locations bidirectionally
+        Connect two recorded places both ways: sites, locations in a site (a
+        site's layout, or a location's own way out of its site), or one of each.
         """
-        # Validate names
-        for loc in [from_loc, to_loc]:
-            valid, error = self.validators.validate_name(loc)
-            if not valid:
-                print(f"[ERROR] {error}", file=sys.stderr)
-                return False
-
-        # Load locations
+        from_loc, to_loc = self._key(from_loc), self._key(to_loc)
+        if from_loc is None or to_loc is None:
+            return False
+        if from_loc == to_loc:
+            print(f"[ERROR] '{from_loc}' can't be connected to itself", file=sys.stderr)
+            return False
         locations = self._load_entities(self.locations_file)
-
-        # Check both locations exist
-        if from_loc not in locations:
-            print(f"[ERROR] Location '{from_loc}' not found", file=sys.stderr)
-            return False
-        if to_loc not in locations:
-            print(f"[ERROR] Location '{to_loc}' not found", file=sys.stderr)
-            return False
 
         # Check if connection already exists
         existing_connections = [c['to'] for c in locations[from_loc].get('connections', [])]
@@ -184,20 +187,10 @@ class LocationManager(EntityManager):
         return False
 
     def get_location(self, name: str) -> dict[str, Any] | None:
-        """
-        Get location data
-        """
-        valid, error = self.validators.validate_name(name)
-        if not valid:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            return None
-
-        location = self._get_entity(self.locations_file, name)
-        if not location:
-            print(f"[ERROR] Location '{name}' not found", file=sys.stderr)
-            return None
-
-        return location
+        """A recorded place's data, found as `_key` finds it; None, with the error
+        printed, if there is no such place."""
+        key = self._key(name)
+        return None if key is None else self._load_entities(self.locations_file).get(key)
 
     def list_locations(self) -> list[str]:
         """
@@ -277,7 +270,7 @@ def main():
     alias_parser.add_argument('--remove', action='append', default=[], help='an alias to remove')
 
     # Connect locations
-    connect_parser = subparsers.add_parser('connect', help='Connect two locations')
+    connect_parser = subparsers.add_parser('connect', help='Connect two places, both ways')
     connect_parser.add_argument('from_loc', help='From location')
     connect_parser.add_argument('to_loc', help='To location')
     connect_parser.add_argument('path', help='Path description')
@@ -371,12 +364,13 @@ def main():
 
     elif args.action == 'connections':
         from session_manager import SessionManager
-        if manager.get_location(args.name) is None:
+        key = manager._key(args.name)
+        if key is None:
             sys.exit(1)
-        exits, _ = SessionManager._normalize_connection_list(manager.get_connections(args.name))
-        print(f"Exits of {args.name}: " + "; ".join(
+        exits, _ = SessionManager._normalize_connection_list(manager.get_connections(key))
+        print(f"Exits of {key}: " + "; ".join(
             f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits)
-            if exits else f"{args.name} has no recorded exits.")
+            if exits else f"{key} has no recorded exits.")
 
 
 if __name__ == "__main__":

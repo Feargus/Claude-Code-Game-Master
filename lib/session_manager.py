@@ -109,18 +109,34 @@ class SessionManager(EntityManager):
                 f"bash tools/gm-location.sh describe \"{key}\" \"<a sentence or two>\", then move.")
         return key
 
+    @staticmethod
+    def _joined(locations: dict[str, Any], a: str, b: str) -> bool:
+        """Whether a recorded exit joins the places `a` and `b` already: one of them,
+        or its site, has an exit to the other or to the other's site."""
+        import sites
+        ends = ({a, sites.site_of(a)}, {b, sites.site_of(b)})
+        for here, there in (ends, ends[::-1]):
+            for place in here:
+                for c in (locations.get(place) or {}).get("connections") or []:
+                    if (c.get("to") if isinstance(c, dict) else c) in there:
+                        return True
+        return False
+
     def _ensure_location_and_connection(self, old_location: str, new_location: str) -> None:
         """
         Add a bidirectional connection between the old and the new place's sites
-        if one doesn't exist (the new one is recorded already: check_destination).
-        Within one site every location is reached from every other: no connection
-        (sites.py).
+        if no recorded exit joins them yet (the new one is recorded already:
+        check_destination): not when a location's own exit leads there (a lift
+        from a site's location to another site). Within one site every location is
+        reached from every other: no connection (sites.py).
         """
         import sites
         if sites.same_site(old_location, new_location):
             return
-        old_location, new_location = sites.site_of(old_location), sites.site_of(new_location)
         locations = self.json_ops.load_json("locations.json") or {}
+        if self._joined(locations, old_location, new_location):
+            return
+        old_location, new_location = sites.site_of(old_location), sites.site_of(new_location)
         changed = False
 
         # Add bidirectional connection if old location is valid and known

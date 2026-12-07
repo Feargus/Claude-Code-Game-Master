@@ -94,3 +94,48 @@ def test_a_trigger_on_the_site_fires_in_its_locations(dcc_world):
     r = _move(dcc_world, "The Kitchens")
     assert f"[FIRED] {house} " in r.stdout and salon not in r.stdout
     assert f"[FIRED] {salon} " in _move(dcc_world, "The Salon").stdout
+
+
+def test_connect_finds_both_places_as_show_does(dcc_world, capsys):
+    """gm-location.sh connect looks both places up: a location in a site by its full or
+    its own name, a place by an alias. It joins two locations of a site (its layout),
+    a location and a place outside its site, or two sites."""
+    _house(dcc_world)
+    lm = LocationManager(dcc_world)
+    assert lm.add_location("The Iron House", "across the canal", "A forge.", aliases=["the Forge"])
+    assert lm.connect_locations(KITCHENS, "The Salon", "a service door")
+    assert lm.connect_locations("The Kitchens", "Warehouse Street Level", "the coal chute")
+    assert lm.connect_locations("the Forge", SALON, "a bridge over the canal")
+    places = json.loads((_camp(dcc_world) / "locations.json").read_text())
+    assert {"to": SALON, "path": "a service door"} in places[KITCHENS]["connections"]
+    assert {"to": KITCHENS, "path": "a service door"} in places[SALON]["connections"]
+    assert {"to": KITCHENS, "path": "the coal chute"} in places["Warehouse Street Level"]["connections"]
+    assert {"to": "The Iron House", "path": "a bridge over the canal"} in places[SALON]["connections"]
+    capsys.readouterr()
+    assert not lm.connect_locations("The Pantry", HOUSE, "a hatch")
+    assert "The Pantry" in capsys.readouterr().err
+    assert not lm.connect_locations(HOUSE, "the gilt house", "a loop")
+    assert "can't be connected to itself" in capsys.readouterr().err
+    r = subprocess.run(["bash", str(ROOT / "tools" / "gm-location.sh"), "connections", "The Kitchens"],
+                       capture_output=True, text=True, cwd=ROOT,
+                       env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.startswith(f"Exits of {KITCHENS}: {SALON} (a service door); "
+                               "Warehouse Street Level (the coal chute)")
+
+
+def test_a_move_through_a_locations_own_exit_adds_no_traveled_link(dcc_world):
+    """A move along a recorded exit adds nothing, a location's own exit too: no second,
+    "traveled" link between the two sites."""
+    _house(dcc_world)
+    lm = LocationManager(dcc_world)
+    assert lm.set_description("Warehouse Street Level", "Loading bays and broken crates.")
+    assert lm.connect_locations("The Kitchens", "Warehouse Street Level", "the coal chute")
+    subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "set", "2187-10-26 22:00"],
+                   capture_output=True, cwd=ROOT, env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
+    for there in ("The Kitchens", "Warehouse Street Level"):
+        r = _move(dcc_world, there, "--takes", "5m")
+        assert r.returncode == 0, r.stderr
+    places = json.loads((_camp(dcc_world) / "locations.json").read_text())
+    assert not any(c["to"] == HOUSE for c in places["Warehouse Street Level"]["connections"])
+    assert not places[HOUSE]["connections"]

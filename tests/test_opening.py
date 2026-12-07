@@ -330,3 +330,19 @@ def test_a_room_of_the_place_is_a_location_in_its_site(world):
     from lib.json_ops import JsonOperations
     card = Cards(JsonOperations(str(camp))).site_card("Lanternside", plots=False)
     assert "Inside: Ro's Back Room" in card
+
+
+def test_an_opening_in_a_location_of_a_site_has_exits_out_of_it(world):
+    """The opening's place may be a location in a site: its exits outside the site are
+    connected to it, as to any place."""
+    ws, camp = world
+    from lib.location_manager import LocationManager
+    assert LocationManager(ws).add_location("Lanternside", "Level 40 of the Spine",
+                                            "A night market under failing holo-ads.")
+    spec = json.loads(json.dumps(SPEC))
+    spec["place"] = {"name": "Lanternside#The Stall Row", "position": "the middle of the market",
+                     "description": "Stalls shoulder to shoulder under dripping tarps."}
+    Opening(ws).apply(spec)
+    row = _load(camp, "locations.json")["Lanternside#The Stall Row"]
+    assert {"to": "The Mercy Line stairwells", "path": "a rusted door"} in row["connections"]
+    assert any(c["to"] == "The Lantern noodle stall" for c in row["connections"])
