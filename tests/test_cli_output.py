@@ -27,7 +27,8 @@ def test_json_is_no_option(dcc_world):
 def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
     """argparse's usage dump named the Python file; the tools' parser (cli_output.
     Parser) names the tool as the GM calls it, says what usually causes an
-    unrecognized argument, and shows only the failing subcommand's usage."""
+    unrecognized argument, and shows only the failing subcommand's usage: also for
+    an argument left over that was quoted already (a time without --due)."""
     import os
     env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
 
@@ -47,6 +48,11 @@ def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
     assert usage[0].startswith("Usage: gm-player.sh item ")
     r = run("gm-note.sh", "add", "x", "--wrong-flag")
     assert r.stderr.strip() == "[ERROR] gm-note.sh: unrecognized arguments: --wrong-flag."
+    r = run("gm-clock.sh", "due", "Transit Plates", "2091-11-14 08:25")   # quoted: no --due
+    assert r.returncode == 2
+    first, *usage = r.stderr.strip().splitlines()
+    assert first == "[ERROR] gm-clock.sh: unrecognized arguments: 2091-11-14 08:25."
+    assert usage[0].startswith("Usage: gm-clock.sh due ") and "--due DUE" in " ".join(usage)
     assert "note_manager.py" not in r.stderr and "player_manager.py" not in r.stderr
 
 

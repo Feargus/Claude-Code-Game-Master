@@ -341,7 +341,13 @@ def practise(campaign_dir: Path, skill: str, quality: int) -> list:
 def build_parser() -> argparse.ArgumentParser:
     from cli_output import Parser
     parser = Parser(
-        description="Roll a skill contest. Prints the quality; >= 0 means the active side succeeds.")
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Roll a skill contest between an active side, which acts, and a\n"
+                    "reactive side, which resists it. Each side is a character (--active,\n"
+                    "--reactive: its name, the skill and three attributes) or, when it is\n"
+                    "none, a difficulty (--active-dc, --reactive-dc: a number and what it\n"
+                    "stands for): a lock, a wall to climb, the cold, how hard a search is.\n"
+                    "Prints the quality; >= 0 means the active side succeeds.")
 
     spec = ("NAME", "SKILL", "ATTR", "ATTR", "ATTR")
     active = parser.add_mutually_exclusive_group(required=True)

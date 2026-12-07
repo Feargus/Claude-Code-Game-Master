@@ -24,9 +24,40 @@ FROM_STDIN = "-"
 class Parser(argparse.ArgumentParser):
     """argparse for the tools. A mistake in the command is one [ERROR] line on
     standard error, naming the tool as the GM calls it (`GM_TOOL`, which the
-    wrapper sets: gm-note.sh, not note_manager.py): for an unrecognized argument,
-    what usually causes it (a name of several words without quotes); for anything
-    else, the usage of the (sub)command that failed. Exit code 2, as argparse's."""
+    wrapper sets: gm-note.sh, not note_manager.py): for words left over, what
+    usually causes them (a name of several words without quotes); for an argument
+    left over that was quoted already, and for anything else, the usage of the
+    (sub)command that was called, which shows the option it lacks (a time
+    without --due). Exit code 2, as argparse's."""
+
+    def parse_args(self, args=None, namespace=None):
+        parsed, extra = self.parse_known_args(args, namespace)
+        if extra:
+            self._left_over(extra, parsed)
+        return parsed
+
+    def _left_over(self, extra, parsed):
+        text = f"[ERROR] {self.prog}: unrecognized arguments: {' '.join(extra)}."
+        words = [w for w in extra if not w.startswith("-")]
+        if any(any(c.isspace() for c in w) for w in words):       # quoted already
+            print(text, file=sys.stderr)
+            print(self._called(parsed).format_usage().replace("usage: ", "Usage: ", 1).rstrip(),
+                  file=sys.stderr)
+        elif words:
+            print(f"{text} A name of several words goes in quotes, as one argument "
+                  f"(--about \"npc:Sister Agata\").", file=sys.stderr)
+        else:
+            print(text, file=sys.stderr)
+        sys.exit(2)
+
+    def _called(self, parsed) -> argparse.ArgumentParser:
+        """The parser of the subcommand that was called (this one, if none)."""
+        for action in self._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                chosen = action.choices.get(getattr(parsed, action.dest, None) or "")
+                if chosen is not None:
+                    return chosen._called(parsed) if isinstance(chosen, Parser) else chosen
+        return self
 
     def __init__(self, *args, **kwargs):
         if not args and "prog" not in kwargs and os.environ.get("GM_TOOL"):
