@@ -333,9 +333,11 @@ class ThreatClockManager(EntityManager):
 
     def remove_clock(self, name: str) -> list[str] | None:
         """Remove a clock and what still waits on it: a consequence waiting only on
-        this clock (a sign, its outcome) goes; one that also waits on something else
-        keeps its other triggers. What has fired stays. Returns the ids of the
-        consequences removed, or None if there is no such clock."""
+        this clock (a sign, its outcome) goes to the `removed` list of
+        consequences.json, with the time, so its id is never given again; one that
+        also waits on something else keeps its other triggers. What has fired stays.
+        Returns the ids of the consequences removed, or None if there is no such
+        clock."""
         data = self._load()
         name = self._find(data, name)
         if name is None:
@@ -354,11 +356,14 @@ class ThreatClockManager(EntityManager):
             if rest:
                 kept.append(dict(c, triggers=rest))
             else:
-                removed.append(c.get("id"))
+                removed.append(dict(c, removed=self.json_ops.get_timestamp(),
+                                    removed_with=f"clock {name}"))
         if changed:
             store["active"] = kept
+            if removed:
+                store["removed"] = (store.get("removed") or []) + removed
             self.json_ops.save_json("consequences.json", store)
-        return removed
+        return [c.get("id") for c in removed]
 
     def get_clocks(self) -> dict[str, Any]:
         return self._load()

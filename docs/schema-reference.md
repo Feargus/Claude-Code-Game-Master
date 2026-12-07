@@ -324,7 +324,7 @@ Tracks events that will trigger in the future.
 {
   "active": [
     {
-      "id": "8-char-uuid",
+      "id": "c12",
       "consequence": "string (what will happen)",
       "trigger": "string (free-text, when it triggers)",
       "created": "ISO timestamp",
@@ -348,7 +348,7 @@ Tracks events that will trigger in the future.
   ],
   "resolved": [
     {
-      "id": "8-char-uuid",
+      "id": "c12",
       "consequence": "string",
       "trigger": "string",
       "created": "ISO timestamp",
@@ -357,11 +357,17 @@ Tracks events that will trigger in the future.
     }
   ],
 
+  "removed": [   (waiting consequences removed with their clock: gm-clock.sh remove)
+    {"id": "c27", "consequence": "…", "removed": "ISO timestamp", "removed_with": "clock <name>"}
+  ],
   "provenance": [
     {"id": "…", "consequence": "…", "reason": "why it matched", "fired_at": "ISO timestamp"}
   ]
 }
 ```
+
+An id is `c` and a number, one past every id in `active`, `resolved` and `removed`: it is
+never given twice.
 
 `on_death` is an **event trigger**: its `match` is an NPC's key in `npcs.json` (resolved
 when the consequence is added) or `player`, and it fires only inside `gm-npc.sh kill` /

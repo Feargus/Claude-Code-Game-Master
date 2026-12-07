@@ -19,9 +19,10 @@ from game_time import STORED_FORMAT
 
 
 def next_id(data: dict[str, Any]) -> str:
-    """The id the next consequence gets: c and one past every number given, waiting
-    or resolved (as facts count: f12)."""
-    numbers = [int(str(c.get('id'))[1:]) for c in (data.get('active') or []) + (data.get('resolved') or [])
+    """The id the next consequence gets: c and one past every number given, waiting,
+    resolved or removed with its clock (as facts count: f12), so no id is given twice."""
+    numbers = [int(str(c.get('id'))[1:]) for key in ('active', 'resolved', 'removed')
+               for c in data.get(key) or []
                if isinstance(c, dict) and re.fullmatch(r"c\d+", str(c.get('id', '')))]
     return f"c{max(numbers, default=0) + 1}"
 

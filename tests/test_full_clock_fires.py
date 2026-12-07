@@ -92,6 +92,20 @@ def test_removing_a_clock_removes_what_waits_on_it(dcc_world):
     assert m.remove_clock("Doom") is None
 
 
+def test_a_consequence_removed_with_its_clock_keeps_its_id(dcc_world):
+    """What goes with a removed clock is kept under `removed`, and its id is never
+    given to another consequence."""
+    m = ThreatClockManager(dcc_world)
+    outcome = m.add_clock("Doom", 3, advance_on="event", consequence=DOOM)["outcome"]
+    assert m.remove_clock("Doom") == [outcome]
+    removed = _store(dcc_world)["removed"]
+    assert [c["id"] for c in removed] == [outcome] and removed[0]["consequence"] == DOOM
+    assert removed[0]["removed_with"] == "clock Doom" and removed[0]["removed"]
+    later = ConsequenceManager(dcc_world).add_consequence("The crawlers flee",
+                                                          trigger_type="on_time", match="night")
+    assert int(later[1:]) == int(outcome[1:]) + 1
+
+
 def test_the_command(dcc_world):
     env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world))
 
