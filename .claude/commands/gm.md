@@ -156,7 +156,7 @@ When `gm-session.sh context` or `move` runs in a campaign made from a book, it q
 
 ### Present Scene
 
-Show where they are, who is present, and what is happening, under the header (`bash tools/gm-session.sh header --full`). No fenced boxes; phone-friendly.
+Show where they are, who is present, and what is happening, and end with the header (`bash tools/gm-session.sh header`, as every reply in play). No fenced boxes; phone-friendly.
 
 During a fight, convey who is acting, each enemy's state (wounded, disabled parts, out), and the result. When loot lands, convey what was found and its worth (persist first).
 

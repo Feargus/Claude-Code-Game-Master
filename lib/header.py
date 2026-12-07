@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
-"""The header: one line at the top of a reply, printed from the records, never
-written from memory (one written by the GM goes stale: "XP 0/100" for a whole
-session at 40 XP).
+"""The header: one line at the end of every reply in play, below the narration, where
+the player reads it while answering. It is printed from the records, never written
+by hand (a line written by hand goes stale):
 
-    Bleach Alley · 14:52
-    The Back Lanes · 16:55 · right arm critical
-    Mama Ossu's · Tuesday, 15 March 2089 · 11:40 · 28 credits · level-up due
+    Bleach Alley · Friday, 26 October 2187 · 04:30 · 28 credits
+    Lake Bed · Sunday, 14 June 2189 · 18:40 · Air 4/5 · Spin 4/5 · Seals 3/5 · 20 scrip
+    The Back Lanes · Tuesday, 15 March 2089 · 16:55 · 3 credits · right arm critical · level-up due
 
-- always: the place (a location in a site by its own name) and the time;
-- the date: when the day changed since the header was last shown, or with --full
-  (the start of a session);
-- credits: when they changed since then, or with --full;
+- the place (a location in a site by its own name), the date and the time;
+- the world's own values the player may see: the campaign's rules held by the
+  world, unless hidden (Air 4/5, Curfew: on);
+- the credits, in the world's word for money;
 - the worst wound still healing (bruised, injured, critical), while there is one;
 - "level-up due" while growth is due.
 
-What was last shown is kept in campaign-overview.json (`header_shown`). The GM runs
-`gm-session.sh header` when the line would help, at least every few replies; a reply
-without a fresh one has no header.
+The GM runs `gm-session.sh header` after the beat's other commands, so it shows the
+time at the end of the narration, and copies its line as the reply's last line.
 """
 
 import sys
@@ -42,33 +41,44 @@ def worst_wound(sheet: dict[str, Any]) -> str:
     return f"{', '.join(LABELS.get(z, z) for z, n in healing.items() if n == worst)} {WORDS[worst]}"
 
 
-def line(json_ops, full: bool = False) -> str:
-    """The header, and what it showed remembered for next time."""
+def world_values(json_ops) -> list[str]:
+    """The world's own values the player may see, one part each ('Air 4/5', 'Curfew:
+    on', in each kind of rule's own summary): the campaign's rules held by the world,
+    unless hidden. Values held by anyone else (Standing, a faction's power) never are."""
+    import world_rules
+    state = world_rules.load_state(json_ops)
+    parts = []
+    for rule in world_rules.own_rules(json_ops):
+        kind = world_rules.block(rule)
+        if "world" not in (rule.get("held_by") or []) or not kind.HOLDS:
+            continue
+        stored = world_rules.entry(json_ops, rule, "world", state)
+        if world_rules.is_known(rule, stored):
+            parts.append(kind.summary(rule, stored))
+    return [p for p in parts if p]
+
+
+def line(json_ops) -> str:
+    """The header, from the records."""
     import growth
+    import sites
     from game_time import current_time
     from time_manager import derive_date
+    from world_bible import currency
     overview = json_ops.load_json("campaign-overview.json") or {}
     sheet = json_ops.load_json("character.json") or {}
-    shown = overview.get("header_shown") or {}
-    position = overview.get("player_position") or {}
-    import sites
-    here = position.get("current_location")
+    here = (overview.get("player_position") or {}).get("current_location")
     parts = [sites.own_name(here) if here else "nowhere yet"]   # the player reads it: no site key
     now = current_time(json_ops)
     if now is not None:
-        day = now.strftime("%Y-%m-%d")
-        if full or shown.get("date") != day:
-            parts.append(derive_date(now))
-        parts.append(f"{now:%H:%M}")
+        parts += [derive_date(now), f"{now:%H:%M}"]
+    parts += world_values(json_ops)
     credits = (sheet.get("possessions") or {}).get("credits")
-    if credits is not None and (full or shown.get("credits") != credits):
-        from world_bible import currency
+    if credits is not None:
         parts.append(f"{credits} {currency(json_ops)}")
     wound = worst_wound(sheet)
     if wound:
         parts.append(wound)
     if sheet and growth.growth_due(sheet):
         parts.append("level-up due")
-    overview["header_shown"] = {"date": now.strftime("%Y-%m-%d") if now else "", "credits": credits}
-    json_ops.save_json("campaign-overview.json", overview)
     return " · ".join(parts)

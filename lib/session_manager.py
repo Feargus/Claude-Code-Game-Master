@@ -241,9 +241,7 @@ def main():
     # Full session context
     subparsers.add_parser('context', help='The start brief (one-command startup)')
 
-    header_parser = subparsers.add_parser('header', help='The header line, from the records')
-    header_parser.add_argument('--full', action='store_true',
-                               help='with the date and credits (the start of a session)')
+    subparsers.add_parser('header', help="The header: the reply's last line, from the records")
 
     choices_parser = subparsers.add_parser('choices', help='Toggle the action-menu play style')
     choices_parser.add_argument('value', nargs='?', default='show',
@@ -260,7 +258,7 @@ def main():
 
     if args.action == 'header':
         import header
-        print(header.line(manager.json_ops, full=args.full))
+        print(header.line(manager.json_ops))
         return
     if args.action == 'move':
         location = ' '.join(args.location)

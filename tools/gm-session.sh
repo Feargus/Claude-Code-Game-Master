@@ -15,7 +15,7 @@ show_usage() {
     echo "  context                  - The brief: everything to play from (the start of a session);"
     echo "                             for a campaign from a book, what the book says of the place"
     echo "  choices [on|off|toggle]  - The action menu (three numbered options) on or off (no arg: show state)"
-    echo "  header [--full]          - The header line for a reply, from the records (--full: the start of a session)"
+    echo "  header                   - The header: the last line of a reply in play, from the records"
     echo "  opening <<'EOF' <json> EOF - Set up a new campaign's first scene in one go: place, exits,"
     echo "                             NPCs, the plot and its hook, facts, clocks (lib/opening.py)"
     echo "  world-tick <<'EOF' <json> EOF - Record off-screen developments: a fact each, optionally a"
