@@ -48,6 +48,9 @@ hidden (the GM sees it, the player only its signs; every output marks it).
     gm-rule.sh reveal|hide "<rule>" [holder]   ·   break "<rule>" [holder]
     gm-rule.sh mark "<rule>" [holder] "<mark>"   ·   rate "<rule>" [holder] --by N [--every 90d]
     gm-rule.sh define <<'EOF' [...rules...] EOF   ·   plain <<'EOF' lines EOF   ·   remove "<rule>"
+    gm-rule.sh cases ["<rule>"] [--like "<what happened>"]   (change and move take --for)
+    gm-rule.sh case "<rule>" "<what happened>" "<how it was judged>"
+    gm-rule.sh case "<rule>" <n> --confirm | --ban | --remove
 """
 
 import difflib
@@ -284,6 +287,7 @@ def define(json_ops, given: Any) -> list[tuple[str, str]]:
     json_ops.save_json(RULESET, ruleset)
     if state:
         save_state(json_ops, state)
+    _embed_later(json_ops)                     # the cases' vectors (embedding_store)
     return done
 
 
@@ -607,15 +611,96 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
 CASE_LABELS = {"canon": "Case", "improvised": "Case from play", "banned": "Banned (never judge so)"}
 
 
-def case_lines(rule: dict[str, Any]) -> list[str]:
+def case_lines(rule: dict[str, Any], numbered: bool = False) -> list[str]:
     """How a rule is judged, a line per case: "  Case: <what happens> → <judgment>"; the
-    GM's from play with their game date, the banned ones marked."""
-    lines = []
-    for case in rule.get("cases") or []:
-        status = case.get("status", "canon")
-        day = f" ({case['game_time'][:10]})" if status == "improvised" and case.get("game_time") else ""
-        lines.append(f"  {CASE_LABELS[status]}{day}: {case['case']} → {case['then']}")
-    return lines
+    GM's from play with their game date, the banned ones marked; `numbered` as
+    gm-rule.sh case takes them ("  2. Case: …")."""
+    return [f"  {f'{n}. ' if numbered else ''}{case_line(case)}"
+            for n, case in enumerate(rule.get("cases") or [], 1)]
+
+
+def case_line(case: dict[str, Any]) -> str:
+    status = case.get("status", "canon")
+    day = f" ({case['game_time'][:10]})" if status == "improvised" and case.get("game_time") else ""
+    return f"{CASE_LABELS[status]}{day}: {case['case']} → {case['then']}"
+
+
+def case_key(rule: str, number: int) -> str:
+    """A case's key among the embeddings (embedding_store.case_texts)."""
+    return f"case:{rule}:{number}"
+
+
+def _own(json_ops, raw_rule) -> tuple[dict, dict]:
+    """(the ruleset, the campaign's own rule `raw_rule` names, as stored in it)."""
+    rule = find_rule(json_ops, raw_rule)
+    if rule.get("repo"):
+        raise RulesError(f"{rule['name']} is one of the repo's faction rules: it has no cases.")
+    ruleset = _ruleset(json_ops)
+    return ruleset, next(r for r in ruleset["rules"] if r.get("name") == rule["name"])
+
+
+def add_case(json_ops, raw_rule, what: str, then: str) -> int:
+    """A case from play: what happened, how it was judged, and the game time (status
+    `improvised`, the GM's). Returns its number among the rule's cases."""
+    what, then = " ".join(str(what or "").split()), " ".join(str(then or "").split())
+    if not what or not then:
+        raise RulesError('A case is what happened and how it was judged: gm-rule.sh case '
+                         '"<rule>" "<what happened>" "<how it was judged>".')
+    ruleset, rule = _own(json_ops, raw_rule)
+    cases = rule.setdefault("cases", [])
+    same = next((n for n, c in enumerate(cases, 1) if c["case"].lower() == what.lower()), None)
+    if same:
+        raise RulesError(f"{rule['name']} has this case already ({same}): {case_line(cases[same - 1])}")
+    case = {"case": what, "then": then, "status": "improvised"}
+    if _now_game(json_ops):
+        case["game_time"] = _now_game(json_ops)
+    cases.append(case)
+    json_ops.save_json(RULESET, ruleset)
+    _embed_later(json_ops)
+    return len(cases)
+
+
+def set_case_status(json_ops, raw_rule, number: int, status: str | None) -> dict[str, Any]:
+    """The player's word on a case: `canon` (it is the rule's own now), `banned` (never
+    judge so), or None (removed). Returns the case as it was."""
+    ruleset, rule = _own(json_ops, raw_rule)
+    cases = rule.get("cases") or []
+    if not 1 <= number <= len(cases):
+        raise RulesError(f"{rule['name']} has {len(cases)} case(s): gm-rule.sh cases "
+                         f"\"{rule['name']}\" lists them with their numbers.")
+    was = dict(cases[number - 1])
+    if status is None:
+        del cases[number - 1]
+    elif status == "canon":
+        cases[number - 1].pop("status", None)
+    else:
+        cases[number - 1]["status"] = status
+    json_ops.save_json(RULESET, ruleset)
+    _embed_later(json_ops)
+    return was
+
+
+def ranked_cases(json_ops, question: str, raw_rule=None) -> list[tuple[float, str, int, dict]]:
+    """The cases of the campaign's rules (or of one), ranked by how close what happens
+    in each is to `question`: [(score, rule, number, case)], best first. Raises
+    EmbedderError without semantic recall."""
+    import recall
+    chosen = [find_rule(json_ops, raw_rule)] if raw_rule else own_rules(json_ops)
+    asked, _ = recall.without_character(json_ops, question)
+    embedder, stored, q = recall._prepared(json_ops.world_state_dir, asked, "ranking cases by meaning")
+    ranked = []
+    for rule in chosen:
+        for n, case in enumerate(rule.get("cases") or [], 1):
+            v = stored.get(case_key(rule["name"], n))
+            ranked.append((float((embedder.document(case["case"]) if v is None else v) @ q),
+                           rule["name"], n, case))
+    return sorted(ranked, key=lambda r: -r[0])
+
+
+def _embed_later(json_ops) -> None:
+    """A case's text changed: its vector is made by the background job."""
+    from embedding_store import request
+    request(json_ops.world_state_dir)
 
 
 def has_effect(stored: dict[str, Any]) -> bool:
@@ -773,21 +858,55 @@ def _cmd_change(ops, args):
     if args.action == "set" and _block_of(ops, args.words) == "states":
         return _cmd_move(ops, args)
     name, holder, value = _rule_and_holder(args.words, True)
+    because = _because(args)
     if args.action == "change":
-        report = change(ops, name, holder, by=_amount(value), axis=args.axis)
+        report = change(ops, name, holder, by=_amount(value), axis=args.axis,
+                        cause=f"command: {because}" if because else "command")
     else:
+        if because:
+            raise RulesError("--for goes with change or move: a set is a correction.")
         if not value.lstrip("-").isdigit():
             raise RulesError(f"A value is a whole number; got '{value}'.")
         report = change(ops, name, holder, to=int(value), axis=args.axis)
-    return report, "\n".join(change_lines(ops, report))
+    lines = change_lines(ops, report)
+    if because:
+        judged = f"{args.axis} {_amount(value):+d}" if args.axis else f"{_amount(value):+d}"
+        lines += _case_from_play(ops, report, because, judged)
+    return report, "\n".join(lines)
+
+
+def _because(args) -> str:
+    return " ".join(str(getattr(args, "because", None) or "").split())
+
+
+def _case_from_play(ops, report: dict[str, Any], because: str, judged: str) -> list[str]:
+    """A change by hand with --for: what happened becomes a case of the rule, with how
+    it was judged (and for whom, when others hold the rule too)."""
+    rule = find_rule(ops, report["rule"])
+    if rule.get("repo"):
+        return []
+    if rule["held_by"] not in (["player"], ["world"]):
+        judged = f"{judged} for {holder_name(ops, report['holder'])}"
+    try:
+        number = add_case(ops, rule["name"], because, judged)
+    except RulesError as error:                   # the same case already: the change stands
+        return [f"[NOTE] {error}"]
+    return [f"[NOTE] {rule['name']}: case {number} from play: {because} → {judged}"]
 
 
 def _cmd_move(ops, args):
     import rule_states
     name, holder, value = _rule_and_holder(args.words, True)
+    because = _because(args)
+    if because and args.action == "set":
+        raise RulesError("--for goes with change or move: a set is a correction.")
     report = rule_states.move(ops, name, holder, value, force=args.action == "set",
-                              cause="command" if args.action == "move" else "set")
-    return report, "\n".join(rule_states.move_lines(ops, report))
+                              cause=(f"command: {because}" if because else "command")
+                              if args.action == "move" else "set")
+    lines = rule_states.move_lines(ops, report)
+    if because:
+        lines += _case_from_play(ops, report, because, str(report["after"]))   # the state
+    return report, "\n".join(lines)
 
 
 def _cmd_roll(ops, args):
@@ -905,11 +1024,64 @@ def _cmd_remove(ops, args):
             f"[SUCCESS] {name} removed, with {dropped} holders' values.")
 
 
+def _cmd_cases(ops, args):
+    if args.like:
+        from embedder import EmbedderError
+        try:
+            ranked = ranked_cases(ops, args.like, args.rule)
+        except EmbedderError as error:           # without semantic recall: refused
+            raise RulesError(str(error)) from error
+        if not ranked:
+            return {"cases": []}, "No rule here has cases yet."
+        import recall
+        lines = ["Cases ranked by meaning, best first (a score compares only within this question):"]
+        drop = next((i for i in range(len(ranked) - 1)
+                     if ranked[i][0] - ranked[i + 1][0] >= recall.SCORE_GAP), None)
+        for i, (score, name, n, case) in enumerate(ranked[:args.limit or None]):
+            lines.append(f"{score:.2f} {name} {n}. {case_line(case)}")
+            if i == drop:
+                lines.append("— a clear drop: the rest score lower —")
+        return ({"cases": [{"score": s, "rule": r, "number": n, **c} for s, r, n, c in ranked]},
+                "\n".join(lines))
+    chosen = [find_rule(ops, args.rule)] if args.rule else own_rules(ops)
+    lines = []
+    for rule in chosen:
+        if rule.get("cases"):
+            lines += [f"{rule['name']}:"] + case_lines(rule, numbered=True)
+    return ({"rules": {r["name"]: r.get("cases") or [] for r in chosen}},
+            "\n".join(lines) or (f"{chosen[0]['name']} has no cases yet." if args.rule
+                                 else "No rule here has cases yet."))
+
+
+def _cmd_case(ops, args):
+    words = args.words
+    status = {"confirm": "canon", "ban": "banned", "remove": None}
+    given = [k for k in status if getattr(args, k)]
+    if given:
+        if len(given) > 1 or len(words) != 2 or not words[1].isdigit():
+            raise RulesError('Give one of --confirm, --ban, --remove, with the rule and the '
+                             'case\'s number: gm-rule.sh case "<rule>" <n> --confirm.')
+        was = set_case_status(ops, words[0], int(words[1]), status[given[0]])
+        rule = find_rule(ops, words[0])["name"]
+        done = {"confirm": "is the rule's own now", "ban": "is banned: never judge so",
+                "remove": "is removed"}[given[0]]
+        return ({"rule": rule, "case": was},
+                f"[SUCCESS] {rule} case {words[1]} {done} ({was['case']} → {was['then']})")
+    if len(words) != 3:
+        raise RulesError('Give the rule, what happened and how it was judged: gm-rule.sh case '
+                         '"<rule>" "<what happened>" "<how it was judged>"; or a case\'s '
+                         'number and --confirm, --ban or --remove.')
+    number = add_case(ops, words[0], words[1], words[2])
+    rule = find_rule(ops, words[0])["name"]
+    return {"rule": rule, "number": number}, f"[SUCCESS] {rule}: case {number} from play"
+
+
 COMMANDS = {"list": _cmd_list, "show": _cmd_show, "change": _cmd_change, "set": _cmd_change,
             "move": _cmd_move, "roll": _cmd_roll, "split": _cmd_split, "refill": _cmd_refill,
             "draw": _cmd_draw, "put": _cmd_put, "take": _cmd_put, "break": _cmd_break,
             "mark": _cmd_mark, "rate": _cmd_rate, "reveal": _cmd_known, "hide": _cmd_known,
-            "define": _cmd_define, "plain": _cmd_plain, "remove": _cmd_remove}
+            "define": _cmd_define, "plain": _cmd_plain, "remove": _cmd_remove,
+            "cases": _cmd_cases, "case": _cmd_case}
 
 
 def _parser():
@@ -930,6 +1102,9 @@ def _parser():
         p.add_argument("words", nargs="+")
         if action in ("change", "set"):
             p.add_argument("--axis")
+        if action in ("change", "set", "move"):
+            p.add_argument("--for", dest="because", metavar="WHAT_HAPPENED",
+                           help="what happened: kept as a case from play, with this change")
     p = sub.add_parser("roll", help='<rule> [holder] [--with "<amount>"]...')
     p.add_argument("words", nargs="+")
     p.add_argument("--with", action="append", dest="named", default=[])
@@ -943,6 +1118,16 @@ def _parser():
     sub.add_parser("define", help="add or replace rules: the JSON list after the command")
     sub.add_parser("plain", help="the plain rule lines, one per line, after the command")
     sub.add_parser("remove", help="remove a rule and its values").add_argument("rule")
+    p = sub.add_parser("cases", help='how the rules are judged: ["<rule>"] [--like "<what happened>"]')
+    p.add_argument("rule", nargs="?")
+    p.add_argument("--like", help="what happened: the cases ranked by meaning")
+    p.add_argument("--limit", type=int, default=10, help="with --like, how many (0: all)")
+    p = sub.add_parser("case", help='"<rule>" "<what happened>" "<how it was judged>" | '
+                                    '"<rule>" <n> --confirm|--ban|--remove')
+    p.add_argument("words", nargs="+")
+    for flag, what in (("confirm", "the player's: the rule's own"),
+                       ("ban", "the player's: never judge so"), ("remove", "the player's: gone")):
+        p.add_argument(f"--{flag}", action="store_true", help=what)
     return parser
 
 

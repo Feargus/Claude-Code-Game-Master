@@ -123,7 +123,12 @@ any." What the player says goes into them.
 - **In the fiction's words:** what happens as the story tells it, never a roll.
 
 The brief shows them under the rule's When, and so does `gm-rule.sh list`: judge by
-them in play. The player's cases are the rule's own (`canon`).
+them in play. The player's cases are the rule's own (`canon`). In play the GM's
+judgments join them as cases from play: a change by hand with `--for "<what
+happened>"`, a close call that changes nothing with `gm-rule.sh case "<rule>" "<what
+happened>" "no change: <why>"`. The player confirms them, bans them (never judge so)
+or removes them: `gm-rule.sh case "<rule>" <n> --confirm|--ban|--remove`, the numbers
+from `gm-rule.sh cases`.
 
 ### The counter: one number in a range
 

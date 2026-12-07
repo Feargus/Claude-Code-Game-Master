@@ -83,3 +83,77 @@ def test_a_rule_defined_without_cases_is_a_check(dcc_world):
     assert r.returncode == 0, r.stderr
     checks = [line for line in r.stdout.splitlines() if line.startswith("[CHECK]")]
     assert len(checks) == 1 and checks[0].startswith("[CHECK] Seals has no cases")   # not Standing
+
+
+def _run(world, *words, given=None, embedder="off"):
+    return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words], input=given,
+                          capture_output=True, text=True,
+                          env=dict(os.environ, GM_WORLD_STATE_BASE=world, GM_EMBEDDER=embedder))
+
+
+def test_a_case_from_play_and_the_players_word_on_it(dcc_world):
+    """A judgment in play is kept as a case from play; the player's word makes it the
+    rule's own, bans it or removes it."""
+    ops = _ops(dcc_world)
+    wr.define(ops, [SEALS])
+    r = _run(dcc_world, "case", "Seals", "Noor cuts the old line to the pavilion door",
+             "no change: one branch of three")
+    assert r.returncode == 0 and r.stdout == "[SUCCESS] Seals: case 3 from play\n", r.stderr
+    case = wr.find_rule(ops, "Seals")["cases"][2]
+    assert case["status"] == "improvised" and case["then"] == "no change: one branch of three"
+    again = _run(dcc_world, "case", "Seals", "noor cuts the old line to the pavilion door", "+1")
+    assert again.returncode == 1 and "has this case already (3)" in again.stderr
+    listed = _run(dcc_world, "cases").stdout
+    assert listed.startswith("Seals:\n  1. Case: Noor reseals one cracked gland → no change")
+    assert "  3. Case from play" in listed
+    assert _run(dcc_world, "case", "Seals", "3", "--confirm").returncode == 0
+    assert _run(dcc_world, "case", "Seals", "1", "--ban").returncode == 0
+    assert _run(dcc_world, "case", "Seals", "2", "--remove").returncode == 0
+    cases = wr.find_rule(ops, "Seals")["cases"]
+    assert [c.get("status", "canon") for c in cases] == ["banned", "canon"]
+    assert [c["case"] for c in cases] == [CASES[0]["case"], "Noor cuts the old line to the pavilion door"]
+    wrong = _run(dcc_world, "case", "Seals", "7", "--ban")
+    assert wrong.returncode == 1 and "Seals has 2 case(s)" in wrong.stderr
+
+
+def test_a_change_for_what_happened_is_a_case_from_play(dcc_world):
+    """--for keeps what happened, with the change, as a case of the rule (and for whom,
+    when others hold the rule too); rules.log gives it as the cause. A set is a
+    correction: no case."""
+    ops = _ops(dcc_world)
+    grudge = {"name": "Grudge", "block": "counter", "held_by": "faction", "range": [0, 5],
+              "summary": "What a faction holds against the character.", "when": "Slights."}
+    wr.define(ops, [SEALS, grudge])
+    r = _run(dcc_world, "change", "Seals", "+1", "--for", "A crew replaces the valve bank under the Orrery")
+    assert r.returncode == 0, r.stderr
+    assert "[NOTE] Seals: case 3 from play: A crew replaces the valve bank under the Orrery → +1" in r.stdout
+    assert wr.find_rule(ops, "Seals")["cases"][2]["then"] == "+1"
+    log = (Path(dcc_world) / "campaigns" / CAMPAIGN / "rules.log").read_text(encoding="utf-8")
+    assert "by command: A crew replaces the valve bank under the Orrery" in log
+    r = _run(dcc_world, "change", "Grudge", "The Crawlers", "+2", "--for", "Tandy burns their banner")
+    assert "→ +2 for The Crawlers" in r.stdout, r.stdout + r.stderr
+    wrong = _run(dcc_world, "set", "Seals", "2", "--for", "a mistake")
+    assert wrong.returncode == 1 and "a set is a correction" in wrong.stderr
+    curfew = {"name": "Curfew", "block": "states", "held_by": "world", "start": "off",
+              "summary": "Whether the streets are shut at night.", "when": "An order.",
+              "states": {"off": {"text": "Streets open.", "moves": {"on": "an order"}},
+                         "on": {"text": "Streets shut.", "moves": {"off": "an order"}}}}
+    wr.define(ops, [curfew])
+    r = _run(dcc_world, "move", "Curfew", "on", "--for", "Riots in the Keel")
+    assert "[NOTE] Curfew: case 1 from play: Riots in the Keel → on" in r.stdout, r.stdout + r.stderr
+
+
+def test_the_cases_closest_to_what_happened(dcc_world):
+    """cases --like ranks every rule's cases by meaning; without semantic recall it is
+    refused."""
+    wr.define(_ops(dcc_world), [SEALS])
+    r = _run(dcc_world, "cases", "--like", "Noor reseals a cracked gland in the chase",
+             embedder="fake")
+    assert r.returncode == 0, r.stderr
+    lines = r.stdout.splitlines()
+    assert lines[0].startswith("Cases ranked by meaning, best first")
+    assert lines[1].endswith("Seals 1. Case: Noor reseals one cracked gland → no change: a symptom")
+    off = _run(dcc_world, "cases", "--like", "a gland")
+    assert off.returncode == 1 and "[ERROR]" in off.stderr
+    from lib.embedding_store import texts
+    assert texts(Path(dcc_world) / "campaigns" / CAMPAIGN)["case:Seals:2"] == CASES[1]["case"]

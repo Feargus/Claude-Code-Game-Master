@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The campaign's embeddings: one vector per fact, place, person, plot and trigger,
+"""The campaign's embeddings: one vector per fact, place, person, plot, trigger and case,
 kept up to date by a background job; a new fact and the triggers waiting for one are
 embedded at once, as the fact is recorded (`embed`, recall_notes.py).
 
@@ -96,6 +96,22 @@ def texts(campaign_dir: Path) -> dict[str, str]:
             out[f"plot:{key}"] = plot_text(key, plot)
     out.update(trigger_texts(load("consequences.json")))
     out.update(event_texts(load("consequences.json")))
+    out.update(case_texts(load("ruleset.json")))
+    return out
+
+
+def case_texts(ruleset) -> dict[str, str]:
+    """{"case:<rule>:<n>": what happens in it}, for every case of the campaign's own
+    rules: a new fact is compared with them (does a rule judge it?), recall_notes.py,
+    and so is a question (gm-rule.sh cases --like). Only what happens: how it is
+    judged would pull in facts about that instead."""
+    from world_rules import case_key
+    out = {}
+    for rule in (ruleset.get("rules") or []) if isinstance(ruleset, dict) else []:
+        if isinstance(rule, dict) and rule.get("name"):
+            for n, case in enumerate(rule.get("cases") or [], 1):
+                if isinstance(case, dict) and str(case.get("case") or "").strip():
+                    out[case_key(rule["name"], n)] = str(case["case"])
     return out
 
 
