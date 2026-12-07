@@ -38,13 +38,16 @@ rules](game-core-and-rules.md).
 
 `draft_voice` keeps a sample passage **only if it appears verbatim in the source text**
 (`lib/book_bible.py:113-114`). This is the mechanism that stops an imported book's voice
-from being the model's impression of the author instead of the author. Two consequences:
+from being the model's impression of the author instead of the author. Three consequences:
 
 - A near-miss passage — reflowed whitespace, smart quotes, an OCR artifact — is silently
   dropped. An empty `sample_passages` after a voice pass usually means the passages were
   paraphrased or the text was normalized, not that the book has no voice.
 - `/new-game` worlds have no source text to check against, so their voice block is
   authored rather than filtered.
+- The excerpts keep the book's person and tense. The block's `narration` is the GM's
+  ("second person, present tense"): `/new-game` asks for it, `/import` and a quick world
+  choose it, and the brief shows it first.
 
 ## The confirm gate blocks fresh drafts only
 

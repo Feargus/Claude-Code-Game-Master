@@ -179,11 +179,14 @@ EOF
 bash tools/gm-rule.sh list
 ```
 
-Voice — verbatim excerpts only (the filter drops paraphrase):
+Voice — verbatim excerpts only (the filter drops paraphrase). They keep the book's
+person and tense; `narration` is yours, the person and tense of every reply: second
+person, present tense, unless the player asked for another.
 
 ```bash
 bash tools/gm-extract.sh draft-bible --voice-json <<'EOF'
 {
+  "narration": "second person, present tense",
   "style": "...",
   "sample_passages": ["<verbatim 1>", "<verbatim 2>"]
 }

@@ -39,6 +39,7 @@ def test_review_summary_presents_the_draft(dcc_world):
     s = WorldBible(dcc_world).review_summary()
     assert s["name"] == "Dungeon Crawler Carl"
     assert s["voice_style"] and s["factions"] and s["rules"] == []
+    assert "narration" in s                       # the person and tense, for approval
     from lib import world_rules
     from lib.json_ops import JsonOperations
     ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))

@@ -53,3 +53,10 @@ def test_voice_block_makes_a_valid_bible():
 def test_no_invented_passages_when_none_match():
     voice = draft_voice("epic", ["totally invented line not in the book"], SOURCE)
     assert voice["sample_passages"] == []
+
+
+def test_the_narration_is_kept_beside_the_books_passages():
+    """The passages keep the book's person and tense; the narration says the GM's."""
+    voice = draft_voice("terse", [], SOURCE, narration="  second person,  present tense ")
+    assert list(voice)[0] == "narration" and voice["narration"] == "second person, present tense"
+    assert "narration" not in draft_voice("terse", [], SOURCE)

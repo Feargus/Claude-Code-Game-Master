@@ -1,6 +1,6 @@
 ---
 name: gm-rules
-description: Making a world's own rules (Bleed, a sea level, a gang's patience) from the building blocks, while the player describes the world and their character. Load in /new-game (Together) and /import, before the bible is approved. Not needed in play: the brief and gm-rule.sh carry everything then.
+description: Making a world's own rules (Bleed, a sea level, a gang's patience) from the building blocks, while the player describes the world and their character. Load in /new-game (Together, or a quick world whose player asks for rules) and /import, before the rules are approved. Not needed in play: the brief and gm-rule.sh carry everything then.
 ---
 
 # The world's own rules

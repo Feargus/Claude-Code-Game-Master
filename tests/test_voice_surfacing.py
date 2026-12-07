@@ -1,8 +1,8 @@
 """The world's authorial voice reaches the GM's scene context every beat.
 
-`get_full_context` must surface a `NARRATIVE VOICE` block (style + sample passages)
-from `world-bible.json` so the GM narrates in the author's voice — and must NOT
-emit a stray block when no voice exists.
+`get_full_context` must surface a `NARRATIVE VOICE` block (the narration's person and
+tense, the style, the sample passages) from `world-bible.json` so the GM narrates in
+the author's voice — and must NOT emit a stray block when no voice exists.
 """
 
 import json
@@ -41,6 +41,22 @@ def test_voice_block_surfaces_style_and_passages(tmp_path):
     assert "gave back its dead" in out          # passage is an imitation target
     assert "toll-sworn" in out                  # in-world vocab favored
     assert "NOT lore" in out                    # framed as prose target, not facts
+
+
+def test_the_narration_comes_first(tmp_path):
+    """The person and tense the story is told in, the same in every session: first in
+    the block, before the style and the samples (an imported book's keep the book's own
+    person and tense)."""
+    ws = _campaign(tmp_path, {"narration": "second person, present tense", "style": "terse",
+                              "sample_passages": ["The sea gave back its dead."]})
+    block = SessionManager(world_state_dir=ws).get_full_context().split("--- NARRATIVE VOICE")[1]
+    assert block.splitlines()[1:3] == [
+        "Narration: second person, present tense, in every reply (the samples give the "
+        "voice, not the person or tense)",
+        "Style: terse"]
+    alone = _campaign(tmp_path / "alone", {"narration": "third person, past tense"})
+    assert "Narration: third person, past tense" in SessionManager(
+        world_state_dir=alone).get_full_context()
 
 
 def test_no_block_without_bible(tmp_path):

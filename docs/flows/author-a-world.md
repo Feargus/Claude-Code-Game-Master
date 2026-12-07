@@ -18,7 +18,7 @@ distinct; those three do.
 
 | Phase | What happens | Gate |
 |---|---|---|
-| **A — Seed** | genre-aware questionnaire → `world-seed.json` (premise, tone, genre bend, voice) | — |
+| **A — Seed** | genre-aware questionnaire → `world-seed.json` (premise, tone, genre bend, voice, narration) | — |
 | **B — Skeleton** | slim bible (voice + signature systems + this street), **shown for approval** | play gates on approval |
 | **C — The rules and the frame** | the world's own rules; the factions' power and relations; the districts and landmarks, the world's words. No people yet | — |
 | **D — The character** | the `/create-character` interview: their own concept or one of six roles (never a named person), their trouble in broad strokes, fast or slow (`gm-player.sh create`) | — |

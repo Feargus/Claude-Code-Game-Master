@@ -134,13 +134,17 @@ class Brief:
         # --- Narrative Voice (write the prose in the world's authorial voice) ---
         bible = self.json_ops.load_json("world-bible.json") or {}
         voice = bible.get("voice") or {}
+        narration = str(voice.get("narration") or "").strip()
         style = (voice.get("style") or "").strip()
         passages = [str(p).strip() for p in (voice.get("sample_passages") or []) if str(p).strip()]
         from glossary import terms as glossary_terms
         words = glossary_terms(self.json_ops)
-        if style or passages or words:
+        if narration or style or passages or words:
             lines.append("")
             lines.append("--- NARRATIVE VOICE (narrate in this voice; a prose target, NOT lore) ---")
+            if narration:
+                lines.append(f"Narration: {narration}, in every reply (the samples give the "
+                             "voice, not the person or tense)")
             if style:
                 lines.append(f"Style: {style}")
             if words:

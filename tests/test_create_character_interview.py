@@ -115,9 +115,9 @@ def test_a_sheet_without_race_or_class_saves_and_validates(tmp_path):
 
 def test_a_new_campaign_asks_how_to_make_the_world():
     """The user's flow: the world together, from one sentence (setting
-    and lore only, the repo's rules) or from a book; then the character fast or
-    slow. The one-shot (which saved the character before its campaign existed) and
-    the import's "no one yet" are gone."""
+    and lore only, the repo's rules, unless the player asks for rules of its own) or
+    from a book; then the character fast or slow. The one-shot (which saved the
+    character before its campaign existed) and the import's "no one yet" are gone."""
     commands = ROOT / ".claude" / "commands"
     gm = (commands / "gm.md").read_text(encoding="utf-8")
     assert "How do we make the world?" in gm and "From one sentence" in gm
@@ -126,6 +126,8 @@ def test_a_new_campaign_asks_how_to_make_the_world():
     new_game = (commands / "new-game.md").read_text(encoding="utf-8")
     quick = new_game[new_game.index("## QUICK WORLD"):]
     assert "no rules of its own but `Standing`" in quick          # and the factions
+    assert "none unless they ask for some" in quick               # said when the sentence is asked
+    assert "step 1 only for the rules the player asked for" in quick
     assert "Phase C steps 2–3" in quick and "Phase E" in quick     # frame, then the cast
     assert quick.index("**The character:** Phase D") < quick.index("**The character's world:** Phase E")
     assert "gm-session.sh opening" in quick and "/create-character" in quick

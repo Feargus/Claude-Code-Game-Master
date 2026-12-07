@@ -37,3 +37,13 @@ def test_the_bible_has_no_factions():
     new = {"name": "X", "voice": {}, "tone": "t", "themes": [],
            "geography": {"nodes": [], "edges": []}}
     assert validate_bible(new) == (True, [])
+
+
+def test_the_narration_is_a_person_and_tense():
+    """voice.narration, when there is one: the person and tense the story is told in."""
+    bible = {"name": "X", "tone": "t", "themes": [], "geography": {"nodes": [], "edges": []},
+             "voice": {"narration": "second person, present tense", "style": "terse"}}
+    assert validate_bible(bible) == (True, [])
+    for wrong in ("", "  ", ["second person"]):
+        ok, errs = validate_bible({**bible, "voice": {"narration": wrong}})
+        assert not ok and any("voice.narration is the person and tense" in e for e in errs)

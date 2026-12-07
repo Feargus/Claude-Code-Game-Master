@@ -39,7 +39,11 @@ def validate_bible(bible: dict[str, Any]) -> tuple[bool, list[str]]:
         errors.append('geography must be a graph {nodes:[], edges:[]}')
     voice = bible.get('voice')
     if voice is not None and not isinstance(voice, dict):
-        errors.append('voice must be an object (style/sample_passages)')
+        errors.append('voice must be an object (narration/style/sample_passages)')
+    elif voice and 'narration' in voice and not (isinstance(voice['narration'], str)
+                                                 and voice['narration'].strip()):
+        errors.append('voice.narration is the person and tense the story is told in '
+                      '("second person, present tense")')
     if 'glossary' in bible:
         from glossary import check_entries
         errors.extend(check_entries(bible['glossary']))
@@ -108,6 +112,7 @@ class WorldBible:
         return {
             'name': self.bible.get('name'),
             'tone': self.bible.get('tone'),
+            'narration': self.voice().get('narration'),
             'voice_style': self.voice().get('style'),
             'themes': self.bible.get('themes', []),
             'factions': self._faction_names(),

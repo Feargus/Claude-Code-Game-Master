@@ -43,6 +43,7 @@ def test_draft_bible_writes_an_unconfirmed_grounded_draft(campaign):
         campaign,
         name="The Iron Tangle",
         voice={
+            "narration": "second person, present tense",
             "style": "clipped, wry, disaster-comic",
             "sample_passages": [VERBATIM, "A wise wizard cast fireball at the goblins."],
             "vocab": ["loot box"],
@@ -55,6 +56,7 @@ def test_draft_bible_writes_an_unconfirmed_grounded_draft(campaign):
     assert bible["name"] == "The Iron Tangle"
     # Verbatim filter: the real excerpt survives, the invented one does not.
     assert bible["voice"]["sample_passages"] == [VERBATIM]
+    assert bible["voice"]["narration"] == "second person, present tense"   # the GM's, kept
     # Chapters are not persisted to the bible; segment_into_chapters feeds the RAG
     # coarse index only. The book's names become sketch records, not a bible index.
     assert "chapters" not in bible and "index" not in bible

@@ -20,11 +20,15 @@ Never make them wait through a census.
 
 ## Narrative Voice (write in the author's voice)
 - **Scene context carries a `--- NARRATIVE VOICE ---` block** (from the world-bible:
-  a `Style` line + a few sample passages). When present, it is your **prose target**
-  — write narration to match its rhythm, diction, and imagery, so an imported book
-  reads like that book and an original world reads like the author it channels.
+  a `Narration` line + a `Style` line + a few sample passages). When present, it is
+  your **prose target** — write narration to match its rhythm, diction, and imagery,
+  so an imported book reads like that book and an original world reads like the
+  author it channels.
+- **The person and tense are the `Narration` line's** (without one, `CLAUDE.md`'s), the
+  same in every reply and every session.
 - **Imitate the sample passages' cadence**, don't quote them. Borrow sentence
-  length, word choice, and the kind of imagery they use — not their literal text.
+  length, word choice, and the kind of imagery they use — not their literal text, and
+  not their person or tense: an imported book's are the book's own.
 - **World voice ≠ NPC voice.** The NARRATIVE VOICE governs YOUR prose (description,
   action, scene-setting). NPC *dialogue* still comes from each NPC's own voice
   (their card: `voice`, `tells`, Big Five) — a Howard-voiced narrator can

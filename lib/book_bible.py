@@ -61,18 +61,22 @@ def segment_into_chapters(text: str, max_chars: int = 20000) -> list[dict[str, A
 
 
 def draft_voice(style: str, sample_passages: list[str], source_text: str,
-                vocab: list[str] = None) -> dict[str, Any]:
+                vocab: list[str] = None, narration: str = "") -> dict[str, Any]:
     """Build a world-bible `voice` block for an imported book, GROUNDED in the source.
 
     The GM narrates in the author's voice only if the bible carries it (surfaced by
     `get_full_context`). To keep the voice faithful (not invented), sample passages
     are kept ONLY when they appear verbatim in the source text — so an imported
-    book's voice is real excerpts of that author's prose, not paraphrase.
+    book's voice is real excerpts of that author's prose, not paraphrase. They keep
+    the book's person and tense; `narration` is the person and tense the GM tells the
+    story in ("second person, present tense"), left out when none is given.
     """
     src = source_text or ""
     grounded = [p.strip() for p in (sample_passages or [])
                 if p and p.strip() and p.strip() in src]
+    told = " ".join((narration or "").split())
     return {
+        **({"narration": told} if told else {}),
         "style": (style or "").strip(),
         "sample_passages": grounded,
         "vocab": [v.strip() for v in (vocab or []) if v and v.strip()],
@@ -143,6 +147,7 @@ def draft_bible(campaign_dir, name: str = None, voice: dict[str, Any] = None,
             sample_passages=voice.get("sample_passages", []),
             source_text=source,
             vocab=voice.get("vocab", []),
+            narration=voice.get("narration", ""),
         )
     else:
         bible.setdefault("voice", draft_voice("", [], source))
@@ -161,7 +166,7 @@ def main():
     p_bible.add_argument("campaign_dir")
     p_bible.add_argument("--name", help="the world's name (defaults to the campaign folder)")
     p_bible.add_argument("--voice-json", nargs="?", const="-",
-                         help='{"style":...,"sample_passages":[...],"vocab":[...]}; '
+                         help='{"narration":...,"style":...,"sample_passages":[...],"vocab":[...]}; '
                               "without a value: read from after the command")
     p_bible.add_argument("--fields-json", nargs="?", const="-",
                          help="JSON object of creative fields (tone/themes/factions/...); "

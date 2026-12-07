@@ -28,8 +28,8 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
 - **CHARACTER** and **PARTY MEMBERS**; **WHAT <NAME> GETS WRONG** (the character's wrong
   or partial beliefs, each with its truth).
 - **YOUR WORLD'S RULES** and **SIGNATURE SYSTEMS**, never cut.
-- **NARRATIVE VOICE**: the style, the world's own words (the glossary's terms) and three
-  sample passages, a prose target, not lore.
+- **NARRATIVE VOICE**: the narration's person and tense, the style, the world's own words
+  (the glossary's terms) and three sample passages, a prose target, not lore.
 - **THE SCENE**: the place's card and a card for each person present. Each list on a card
   shows the facts that fit the scene best (`recall.SceneRanker`): by meaning when semantic
   recall is installed, the query being the average of the place's, its last facts' and its

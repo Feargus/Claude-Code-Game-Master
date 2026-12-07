@@ -12,7 +12,8 @@ See `docs/conventions/the-dream.md`.
 Two ways, as the player chose in `/gm`:
 - **Together:** Phases A–E below, a conversation at each step.
 - **From one sentence:** QUICK WORLD at the end. The same phases and files, built by
-  you without questions, and setting and lore only.
+  you without questions, and setting and lore only, unless the player asks for rules of
+  its own.
 
 **The order:** the world's frame first (A–C), then the character
 (D), then the people, places and plots around the character (E). The character needs
@@ -47,6 +48,11 @@ Howard; high fantasy → Tolkien / Le Guin; sci-fantasy → Gibson; whimsical �
 Pratchett). Store as `voice_exemplar`. This is what makes narration read like a
 real author instead of a generic narrator.
 
+Right after it, ask **how it is told**: the person and tense, the same in every reply.
+The first option is the default, second person, present tense ("You climb down the
+ladder."); the others are the third person ("She climbs…") and the past tense ("She
+climbed…"). Store as `narration`, e.g. "second person, present tense".
+
 Genre bend options (examples of the kind: suggest six that fit the premise, a
 climate cyberpunk world gets cyberpunk bends):
 
@@ -74,7 +80,8 @@ Write `world-seed.json` to the campaign dir:
 {
   "premise": "...", "tone": "...", "magic": "...", "setting": "...",
   "genre_bend": "<the distinct commitments, in a sentence or two>",
-  "voice_exemplar": "<author/work to channel, e.g. 'Robert E. Howard'>"
+  "voice_exemplar": "<author/work to channel, e.g. 'Robert E. Howard'>",
+  "narration": "<person and tense, e.g. 'second person, present tense'>"
 }
 ```
 
@@ -88,17 +95,19 @@ here; everything else grows from the table.
 
 Write `world-bible.json` to the campaign dir with `confirmed: false` and ALL
 required keys (validated by `lib/world_bible.py`): `name`, `voice`
-(`style`/`sample_passages`), `tone`, `themes`, `geography` (a graph of places:
+(`narration`/`style`/`sample_passages`), `tone`, `themes`, `geography` (a graph of places:
 `{"nodes": [...], "edges": [...]}`, below). The factions are records of their own
 (`gm-faction.sh create`, below), not part of the bible.
 
 **Author the `voice` block from `voice_exemplar`** — this is how the GM narrates
 in the author's voice at play (surfaced every beat by `get_full_context`):
+- `narration`: the seed's person and tense, as it is ("second person, present tense").
 - `style`: a concrete prose fingerprint imitating the exemplar (sentence rhythm,
   diction, imagery) — not "epic fantasy" but e.g. "Howard's terse, muscular cadence;
   sensory violence; archaic but plain diction."
-- `sample_passages`: 2-3 SHORT passages YOU write *in that author's voice* (original
-  imitation, NOT copied from the real author's text) so the GM has a concrete target.
+- `sample_passages`: 2-3 SHORT passages YOU write *in that author's voice*, in the
+  narration's person and tense (original imitation, NOT copied from the real author's
+  text) so the GM has a concrete target.
 - The world's own words go into `glossary`, a key of the bible beside `voice`: each
   term with a line on what it means here, `{"glossary": {"Lantern papers":
   {"description": "the certificate of a ghost; forged ones are expensive and fragile",
@@ -131,7 +140,7 @@ uv run python lib/world_bible.py show
 bash tools/gm-faction.sh list
 ```
 
-Show the user the `name`, voice style, themes, factions, and the world's own rules
+Show the user the `name`, voice style and narration, themes, factions, and the world's own rules
 you suggest, each in a sentence or two with its numbers and its cases (`gm-rules`,
 "Cases: how a rule is judged"): how you will judge it in play, for the player to correct.
 **Gate play on their approval** — let them edit or accept. Then Phase C. The bible stays `confirmed: false` until they accept.
@@ -333,18 +342,25 @@ When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitud
 
 The player gives one sentence about the world. That is the only question about the
 world: you build everything else from it, with no questionnaire and no approval
-gate. **Setting and lore only:** no rules of its own but `Standing`, which every world
-has (Phase E step 1); the campaign plays by the repo's rules (`gm-skills`, `gm-combat`,
-`gm-growth`). New mechanics only come from the Together way.
+gate. **Setting and lore only,** unless the player asks for more:
+no rules of its own but `Standing`, which every world has (Phase E step 1); the
+campaign plays by the repo's rules (`gm-skills`, `gm-combat`, `gm-growth`).
+
+When you ask for the sentence, say in a line that a world can have rules of its own (a
+pressure that grows, a price for power: the air running out, a debt that grows by
+itself), and that this one has none unless they ask for some. If they ask, load
+`gm-rules`: suggest one to three that fit the sentence, each a plain sentence with its
+cases, and write the ones they approve (Phase C step 1).
 
 1. **Name the world** from the sentence, then create and switch the campaign
    (Phase A's commands). If the name exists, pick another.
 2. **Seed:** write `world-seed.json` as in Phase A, every field chosen by you: the
-   sentence is the `premise`; tone, setting, genre bend and voice fit it.
+   sentence is the `premise`; tone, setting, genre bend and voice fit it. The
+   narration is second person, present tense, unless the player asked for another.
 3. **Bible:** write `world-bible.json` as in Phase B, with `"confirmed": true`, and
    validate it. Don't present it for approval.
 4. **The frame:** Phase C steps 2–3 (the factions' power and relations, the frame's
-   places). Skip step 1 (the world's own rules).
+   places), and step 1 only for the rules the player asked for.
 5. **The character:** Phase D, the `/create-character` interview (their own, or one
    of six roles from this world; their trouble; fast or slow).
 6. **The character's world:** Phase E, all of it; choose the start yourself, don't
@@ -353,7 +369,7 @@ has (Phase E step 1); the campaign plays by the repo's rules (`gm-skills`, `gm-c
 ---
 
 ## COMPLETION CHECKLIST (play tonight)
-- [ ] `world-seed.json` (premise, voice)
+- [ ] `world-seed.json` (premise, voice, narration)
 - [ ] `world-bible.json` approved and confirmed (voice, factions, not a planet), with the world's own rules
 - [ ] the world's own rules (`gm-rule.sh list`)
 - [ ] the frame: factions with power and relations, the districts and landmarks

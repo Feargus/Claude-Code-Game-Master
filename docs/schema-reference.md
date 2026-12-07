@@ -566,7 +566,7 @@ import; captures what makes a book feel like itself.
 ```json
 {
   "name": "string",
-  "voice": { "style": "string", "vocab": ["..."], "sample_passages": ["..."] },
+  "voice": { "narration": "string", "style": "string", "vocab": ["..."], "sample_passages": ["..."] },
   "tone": "string",
   "themes": ["..."],
   "geography": { "nodes": [{"id","name"}], "edges": [{"from","to","adjacency"}] },
@@ -587,6 +587,10 @@ bibles); when present, `validate_bible` requires the four buckets to be lists of
 `{"name","note"}` objects. `segment_into_chapters` still splits the source, but now only
 feeds the RAG coarse index (`lib/rag/coarse_index.py`) — it no longer writes into the
 bible.
+
+`voice.narration` is the person and tense the story is told in ("second person, present
+tense"), first in the brief's NARRATIVE VOICE; without it, `CLAUDE.md`'s default. The
+sample passages are written in it, except an imported book's, which are the book's own words.
 
 Required: name, voice, tone, themes, geography (graph). The factions and their ties are in
 `factions.json`; an older bible lists them as a `factions` graph, and in a campaign without
