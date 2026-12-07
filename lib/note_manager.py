@@ -5,7 +5,7 @@ import contextlib
 import io
 import re
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 # Add lib directory to path for imports
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import facts as fact_file
 import sites
 from campaign_manager import CampaignManager
-from game_time import STORED_FORMAT, stored_time
+from game_time import STORED_FORMAT, current_time, stored_time
 from json_ops import JsonOperations
 
 TRUTH_VALUES = ("partial", "wrong")  # a missing `truth` means true
@@ -81,26 +81,74 @@ def fact_text(entry, player: str = "the character") -> str:
 
 _WEEKDAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
 _NUMBERS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
-TIME_WORDS = re.compile(
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august",
+           "september", "october", "november", "december")
+DAY_WORDS = re.compile(        # words that point ahead
     rf"\b(?:(?:{_WEEKDAYS})(?:\s+(?:morning|afternoon|evening|night|noon|midnight))?"
     rf"|tomorrow|tonight|after dark|next (?:week|month)|noon|midnight"
-    rf"|in (?:\d+|an?|{_NUMBERS}) (?:minutes?|hours?|days?|weeks?)"
-    rf"|(?:at|by|until|before) \d{{1,2}}(?::\d{{2}})?"
-    rf"|(?:{_NUMBERS}|\d{{1,2}}) o.clock"
-    rf"|\d{{1,2}}:\d{{2}})\b", re.IGNORECASE)
+    rf"|in (?:\d+|an?|{_NUMBERS}) (?:minutes?|hours?|days?|weeks?))\b", re.IGNORECASE)
+CLOCK_TIMES = re.compile(      # "at 23:40", "07:39", "by 9", "four o'clock"
+    rf"\b(?:(?:at|by|until|before) )?(?P<hour>\d{{1,2}}):(?P<minute>\d{{2}})\b"
+    rf"|\b(?:at|by|until|before) (?P<bare>\d{{1,2}})\b(?!:)"
+    rf"|\b(?P<said>{_NUMBERS}|\d{{1,2}}) o.clock\b", re.IGNORECASE)
+_MONTH = "|".join(_MONTHS)
+DATES = re.compile(rf"\b(?P<year>\d{{4}})-(?P<month>\d{{2}})-(?P<day>\d{{2}})\b"
+                   rf"|\b(?P<day2>\d{{1,2}}) (?P<month2>{_MONTH})\b"
+                   rf"|\b(?P<month3>{_MONTH}) (?P<day3>\d{{1,2}})\b", re.IGNORECASE)
+AHEAD = timedelta(minutes=30)  # a clock time this close is the fact's own moment
 
 
-def times_named(text: str) -> list[str]:
-    """The times a fact's text names ("Thursday noon", "at 23:40", "four o'clock",
-    "tomorrow"), each once: a deadline or a meeting set in play is a clock due then,
-    or nothing fires when it comes."""
-    return list(dict.fromkeys(m.group(0) for m in TIME_WORDS.finditer(str(text or ""))))
+def _dates(text: str, year: int) -> list:
+    """The days a text names ("2189-06-11", "15 June", "June 15"), the year the game's
+    when it gives none."""
+    found = []
+    for m in DATES.finditer(text):
+        try:
+            if m["year"]:
+                found.append(datetime(int(m["year"]), int(m["month"]), int(m["day"])).date())
+            else:
+                month, day = (m["month2"], m["day2"]) if m["month2"] else (m["month3"], m["day3"])
+                found.append(datetime(year, _MONTHS.index(month.lower()) + 1, int(day)).date())
+        except ValueError:
+            continue
+    return found
 
 
-def time_note(fact_id: str, text: str, plots=()) -> str:
-    """The [CHECK] text for a fact that names a time, or ''; the clock goes into
-    the fact's plots."""
-    named = times_named(text)
+def _ahead(m: re.Match, now: datetime) -> bool:
+    """Whether a clock time lies more than AHEAD after `now`, that day ("four
+    o'clock" and "at 9" are whichever of 4 and 16, 9 and 21 comes next)."""
+    if m["hour"]:
+        hours, minute = [int(m["hour"])], int(m["minute"])
+    else:
+        said = (m["bare"] or m["said"]).lower()
+        hour = int(said) if said.isdigit() else _NUMBERS.split("|").index(said) + 1
+        hours, minute = ([hour, hour + 12] if hour < 12 else [hour]), 0
+    return any(now.replace(hour=h, minute=minute) > now + AHEAD
+               for h in hours if h <= 23 and minute <= 59)
+
+
+def times_named(text: str, now: datetime | None = None) -> list[str]:
+    """The times ahead a fact's text names ("Thursday noon", "at 23:40", "four
+    o'clock", "tomorrow"), each once, in the text's order: a deadline or a meeting set
+    in play is a clock due then, or nothing fires when it comes. Words that point
+    ahead always count. A clock time counts when the text names no earlier day than
+    `now` (the game time) and it lies more than AHEAD after it, or the text names a
+    later day: the time of what the fact tells, or of something on an earlier day, is
+    past. Without `now`, every clock time counts."""
+    text = str(text or "")
+    found = [(m.start(), m.group(0)) for m in DAY_WORDS.finditer(text)]
+    days = _dates(text, now.year) if now else []
+    if not (now and any(d < now.date() for d in days)):
+        later = bool(now) and any(d > now.date() for d in days)
+        found += [(m.start(), m.group(0)) for m in CLOCK_TIMES.finditer(text)
+                  if not now or later or _ahead(m, now)]
+    return list(dict.fromkeys(words for _, words in sorted(found)))
+
+
+def time_note(fact_id: str, text: str, plots=(), now: datetime | None = None) -> str:
+    """The [CHECK] text for a fact that names a time ahead of `now` (the game time),
+    or ''; the clock goes into the fact's plots."""
+    named = times_named(text, now)
     if not named:
         return ""
     return (f"{fact_id} names a time ({', '.join(named)}): if it is a deadline or a meeting "
@@ -228,8 +276,8 @@ class NoteManager:
         (or an empty list) means nobody: what nobody knows yet. A fact nobody holds
         that is about people or factions names them, since whoever did it or saw it
         knows it (nobody_knows_note; `unaware`: ids that can't, such as the dead
-        about their own death). A fact that names a time (times_named) gets the
-        clock command, unless it happened earlier (`when`). Afterwards semantic
+        about their own death). A fact that names a time ahead (times_named) gets
+        the clock command, unless it happened earlier (`when`). Afterwards semantic
         recall compares it with the waiting triggers, the plots and the people
         (recall_notes.py), unless `check` is False (a caller that records several
         and checks them together). It needs the model: without it nothing is recorded.
@@ -325,7 +373,8 @@ class NoteManager:
                                    skip=set(unaware) | self._dead(about_ids))
         if nobody:
             print(f"[CHECK] {nobody}")
-        due = "" if happened else time_note(fact_id, fact, plot_keys)   # recorded late: past
+        due = "" if happened else time_note(fact_id, fact, plot_keys,      # recorded late: past
+                                            current_time(self.json_ops))
         if due:
             print(f"[CHECK] {due}")
         for note in version_notes:
