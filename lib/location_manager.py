@@ -213,15 +213,20 @@ class LocationManager(EntityManager):
 
 
 def list_lines(keys: list[str]) -> list[str]:
-    """The places as a list, sorted by name: each site, with its locations
-    indented under it ("The Keel#Scrubber Plant" under "The Keel")."""
+    """The places as a list, sorted by name without a leading "The": each site,
+    with its locations indented under it ("The Keel#Scrubber Plant" under "The
+    Keel")."""
     import sites
+
+    def order(name: str) -> str:
+        name = name.casefold()
+        return name[4:] if name.startswith("the ") else name
     groups: dict[str, list[str]] = {}
     for key in keys:
         groups.setdefault(sites.site_of(key), []).append(key)
     lines = []
-    for site in sorted(groups, key=str.casefold):
-        inside = sorted((k for k in groups[site] if sites.in_site(k)), key=str.casefold)
+    for site in sorted(groups, key=order):
+        inside = sorted((k for k in groups[site] if sites.in_site(k)), key=lambda k: order(sites.own_name(k)))
         lines.append(f"  - {site}")
         lines += [f"    - {key}" for key in inside]
     return lines

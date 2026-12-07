@@ -65,7 +65,7 @@ def test_the_interview_suggests_defaults_but_never_forces_them():
     assert "whatever they want" in text and "±20%" in text
     assert "Fast (the default)" in text and "Slow" in text
     assert "you offer 3, the player picks 1 or 2" in text
-    assert "you offer 4, the player picks 2" in text
+    assert "the standard kit first; then you offer 4 upgrades, the player picks 2" in text
 
 
 def test_no_5e_left_in_the_interview():
