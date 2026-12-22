@@ -88,18 +88,12 @@ class LocationManager(EntityManager):
     def _like_another(self, ids, name: str, position: str, description: str) -> str:
         """Why a new place reads like one that exists ('' if it doesn't): a close
         name (world_ids.close_names) or, once play has begun, a close meaning.
-        Compared with its own kind only: a site with sites, a location with the
-        other locations of its site ("Kitchen" may be in every House; a room
-        reads like its house). The rooms of a site share where they are and what
-        they are like, so a room needs SAME_SITE_MEANING to read like another."""
+        Compared with the places it could be (sites.comparable). The rooms of a site
+        share where they are and what they are like, so a room needs
+        SAME_SITE_MEANING to read like another."""
         import sites
         from world_ids import close_name_refusal
-
-        def kin(other: str) -> bool:
-            return sites.in_site(other) == sites.in_site(name) and (
-                not sites.in_site(name) or sites.same_site(other, name))
-        close = [c for c in ids.close_names(name, "location") if kin(c)]
-        refusal = close_name_refusal(close, "location", name)
+        refusal = close_name_refusal(ids.close_names(name, "location"), "location", name)
         if refusal:
             return refusal
         from embedder import EmbedderError
@@ -109,7 +103,7 @@ class LocationManager(EntityManager):
         try:
             hit = close_in_meaning(self.json_ops, "location", location_text(
                 name, {"description": description, "position": position}),
-                among=kin, needed=lambda other: needed)
+                among=lambda other: sites.comparable(other, name), needed=lambda other: needed)
         except EmbedderError as error:
             return str(error)
         return meaning_refusal("location", name, hit) if hit else ""

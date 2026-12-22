@@ -43,6 +43,8 @@ def test_the_names():
     assert not sites.at(HOUSE, KITCHENS) and not sites.at(SALON, KITCHENS)
     assert not sites.at("The Gilt Houseboat", HOUSE)
     assert sites.same_site(SALON, KITCHENS) and not sites.same_site(SALON, "The Docks")
+    assert sites.comparable(SALON, KITCHENS) and sites.comparable(HOUSE, "The Docks")
+    assert not sites.comparable(SALON, HOUSE) and not sites.comparable(SALON, "The Docks#The Salon")
 
 
 def test_a_location_needs_its_site_and_one_level(dcc_world, capsys):
@@ -54,6 +56,19 @@ def test_a_location_needs_its_site_and_one_level(dcc_world, capsys):
     assert 'one "#" at most' in capsys.readouterr().err
     assert lm.add_location("The Iron House", "x", "A forge.")
     assert lm.add_location("The Iron House#The Kitchens", "x", "Soot and stew.")  # every House may
+
+
+def test_locations_of_a_site_are_compared_by_their_own_names(dcc_world, capsys):
+    """The site's name in front of each location would make them all look alike, the more
+    the longer it is: a hall and an attic are two rooms. One room under two names is
+    still refused, and a location is compared only with the others of its site."""
+    lm, site = LocationManager(dcc_world), "Warehouse Street Level"
+    for room in ("Hall", "Attic", "Cellar", "Vault", "Study", "Loading Dock", "Office"):
+        assert lm.add_location(f"{site}#{room}", "inside", f"The {room}."), capsys.readouterr().err
+    for again, there in (("Loading Docks", "Loading Dock"), ("Old Cellar", "Cellar")):
+        assert not lm.add_location(f"{site}#{again}", "inside", "The same room.")
+        assert f"is close to location:{site}#{there}." in capsys.readouterr().err
+    assert lm.add_location("Bone Garden#Loading Dock", "inside", "Another dock.")
 
 
 def test_a_location_is_found_by_its_own_name_and_in_a_fact(dcc_world):

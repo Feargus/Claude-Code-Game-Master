@@ -89,8 +89,7 @@ def test_an_action_at_a_room_counts_at_its_site(ops, dcc_world):
     from lib.location_manager import LocationManager
     site = _here(ops)
     for room in ("Loading Dock", "Office"):
-        LocationManager(dcc_world).add_location(f"{site}#{room}", "at the back", f"The {room}.",
-                                                another=True)
+        LocationManager(dcc_world).add_location(f"{site}#{room}", "at the back", f"The {room}.")
     lines = "\n".join(ft.apply(ops, ft.resolve(ops, ft.check(ops, [
         {"faction": "Meridian", "action": "push", "power": "Military", "rival": "system",
          "at": f"{site}#Loading Dock"},

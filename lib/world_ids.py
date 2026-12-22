@@ -148,15 +148,22 @@ class WorldIds:
         inside the other word by word ("Ilse Varga" and "Director Ilse Varga",
         "Seo" and "Mama Seo"). For a warning when a new record is made: the same
         person or place under a second name splits what is known about them.
+        A place is compared with those it could be (sites.comparable), a location in
+        a site by its own name: the site's in front makes all of them look alike.
         Returns ids, best match first; [] if none."""
-        query = normalize_entity_name(name) or str(name).strip().lower()
+        import sites
+        place = kind == "location"
+        own = sites.own_name(name) if place else str(name).strip()
+        query = normalize_entity_name(own) or own.lower()
         words = set(query.split())
         if not words:
             return []
         scored = []
         for key, data in self._load()[kind].items():
+            if place and not sites.comparable(key, name):
+                continue
             best = 0.0
-            for known in [key, *aliases_of(data)]:
+            for known in [sites.own_name(key) if place else key, *aliases_of(data)]:
                 other = normalize_entity_name(known) or known.lower()
                 ratio = difflib.SequenceMatcher(None, query, other).ratio()
                 theirs = set(other.split())

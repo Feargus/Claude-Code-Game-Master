@@ -45,6 +45,13 @@ def same_site(a, b) -> bool:
     return bool(site_of(a)) and site_of(a).lower() == site_of(b).lower()
 
 
+def comparable(a, b) -> bool:
+    """Whether two places could be one place under two names: two sites, or two
+    locations of one site ("Kitchen" may be in every house, and a room reads like the
+    house it is in)."""
+    return in_site(a) == in_site(b) and (not in_site(a) or same_site(a, b))
+
+
 def at(place, where) -> bool:
     """Whether `place` is at `where`: the same place, or `where` is a site and `place`
     one of its locations. Keys or ids (location:<key>), case-insensitive."""
