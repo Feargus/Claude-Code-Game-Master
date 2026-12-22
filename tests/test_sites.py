@@ -7,6 +7,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from lib import sites
 from lib.consequence_manager import ConsequenceManager
 from lib.location_manager import LocationManager
@@ -69,6 +71,24 @@ def test_locations_of_a_site_are_compared_by_their_own_names(dcc_world, capsys):
         assert not lm.add_location(f"{site}#{again}", "inside", "The same room.")
         assert f"is close to location:{site}#{there}." in capsys.readouterr().err
     assert lm.add_location("Bone Garden#Loading Dock", "inside", "Another dock.")
+
+
+@pytest.mark.parametrize("a, b, apart", [
+    ("Cell 1", "Cell 2", True), ("Cell 1", "Cell 12", True), ("Corridor A", "Corridor B", True),
+    ("Lab B2", "Lab B3", True), ("Observation Deck One", "Observation Deck Two", True),
+    ("Line II", "Line III", True), ("Third Landing", "2nd Landing", True),
+    ("East Wing", "West Wing", True), ("Upper Service Gallery", "Lower Service Gallery", True),
+    ("Deck 3 Corridor 4", "Deck 4 Corridor 3", True),
+    ("Observation Deck One", "Observation Deck 1", False), ("Line I", "Line 1", False),
+    ("Cell", "Cell 2", False), ("Wing", "East Wing", False), ("Kitchen", "Kitchens", False),
+    ("East Wing", "East Wing", False), ("Cell 1", "Cellar 2", False),
+])
+def test_a_number_a_letter_or_a_direction_tells_places_apart(a, b, apart):
+    """Two cells of one block are two places, however alike their names. One number in
+    two spellings is one place, and so may be a name with a number and the same without."""
+    assert sites.told_apart(a, b) is apart and sites.told_apart(b, a) is apart
+    assert sites.comparable(f"{HOUSE}#{a}", f"{HOUSE}#{b}") is not apart
+    assert sites.comparable(a, b) is not apart
 
 
 def test_a_location_is_found_by_its_own_name_and_in_a_fact(dcc_world):

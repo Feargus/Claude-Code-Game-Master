@@ -179,6 +179,7 @@ def test_a_person_like_an_existing_one_is_refused_in_play(dcc_world, monkeypatch
 
 OFFICE = "A bare white room on the command deck with a steel desk and two bolted chairs."
 HEARING = "A bare white room on the command deck with a long table, a dais and benches."
+CELL = "Narrow, with one steel bunk behind a scratched polymer door."
 
 
 def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, monkeypatch,
@@ -202,6 +203,10 @@ def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, 
     assert "reads like Bone Hall#Inquiry Office" in capsys.readouterr().err
     assert not places.add_location("Hearing Room", "on the command deck", HEARING)        # 0.71
     assert "reads like Inquiry Office" in capsys.readouterr().err
+    for cell in ("Cell 1", "Cell 2"):              # one description, told apart by the number
+        assert places.add_location(f"Bone Hall#{cell}", "in the cell block", CELL), cell
+    assert not places.add_location("Bone Hall#Lockup", "in the cell block", CELL)
+    assert "reads like Bone Hall#Cell" in capsys.readouterr().err
 
 
 def test_in_play_without_the_model_a_new_person_or_place_is_refused(dcc_world, monkeypatch,

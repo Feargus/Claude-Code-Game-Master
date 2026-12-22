@@ -148,8 +148,9 @@ class WorldIds:
         inside the other word by word ("Ilse Varga" and "Director Ilse Varga",
         "Seo" and "Mama Seo"). For a warning when a new record is made: the same
         person or place under a second name splits what is known about them.
-        A place is compared with those it could be (sites.comparable), a location in
-        a site by its own name: the site's in front makes all of them look alike.
+        A place is compared with those it could be (sites.comparable: not "Cell 2"
+        with "Cell 1"), a location in a site by its own name: the site's in front
+        makes all of them look alike.
         Returns ids, best match first; [] if none."""
         import sites
         place = kind == "location"

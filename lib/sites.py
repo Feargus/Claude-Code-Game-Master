@@ -15,7 +15,19 @@ two of them adds no connection (connections there are the site's layout, written
 hand or by the site-architect agent).
 """
 
+import re
+
 SEP = "#"
+
+# What tells two places of one kind apart in their names, beside single letters: numbers,
+# each spelling as its digits ("Deck One" is "Deck 1"), and directions.
+NUMBERS = {word: str(n) for n, spellings in enumerate((
+    "one first i", "two second ii", "three third iii", "four fourth iv", "five fifth v",
+    "six sixth vi", "seven seventh vii", "eight eighth viii", "nine ninth ix",
+    "ten tenth x"), 1) for word in spellings.split()}
+DIRECTIONS = {"north", "south", "east", "west", "northeast", "northwest", "southeast",
+              "southwest", "left", "right", "upper", "lower", "top", "bottom", "front", "back",
+              "inner", "outer", "port", "starboard", "fore", "aft", "spinward", "antispinward"}
 
 
 def _key(place) -> str:
@@ -48,8 +60,31 @@ def same_site(a, b) -> bool:
 def comparable(a, b) -> bool:
     """Whether two places could be one place under two names: two sites, or two
     locations of one site ("Kitchen" may be in every house, and a room reads like the
-    house it is in)."""
-    return in_site(a) == in_site(b) and (not in_site(a) or same_site(a, b))
+    house it is in), unless their names tell them apart."""
+    if in_site(a) != in_site(b) or (in_site(a) and not same_site(a, b)):
+        return False
+    return not told_apart(own_name(a), own_name(b))
+
+
+def told_apart(a: str, b: str) -> bool:
+    """Whether two names differ only in a number, a letter or a direction, word by word
+    ("Cell 1" and "Cell 2", "East Wing" and "West Wing"): two places, however alike."""
+    from entity_aliases import normalize_entity_name
+    ours, theirs = normalize_entity_name(a).split(), normalize_entity_name(b).split()
+    if len(ours) != len(theirs):
+        return False
+    marks = [(_mark(x), _mark(y)) for x, y in zip(ours, theirs, strict=True) if x != y]
+    return all(x and y for x, y in marks) and any(x != y for x, y in marks)
+
+
+def _mark(word: str) -> str:
+    """The number (as digits), letter or direction a word of a name is, or ''."""
+    if word in NUMBERS:
+        return NUMBERS[word]
+    number = re.fullmatch(r"0*(\d+)(?:st|nd|rd|th)?", word)
+    if number:
+        return number.group(1)
+    return word if word in DIRECTIONS or re.fullmatch(r"[a-z]|[a-z]\d+|\d+[a-z]", word) else ""
 
 
 def at(place, where) -> bool:
