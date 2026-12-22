@@ -22,7 +22,7 @@ Cleared:
 
 Kept:
   • Source: source/current-document.txt, metadata.json, chunks/, vectors/
-  • World: world-bible.json, world-seed.json
+  • World: world-bible.json
   • Rules: ruleset.json (the world's own rules)
 
 Options:

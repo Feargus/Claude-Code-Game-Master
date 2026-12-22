@@ -1,28 +1,16 @@
 #!/usr/bin/env python3
-"""
-Book Bible import helpers — long-context reading instead of chunk-and-delete.
+"""An imported book's text: its chapters, and whether a passage is in it word for word.
 
-The import flow keeps the book text (not deleted on cleanup), a world-bible
-subagent reads LARGE spans (whole chapters via long context, not 3000-char
-chunks) and emits a structured world-bible.json (the world's own rules go into
-ruleset.json with gm-rule.sh define). This module holds the deterministic,
-testable pieces: chapter segmentation, the bible draft, and token observability. The subagent read itself is orchestrated by the /import command.
+/import keeps the whole text (source/current-document.txt). Its chapters are what the
+coarse index and the loremaster read (rag/coarse_index.py, loremaster.py); the samples of
+its author's voice in the world bible must be in it word for word (world_bible.py).
 """
 
-import copy
-import json
 import re
 import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
 _CHAPTER_RE = re.compile(r'^\s*(chapter\s+\w+|part\s+\w+|\d+\.\s)', re.IGNORECASE | re.MULTILINE)
-
-
-class ConfirmedBibleError(RuntimeError):
-    """Raised when drafting would clobber a bible a human already approved."""
 
 
 def segment_into_chapters(text: str, max_chars: int = 20000) -> list[dict[str, Any]]:
@@ -60,27 +48,11 @@ def segment_into_chapters(text: str, max_chars: int = 20000) -> list[dict[str, A
     return chapters
 
 
-def draft_voice(style: str, sample_passages: list[str], source_text: str,
-                vocab: list[str] = None, narration: str = "") -> dict[str, Any]:
-    """Build a world-bible `voice` block for an imported book, GROUNDED in the source.
-
-    The GM narrates in the author's voice only if the bible carries it (surfaced by
-    `get_full_context`). To keep the voice faithful (not invented), sample passages
-    are kept ONLY when they appear verbatim in the source text — so an imported
-    book's voice is real excerpts of that author's prose, not paraphrase. They keep
-    the book's person and tense; `narration` is the person and tense the GM tells the
-    story in ("second person, present tense"), left out when none is given.
-    """
-    src = source_text or ""
-    grounded = [p.strip() for p in (sample_passages or [])
-                if p and p.strip() and p.strip() in src]
-    told = " ".join((narration or "").split())
-    return {
-        **({"narration": told} if told else {}),
-        "style": (style or "").strip(),
-        "sample_passages": grounded,
-        "vocab": [v.strip() for v in (vocab or []) if v and v.strip()],
-    }
+def verbatim(passages: list[str], source: str) -> list[str]:
+    """The passages that are in the book's text word for word, without the space around
+    them. An imported book is told in its author's own prose, so a paraphrase or an
+    invented passage is no sample of it."""
+    return [p.strip() for p in passages if p.strip() and p.strip() in source]
 
 
 def log_token_estimate(text: str, label: str = "import") -> int:
@@ -88,106 +60,3 @@ def log_token_estimate(text: str, label: str = "import") -> int:
     approx = len(text or "") // 4
     print(f"[{label}] ~{approx} tokens ({len(text or '')} chars)", file=sys.stderr)
     return approx
-
-
-# --- the import chain: bible -> ruleset ---
-#
-# The split is deliberate. This module writes only what the SOURCE can prove: the
-# chapter map, the verbatim-filtered voice block, and the skeleton keys
-# validate_bible requires. The creative fields (tone, themes, factions, geography)
-# are the MODEL's authorship during /import, merged in by
-# re-running the same verb. Everything stays `confirmed: false` until a human
-# approves it, which is what the WorldBible confirm gate reads.
-
-_SKELETON = (
-    ("tone", ""),
-    ("themes", []),
-    ("geography", {"nodes": [], "edges": []}),
-)
-
-
-def _bible_path(campaign_dir) -> Path:
-    return Path(campaign_dir) / "world-bible.json"
-
-
-def draft_bible(campaign_dir, name: str = None, voice: dict[str, Any] = None,
-                fields: dict[str, Any] = None) -> dict[str, Any]:
-    """Draft (or refresh) an unconfirmed world-bible.json from the campaign's source text.
-
-    Idempotent: re-running merges `name` / `voice` / `fields` into the existing
-    draft, preserving anything already authored, and scaffolds an empty `index`
-    (npcs/locations/items/monsters) for the named-thing roster. Refuses to touch
-    a bible a human has confirmed (ConfirmedBibleError).
-    """
-    cdir = Path(campaign_dir)
-    path = _bible_path(cdir)
-    existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    # Absent flag == confirmed (the WorldBible rule): a bible written by /new-game
-    # or by hand is never overwritten by a draft pass.
-    if existing and existing.get("confirmed", True):
-        raise ConfirmedBibleError(
-            f"world-bible.json in {campaign_dir} is confirmed — refusing to redraft it")
-
-    src_path = cdir / "source" / "current-document.txt"
-    if not src_path.exists():
-        raise FileNotFoundError(
-            f"no source/current-document.txt in {campaign_dir} — run `gm-extract.sh prepare` first")
-    source = src_path.read_text(encoding="utf-8", errors="replace")
-    log_token_estimate(source, label="draft-bible")
-
-    bible = dict(existing)
-    bible["name"] = name or bible.get("name") or cdir.name
-    for key, default in _SKELETON:
-        bible.setdefault(key, copy.deepcopy(default))
-    if fields:
-        bible.update(fields)
-    if voice is not None:
-        bible["voice"] = draft_voice(
-            style=voice.get("style", ""),
-            sample_passages=voice.get("sample_passages", []),
-            source_text=source,
-            vocab=voice.get("vocab", []),
-            narration=voice.get("narration", ""),
-        )
-    else:
-        bible.setdefault("voice", draft_voice("", [], source))
-    bible["confirmed"] = False
-
-    path.write_text(json.dumps(bible, indent=2, ensure_ascii=False), encoding="utf-8")
-    return bible
-
-
-def main():
-    from cli_output import Parser
-    parser = Parser(description="Book Bible import chain")
-    sub = parser.add_subparsers(dest="action", required=True)
-
-    p_bible = sub.add_parser("draft-bible", help="draft/refresh an unconfirmed world-bible.json")
-    p_bible.add_argument("campaign_dir")
-    p_bible.add_argument("--name", help="the world's name (defaults to the campaign folder)")
-    p_bible.add_argument("--voice-json", nargs="?", const="-",
-                         help='{"narration":...,"style":...,"sample_passages":[...],"vocab":[...]}; '
-                              "without a value: read from after the command")
-    p_bible.add_argument("--fields-json", nargs="?", const="-",
-                         help="JSON object of creative fields (tone/themes/factions/...); "
-                              "without a value: read from after the command")
-
-    args = parser.parse_args()
-    from cli_output import json_input
-
-    try:
-        bible = draft_bible(
-            args.campaign_dir,
-            name=args.name,
-            voice=json_input(args.voice_json, "--voice-json") if args.voice_json else None,
-            fields=json_input(args.fields_json, "--fields-json") if args.fields_json else None,
-        )
-        print(f"world-bible.json drafted: {bible['name']} "
-              f"({len(bible['voice']['sample_passages'])} verbatim passages, confirmed=False)")
-    except (ConfirmedBibleError, FileNotFoundError, ValueError) as e:
-        print(f"[ERROR] {e}", file=sys.stderr)
-        sys.exit(1)
-
-
-if __name__ == "__main__":
-    main()

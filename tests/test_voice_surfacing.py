@@ -25,8 +25,7 @@ def _campaign(tmp_path, voice=None):
         {"campaign_name": "C", "player_position": {"current_location": "X"}}))
     if voice is not None:
         (camp / "world-bible.json").write_text(json.dumps({
-            "name": "C", "voice": voice, "tone": "t", "themes": [],
-            "factions": {"nodes": [], "edges": []}, "geography": {"nodes": [], "edges": []}}))
+            "name": "C", "voice": voice, "tone": "t", "themes": []}))
     return str(ws)
 
 

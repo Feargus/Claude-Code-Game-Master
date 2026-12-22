@@ -29,7 +29,7 @@ is named in `world-state/active-campaign.txt`.
 ├── ruleset.json             # The world's own rules (gm-rule.sh define)
 ├── rule-state.json          # Where the world's own rules stand, per holder (world_rules.py)
 ├── rules.log                # Every change of those values
-├── world-bible.json         # Fidelity spine (voice, glossary, geography)
+├── world-bible.json         # What the world is and how it is told (premise, tone, voice, glossary)
 ├── threat-clocks.json       # Named pressure clocks (optional)
 ├── embeddings.npz           # Vectors for recall by meaning; derived (embedding_store.py)
 ├── world-tick-log.json      # Between-session tick provenance
@@ -545,8 +545,7 @@ without rules of its own has no file.
 ## rule-state.json
 
 Where each of the world's own rules stands, per holder (the facts' ids, plus
-`world`; in a campaign without `factions.json`, `faction:<id>` names a faction of the bible's
-older factions graph). A value is stored once it is set or
+`world`). A value is stored once it is set or
 changes; until then it is the rule's `start`.
 
 ```json
@@ -560,44 +559,34 @@ changes; until then it is the rule's `start`.
 `on` lists the results on now, `since` the game time of the last change, `known` is
 there only when one holder's value differs from the rule's.
 
-## world-bible.json (Book Bible)
+## world-bible.json (the world bible)
 
-The structured fidelity spine of a world, loaded at session start. Auto-drafted at
-import; captures what makes a book feel like itself.
+What the world is and how it is told (`lib/world_bible.py`, `gm-bible.sh`): the brief shows
+it at the start of every session. See [the world bible](modules/world-bible.md).
 
 ```json
 {
   "name": "string",
-  "voice": { "narration": "string", "style": "string", "vocab": ["..."], "sample_passages": ["..."] },
+  "premise": "what the world is, in a few sentences: where, who lives there, how much magic or chrome there is",
+  "genre_bend": "what sets it apart from its genre, in a sentence or two",
   "tone": "string",
   "themes": ["..."],
-  "geography": { "nodes": [{"id","name"}], "edges": [{"from","to","adjacency"}] },
-  "timeline": ["..."],
-  "index": {
-    "npcs":      [{"name": "string", "note": "one sentence"}],
-    "locations": [{"name": "string", "note": "one sentence"}],
-    "items":     [{"name": "string", "note": "one sentence"}],
-    "monsters":  [{"name": "string", "note": "one sentence"}]
-  }
+  "voice": { "narration": "string", "style": "string", "sample_passages": ["..."] },
+  "glossary": { "<term>": { "description": "string", "plots": ["<plot>"] } },
+  "currency": "the word for its money, plural",
+  "confirmed": true
 }
 ```
 
-`index` is the named-entity roster — the things the book already named, one sentence each
-— scaffolded empty by `draft-bible` and surfaced as the scene-context WORLD INDEX block so
-the GM reuses an established name before inventing one. It is optional (absent on legacy
-bibles); when present, `validate_bible` requires the four buckets to be lists of
-`{"name","note"}` objects. `segment_into_chapters` still splits the source, but now only
-feeds the RAG coarse index (`lib/rag/coarse_index.py`) — it no longer writes into the
-bible.
+- Needed before play: all but `glossary` and `currency` (without it, "credits").
+- `voice.narration` is the person and tense the story is told in ("second person, present
+  tense"), first in the brief's NARRATIVE VOICE; without it, `CLAUDE.md`'s default. The
+  sample passages are written in it, except an imported book's, which are the book's own words.
+- `confirmed`: the player approved it (`gm-bible.sh confirm`); a bible without it counts as
+  approved.
 
-`voice.narration` is the person and tense the story is told in ("second person, present
-tense"), first in the brief's NARRATIVE VOICE; without it, `CLAUDE.md`'s default. The
-sample passages are written in it, except an imported book's, which are the book's own words.
-
-Required: name, voice, tone, themes, geography (graph). The factions and their ties are in
-`factions.json`; an older bible lists them as a `factions` graph, and in a campaign without
-`factions.json` those are its factions. The world's
-own rules are in `ruleset.json` (`gm-rule.sh define`).
+The factions and their ties are in `factions.json`, the places in `locations.json`, the
+world's own rules in `ruleset.json` (`gm-rule.sh define`).
 
 ## factions.json
 
@@ -626,12 +615,7 @@ is the Relation (a world rule held by the pair).
 a fact they hold or one held by a faction they belong to (`factions.knows`); joining fires
 their `on_learn` consequences for the faction's facts, and what a faction learns its living
 members learn. `secret`: only the faction's members know of it (marked on the card; anyone
-else finding out is a fact). The first `gm-faction.sh create` in a campaign
-whose bible lists factions as `nodes` copies those in first, so values they hold carry over.
-
-A `confirmed: false` flag on a freshly auto-drafted bible holds the world for human review;
-**an absent flag counts as confirmed**, so hand-authored and legacy bibles are playable
-immediately. See [the World Bible](modules/world-bible.md).
+else finding out is a fact).
 
 ---
 

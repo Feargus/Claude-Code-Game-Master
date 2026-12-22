@@ -42,14 +42,11 @@ protagonist picks the page; the stage is built from that page.
 
 ## World identity is not inventory
 
-`draft-bible` writes what the source can prove (the empty World Index scaffold,
-verbatim voice filter, skeleton keys — as of 2026-08-15 it no longer persists a
-chapter map; `segment_into_chapters` now feeds only the RAG coarse index). The
-model authors tone / themes / a *handful* of factions and places. The attributes and growth are
-always this fork's. The book's own rules are written into `ruleset.json` with
-`gm-rule.sh define`. A missing
-`current-document.txt` means `prepare` did not finish; an already-confirmed
-bible refuses a silent overwrite.
+The bible (`gm-bible.sh write`) says what the book's world is and how it sounds: premise,
+genre bend, tone, themes and voice. The model writes them; the sample passages are the
+book's own words, checked against `current-document.txt`. A *handful* of factions are
+records of their own. The attributes and growth are always this fork's; the book's own
+rules are written into `ruleset.json` with `gm-rule.sh define`.
 
 ## Leftover census machinery
 

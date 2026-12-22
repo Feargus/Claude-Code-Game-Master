@@ -57,7 +57,7 @@ through; without it `WORLD_STATE_DIR` is empty. The state-reading wrappers
 (`gm-session.sh` and `gm-enhance.sh` when given no campaign name) guard on
 that and exit with the two commands that fix it, rather than handing the Python layer an
 empty path and surfacing a traceback. Usage/help output still prints without a campaign, and
-a verb given an explicit campaign name (e.g. `gm-extract.sh draft-bible <campaign>`) still
+a verb given an explicit campaign name (e.g. `gm-extract.sh wait <campaign>`) still
 runs pre-activation because the name is explicit.
 
 ## Related

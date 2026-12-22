@@ -78,7 +78,7 @@ def test_amounts_are_in_the_worlds_money(dcc_world, capsys):
     """The bible's `currency` (plural) names the money wherever an amount is shown;
     without it, credits. The data and the commands stay `credits`."""
     from lib.player_manager import PlayerManager
-    from lib.world_bible import currency, validate_bible
+    from lib.world_bible import currency, problems
     ops = _ops(dcc_world)
     assert currency(ops) == "credits"
     _set(ops, "world-bible.json", lambda b: b.update(currency="tallies"))
@@ -89,7 +89,7 @@ def test_amounts_are_in_the_worlds_money(dcc_world, capsys):
     assert out == "[SUCCESS] 37 tallies now\n"
     assert ops.load_json("character.json")["possessions"]["credits"] == 37
     bible = ops.load_json("world-bible.json")
-    assert validate_bible({**bible, "currency": " "})[1][-1].startswith("currency is the word")
+    assert problems({**bible, "currency": " "})[-1].startswith("currency is the word")
 
 
 def test_a_location_in_a_site_by_its_own_name(dcc_world):

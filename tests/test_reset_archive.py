@@ -43,7 +43,6 @@ FIXTURE_FILES = {
     "loremaster-cache.json": '{"The Pit": {"brief": "dark"}}\n',
     # Source, world and rules — reset must leave these alone.
     "world-bible.json": '{"voice": "grim"}\n',
-    "world-seed.json": '{"premise": "a test world"}\n',
     "ruleset.json": '{"plain_rules": ["A meal costs 1."]}\n',
     "rules.md": "# House rules\n",
     "metadata.json": '{"title": "The Book"}\n',
@@ -61,8 +60,7 @@ CLEARED_FILES = [
 ]
 CLEARED_DIRS = ["fallen"]
 KEPT = [
-    "world-bible.json", "world-seed.json",
-    "ruleset.json", "rules.md", "metadata.json",
+    "world-bible.json", "ruleset.json", "rules.md", "metadata.json",
     "source/current-document.txt", "chunks/chunk-0001.txt", "vectors/chroma.sqlite3",
 ]
 
@@ -269,7 +267,7 @@ def test_reset_command_doc_matches_the_real_mechanism():
     # The promised scope must match what reset_world actually does.
     for name in ("plots", "items", "combat state", "threat clocks"):
         assert name in doc.lower(), f"reset.md never says {name} is cleared"
-    for name in ("ruleset.json", "chunks/", "vectors/", "world-bible.json", "world-seed.json"):
+    for name in ("ruleset.json", "chunks/", "vectors/", "world-bible.json"):
         assert name in doc, f"reset.md never says {name} is kept"
 
 

@@ -46,8 +46,8 @@ class Brief:
     # what belongs to no plot; the character; the world; the scene; then the
     # newest facts not shown above, so the cards don't repeat them.
     SECTIONS = ("header", "play_style", "plots", "unplotted",
-                "character", "party", "wrong_beliefs", "world_rules", "faction_turns", "voice",
-                "scene", "latest")
+                "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns",
+                "voice", "scene", "latest")
     SECRETS_PER_PLOT = 5     # what the character doesn't know, newest first
     LATEST = 5               # the newest facts not shown above
 
@@ -152,8 +152,15 @@ class Brief:
                              "\"<term>\"): " + ", ".join(words))
             for p in passages[:3]:
                 lines.append(f"  | {p}")
-        self.bible = bible
         return lines
+
+    def _section_world(self) -> list[str]:
+        """What the world is, as the player approved it (the bible's premise, genre bend,
+        tone and themes): it keeps what is invented in play the world's own."""
+        from world_bible import world_lines
+        lines = world_lines(self.json_ops.load_json("world-bible.json") or {})
+        return ["", "--- THE WORLD (what you invent fits it: people, places, events) ---",
+                *lines] if lines else []
 
     def _section_plots(self) -> list[str]:
         """Every open plot, most pressing first (plot_manager.plot_order): where it

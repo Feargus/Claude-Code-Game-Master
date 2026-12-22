@@ -1,5 +1,14 @@
 {
   "name": "Dungeon Crawler Carl",
+  "premise": "Aliens have collapsed every building on Earth into an eighteen-floor dungeon and film the survivors crawling through it. Levels, spells and loot are the System's, handed out like prizes.",
+  "genre_bend": "A dungeon crawl that is also a game show: sponsors, ratings, and a bureaucracy that means every word of its small print.",
+  "tone": "Comedy-horror; high stakes wrapped in reality-TV spectacle and snark.",
+  "themes": [
+    "spectacle and exploitation (847M viewers watching you suffer)",
+    "found family under apocalypse",
+    "defiance of an uncaring System",
+    "humanity vs commodification"
+  ],
   "voice": {
     "style": "Wry, profane, deadpan first-person; gallows humor over cosmic horror; absurd corporate-dungeon bureaucracy played straight.",
     "vocab": [
@@ -14,50 +23,6 @@
     "sample_passages": [
       "The System helpfully informed me I'd earned an achievement for dying in a new and interesting way.",
       "Princess Donut, a talking cat with a tiara and an ego the size of a moon, was not impressed."
-    ]
-  },
-  "tone": "Comedy-horror; high stakes wrapped in reality-TV spectacle and snark.",
-  "themes": [
-    "spectacle and exploitation (847M viewers watching you suffer)",
-    "found family under apocalypse",
-    "defiance of an uncaring System",
-    "humanity vs commodification"
-  ],
-  "geography": {
-    "nodes": [
-      {
-        "id": "floor1",
-        "name": "Floor 1 - Tutorial"
-      },
-      {
-        "id": "floor2",
-        "name": "Floor 2 - The Warrens"
-      },
-      {
-        "id": "floor3",
-        "name": "Floor 3 - The Over City"
-      },
-      {
-        "id": "floor4",
-        "name": "Floor 4"
-      }
-    ],
-    "edges": [
-      {
-        "from": "floor1",
-        "to": "floor2",
-        "adjacency": "stairwell down"
-      },
-      {
-        "from": "floor2",
-        "to": "floor3",
-        "adjacency": "stairwell down"
-      },
-      {
-        "from": "floor3",
-        "to": "floor4",
-        "adjacency": "stairwell down (collapsing)"
-      }
     ]
   }
 }

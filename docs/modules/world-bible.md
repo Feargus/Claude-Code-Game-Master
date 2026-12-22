@@ -1,82 +1,56 @@
-# The World Bible
+# The world bible
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Claude, 2026-12-22.*
 
-`world-bible.json` is what makes playing Dune feel like Dune rather than d20-fantasy in a
-desert. It is authored once (drafted from the book by `gm-extract.sh draft-bible` on
-`/import`, written from the seed on `/new-game`) and then read constantly: the **voice**
-block reaches the model every beat. The world's own rules are not in the bible: they are
-the ruleset's ([the world's own rules](world-rules.md)).
+`world-bible.json` is what a world is and how it is told: what makes playing Dune feel
+like Dune rather than fantasy in a desert. It is written when the world is made, and the
+GM reads it at the start of every session. The fields are in the
+[schema reference](../schema-reference.md), the code in `lib/world_bible.py`.
 
-## Half deterministic, half authored — and the seam is the point
+## One command writes it
 
-`draft_bible` (`lib/book_bible.py:163`) writes only what the source can prove: the
-verbatim-filtered voice block and the skeleton keys `validate_bible` demands. It also
-scaffolds an empty `index` — the named-thing roster, four buckets (`npcs`, `locations`,
-`items`, `monsters`), each entry a `{"name","note"}` pair with a one-sentence note (a
-later ticket populates it; the drafter only lays the empty structure). `tone`, `themes`,
-`factions` and `geography` are the **model's** authorship, merged in
-by re-running the same verb with `--fields-json`. That is why the verb is idempotent:
-scaffold, read the book, merge, merge again.
+`gm-bible.sh write` takes some of the fields or all of them, as JSON after the command. A
+field given replaces the old one, except that `voice` and `glossary` keep their other
+entries. A field there isn't, or one of the wrong kind, is refused and nothing is written;
+otherwise the output says what the bible still lacks. `/new-game` and `/import` both use
+it, and so does a change the player asks for later (another tone, another person or tense).
 
-As of 2026-08-15 the bible no longer persists a `chapters` array. `draft_bible` used to
-write one derived from `segment_into_chapters`; it stopped, in favor of the `index`. The
-splitter itself is untouched — see "Chapter segmentation is shared" below.
+What has a home of its own is not in the bible:
 
-It refuses to touch a bible whose `confirmed` flag is absent or true
-(`lib/book_bible.py:173`) — the same rule `WorldBible.is_confirmed` reads, so a
-hand-authored or approved bible can never be flattened by a re-import.
+- the factions and their ties: `factions.json` (`gm-faction.sh`)
+- the places and their exits: `locations.json` (`gm-location.sh`)
+- the world's own rules: `ruleset.json` ([the world's own rules](world-rules.md))
 
-## The bible is upstream of the rules
+## What the GM reads
 
-The world's own rules go into `ruleset.json` with `gm-rule.sh define`, after the player
-approved them with the bible. Every world plays by this fork's rules, and a book's magic
-is one of the world's own rules, not spell slots. See [game core and the world's
-rules](game-core-and-rules.md).
+The brief ([scene context](scene-context.md)) has two blocks from it:
 
-## Voice is grounded by a verbatim filter
+- **THE WORLD:** the premise, the genre bend, the tone and the themes. Any model asked for
+  "a cyberpunk city" invents the same one; these keep what the GM invents in play the
+  world's own.
+- **NARRATIVE VOICE:** the person and tense, the style, up to three sample passages, and
+  the glossary's words (`gm-glossary.sh show` says what one means).
 
-`draft_voice` keeps a sample passage **only if it appears verbatim in the source text**
-(`lib/book_bible.py:113-114`). This is the mechanism that stops an imported book's voice
-from being the model's impression of the author instead of the author. Three consequences:
+`currency` names the money wherever an amount is shown.
 
-- A near-miss passage — reflowed whitespace, smart quotes, an OCR artifact — is silently
-  dropped. An empty `sample_passages` after a voice pass usually means the passages were
-  paraphrased or the text was normalized, not that the book has no voice.
-- `/new-game` worlds have no source text to check against, so their voice block is
-  authored rather than filtered.
-- The excerpts keep the book's person and tense. The block's `narration` is the GM's
-  ("second person, present tense"): `/new-game` asks for it, `/import` and a quick world
-  choose it, and the brief shows it first.
+## An imported book speaks in its own words
 
-## The confirm gate blocks fresh drafts only
+In a campaign with a book's text (`source/current-document.txt`), `write` keeps a sample
+passage only if the text has it word for word (`book_bible.verbatim`), and names those it
+left out. So the voice is the author's prose, not the model's impression of it. A passage
+with other line breaks or quotation marks than the text's counts as a paraphrase: copy it
+as it stands there. The excerpts keep the book's person and tense; `voice.narration` is
+the GM's. A world of one's own has no text to compare with: its samples are written for it.
 
-`is_confirmed()` returns `True` when the flag is **absent** (`lib/world_bible.py:85`).
-That default is the whole design: hand-authored and legacy bibles are playable
-immediately, and only a freshly auto-drafted bible carrying `confirmed: false` is held
-for human review. A campaign with no bible at all is playable — that is the `/new-game`
-path before consolidation.
+## The player approves it
 
-The gate is closed by a person, not by the pipeline: `gm-bible.sh review` prints the
-draft and `gm-bible.sh confirm` stamps it, and both `/import` and `/new-game` put a
-human between them. Nothing in the runtime confirms a bible on its own.
-
-`validate_bible` requires `name`, `voice`, `tone`, `themes`, `factions`, `geography`,
-with factions and geography shaped as graphs. Missing keys fail
-validation but do **not** block play; only the confirm flag does.
-
-## Chapter segmentation is shared, and prefers real markers
-
-`segment_into_chapters` still lives in `lib/book_bible.py`, but as of 2026-08-15 it feeds
-only [the coarse index](rag-stack.md) (`lib/rag/coarse_index.py:47`) — it no longer
-populates the bible. It needs **two or more** chapter markers before it will split on them
-(`lib/book_bible.py:41`); with fewer, the entire book becomes one span, then gets cut into
-20,000-character windows. A PDF whose chapter headings didn't survive extraction therefore
-yields arbitrary windows with first-line titles — still usable for retrieval, useless for
-citing "chapter 4".
+A new bible is a draft (`confirmed: false`). `gm-bible.sh review` shows it with the
+factions and the world's rules; `gm-bible.sh confirm` marks it approved, and refuses one
+that lacks something. Nothing in play checks the mark: the command files put the player's
+answer between the two.
 
 ## Related
 
-- [Importing a book](../flows/import-a-book.md) — where the bible is drafted and confirmed
-- [Authoring a world](../flows/author-a-world.md) — where it is written from a seed instead
-- [Scene context](scene-context.md) — how the voice block reaches the model
+- [Importing a book](../flows/import-a-book.md)
+- [Authoring a world](../flows/author-a-world.md)
+- [Scene context](scene-context.md): the rest of the brief

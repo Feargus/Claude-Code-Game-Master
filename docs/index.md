@@ -37,4 +37,4 @@ rewritten towards that goal; until then some details are out of date (the code d
 | [campaign-memory.md](modules/campaign-memory.md) | Finding facts by meaning, and the Loremaster's reading of the book. |
 | [rag-stack.md](modules/rag-stack.md) | Searching a campaign's source book. |
 | [entity-graph.md](modules/entity-graph.md) | How names and aliases link people, places and plots. |
-| [world-bible.md](modules/world-bible.md) | The world bible: voice, glossary and what else it holds. |
+| [world-bible.md](modules/world-bible.md) | The world bible: what a world is and how it is told. |

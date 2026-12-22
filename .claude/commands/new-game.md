@@ -45,13 +45,13 @@ anti-generic lever:
 Also ask the **voice** question — *"Whose voice should this world be narrated in?"*
 — with genre-adaptive suggestions + free text (e.g. sword-and-sorcery → Robert E.
 Howard; high fantasy → Tolkien / Le Guin; sci-fantasy → Gibson; whimsical →
-Pratchett). Store as `voice_exemplar`. This is what makes narration read like a
-real author instead of a generic narrator.
+Pratchett). This is what makes narration read like a real author instead of a
+generic narrator.
 
 Right after it, ask **how it is told**: the person and tense, the same in every reply.
 The first option is the default, second person, present tense ("You climb down the
 ladder."); the others are the third person ("She climbs…") and the past tense ("She
-climbed…"). Store as `narration`, e.g. "second person, present tense".
+climbed…").
 
 Genre bend options (examples of the kind: suggest six that fit the premise, a
 climate cyberpunk world gets cyberpunk bends):
@@ -65,7 +65,8 @@ climate cyberpunk world gets cyberpunk bends):
 - *Folk / cosmic horror:* fragile sanity; small community; a wrongness beneath.
 
 Capture the genre bend as a sentence or two of distinct commitments. You do NOT
-need a full axis list to sit down — the world's shape emerges at the table.
+need a full axis list to sit down — the world's shape emerges at the table. The
+answers go into the bible (Phase B); nothing is written before.
 
 **The world's own rules.** Load the `gm-rules` skill now. While the player describes
 the world (and later their character), listen for what could be a rule of its own (a
@@ -74,46 +75,45 @@ suggest one to three, each in a plain sentence: "The water level could be a coun
 that rises by itself." The player picks, changes or drops them. They are approved
 with the bible (Phase B) and written in Phase C.
 
-Write `world-seed.json` to the campaign dir:
-
-```json
-{
-  "premise": "...", "tone": "...", "magic": "...", "setting": "...",
-  "genre_bend": "<the distinct commitments, in a sentence or two>",
-  "voice_exemplar": "<author/work to channel, e.g. 'Robert E. Howard'>",
-  "narration": "<person and tense, e.g. 'second person, present tense'>"
-}
-```
-
 ---
 
-## PHASE B — SKELETON (one pass, while the seed is fresh)
+## PHASE B — THE BIBLE AND THE FACTIONS (one pass, while the answers are fresh)
 
-YOU (the main GM agent) author the full creative skeleton NOW, in one pass, while
-all the seed context is fresh in mind. This is the world's identity — get it right
+YOU (the main GM agent) author the world's identity NOW, in one pass. Get it right
 here; everything else grows from the table.
 
-Write `world-bible.json` to the campaign dir with `confirmed: false` and ALL
-required keys (checked by `gm-bible.sh validate`): `name`, `voice`
-(`narration`/`style`/`sample_passages`), `tone`, `themes`, `geography` (a graph of places:
-`{"nodes": [...], "edges": [...]}`, below). The factions are records of their own
-(`gm-faction.sh create`, below), not part of the bible.
-
-**Author the `voice` block from `voice_exemplar`** — this is how the GM narrates
-in the author's voice at play (surfaced every beat by `get_full_context`):
-- `narration`: the seed's person and tense, as it is ("second person, present tense").
-- `style`: a concrete prose fingerprint imitating the exemplar (sentence rhythm,
-  diction, imagery) — not "epic fantasy" but e.g. "Howard's terse, muscular cadence;
-  sensory violence; archaic but plain diction."
+**The bible.** The command checks it, saves it as a draft and says what it still lacks.
+Given again with some of the fields, it changes only those (`{"tone": "…"}`).
+```bash
+bash tools/gm-bible.sh write <<'EOF'
+{
+  "name": "<the world's name>",
+  "premise": "<what the world is, in two to four sentences: the player's premise, where it is, who lives there, how much magic or chrome there is>",
+  "genre_bend": "<the distinct commitments, in a sentence or two>",
+  "tone": "<a sentence or two>",
+  "themes": ["<three to five, a line each>"],
+  "voice": {
+    "narration": "<the person and tense the player chose: 'second person, present tense'>",
+    "style": "<the author's prose, as a fingerprint>",
+    "sample_passages": ["<two or three short ones>"]
+  },
+  "glossary": {"Lantern papers": {"description": "the certificate of a ghost; forged ones are expensive and fragile"}},
+  "currency": "<the world's word for its money, plural: 'tallies'>"
+}
+EOF
+```
+The premise, genre bend, tone, themes and voice are in the brief at the start of every
+session: they keep the world itself when you invent in play.
+- `style`: a concrete prose fingerprint imitating the author the player named (sentence
+  rhythm, diction, imagery) — not "epic fantasy" but e.g. "Howard's terse, muscular
+  cadence; sensory violence; archaic but plain diction."
 - `sample_passages`: 2-3 SHORT passages YOU write *in that author's voice*, in the
   narration's person and tense (original imitation, NOT copied from the real author's
-  text) so the GM has a concrete target.
-- The world's own words go into `glossary`, a key of the bible beside `voice`: each
-  term with a line on what it means here, `{"glossary": {"Lantern papers":
-  {"description": "the certificate of a ghost; forged ones are expensive and fragile",
-  "plots": []}}}`. A few to start; more join in play (`gm-glossary.sh add`).
-- The world's money goes into `currency`: its word, plural (`"currency": "tallies"`).
-  Every amount is shown in it (the header, the sheet); without it, "credits".
+  text) so you have a concrete target.
+- `glossary`: the world's own words, each with a line on what it means here. A few to
+  start; more join in play (`gm-glossary.sh add`).
+- `currency`: every amount is shown in it (the header, the sheet); without it, "credits".
+
 **The factions** (3–5 groups with a goal: a gang, a corp, a church, the claimers on
 the plain) are records of their own, not part of the bible. Write each one, with a
 short id that never changes:
@@ -123,27 +123,27 @@ bash tools/gm-faction.sh create "<name>" --id <short id> --kind "<gang, megacorp
   --impulse "<what drives it, a sentence>" --value "<what it stands for or never does>"
 ```
 One to three impulses, one or two values; a value only where the faction really cares.
-Keep geography to the frame: the districts and landmarks the story will move
-between, and a few horizon names. Do not author the continent. **No named people
-yet,** but the leaders the frame needs (a faction's boss the whole city knows by
+**No named people yet,** but the leaders the frame needs (a faction's boss the whole city knows by
 name): the people come with the character (Phase E). **Wire 2–4 ties** between factions, each as one of them sees the other
 (`gm-faction.sh tie <id> <other id> "<a tension, in words>"`; a tie can run both ways,
-seen differently from each side), and give `geography` a graph of places (nodes and
-edges, an adjacency between two places). Groups with no ties are a cast list, not a
-world. The bible has no factions: they and their ties are in `factions.json`. The
-world's own rules are not in the bible: they go into the ruleset in Phase C.
+seen differently from each side). Groups with no ties are a cast list, not a world.
 
-Validate, then present for approval:
+**The places** become records in Phase C. Settle on the frame now, for the player's
+approval: the districts and landmarks the story will move between, and a few horizon
+names. Do not author the continent.
+
+Then present it for approval:
 ```bash
-bash tools/gm-bible.sh validate
 bash tools/gm-bible.sh show
 bash tools/gm-faction.sh list
 ```
 
-Show the user the `name`, voice style and narration, themes, factions, and the world's own rules
-you suggest, each in a sentence or two with its numbers and its cases (`gm-rules`,
-"Cases: how a rule is judged"): how you will judge it in play, for the player to correct.
-**Gate play on their approval** — let them edit or accept. Then Phase C. The bible stays `confirmed: false` until they accept.
+Show the user the name, premise, genre bend, tone, themes, voice style and narration, the
+factions, the districts and landmarks, and the world's own rules you suggest, each in a
+sentence or two with its numbers and its cases (`gm-rules`, "Cases: how a rule is
+judged"): how you will judge it in play, for the player to correct.
+**Gate play on their approval** — let them edit or accept. When they accept:
+`bash tools/gm-bible.sh confirm`, then Phase C.
 
 ---
 
@@ -173,7 +173,7 @@ you suggest, each in a sentence or two with its numbers and its cases (`gm-rules
      "<power>" "faction:<id>" --by 1 --toward N`), or a pair (`gm-rule.sh rate
      "Relation" "<id>+<id>" --toward N`: a Relation drifts toward its point by itself).
    Check with `bash tools/gm-faction.sh show <id>`: Power and Relations.
-3. **The frame's places and words:** the districts and landmarks from the geography,
+3. **The frame's places and words:** the districts and landmarks the player approved,
    each faction's stronghold, with who is around where; a few of the world's own words.
    No people yet (Phase E), and no kinds of enemy: each is made in play, the first time
    one appears, fitted to the scene (`CLAUDE.md`, the stats row).
@@ -354,23 +354,21 @@ cases, and write the ones they approve (Phase C step 1).
 
 1. **Name the world** from the sentence, then create and switch the campaign
    (Phase A's commands). If the name exists, pick another.
-2. **Seed:** write `world-seed.json` as in Phase A, every field chosen by you: the
-   sentence is the `premise`; tone, setting, genre bend and voice fit it. The
-   narration is second person, present tense, unless the player asked for another.
-3. **Bible:** write `world-bible.json` as in Phase B, with `"confirmed": true`, and
-   validate it. Don't present it for approval.
-4. **The frame:** Phase C steps 2–3 (the factions' power and relations, the frame's
+2. **The bible and the factions:** Phase B, every field chosen by you: the `premise`
+   is their sentence with what fits it; genre bend, tone, themes and voice grow from it.
+   The narration is second person, present tense, unless the player asked for another.
+   Don't present it for approval: `gm-bible.sh confirm` at once.
+3. **The frame:** Phase C steps 2–3 (the factions' power and relations, the frame's
    places), and step 1 only for the rules the player asked for.
-5. **The character:** Phase D, the `/create-character` interview (their own, or one
+4. **The character:** Phase D, the `/create-character` interview (their own, or one
    of six roles from this world; their trouble; fast or slow).
-6. **The character's world:** Phase E, all of it; choose the start yourself, don't
+5. **The character's world:** Phase E, all of it; choose the start yourself, don't
    ask where or when. Then play.
 
 ---
 
 ## COMPLETION CHECKLIST (play tonight)
-- [ ] `world-seed.json` (premise, voice, narration)
-- [ ] `world-bible.json` approved and confirmed (voice, factions, not a planet), with the world's own rules
+- [ ] the world bible, approved and confirmed (`gm-bible.sh confirm`)
 - [ ] the world's own rules (`gm-rule.sh list`)
 - [ ] the frame: factions with power and relations, the districts and landmarks
 - [ ] the `/create-character` interview (`gm-player.sh create`): who, their trouble, fast or slow
@@ -390,5 +388,5 @@ from a gazetteer built before anyone sat down.
 
 ## ERROR RECOVERY
 - Campaign exists → switch / rename / recreate.
-- Bible fails validation → fix the missing required key, re-validate before play.
+- The bible lacks something → `gm-bible.sh write` with that field.
 - `prepare` finds no text → confirm the `authored-canon.md` binder is non-empty.

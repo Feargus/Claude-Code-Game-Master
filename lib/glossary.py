@@ -57,7 +57,7 @@ def find(json_ops, raw: str) -> str:
 
 
 def check_entries(value: Any) -> list[str]:
-    """Problems with a glossary as stored (for world_bible.validate_bible)."""
+    """Problems with a glossary as stored (for world_bible.problems)."""
     if not isinstance(value, dict):
         return ['glossary must be an object {"<term>": {"description": "...", "plots": []}}']
     errors = []

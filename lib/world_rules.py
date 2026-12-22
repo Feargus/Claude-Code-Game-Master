@@ -15,8 +15,7 @@ world's numbers and words:
 A rule says who can hold it (`held_by`): the player, NPCs, factions, places or the
 world. Each holder has its own value, which starts at the rule's `start` and is
 written to rule-state.json once it is set or changes. Holders are written as the
-facts write them (player, npc:<key>, location:<key>), plus `faction:<id>` (a faction
-of the world bible's factions graph, until factions have records) and `world`.
+facts write them (player, npc:<key>, location:<key>), plus `faction:<id>` and `world`.
 
 The building blocks, one module each (the gm-rules skill describes them for the GM):
     counter   one number in a range; results by range, cumulative unless `to` is given;
@@ -356,8 +355,7 @@ def set_plain(json_ops, lines) -> list[str]:
 # ---------- holders ----------
 
 def factions(json_ops) -> dict[str, str]:
-    """{id: name} of the campaign's factions: factions.json, or for an older campaign
-    without it, the world bible's factions graph (factions.py)."""
+    """{id: name} of the campaign's factions (factions.json)."""
     import factions as faction_file
     return {fid: str(f.get("name") or fid) for fid, f in faction_file.known(json_ops).items()}
 

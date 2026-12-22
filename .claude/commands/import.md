@@ -104,24 +104,32 @@ book's default first page.
 Draft the bible and voice so the holodeck *sounds* like the book.
 This is identity. It is not a census.
 
-```bash
-bash tools/gm-extract.sh draft-bible --name "<World/Book Name>"
-```
-
 Read large spans of `current-document.txt` (the chapters that carry the world's
-voice). Merge authorship:
+voice), then write the bible. The command checks it, saves it as a draft and says what
+it still lacks; given again with some of the fields, it changes only those.
 
 ```bash
-bash tools/gm-extract.sh draft-bible --fields-json <<'EOF'
+bash tools/gm-bible.sh write <<'EOF'
 {
+  "name": "<World/Book Name>",
+  "premise": "<the book's world in two to four sentences: where it is, who lives there, how much magic or chrome there is>",
+  "genre_bend": "<what sets it apart from others of its genre, in a sentence or two>",
   "tone": "...",
   "themes": ["..."],
-  "currency": "<the book's word for its money, plural: \"gold pieces\", \"marks\">",
-  "geography": {"nodes": [{"id":"maul","name":"The Maul"},{"id":"tower","name":"Elephant Tower"}], "edges": [{"from":"maul","to":"tower","adjacency":"across the temple quarter"}]}
+  "voice": {
+    "narration": "second person, present tense",
+    "style": "...",
+    "sample_passages": ["<verbatim 1>", "<verbatim 2>"]
+  },
+  "currency": "<the book's word for its money, plural: 'gold pieces', 'marks'>"
 }
 EOF
-bash tools/gm-bible.sh validate
 ```
+
+The sample passages are verbatim excerpts only: one that isn't in the book word for word
+is left out, and the output says so. They keep the book's person and tense; `narration`
+is yours, the person and tense of every reply: second person, present tense, unless the
+player asked for another.
 
 The factions are records of their own, not part of the bible (`gm-faction.sh create
 "Thieves of the Maul" --id thieves --kind "guild" --description "…" --impulse "…"
@@ -129,9 +137,8 @@ The factions are records of their own, not part of the bible (`gm-faction.sh cre
 (`gm-faction.sh tie yara thieves "preys on them"`, `gm-faction.sh tie thieves yara
 "fears them"`).
 
-Keep factions/geography as a **handful of horizon names**, not a gazetteer — but
-**wire 2–4 ties and edges** (a tension between two factions, an adjacency between two
-places). Nodes with no edges are a cast list, not a world; a couple of real
+Keep them a **handful**, not a gazetteer — but **wire 2–4 ties** (a tension between two
+factions). Factions with no ties are a cast list, not a world; a couple of real
 relationships (the villain's faction vs the player's, the caravan vs the hunt)
 pay off in every scene. Do not build a full relationship map.
 
@@ -164,19 +171,9 @@ EOF
 bash tools/gm-rule.sh list
 ```
 
-Voice — verbatim excerpts only (the filter drops paraphrase). They keep the book's
-person and tense; `narration` is yours, the person and tense of every reply: second
-person, present tense, unless the player asked for another.
+Then show the player the draft, with its factions and rules:
 
 ```bash
-bash tools/gm-extract.sh draft-bible --voice-json <<'EOF'
-{
-  "narration": "second person, present tense",
-  "style": "...",
-  "sample_passages": ["<verbatim 1>", "<verbatim 2>"]
-}
-EOF
-bash tools/gm-bible.sh validate
 bash tools/gm-bible.sh review
 ```
 

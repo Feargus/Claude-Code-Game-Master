@@ -46,7 +46,7 @@ bash tools/gm-location.sh list       # the world's places
 ```
 - Use the real names of the records (people, places, kinds of enemy, glossary terms),
   not invented ones.
-- Connect to an existing **faction tie** (`gm-faction.sh show <faction>`), **geography edge** or **running clock** where one fits
+- Connect to an existing **faction tie** (`gm-faction.sh show <faction>`) or **running clock** where one fits
   (e.g. tie a new thread to the villain's aim already ticking).
 - **Dedup-or-extend:** if an existing plot already covers this seed, do NOT add a new one —
   move it instead: `bash tools/gm-plot.sh stands "<that plot>" "<where it stands now>"`, then

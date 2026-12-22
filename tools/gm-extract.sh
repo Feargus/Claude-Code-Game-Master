@@ -1,7 +1,7 @@
 #!/bin/bash
 #
-# gm-extract.sh - Preparing a book for play (/import): prepare, the bible,
-# list, clean. See show_usage.
+# gm-extract.sh - Preparing a book for play (/import): prepare, wait, list, clean.
+# See show_usage.
 
 set -e
 source "$(dirname "$0")/common.sh"
@@ -77,11 +77,6 @@ Commands:
   wait [campaign]           Wait until the book is indexed (up to 9 minutes a call;
                             run it again while it says so). Nothing that searches
                             the book runs before.
-  draft-bible [campaign] [--name N] [--voice-json J] [--fields-json J]
-                            Draft/refresh the campaign's world-bible.json from
-                            current-document.txt (chapter map + verbatim-filtered
-                            voice + skeleton keys). Idempotent; refuses a
-                            confirmed bible.
   list                      List the campaigns made from a document
   clean [campaign]          Remove a campaign folder (a failed import)
 
@@ -152,9 +147,6 @@ prepare_document() {
     echo "  bash tools/gm-extract.sh wait \"<campaign>\"   (run it again while it says so)"
     echo "Next: /import goes on with the door question and the roster of sketches (Step 5.5)."
 }
-
-
-
 
 clean_temp() {
     local campaign_name="$1"
@@ -236,9 +228,6 @@ list_campaigns() {
     fi
 }
 
-
-
-
 # Main command handling
 case "$1" in
     prepare)
@@ -256,33 +245,6 @@ case "$1" in
         exit $?
         ;;
 
-
-
-    draft-bible)
-        # The bible (lib/book_bible.py). The
-        # campaign argument is optional here because every flag this verb takes
-        # is a --long option: anything starting with -- is passed through, so
-        # `draft-bible --name "X"` still means the ACTIVE campaign.
-        verb="$1"; shift
-        campaign_arg=""
-        case "$1" in
-            ""|--*) ;;
-            *) campaign_arg="$1"; shift ;;
-        esac
-        campaign_name=$(require_campaign "$campaign_arg" "$verb") || exit 1
-        CAMPAIGN_DIR=$(campaign_dir "$campaign_name") || exit 1
-        echo "Running $verb: $campaign_name"
-        echo "================================="
-        $PYTHON_CMD "$LIB_DIR/book_bible.py" "$verb" "$CAMPAIGN_DIR" "$@"
-        ;;
-
-
-
-
-
-
-
-
     list)
         list_campaigns
         ;;
@@ -290,8 +252,6 @@ case "$1" in
     clean)
         clean_temp "$2"
         ;;
-
-
 
     *)
         show_usage

@@ -31,7 +31,7 @@ def test_confirm_makes_it_confirmed(dcc_world):
     p.write_text(json.dumps(data), encoding="utf-8")
 
     wb = WorldBible(dcc_world)
-    assert wb.confirm() is True
+    wb.confirm()
     assert WorldBible(dcc_world).is_confirmed() is True  # reload -> confirmed persisted
 
 

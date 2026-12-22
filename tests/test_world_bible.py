@@ -1,82 +1,173 @@
-"""Tests for world-bible-schema: structured fidelity spine (voice/factions/geography/...)."""
+"""The world bible (world-bible.json, lib/world_bible.py): what a world is and how it is
+told. The GM writes it through gm-bible.sh, a field or all of them, and the brief shows
+it at the start of every session."""
 
-from lib.world_bible import WorldBible, validate_bible
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from lib.session_manager import SessionManager
+from lib.world_bible import BibleError, WorldBible, lacking, problems
+
+ROOT = Path(__file__).resolve().parent.parent
+
+WORLD = {
+    "name": "Saltmere",
+    "premise": "A drowned city rents out its dry floors by the hour. No magic; cheap lungs.",
+    "genre_bend": "Cyberpunk at low tide: the corps own the air, the sea takes a floor a year.",
+    "tone": "tired and wry",
+    "themes": ["debt as weather", "who gets the dry floors"],
+    "voice": {"narration": "second person, present tense", "style": "Short, wet sentences.",
+              "sample_passages": ["You count the stairs the water has taken."]},
+    "glossary": {"a low": {"description": "an hour when the lower floors can be walked"}},
+    "currency": "tallies",
+}
 
 
-def test_dcc_bible_loads_and_validates(dcc_world):
+@pytest.fixture
+def campaign(tmp_path):
+    """A campaign without a bible: (world-state, its folder)."""
+    ws = tmp_path / "world-state"
+    camp = ws / "campaigns" / "c"
+    camp.mkdir(parents=True)
+    (ws / "active-campaign.txt").write_text("c")
+    (camp / "campaign-overview.json").write_text(json.dumps(
+        {"campaign_name": "C", "player_position": {"current_location": "X"}}))
+    return str(ws), camp
+
+
+def _stored(camp):
+    return json.loads((camp / "world-bible.json").read_text(encoding="utf-8"))
+
+
+def test_the_test_campaigns_bible_is_complete(dcc_world):
     wb = WorldBible(dcc_world)
-    assert wb.exists()
-    ok, errs = wb.validate()
-    assert ok, errs
-    assert wb.bible["name"] == "Dungeon Crawler Carl"
+    assert wb.exists() and wb.bible["name"] == "Dungeon Crawler Carl"
+    assert (lacking(wb.bible), problems(wb.bible)) == ([], [])
 
 
-def test_geography_parses_as_a_graph(dcc_world):
-    geo = WorldBible(dcc_world).geography()
-    assert {n["id"] for n in geo["nodes"]} >= {"floor1", "floor4"}
-    assert any("stairwell" in e["adjacency"] for e in geo["edges"])
+def test_it_is_written_as_a_draft_and_changed_field_by_field(campaign):
+    """What is given replaces what was there; `voice` and `glossary` keep their other
+    entries, and every other field stays."""
+    ws, camp = campaign
+    WorldBible(ws).write(WORLD)
+    assert _stored(camp) == {**WORLD, "confirmed": False}
+    word = {"a high": {"description": "when they can't"}}
+    WorldBible(ws).write({"tone": "bleak", "voice": {"style": "Long ones."}, "glossary": word})
+    assert _stored(camp) == {**WORLD, "tone": "bleak", "confirmed": False,
+                             "voice": {**WORLD["voice"], "style": "Long ones."},
+                             "glossary": {**WORLD["glossary"], **word}}
 
 
-def test_voice_present_and_the_rules_not_required(dcc_world):
-    """The world's own rules are the ruleset's (world_rules.py), not the bible's."""
-    wb = WorldBible(dcc_world)
-    assert wb.voice().get("style")
-    bible = dict(wb.bible)
-    bible.pop("signature_systems", None)
-    assert validate_bible(bible) == (True, [])
+@pytest.mark.parametrize("fields, why", [
+    ({"geography": {"nodes": []}}, "no field 'geography'.*gm-location.sh add"),
+    ({"factions": ["The Porters"]}, "no field 'factions'.*gm-faction.sh create"),
+    ({"confirmed": True}, "no field 'confirmed'.*approval is gm-bible.sh confirm"),
+    ({"tone": ["bleak"]}, "tone is a text"),
+    ({"themes": "debt"}, "themes is a list of texts"),
+    ({"voice": "terse"}, "voice is an object"),
+    ({"voice": {"samples": ["x"]}}, "voice has no 'samples'"),
+    ({"voice": {"narration": " "}}, "voice.narration is the person and tense"),
+    ({"voice": {"narration": ["second person"]}}, "voice.narration is the person and tense"),
+    ({"voice": {"sample_passages": "x"}}, "voice.sample_passages is a list of texts"),
+    ({"glossary": {"ghost": {}}}, "glossary 'ghost' needs a description"),
+    ({"currency": ""}, "currency is the word for the money"),
+    ({}, "an object with these fields: name, premise, genre_bend"),
+    (["name"], "an object with these fields: name, premise, genre_bend"),
+])
+def test_a_field_there_is_not_or_a_wrong_one_is_refused(campaign, fields, why):
+    ws, camp = campaign
+    with pytest.raises(BibleError, match=why):
+        WorldBible(ws).write(fields)
+    assert not (camp / "world-bible.json").exists()
 
 
-def test_validator_rejects_missing_graph():
-    bad = {"name": "X", "voice": {}, "tone": "t", "themes": [], "geography": {"nodes": []}}
-    ok, errs = validate_bible(bad)
-    assert not ok and any("geography must be a graph" in e for e in errs)
+def test_an_imported_books_voice_is_in_the_books_own_words(campaign):
+    """In a campaign with a book's text, only the passages that are in it word for word
+    are kept; a world of one's own has no text to compare with."""
+    ws, camp = campaign
+    real = "The Iron Tangle ate the station whole, and the trains kept running."
+    voice = {"narration": "second person, present tense", "style": "clipped",
+             "sample_passages": [f"  {real} ", "A wise wizard cast fireball at the goblins."]}
+    assert WorldBible(ws).write({"voice": voice}) == []
+    assert _stored(camp)["voice"] == voice
+    (camp / "source").mkdir()
+    (camp / "source" / "current-document.txt").write_text(f"Chapter One\n{real}\n", encoding="utf-8")
+    assert WorldBible(ws).write({"voice": voice}) == ["A wise wizard cast fireball at the goblins."]
+    assert _stored(camp)["voice"] == {**voice, "sample_passages": [real]}
+    assert WorldBible(ws).write({"tone": "bleak"}) == []        # the voice isn't touched
 
 
-def test_the_bible_has_no_factions():
-    """The factions and their ties are in factions.json (design-notes.md, "Factions")."""
-    new = {"name": "X", "voice": {}, "tone": "t", "themes": [],
-           "geography": {"nodes": [], "edges": []}}
-    assert validate_bible(new) == (True, [])
+def test_only_a_complete_one_is_confirmed_and_a_change_keeps_the_approval(campaign):
+    ws, camp = campaign
+    WorldBible(ws).write({"name": "Saltmere", "tone": "", "voice": {"narration": "third person"}})
+    short = ["premise", "genre_bend", "tone", "themes", "voice.style"]
+    assert lacking(_stored(camp)) == short
+    with pytest.raises(BibleError, match="still lacks premise, genre_bend, tone, themes, voice.style"):
+        WorldBible(ws).confirm()
+    assert _stored(camp)["confirmed"] is False
+    WorldBible(ws).write(WORLD)
+    WorldBible(ws).confirm()
+    WorldBible(ws).write({"currency": "scrip"})
+    assert _stored(camp)["confirmed"] is True and _stored(camp)["currency"] == "scrip"
 
 
-def test_the_narration_is_a_person_and_tense():
-    """voice.narration, when there is one: the person and tense the story is told in."""
-    bible = {"name": "X", "tone": "t", "themes": [], "geography": {"nodes": [], "edges": []},
-             "voice": {"narration": "second person, present tense", "style": "terse"}}
-    assert validate_bible(bible) == (True, [])
-    for wrong in ("", "  ", ["second person"]):
-        ok, errs = validate_bible({**bible, "voice": {"narration": wrong}})
-        assert not ok and any("voice.narration is the person and tense" in e for e in errs)
+def test_the_command(campaign):
+    """gm-bible.sh: the GM's only way to the bible."""
+    ws, camp = campaign
 
-
-def test_the_command_checks_shows_and_confirms_the_bible_as_text(dcc_world):
-    """gm-bible.sh, the GM's way to the bible (never lib/world_bible.py): what is
-    missing as [ERROR] lines, the bible and the draft for approval as text."""
-    import json
-    import os
-    import subprocess
-    from pathlib import Path
-    root = Path(__file__).resolve().parent.parent
-    path = Path(dcc_world) / "campaigns" / "dungeon-crawler-carl" / "world-bible.json"
-
-    def run(*words):
-        return subprocess.run(["bash", str(root / "tools" / "gm-bible.sh"), *words],
-                              capture_output=True, text=True,
-                              env=dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world)))
-    r = run("validate")
-    assert r.returncode == 0 and r.stdout == "[SUCCESS] The world bible of Dungeon Crawler Carl is complete\n"
-    shown = run("show").stdout
-    assert shown.startswith("Dungeon Crawler Carl\n") and "\nMoney: " in shown and "{" not in shown
+    def run(*words, given=""):
+        return subprocess.run(["bash", str(ROOT / "tools" / "gm-bible.sh"), *words], input=given,
+                              capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=ws))
+    for action in ("show", "review", "confirm"):
+        r = run(action)
+        assert r.returncode == 1 and r.stderr.startswith("[ERROR] This campaign has no world bible yet")
+    r = run("write", given=json.dumps({k: v for k, v in WORLD.items() if k != "themes"}))
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.splitlines() == [
+        "[SUCCESS] Wrote the world bible of Saltmere, a draft until the player approves it "
+        "(gm-bible.sh confirm)",
+        "[NOTE] It still lacks: themes"]
+    r = run("confirm")
+    assert r.returncode == 1 and "[ERROR] The world bible still lacks themes" in r.stderr
+    r = run("write", given='{"mood": "x"}')
+    assert r.returncode == 1 and r.stderr.startswith("[ERROR] The bible has no field 'mood'")
+    r = run("write")
+    assert r.returncode == 1 and "<<'EOF'" in r.stderr
+    assert run("write", json.dumps({"themes": WORLD["themes"]})).returncode == 0
+    assert run("show").stdout.splitlines() == [
+        "Saltmere (a draft, not confirmed yet)",
+        f"Premise: {WORLD['premise']}", f"Genre bend: {WORLD['genre_bend']}", "Tone: tired and wry",
+        "Themes:", "  - debt as weather", "  - who gets the dry floors",
+        "Narration: second person, present tense", "Voice: Short, wet sentences.",
+        "  | You count the stairs the water has taken.", "Money: tallies",
+        "The world's own words:", "  a low: an hour when the lower floors can be walked"]
     review = run("review").stdout.splitlines()
-    assert review[0] == "Dungeon Crawler Carl: confirmed" and any(line.startswith("Factions: ") for line in review)
-    bible = json.loads(path.read_text(encoding="utf-8"))
-    path.write_text(json.dumps({**{k: v for k, v in bible.items() if k != "geography"},
-                                "confirmed": False}), encoding="utf-8")
-    r = run("validate")
-    assert r.returncode == 1 and r.stderr == "[ERROR] world-bible.json: missing required key: geography\n"
-    assert run("review").stdout.startswith("Dungeon Crawler Carl: a draft, not confirmed yet\n")
-    assert run("confirm").stdout == "[SUCCESS] World bible confirmed: Dungeon Crawler Carl\n"
-    assert json.loads(path.read_text(encoding="utf-8"))["confirmed"] is True
-    path.unlink()
-    r = run("show")
-    assert r.returncode == 1 and r.stderr.startswith("[ERROR] No world-bible.json in this campaign yet")
+    assert review[0] == "Saltmere: a draft, not confirmed yet"
+    assert review[1] == f"Premise: {WORLD['premise']}"
+    assert run("confirm").stdout == "[SUCCESS] World bible confirmed: Saltmere\n"
+    assert run("write", '{"tone": "bleak"}').stdout == "[SUCCESS] Wrote the world bible of Saltmere\n"
+
+
+def test_the_brief_says_what_the_world_is(campaign):
+    """What the player approved reaches the GM in every session, not only in the first."""
+    ws, _ = campaign
+    assert "THE WORLD" not in SessionManager(world_state_dir=ws).get_full_context()
+    WorldBible(ws).write(WORLD)
+    brief = SessionManager(world_state_dir=ws).get_full_context().splitlines()
+    start = next(i for i, line in enumerate(brief) if line.startswith("--- THE WORLD ("))
+    assert brief[start + 1:start + 7] == [
+        f"Premise: {WORLD['premise']}", f"Genre bend: {WORLD['genre_bend']}", "Tone: tired and wry",
+        "Themes:", "  - debt as weather", "  - who gets the dry floors"]
+
+
+def test_making_a_world_goes_through_the_command():
+    """Neither way of making a world has the GM write a campaign file by hand."""
+    for name in ("new-game", "import"):
+        text = (ROOT / ".claude" / "commands" / f"{name}.md").read_text(encoding="utf-8")
+        assert "bash tools/gm-bible.sh write <<'EOF'" in text
+        for by_hand in ("world-seed", "world-bible.json"):
+            assert by_hand not in text, (name, by_hand)

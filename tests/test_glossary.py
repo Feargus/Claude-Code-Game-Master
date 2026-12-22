@@ -12,7 +12,7 @@ import pytest
 from lib import glossary as g
 from lib.json_ops import JsonOperations
 from lib.session_manager import SessionManager
-from lib.world_bible import validate_bible
+from lib.world_bible import problems
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,9 +40,9 @@ def test_add_show_and_reword(dcc_world):
     with pytest.raises(g.GlossaryError, match="did you mean: the Test"):
         g.describe(ops, "the Tset", "x")
     bible = ops.load_json("world-bible.json")
-    assert validate_bible(bible)[0], validate_bible(bible)[1]
+    assert problems(bible) == []
     bible["glossary"]["ghost"] = {"description": ""}
-    assert "glossary 'ghost' needs a description" in validate_bible(bible)[1]
+    assert "glossary 'ghost' needs a description" in problems(bible)
 
 
 def test_the_brief_lists_the_terms_only(dcc_world):
