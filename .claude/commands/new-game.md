@@ -179,6 +179,7 @@ judged"): how you will judge it in play, for the player to correct.
    one appears, fitted to the scene (`CLAUDE.md`, the stats row).
    ```bash
    bash tools/gm-location.sh add "<place>" "<where it is>"                  # a bare place: described before it is narrated
+   bash tools/gm-location.sh connect "<place>" "<other place>" "<how one gets there>"   # the ways between them: a place's exits
    bash tools/gm-location.sh presence "<place>" <faction id>=N ...          # who is around: 0 (never: a rival's HQ) to 5 (they run it)
    bash tools/gm-glossary.sh add "<term>" "<what it means here>"            # relics, institutions, slang
    ```

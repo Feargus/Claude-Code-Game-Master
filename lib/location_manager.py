@@ -380,11 +380,10 @@ def main():
         print("\n".join(lines) if lines else "No locations found")
 
     elif args.action == 'connections':
-        from session_manager import SessionManager
         key = manager._key(args.name)
         if key is None:
             sys.exit(1)
-        exits, _ = SessionManager._normalize_connection_list(manager.get_connections(key))
+        exits = manager.get_connections(key)
         print(f"Exits of {key}: " + "; ".join(
             f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits)
             if exits else f"{key} has no recorded exits.")

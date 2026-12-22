@@ -63,11 +63,6 @@ class Brief:
     def get_preferences(self) -> dict[str, Any]:
         return self.session.get_preferences()
 
-    @staticmethod
-    def _normalize_connection_list(connections):
-        from session_manager import SessionManager
-        return SessionManager._normalize_connection_list(connections)
-
     def text(self) -> str:
         return self.get_full_context()
 

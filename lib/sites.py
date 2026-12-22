@@ -10,9 +10,10 @@ What is at a site counts for all its locations (`at`): a fact recorded at the si
 or at one of its locations ranks as the site's on its card, an `on_location` trigger
 on the site fires in each of them, a faction's presence and an NPC's usual place
 written for the site hold in each of them. A location's own records count only
-there. Within a site every location can be reached from every other: a move between
-two of them adds no connection (connections there are the site's layout, written by
-hand or by the site-architect agent).
+there. Within a site every location can be reached from every other, unless it has a
+layout: connections between its locations (the site-architect agent, or by hand). The
+connections of a place are its exits; only `gm-location.sh connect` and the opening
+write them.
 """
 
 import re

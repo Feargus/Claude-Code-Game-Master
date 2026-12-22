@@ -116,9 +116,6 @@ def test_a_move_within_the_site_prints_its_own_lines_and_connects_nothing(dcc_wo
     lines = [line for line in r.stdout.splitlines() if line]
     assert lines[0].startswith(f"[SUCCESS] Moved to {SALON}, ")
     assert lines[-1] == "The Salon: Low couches, a dais." and HOUSE + ":" not in r.stdout
-    places = json.loads((_camp(dcc_world) / "locations.json").read_text())
-    assert places[SALON]["connections"] == [] and places[KITCHENS]["connections"] == []
-    assert any(c["to"] == HOUSE for c in places["Warehouse Street Level"]["connections"])
 
 
 def test_a_trigger_on_the_site_fires_in_its_locations(dcc_world):
@@ -159,21 +156,21 @@ def test_connect_finds_both_places_as_show_does(dcc_world, capsys):
                                "Warehouse Street Level (the coal chute)")
 
 
-def test_a_move_through_a_locations_own_exit_adds_no_traveled_link(dcc_world):
-    """A move along a recorded exit adds nothing, a location's own exit too: no second,
-    "traveled" link between the two sites."""
+def test_a_move_records_no_exit(dcc_world):
+    """Exits are the world's, written with `connect`: going from one place to another
+    makes none, whether a way between them is recorded or not."""
     _house(dcc_world)
     lm = LocationManager(dcc_world)
     assert lm.set_description("Warehouse Street Level", "Loading bays and broken crates.")
+    assert lm.set_description("Warehouse Rooftop", "Tar paper and a water tank.")
     assert lm.connect_locations("The Kitchens", "Warehouse Street Level", "the coal chute")
+    before = json.loads((_camp(dcc_world) / "locations.json").read_text())
     subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "set", "2187-10-26 22:00"],
                    capture_output=True, cwd=ROOT, env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
-    for there in ("The Kitchens", "Warehouse Street Level"):
+    for there in ("The Kitchens", "Warehouse Street Level", "The Kitchens", "Warehouse Rooftop", HOUSE):
         r = _move(dcc_world, there, "--takes", "5m")
         assert r.returncode == 0, r.stderr
-    places = json.loads((_camp(dcc_world) / "locations.json").read_text())
-    assert not any(c["to"] == HOUSE for c in places["Warehouse Street Level"]["connections"])
-    assert not places[HOUSE]["connections"]
+    assert json.loads((_camp(dcc_world) / "locations.json").read_text()) == before
 
 
 def test_the_list_shows_each_sites_locations_under_it():

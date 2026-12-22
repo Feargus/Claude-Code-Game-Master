@@ -69,7 +69,7 @@ def test_a_place_and_the_character_are_shown_as_text(dcc_world):
     assert out.startswith("=== Warehouse Street Level ===\n")
     assert "Exits: Warehouse Rooftop" in out and "{" not in out and "discovered" not in out
     assert run("gm-location.sh", "connections", "Warehouse Street Level").stdout.strip() == \
-        "Exits of Warehouse Street Level: Warehouse Rooftop (traveled)"
+        "Exits of Warehouse Street Level: Warehouse Rooftop (the fire escape)"
     bad = run("gm-location.sh", "show", "Nowhere Land")
     assert bad.returncode == 1 and bad.stderr.startswith("[ERROR] No location 'Nowhere Land'")
     assert "{" not in run("gm-player.sh", "show").stdout

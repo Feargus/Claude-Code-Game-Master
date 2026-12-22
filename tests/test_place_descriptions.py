@@ -111,12 +111,14 @@ def test_a_move_by_alias_goes_to_the_place(dcc_world):
 
 
 def test_the_brief_shows_the_place_and_its_exits(dcc_world):
-    LocationManager(dcc_world).add_location("The Kettle", "two streets down",
-                                            "Coffins rented by the week, stacked eight high.")
+    lm = LocationManager(dcc_world)
+    lm.add_location("The Kettle", "two streets down", "Coffins rented by the week, stacked eight high.")
     SessionManager(dcc_world).move_party("The Kettle")
     brief = SessionManager(dcc_world).get_full_context()
     assert "The Kettle: Coffins rented by the week, stacked eight high." in brief
-    assert "Exits: Warehouse Street Level (traveled)" in brief
+    assert "Exits: " not in brief                      # going there made none
+    lm.connect_locations("The Kettle", "Warehouse Street Level", "an alley behind the bins")
+    assert "Exits: Warehouse Street Level (an alley behind the bins)" in SessionManager(dcc_world).get_full_context()
 
 
 def test_the_brief_asks_for_a_missing_description(dcc_world):

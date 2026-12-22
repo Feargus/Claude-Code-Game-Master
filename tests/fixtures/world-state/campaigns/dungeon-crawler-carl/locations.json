@@ -181,7 +181,7 @@
     "connections": [
       {
         "to": "Warehouse District (Airborne)",
-        "path": "traveled"
+        "path": "the guild's airlift"
       }
     ],
     "description": "",
@@ -201,11 +201,11 @@
     "connections": [
       {
         "to": "Mordecai's Guildhall",
-        "path": "traveled"
+        "path": "the guild's airlift"
       },
       {
         "to": "Warehouse Rooftop",
-        "path": "traveled"
+        "path": "a drop onto the roof"
       }
     ],
     "description": "",
@@ -225,11 +225,11 @@
     "connections": [
       {
         "to": "Warehouse District (Airborne)",
-        "path": "traveled"
+        "path": "a drop onto the roof"
       },
       {
         "to": "Warehouse Street Level",
-        "path": "traveled"
+        "path": "the fire escape"
       }
     ],
     "description": "",
@@ -249,7 +249,7 @@
     "connections": [
       {
         "to": "Warehouse Rooftop",
-        "path": "traveled"
+        "path": "the fire escape"
       }
     ],
     "description": "",

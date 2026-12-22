@@ -147,7 +147,6 @@ class Cards:
         the exits of a location that has its own (a site's layout: site-architect),
         and what was left or hidden there (items.py)."""
         import sites
-        from session_manager import SessionManager
         place = self.locations.get(location)
         name = sites.own_name(location)
         if not isinstance(place, dict):
@@ -156,7 +155,7 @@ class Cards:
         lines = [f"{name}: {description}" if description else
                  f"{name}: (no description yet: write one before narrating the place, "
                  f"bash tools/gm-location.sh describe \"{location}\" \"...\")"]
-        exits, _ = SessionManager._normalize_connection_list(place.get("connections", []))
+        exits = place.get("connections") or []
         if exits and sites.in_site(location):
             lines.append("  Exits: " + "; ".join(
                 f"{sites.own_name(c['to']) if sites.same_site(c['to'], location) else c['to']}"
@@ -193,7 +192,6 @@ class Cards:
         it or one of its locations; then the facts that fit the scene best, those the
         character knows and those they don't, a fact anywhere in the site counting
         as the site's (sites.py)."""
-        from session_manager import SessionManager
         place = self.locations.get(site)
         lines = []
         if isinstance(place, dict):
@@ -201,7 +199,7 @@ class Cards:
             lines.append(f"{site}: {description}" if description else
                          f"{site}: (no description yet: write one before narrating the place, "
                          f"bash tools/gm-location.sh describe \"{site}\" \"...\")")
-            exits, _ = SessionManager._normalize_connection_list(place.get("connections", []))
+            exits = place.get("connections") or []
             if exits:
                 lines.append("Exits: " + "; ".join(
                     f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits))

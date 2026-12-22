@@ -67,28 +67,6 @@ class SessionManager(EntityManager):
 
     # ==================== Party Movement ====================
 
-    @staticmethod
-    def _normalize_connection_list(connections):
-        """Coerce a connections list to {to, ...} dicts; tolerate malformed data.
-
-        Extraction can leave bare-string connection entries. Everything here
-        indexes c.get("to"), so coerce strings to {"to": name} and drop junk
-        rather than crashing a move. Returns (list, changed_bool).
-        """
-        if not isinstance(connections, list):
-            return [], True
-        fixed = []
-        changed = False
-        for c in connections:
-            if isinstance(c, dict):
-                fixed.append(c)
-            elif isinstance(c, str) and c.strip():
-                fixed.append({"to": c.strip()})
-                changed = True
-            else:
-                changed = True  # drop None/other junk
-        return fixed, changed
-
     def check_destination(self, location: str) -> str:
         """The key of a place the party may move to. Raises ValueError for a place
         that isn't recorded, or has no description: a place is written to disk
@@ -109,66 +87,6 @@ class SessionManager(EntityManager):
                 f"bash tools/gm-location.sh describe \"{key}\" \"<a sentence or two>\", then move.")
         return key
 
-    @staticmethod
-    def _joined(locations: dict[str, Any], a: str, b: str) -> bool:
-        """Whether a recorded exit joins the places `a` and `b` already: one of them,
-        or its site, has an exit to the other or to the other's site."""
-        import sites
-        ends = ({a, sites.site_of(a)}, {b, sites.site_of(b)})
-        for here, there in (ends, ends[::-1]):
-            for place in here:
-                for c in (locations.get(place) or {}).get("connections") or []:
-                    if (c.get("to") if isinstance(c, dict) else c) in there:
-                        return True
-        return False
-
-    def _ensure_location_and_connection(self, old_location: str, new_location: str) -> None:
-        """
-        Add a bidirectional connection between the old and the new place's sites
-        if no recorded exit joins them yet (the new one is recorded already:
-        check_destination): not when a location's own exit leads there (a lift
-        from a site's location to another site). Within one site every location is
-        reached from every other: no connection (sites.py).
-        """
-        import sites
-        if sites.same_site(old_location, new_location):
-            return
-        locations = self.json_ops.load_json("locations.json") or {}
-        if self._joined(locations, old_location, new_location):
-            return
-        old_location, new_location = sites.site_of(old_location), sites.site_of(new_location)
-        changed = False
-
-        # Add bidirectional connection if old location is valid and known
-        if old_location and old_location != "Unknown" and old_location in locations:
-            # Coerce malformed entries (bare-string connections from extraction)
-            # so a bad data file never hard-crashes a move on c.get("to").
-            old_connections, old_fixed = self._normalize_connection_list(
-                locations[old_location].get("connections", []))
-            new_connections, new_fixed = self._normalize_connection_list(
-                locations[new_location].get("connections", []))
-            if old_fixed:
-                locations[old_location]["connections"] = old_connections
-                changed = True
-            if new_fixed:
-                locations[new_location]["connections"] = new_connections
-                changed = True
-
-            # Check if connection from old -> new exists
-            if not any(c.get("to") == new_location for c in old_connections):
-                old_connections.append({"to": new_location, "path": "traveled"})
-                locations[old_location]["connections"] = old_connections
-                changed = True
-
-            # Check if connection from new -> old exists
-            if not any(c.get("to") == old_location for c in new_connections):
-                new_connections.append({"to": old_location, "path": "traveled"})
-                locations[new_location]["connections"] = new_connections
-                changed = True
-
-        if changed:
-            self.json_ops.save_json("locations.json", locations)
-
     def move_party(self, location: str, with_time: bool = False) -> dict[str, str]:
         """
         Move party to new location (a recorded place with a description, by its
@@ -183,10 +101,6 @@ class SessionManager(EntityManager):
             campaign['player_position'] = {}
 
         old_location = campaign['player_position'].get('current_location', 'Unknown')
-
-        # Connect the two places if they weren't yet
-        self._ensure_location_and_connection(old_location, location)
-
         campaign['player_position']['previous_location'] = old_location
         campaign['player_position']['current_location'] = location
         campaign['player_position']['arrival_time'] = self.get_timestamp()
