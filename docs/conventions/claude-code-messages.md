@@ -43,13 +43,17 @@ after its name set the wording, the steps and the time instead.
 | "Note: <file> changed on disk since you last read it…", with the changes | When a file the GM read is changed by something else | Not sent in game sessions so far: the GM reads the campaign through the tools. |
 | `<total_tokens>N tokens left</total_tokens>` | For some models; `CLAUDE_CODE_TOTAL_TOKENS_REMINDER` | Not sent in game sessions so far. |
 | "Elapsed time so far: 3m 05s" | For some models, chosen by Anthropic's servers; no switch | Not sent in game sessions so far. |
+| "One of your commands was slow. From now on, make slow commands finish sooner. …" | After a slow command (seen after 35 and 40 seconds), in 2.1.352; its wording comes from Anthropic's servers, which sent it on 19 and 20 December 2026 and not since | Meant for test suites and scripts; harmless. No switch of its own. |
 | Reminders to use the todo or task tools, or to load tools by searching | When those tools are in use | Not sent in game sessions so far. |
 | A subagent's report, a background command's end, a hook's output | When one of them happens | Needed: the GM acts on them. |
 
 At the start of a session it is also given `CLAUDE.md`, the skill and agent lists, the
 tools it can load, the date, the model, the folder and the git status: the GM needs these.
 `CLAUDE_CODE_DISABLE_ATTACHMENTS` turns off every added message, and with them `CLAUDE.md`
-and the skill list, which come the same way, so it is no option.
+and the skill list, which come the same way, so it is no option. Nor is
+`CLAUDE_CODE_DISABLE_FEATURE_FLAGS`, which makes Claude Code ignore what Anthropic's servers
+switch on: with it set, [Remote Control](https://code.claude.com/docs/en/remote-control) is
+unavailable.
 
 ## Finding them
 
