@@ -211,16 +211,14 @@ def list_lines(keys: list[str]) -> list[str]:
     with its locations indented under it ("The Keel#Scrubber Plant" under "The
     Keel")."""
     import sites
-
-    def order(name: str) -> str:
-        name = name.casefold()
-        return name[4:] if name.startswith("the ") else name
+    from entity_aliases import list_order
     groups: dict[str, list[str]] = {}
     for key in keys:
         groups.setdefault(sites.site_of(key), []).append(key)
     lines = []
-    for site in sorted(groups, key=order):
-        inside = sorted((k for k in groups[site] if sites.in_site(k)), key=lambda k: order(sites.own_name(k)))
+    for site in sorted(groups, key=list_order):
+        inside = sorted((k for k in groups[site] if sites.in_site(k)),
+                        key=lambda k: list_order(sites.own_name(k)))
         lines.append(f"  - {site}")
         lines += [f"    - {key}" for key in inside]
     return lines

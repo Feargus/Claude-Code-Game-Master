@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from lib.note_manager import NoteManager
-from lib.npc_manager import NPCManager
+from lib.npc_manager import NPCManager, list_lines
 from lib.player_manager import PlayerManager
 from lib.session_manager import SessionManager
 from tests.sheets import player
@@ -197,3 +197,58 @@ def test_nothing_on_a_card_or_in_a_fact_list_is_cut(world):
     notes = NoteManager(ws)
     assert long in fact_line(notes._entry(notes.json_ops.load_json("facts.json"), fid))
     assert long in "\n".join(Cards(notes.json_ops).location_card("The Pens"))
+
+
+def _npc(role="", *factions, **status):
+    identity = {"role": role} if role else {}
+    if factions:
+        identity["factions"] = [{"id": f.strip("*"), **({"secret": True} if "*" in f else {})}
+                                for f in factions]
+    return {"identity": identity, "status": status}
+
+
+def test_the_list_goes_by_faction_and_then_by_surname():
+    """Under each faction, by its name without "The"; those in none last. In each by the
+    last word of the name, so that a title doesn't decide and a family stands together.
+    Someone in several stands once, under the open one; a secret one is marked."""
+    npcs = {"The Neighbour": _npc("listens at walls"),
+            "Sergeant Ada Zell": _npc("night watch", "porters"),
+            "Inspector Bo Örn": _npc("", "porters", state="dead"),
+            "Wick": _npc("a runaway", "choir*"),
+            "Teo Arlen": _npc("cook", "lull"),
+            "Brother Hollis": _npc("lay brother", "choir*", "porters", "lull"),
+            "Cecilia Arlen": _npc("cook", "lull", party_member=True)}
+    factions = {"porters": {"name": "The Porters"}, "lull": {"name": "Lull Corporation"},
+                "choir": {"name": "The Choir"}}
+    assert list_lines(npcs, factions) == [
+        "The Choir:",
+        "  Wick (secret member: only its members know) - a runaway",
+        "Lull Corporation:",
+        "  Cecilia Arlen (in the party) - cook",
+        "  Teo Arlen - cook",
+        "The Porters:",
+        "  Brother Hollis - lay brother; also in Lull Corporation, The Choir (secret: only its "
+        "members know)",
+        "  Inspector Bo Örn (dead)",
+        "  Sergeant Ada Zell - night watch",
+        "No faction:",
+        "  The Neighbour - listens at walls"]
+
+
+def test_the_list_without_factions_has_no_headings(world):
+    ws, camp = world
+    assert list_lines({"Rook Vane": _npc("a fence"), "Sister Agata": _npc()}, {}) == [
+        "Sister Agata", "Rook Vane - a fence"]
+
+    def listed(*words):
+        done = subprocess.run([sys.executable, str(ROOT / "lib" / "npc_manager.py"), "list", *words],
+                              capture_output=True, text=True, cwd=str(Path(ws).parent))
+        assert done.returncode == 0, done.stderr
+        return done.stdout
+    assert listed() == "No NPCs yet.\n"
+    (camp / "npcs.json").write_text(json.dumps({
+        "Rook Vane": _npc("a fence"),
+        "Sister Agata": {"identity": {}, "places": {"usual": ["The Pens"]}}}))
+    assert listed() == "Sister Agata\nRook Vane - a fence\n"
+    assert listed("--location", "the pens") == "Sister Agata\n"
+    assert listed("--location", "Ashgate") == "No NPC is usually found there.\n"

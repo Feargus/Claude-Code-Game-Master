@@ -227,6 +227,12 @@ def test_joining_puts_the_membership_on_the_sheet(borant, ops):
     assert "Mordecai (secret: only its members know)" in borant.show("system")
 
 
+def test_the_members_of_a_faction_stand_by_surname(borant):
+    for name in ("Mordecai", "Brennan", "Orc Gate Guard"):      # the fixture's order
+        borant.join("Meridian", name)
+    assert "  Members: Brennan; Orc Gate Guard; Mordecai\n" in borant.show("Meridian")
+
+
 def test_a_membership_is_joined_once_and_its_secret_can_change(borant, ops):
     borant.join("Meridian", "Mordecai")
     with pytest.raises(FactionError, match="a member of Meridian Group already"):

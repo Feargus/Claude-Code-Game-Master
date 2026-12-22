@@ -493,11 +493,13 @@ class FactionManager:
         return lines
 
     def _member_lines(self, fid: str) -> list[str]:
+        from entity_aliases import surname_order
         from entity_manager import is_dead
         npcs = self.json_ops.load_json("npcs.json") or {}
         listed = [key + (" (secret: only its members know)" if secret else "")
                   + (" (dead)" if is_dead(npcs[key]) else "")
-                  for key, secret in members(npcs, fid, living=False)]
+                  for key, secret in sorted(members(npcs, fid, living=False),
+                                            key=lambda m: surname_order(m[0]))]
         return [f"  Members: {'; '.join(listed)}" if listed else "  Members: none named"]
 
     def _world_lines(self, cid: str) -> list[str]:

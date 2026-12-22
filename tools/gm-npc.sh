@@ -34,7 +34,8 @@ usage() {
     echo "                                  here, now, known to those present, unless said otherwise"
     echo "  promote / demote <name>        Into or out of the party (present wherever the player is)"
     echo "  party                          The party members"
-    echo "  list [--location <place>]"
+    echo "  list [--location <place>]      Every NPC, by faction and then by surname; --location: those"
+    echo "                                 usually found there"
     echo ""
     echo "What an NPC knows, feels, remembers or hides: facts (gm-note.sh ... --holders npc:<name>)."
 }

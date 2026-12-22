@@ -15,6 +15,9 @@ is a token-prefix of the query (long descriptive query -> short existing key).
 Used by
 entity_manager at runtime and by the import integrity gate / connection normalizer
 at extract time.
+
+`list_order()` and `surname_order()` are the order names stand in when they are listed:
+places and factions, and NPCs.
 """
 
 import re
@@ -32,6 +35,25 @@ _PAREN_RE = re.compile(r"\([^)]*\)")
 _NONWORD_RE = re.compile(r"[^\w\s]")
 
 
+def _fold(name: str) -> str:
+    """Lowercase, without accents."""
+    return "".join(c for c in unicodedata.normalize("NFKD", name.lower())
+                   if not unicodedata.combining(c))
+
+
+def list_order(name: str) -> str:
+    """The sort key of a place's or a faction's name in a list: a leading "The" doesn't
+    count."""
+    return _fold(name).removeprefix("the ")
+
+
+def surname_order(name: str) -> tuple[str, str]:
+    """The sort key of an NPC's name in a list: the last word first, so that a title
+    doesn't decide ("Sergeant Ada Zell" under Z) and a family stands together."""
+    words = _PAREN_RE.sub(" ", _fold(name)).split()
+    return (words[-1] if words else ""), _fold(name)
+
+
 def normalize_entity_name(name: str) -> str:
     """Canonicalize an entity name for loose matching.
 
@@ -40,9 +62,7 @@ def normalize_entity_name(name: str) -> str:
     """
     if not name:
         return ""
-    s = name.lower()
-    s = _PAREN_RE.sub(" ", s)
-    s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+    s = _PAREN_RE.sub(" ", _fold(name))
     s = _NONWORD_RE.sub(" ", s)
     tokens = s.split()
     while tokens and tokens[0] in _TITLES:

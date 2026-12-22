@@ -16,7 +16,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 
 import sheet as sheet_mod
-from entity_manager import EntityManager, is_dead, is_party_member, usual_places
+from entity_aliases import list_order, surname_order
+from entity_manager import EntityManager, is_dead, is_party_member, npcs_usually_at
 from game_time import stored_time
 from note_manager import check_attitude
 
@@ -397,11 +398,41 @@ class NPCManager(EntityManager):
         return "\n".join(lines)
 
     def list_npcs(self, filter_location: str | None = None) -> dict[str, dict]:
+        """Every NPC, or those usually found at a place (a site: in its locations too)."""
         npcs = self._npcs()
-        if not filter_location:
-            return npcs
-        wanted = filter_location.lower()
-        return {k: v for k, v in npcs.items() if wanted in [p.lower() for p in usual_places(v)]}
+        return npcs_usually_at(npcs, filter_location) if filter_location else npcs
+
+
+def list_lines(npcs: dict[str, Any], factions: dict[str, Any]) -> list[str]:
+    """The NPCs as a list, by surname, each under the faction they belong to (`factions`:
+    {id: record}; by name, those in none last); just the list if none of them is in one.
+    Someone in several stands once, under the first open one, the others on their line; a
+    secret membership is marked."""
+    from factions import memberships
+
+    def named(fid: str) -> str:
+        return (factions.get(fid) or {}).get("name", fid)
+    groups: dict[str, list[str]] = {}
+    for name in sorted(npcs, key=surname_order):
+        npc = npcs[name]
+        joined = sorted(memberships(npc), key=lambda m: bool(m.get("secret")))    # open first
+        role = sheet_mod.get(npc, "identity", "role", "")
+        line = name + (" (secret member: only its members know)"
+                       if joined and joined[0].get("secret") else "")
+        line += " (dead)" if is_dead(npc) else ""
+        line += " (in the party)" if is_party_member(npc) else ""
+        line += f" - {role}" if role else ""
+        also = [named(m["id"]) + (" (secret: only its members know)" if m.get("secret") else "")
+                for m in joined[1:]]
+        line += f"; also in {', '.join(also)}" if also else ""
+        groups.setdefault(joined[0]["id"] if joined else "", []).append(line)
+    alone = groups.pop("", [])
+    if not groups:
+        return alone
+    lines = []
+    for fid in sorted(groups, key=lambda f: list_order(named(f))):
+        lines += [f"{named(fid)}:", *(f"  {line}" for line in groups[fid])]
+    return lines + (["No faction:", *(f"  {line}" for line in alone)] if alone else [])
 
 
 def _faction_ids(manager, open_ones, secret_ones) -> list[tuple[str, bool]]:
@@ -616,12 +647,10 @@ def main():
         from consequence_manager import print_fired
         print_fired(result.get('fired'))
     elif args.action == 'list':
-        npcs = manager.list_npcs(args.location)
-        for key, npc in npcs.items():
-            role = sheet_mod.get(npc, "identity", "role", "")
-            dead = " (dead)" if is_dead(npc) else ""
-            party = " [party]" if is_party_member(npc) else ""
-            print(f"{key}{dead}{party}" + (f" - {role}" if role else ""))
+        from factions import known
+        lines = list_lines(manager.list_npcs(args.location), known(manager.json_ops))
+        print("\n".join(lines) if lines else
+              "No NPC is usually found there." if args.location else "No NPCs yet.")
     elif args.action in ('promote', 'demote'):
         if not manager.set_party(args.name, args.action == 'promote'):
             sys.exit(1)
