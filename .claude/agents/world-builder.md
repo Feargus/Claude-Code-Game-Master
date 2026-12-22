@@ -108,7 +108,7 @@ What good expansion tends to include:
 
 ### Locations:
 ```bash
-./tools/gm-location.sh add "[Name]" "[brief position]" "[description]"
+./tools/gm-location.sh add "[Name]" "[brief position]" "[description]" --exit "[Place]" "[how one gets there]"
 ./tools/gm-location.sh connect "[From]" "[To]" "[connection description]"
 ```
 

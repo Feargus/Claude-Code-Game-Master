@@ -152,6 +152,14 @@ class TimeManager:
     def get_game_time(self) -> datetime | None:
         return current_time(self.json_ops)
 
+    def now(self) -> datetime:
+        """The game time; TimeError if the campaign has none yet."""
+        moment = self.get_game_time()
+        if moment is None:
+            raise TimeError("The campaign has no game time yet. "
+                            "Set it once with: gm-time.sh set \"YYYY-MM-DD HH:MM\"")
+        return moment
+
     def _write(self, moment: datetime) -> None:
         data = self.json_ops.load_json("campaign-overview.json") or {}
         data["game_time"] = moment.strftime(STORED_FORMAT)
@@ -198,27 +206,37 @@ class TimeManager:
         the character lies still (asleep, a hospital bed): wounds heal faster
         (body_time.py). Returns
         the time clocks that moved, as they stand at the end."""
+        self.now()
+        self.begin(on_the_way, through, through_all, resting)
+        return self.walk(minutes)
+
+    def begin(self, on_the_way: bool = False, through: list[str] | None = None,
+              through_all: bool = False, resting: bool = False) -> None:
+        """What holds for a whole step, before its time passes (walk): what doesn't stop
+        it, where the character is and with whom, what had fired and was owed before. A
+        trip through several places (travel.py) is one step of several walks."""
         import time_stops
-        before = self.get_game_time()
-        if before is None:
-            raise TimeError("The campaign has no game time yet. "
-                            "Set it once with: gm-time.sh set \"YYYY-MM-DD HH:MM\"")
-        end = before + timedelta(minutes=minutes)
-        self.through = time_stops.Through(self.world_state_dir, self.json_ops, through, through_all)
-        place, present = time_stops.here(self.json_ops, on_the_way)
-        self.here = (place, present)
-        self.start, self.end, self.stopped = before, end, None
-        self.resting = resting and not on_the_way
-        self.moments, self.rule_changes, moved = [], [], {}
         from consequence_manager import unresolved
         from faction_rules import owed
+        self.through = time_stops.Through(self.world_state_dir, self.json_ops, through, through_all)
+        self.here = time_stops.here(self.json_ops, on_the_way)
+        self.start, self.stopped = self.get_game_time(), None
+        self.journey, self.resting = on_the_way, resting and not on_the_way
+        self.moments, self.rule_changes = [], []
         self.fired_before = {c.get("id") for c in unresolved(self.json_ops)}
-        self.owed_before, self.journey = owed(self.json_ops), on_the_way
-        moment = before
+        self.owed_before = owed(self.json_ops)
+
+    def walk(self, minutes: int) -> dict[str, dict]:
+        """Let the minutes pass from moment to moment, as `advance` says, within the step
+        that `begin` began. Returns the time clocks that moved."""
+        import time_stops
+        moment, moved = self.now(), {}
+        end = self.end = moment + timedelta(minutes=minutes)
+        place, present = self.here
         for _ in range(MAX_MOMENTS):
             nxt = time_walk.next_moment(self.world_state_dir, self.json_ops, moment)
             to = end if nxt is None or nxt[0] >= end else max(nxt[0], moment + timedelta(minutes=1))
-            step = self._step(moment, to, on_the_way)
+            step = self._step(moment, to, self.journey)
             step["stops"] = time_stops.judge(self.json_ops, step, self.through, place, present)
             self.moments.append(step)
             self.rule_changes += step["rules"]
@@ -228,7 +246,7 @@ class TimeManager:
             moment = to
             if moment >= end:
                 return moved
-            if step["stops"] and not through_all:
+            if step["stops"] and not self.through.everything:
                 self.stopped = moment
                 return moved
         raise TimeError(f"Time stopped at {describe(moment)}: more than {MAX_MOMENTS} moments "
@@ -265,20 +283,15 @@ def format_duration(minutes: int) -> str:
     return " ".join(parts) or "0m"
 
 
-def first_line(manager: "TimeManager", going_to: str = "") -> list[str]:
-    """The step's first line: the new time; on a journey (`going_to`) nothing, the
-    move says it; where time stopped before the end, [STOPPED] with what is left
-    and the command to go on."""
+def first_line(manager: "TimeManager") -> list[str]:
+    """The step's first line: the new time; where time stopped before the end,
+    [STOPPED] with what is left and the command to go on."""
     if not manager.stopped:
-        return [] if going_to else [f"[SUCCESS] {describe(manager.get_game_time())}"]
+        return [f"[SUCCESS] {describe(manager.get_game_time())}"]
     passed = int((manager.get_game_time() - manager.start).total_seconds() // 60)
     whole = int((manager.end - manager.start).total_seconds() // 60)
     left = format_duration(whole - passed)
     flags = manager.through.args() + (" --rest" if manager.resting else "")
-    if going_to:
-        return [f"[STOPPED] On the way to {going_to}, at {describe(manager.stopped)}: "
-                f"{left} of the journey left",
-                f"  To go on: bash tools/gm-session.sh move \"{going_to}\" --takes \"{left}\"{flags}"]
     return [f"[STOPPED] {describe(manager.stopped)}: {left} of the {format_duration(whole)} left",
             f"  To go on: bash tools/gm-time.sh advance \"{left}\"{flags} "
             f"(add --through \"<name>\" for what shouldn't stop it again)"]
@@ -336,10 +349,8 @@ def print_clocks(moved: dict[str, dict]) -> None:
 
 def _advance_args(args: list[str]) -> tuple[str, dict[str, Any]]:
     """advance's words: the duration (one or more words, e.g. 1h 30m), then
-    --through ["<name>"] (repeatable; alone: through everything), --on-the-way and
-    --to "<place>" (gm-session.sh move --takes)."""
-    duration, flags = [], {"through": [], "through_all": False, "on_the_way": False, "to": "",
-                           "rest": False}
+    --through ["<name>"] (repeatable; alone: through everything) and --rest."""
+    duration, flags = [], {"through": [], "through_all": False, "rest": False}
     i = 0
     while i < len(args):
         word = args[i]
@@ -349,13 +360,8 @@ def _advance_args(args: list[str]) -> tuple[str, dict[str, Any]]:
                 i += 1
             else:
                 flags["through_all"] = True
-        elif word == "--on-the-way":
-            flags["on_the_way"] = True
         elif word == "--rest":
             flags["rest"] = True
-        elif word == "--to" and i + 1 < len(args):
-            flags["to"] = args[i + 1]
-            i += 1
         elif word.startswith("--"):
             raise TimeError(f"Unknown option {word}: advance takes --through [\"<name>\"] "
                             f"and --rest (asleep, or in a hospital bed).")
@@ -374,14 +380,10 @@ def main(argv) -> int:
         manager = TimeManager()
         if action == "advance" and value:
             duration, flags = _advance_args(argv[1:])
-            manager.advance(parse_duration(duration), on_the_way=flags["on_the_way"],
-                            through=flags["through"], through_all=flags["through_all"],
-                            resting=flags["rest"])
-            for line in first_line(manager, flags["to"]):
-                print(line)
+            manager.advance(parse_duration(duration), through=flags["through"],
+                            through_all=flags["through_all"], resting=flags["rest"])
+            print("\n".join(first_line(manager)))
             print_moments(manager)
-            if manager.stopped and flags["on_the_way"]:
-                return 3                    # stopped on the way: gm-session.sh doesn't move
         elif action == "set" and value:
             from consequence_manager import unresolved
             before = {c.get("id") for c in unresolved(manager.json_ops)}

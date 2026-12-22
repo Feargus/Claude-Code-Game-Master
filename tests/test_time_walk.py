@@ -295,7 +295,8 @@ def test_a_journey_stops_on_the_way_and_does_not_arrive(dcc_world, quiet):
 
     from lib.location_manager import LocationManager
     assert LocationManager(dcc_world).add_location(
-        "The Old Spine Bridge", "over the warehouse district", "A cracked span of old rebar.")
+        "The Old Spine Bridge", "over the warehouse district", "A cracked span of old rebar.",
+        exits=[("Warehouse Street Level", "an alley")])
     before = JsonOperations(str(quiet.world_state_dir)).load_json(
         "campaign-overview.json")["player_position"]["current_location"]
     _weather_order(quiet, ["acid"])

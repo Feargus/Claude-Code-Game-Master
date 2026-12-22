@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""A trip: the party goes from one place to another (gm-session.sh move).
+
+From one site to another it takes the shortest way over the exits on record (ways.py),
+and the output says which: how the party went, what the places it passed are like, and
+the factions with eyes there. For the GM that is mostly a sentence or two of colour. The
+trip stops where something happens on the way:
+
+- a consequence that waits at a place it passes fires: the party is at that place;
+- the next exit is blocked: the party is at the place before it;
+- time stops between two places (time_stops.py): the party is at the last one it passed.
+
+The output then says what is left of the journey and how to go on. The travel time
+(`--takes`) passes in equal parts from place to place, before each arrival, so that clocks
+and hours fit; on the way the character is at no place, with the party alone.
+
+`--through` as in gm-time.sh advance: what doesn't stop the trip. `--around`: the character
+knows what is blocked and goes another way. `--cut`: no trip at all, the story goes on
+there (a new character, a jump).
+
+What refuses a trip does so before anything changes: a place that isn't recorded or not
+described (the destination, or one on the way), no way on record, a duration or a name that
+can't be read.
+"""
+
+import contextlib
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import sites
+import time_stops
+import ways
+from session_manager import SessionManager
+from time_manager import (
+    TimeError,
+    TimeManager,
+    describe,
+    format_duration,
+    parse_duration,
+    print_moments,
+)
+
+NO_NEW_SCENE = 3      # the exit code of a trip that stopped between places, or never began
+
+
+class TravelError(ValueError):
+    """A trip that can't be made. The message says what to do."""
+
+
+class Trip:
+    """The way to `goal`, checked; `go` makes the trip as far as it gets and prints it."""
+
+    def __init__(self, world_state_dir=None, goal: str = "", takes: str = "", through=None,
+                 through_all: bool = False, around: bool = False, cut: bool = False):
+        self.session = SessionManager(world_state_dir)
+        self.ops = self.session.json_ops
+        self.goal = self.session.check_destination(goal)
+        self.places = self.ops.load_json("locations.json") or {}
+        self.start = self.session.location()
+        self.takes, self.around, self.cut = takes, around, cut
+        if cut and takes:
+            raise TravelError("--cut has no journey, so no travel time: let time pass with "
+                              "bash tools/gm-time.sh advance.")
+        self.legs = self._way()
+        self.minutes = parse_duration(takes) if takes else 0
+        self.clock = TimeManager(world_state_dir)
+        self.clock.begin(on_the_way=True, through=through, through_all=through_all)
+        if takes:
+            self.clock.now()                      # a campaign without a game time has no journeys' time
+        self.passed: list[str] = []               # the places behind the party
+
+    def _way(self) -> list[ways.Leg]:
+        """The legs of the trip; none within a site, for a cut, or from nowhere."""
+        if self.cut or self.start not in self.places or sites.same_site(self.start, self.goal):
+            return []
+        legs = ways.find(self.places, self.start, self.goal, self.around)
+        if legs is None and self.around and ways.find(self.places, self.start, self.goal):
+            raise TravelError(f"There is no way around: every way there is blocked, from {self.start} "
+                              f"to {self.goal}. The party hasn't moved.")
+        if legs is None:
+            raise TravelError(
+                f"There is no way on record from {self.start} to {self.goal}. If one was forgotten: "
+                f"bash tools/gm-location.sh connect \"{sites.site_of(self.goal)}\" \"<the place next "
+                f"to it>\" \"<how one gets there>\", then move. The party hasn't moved.")
+        for i in range(len(legs) - 1):
+            self.session.check_destination(self._between(legs, i))
+        return legs
+
+    @staticmethod
+    def _between(legs: list[ways.Leg], i: int) -> str:
+        """The place after leg i of a longer trip: where the party arrives, or the location
+        of that site by whose own exit it goes on."""
+        onward = legs[i + 1].start
+        return onward if sites.in_site(onward) else legs[i].end
+
+    # ---------- the trip ----------
+
+    def go(self) -> int:
+        """Make the trip and print it. Returns the exit code (NO_NEW_SCENE)."""
+        parts = max(1, len(self.legs))
+        for i in range(parts):
+            if self.legs and self.legs[i].blocked:
+                return self._blocked(i)
+            share = self.minutes * (i + 1) // parts - self.minutes * i // parts
+            if share:
+                self.clock.walk(share)
+                if self.clock.stopped:
+                    return self._stopped_between(i)
+            place = self.goal if i == parts - 1 else self._between(self.legs, i)
+            self.session.place_party(place)
+            if i < parts - 1:
+                if self._stops_at(place):
+                    return self._stopped_at(i, place)
+                self.passed.append(place)
+        return self._arrived()
+
+    def _stops_at(self, place: str) -> bool:
+        """Whether the trip ends for now at a place it passes. The consequences waiting there
+        are a moment of the journey, judged as any (time_stops.judge); what time brought in
+        the minute of the arrival counts too, since the trip isn't over with this leg."""
+        now = self.clock.get_game_time()
+        if fired := self._fire():
+            moment: dict[str, Any] = {"at": now, "clocks": {}, "rules": [], "fired": fired}
+            moment["stops"] = time_stops.judge(self.ops, moment, self.clock.through, place, set())
+            self.clock.moments.append(moment)
+        stops = not self.clock.through.everything and any(
+            m["stops"] for m in self.clock.moments if m["at"] == now)
+        if stops:
+            self.clock.stopped = now
+        return stops
+
+    def _fire(self) -> list[dict[str, Any]]:
+        from consequence_manager import ConsequenceManager
+        with contextlib.redirect_stdout(sys.stderr):        # the manager announces itself
+            return ConsequenceManager(self.session._wsd).tick_from_session()["fired"]
+
+    # ---------- how it ended ----------
+
+    def _time(self, before: str = ", ") -> str:
+        return f"{before}{describe(self.clock.get_game_time())}" if self.takes else ""
+
+    def _left(self) -> str:
+        """What is left of the travel time."""
+        gone = int((self.clock.get_game_time() - self.clock.start).total_seconds() // 60)
+        return format_duration(self.minutes - gone)
+
+    def _go_on(self, left: str) -> str:
+        flags = self.clock.through.args() + (" --around" if self.around else "")
+        return (f"  To go on: bash tools/gm-session.sh move \"{self.goal}\""
+                + (f" --takes \"{left}\"" if left else "") + flags)
+
+    def _arrived(self) -> int:
+        self._print(f"[SUCCESS] Moved to {self.goal}{self._time()}", self.legs)
+        from consequence_manager import print_fired
+        print_fired(self._fire())
+        return self._scene(self.goal)
+
+    def _stopped_at(self, i: int, place: str) -> int:
+        left = self._left() if self.takes else ""
+        self._print(f"[STOPPED] At {place}, on the way to {self.goal}{self._time()}"
+                    + (f": {left} of the journey left" if left else ""),
+                    self.legs[:i + 1], self._go_on(left))
+        return self._scene(place)
+
+    def _stopped_between(self, i: int) -> int:
+        past = f", past {self.passed[-1]}" if self.passed else ""
+        left = self._left()
+        self._print(f"[STOPPED] On the way to {self.goal}{past}{self._time(', at ')}: {left} of the "
+                    f"journey left", self.legs[:i + 1], self._go_on(left))
+        return NO_NEW_SCENE
+
+    def _blocked(self, i: int) -> int:
+        leg, place = self.legs[i], self.passed.pop() if self.passed else self.start
+        by = f" ({leg.path})" if leg.path else ""
+        other = ways.find(self.places, place, self.goal, around=True)
+        what_now = (
+            f"  Another way: {ways.words(other)}: bash tools/gm-session.sh move \"{self.goal}\" --around"
+            + (" --takes \"<travel time>\"" if self.takes else "") if other else
+            f"  No other way is on record. Once it is open: bash tools/gm-location.sh unblock "
+            f"\"{leg.start}\" \"{leg.end}\"")
+        if i == 0:
+            print(f"[STOPPED] At {place}: the way to {self.goal}{by} is blocked: {leg.blocked}\n{what_now}")
+            return NO_NEW_SCENE
+        self._print(f"[STOPPED] At {place}, on the way to {self.goal}{self._time()}: the way on{by} is "
+                    f"blocked: {leg.blocked}", self.legs[:i], what_now)
+        return self._scene(place)
+
+    def _print(self, first: str, legs: list[ways.Leg], *details: str) -> None:
+        """The first line, what to do, the way so far with the places passed, then what
+        happened as the time passed."""
+        print("\n".join([first, *details]))
+        if legs:
+            print(f"  The way: {ways.words(legs)}")
+        for place in self.passed:
+            print(self._passed_line(place))
+        if self.takes:
+            print_moments(self.clock)
+        else:
+            from consequence_manager import print_fired
+            print_fired([c for m in self.clock.moments for c in m["fired"]])
+
+    def _passed_line(self, place: str) -> str:
+        """What the GM needs to pass a place in a sentence: what it is like, who has eyes there."""
+        import factions
+        names = factions.known(self.ops)
+        eyes = [f"{names.get(f, {}).get('name', f)} (faction:{f})"
+                for f, _ in factions.eyes(self.ops, f"location:{place}")]
+        like = str(self.places[place].get("description") or "").strip()
+        return f"  Passed {place}: {like}" + (f" Eyes there: {', '.join(eyes)}." if eyes else "")
+
+    def _scene(self, place: str) -> int:
+        """The new scene: a faction's job or an ask still owed (a moment it may fit), and the
+        place's card; within the site it left, only the location's own lines."""
+        import faction_rules
+        import factions
+        from cards import Cards
+        names = factions.known(self.ops)
+        for o in faction_rules.owed(self.ops):
+            if faction_rules.aimed(o["kind"]):
+                print(time_stops.do_line(names, o["kind"], time_stops._moment(o.get("at"))))
+        cards = Cards(self.ops)
+        within = sites.same_site(self.start, place) and self.start.lower() != place.lower()
+        print()
+        print("\n".join(cards.location_lines(place) if within else cards.location_card(place)))
+        return 0
+
+
+def main() -> int:
+    from cli_output import Parser, emit_error
+    parser = Parser(prog=f"{os.environ.get('GM_TOOL', 'travel.py')} move",
+                    description="The party goes to a recorded, described place, the shortest way over the "
+                                "exits on record. It stops where something happens on the way.")
+    parser.add_argument("location", nargs="+", help="the place, by its name or an alias")
+    parser.add_argument("--takes", default="", help="the travel time, e.g. 20m, 2h; without it none passes")
+    parser.add_argument("--through", action="append", nargs="?", default=[],
+                        help='what doesn\'t stop the trip: "<a rule>", "<rule>:<outcome>", a '
+                             "consequence's id or a clock (repeatable); alone: nothing does")
+    parser.add_argument("--around", action="store_true",
+                        help="the character knows what is blocked and goes another way")
+    parser.add_argument("--cut", action="store_true",
+                        help="no trip: the story goes on there (a new character, a jump)")
+    args = parser.parse_args()
+    try:
+        return Trip(goal=" ".join(args.location), takes=args.takes,
+                    through=[n for n in args.through if n], through_all=None in args.through,
+                    around=args.around, cut=args.cut).go()
+    except (ValueError, TimeError) as error:       # ValueError: a TravelError, a place that won't do
+        return emit_error(error)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -178,12 +178,13 @@ or accept. Then Phase C.
    No people yet (Phase E), and no kinds of enemy: each is made in play, the first time
    one appears, fitted to the scene (`CLAUDE.md`, the stats row).
    ```bash
-   bash tools/gm-location.sh add "<place>" "<where it is>"                  # a bare place: described before it is narrated
-   bash tools/gm-location.sh connect "<place>" "<other place>" "<how one gets there>"   # the ways between them: a place's exits
+   bash tools/gm-location.sh add "<place>" "<where it is>" --exit "<place>" "<how one gets there>"   # a bare place: described before it is narrated
    bash tools/gm-location.sh presence "<place>" <faction id>=N ...          # who is around: 0 (never: a rival's HQ) to 5 (they run it)
    bash tools/gm-glossary.sh add "<term>" "<what it means here>"            # relics, institutions, slang
    ```
-   A name close to one already made is refused (one record per person or place).
+   A name close to one already made is refused (one record per person or place). Every place
+   but the first comes with its exits, one `--exit` for each place on record it leads to:
+   the party can only go where the exits lead, so give the ways the world has now.
 
 ---
 
@@ -227,7 +228,7 @@ play.
      cop on their street, the boss's right hand;
    - **their places:** where they sleep, work and drink, and the street between.
    ```bash
-   bash tools/gm-location.sh add "<place>" "<where it is>"
+   bash tools/gm-location.sh add "<place>" "<where it is>" --exit "<place>" "<how one gets there>"
    bash tools/gm-location.sh presence "<place>" <faction id>=N ...
    bash tools/gm-npc.sh create "<Name>" --background "<one sentence>" --location "<place>" --alias "<short name>" [--faction <id>]   # a sketch; any few fields
    ```
@@ -283,7 +284,8 @@ bash tools/gm-session.sh opening <<'EOF'
 {
   "time": "<YYYY-MM-DD HH:MM>",
   "place": {"name": "<the place>", "position": "<where it is>", "description": "<what it is like>"},
-  "exits": [{"name": "<what you can see>", "position": "<where it is>",
+  "exits": [{"name": "<a place of the frame>", "path": "<how one gets there>"},
+            {"name": "<what you can see>", "position": "<where it is>", "path": "<how one gets there>",
              "description": "<what it is like, a sentence or two>", "aliases": ["<short name>"]},
             {"name": "<the place>#<a room in it>", "description": "<what it is like>"}],
   "npcs": [{"name": "<Name>", "who": "<who they are>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
@@ -310,11 +312,13 @@ EOF
   (no usual place), `"present": false` (named here, not in the scene), any other sheet field
   (`tells`, `want`, `fears`, …), `"another": true` (a name close to an existing person's,
   but someone else; a place takes it too);
-- an exit: `path` (how it is reached from here, e.g. `"visible from here"`);
 - a development: `about`, `truth` and `version_of` (a cover story or a planted lie), `plot`
   (a plot other than the opening's), `consequence` (what it sets in motion:
   `{"text": "<what happens>", "triggers": [{"type": "on_location", "match": "<place>"}]}`);
 - a place or person that exists already (an import made it): its name alone.
+
+**A new place is joined to the world:** one of its exits is a place on record (its name and
+the `path` there are enough). The exits are the ways the party can take from here.
 
 **A room of the place** (upstairs, the back office, its alley) is a location in its site,
 `"<the place>#<the room>"`, not a place beside it: it shares the place's presence, people
@@ -335,7 +339,7 @@ introduces them by it the first time their name comes up (`gm-craft`).
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 
-When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>"` (with a binder, search it first: `gm-search.sh "<name>"`).
+When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>" --exit "<place>" "<how one gets there>"` (with a binder, search it first: `gm-search.sh "<name>"`).
 
 ---
 

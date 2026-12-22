@@ -26,7 +26,9 @@ after the character exists and the player has said where and when to start.
 - A place or NPC that already exists (an import made it) is given by its name
   alone and used as it is; a place with no description yet needs one given. A new place, exits included, needs a `description`
   (what it is like, a sentence or two: on disk before it is narrated) and a
-  `position` (an exit's defaults to "next to <the place>"). An exit inside the
+  `position` (an exit's defaults to "next to <the place>"). A new place needs a way to
+  the world made before it: once any place is on record, one of its exits is such a
+  place, with the `path` there. An exit inside the
   place (a room upstairs, its back alley) is a location in its site:
   "<the place>#<the room>", with no path, since every location in a site
   reaches every other. A new NPC needs
@@ -218,9 +220,9 @@ class Opening:
         cid, _ = WorldIds(self.json_ops).resolve_as(name, (kind,))
         return cid.partition(":")[2]
 
-    def _place(self, raw, near: str = None) -> tuple[str, bool]:
+    def _place(self, raw, near: str = None, exits=()) -> tuple[str, bool]:
         """(key, created) for a place: an existing one, or a new one made with
-        gm-location.sh add's function."""
+        gm-location.sh add's function, with its `exits` to places on record."""
         from location_manager import LocationManager
         entry = _entry(raw)
         name = str(entry["name"]).strip()
@@ -243,9 +245,24 @@ class Opening:
         locations = LocationManager(self.wsd)
         if not locations.add_location(name, position, description,
                                       aliases=_as_list(entry.get("aliases")),
-                                      another=bool(entry.get("another"))):
+                                      another=bool(entry.get("another")), exits=exits):
             raise OpeningError(f"The place '{name}' was refused")
         return name, True
+
+    def _ways_out(self, spec: dict[str, Any]) -> list[tuple[str, str]]:
+        """[(place on record, path)] among the opening's exits. A new opening place needs
+        one as soon as there is a place on record: the map is one piece (ways.py)."""
+        import sites
+        name = str(_entry(spec["place"])["name"]).strip()
+        found = [(key, _entry(raw).get("path") or "visible from here")
+                 for raw in _as_list(spec.get("exits"))
+                 if (key := self._resolve(str(_entry(raw)["name"]).strip(), "location"))]
+        if not found and not self._resolve(name, "location") and not sites.in_site(name) \
+                and self.json_ops.load_json("locations.json"):
+            raise OpeningError(f"The new place '{name}' has no way to a place on record: name the "
+                               f"nearest one among its \"exits\", with the \"path\" there (bash "
+                               f"tools/gm-location.sh list shows them).")
+        return found
 
     def _connect(self, a: str, b: str, path: str) -> None:
         from location_manager import LocationManager
@@ -346,13 +363,15 @@ class Opening:
         if spec.get("time"):
             TimeManager(self.wsd).set_time(parse_time(spec["time"]))
 
-        place, _ = self._place(spec["place"])
+        place, _ = self._place(spec["place"], exits=self._ways_out(spec))
         exits = []
         import sites
         for raw in _as_list(spec.get("exits")):
-            key, _ = self._place(raw, near=place)
-            if not sites.same_site(place, key):      # a room of the place needs no path
-                self._connect(place, key, _entry(raw).get("path") or "visible from here")
+            path = _entry(raw).get("path") or "visible from here"
+            room = sites.same_site(place, str(_entry(raw)["name"]))   # needs no path
+            key, _ = self._place(raw, near=place, exits=() if room else [(place, path)])
+            if not room:
+                self._connect(place, key, path)
             exits.append(key)
         SessionManager(self.wsd).move_party(place)
 

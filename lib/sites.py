@@ -111,5 +111,5 @@ def name_errors(name: str, locations: dict) -> list[str]:
     if SEP in key and not errors and site_of(key) not in (locations or {}):
         errors.append(f"No site '{site_of(key)}' for '{key}': add the site first "
                       f"(bash tools/gm-location.sh add \"{site_of(key)}\" \"<where it is>\" "
-                      f"\"<what it is like>\").")
+                      f"\"<what it is like>\" --exit \"<place>\" \"<how one gets there>\").")
     return errors

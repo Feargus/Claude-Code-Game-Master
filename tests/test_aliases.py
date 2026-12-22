@@ -16,6 +16,7 @@ from lib.world_ids import WorldIds, change_aliases
 from tests.sheets import npc, player
 
 ROOT = Path(__file__).resolve().parent.parent
+NEAR = ("Lanternside", "an alley")            # the way to each place made here
 
 
 @pytest.fixture
@@ -77,10 +78,10 @@ def test_a_common_word_is_no_alias(world, capsys):
     assert change_aliases(ops, "location", "Lanternside", add=["the Lantern", "4419"]) == (
         "Lanternside", ["the Lantern", "4419"])
     assert LocationManager(ws).add_location("Flat 4417", "Level 44", "One room.",
-                                            aliases=["Ish's flat", "the flat"])
+                                            aliases=["Ish's flat", "the flat"], exits=[NEAR])
     assert "'the flat' is not kept as an alias: it is a common word" in capsys.readouterr().out
     assert json.loads((camp / "locations.json").read_text())["Flat 4417"]["aliases"] == ["Ish's flat"]
-    assert LocationManager(ws).add_location("Dessa's flat", "next door", "A bigger flat.")
+    assert LocationManager(ws).add_location("Dessa's flat", "next door", "A bigger flat.", exits=[NEAR])
 
 
 def test_creating_prints_one_line_with_the_aliases(world, capsys):
@@ -117,7 +118,7 @@ def test_places_get_aliases_too(world, capsys):
     change_aliases(ops, "location", "Old Iron's Yard", add=["the Yard"])
     assert _ids(camp).mentioned("Priests came to the Yard at dawn.") == ["location:Old Iron's Yard"]
     assert LocationManager(ws).add_location("The Mercy Line stairwells", "down from Lanternside", "Wet stairs.",
-                                            aliases=["the Mercy Line"])
+                                            aliases=["the Mercy Line"], exits=[NEAR])
     assert "also called the Mercy Line" in capsys.readouterr().out
     assert not LocationManager(ws).add_location("Yard Two", "nearby", "A yard.", aliases=["the Yard"])
     assert "already names location:Old Iron's Yard" in capsys.readouterr().err
@@ -145,7 +146,7 @@ def test_an_alias_the_name_check_already_finds_is_left_out(world, capsys):
     record is made: a refusal would throw away a whole opening."""
     ws, camp = world
     assert LocationManager(ws).add_location("Saint Ayo's", "a clinic", "A clinic.",
-                                            aliases=["Ayo's", "the Mercy Clinic"])
+                                            aliases=["Ayo's", "the Mercy Clinic"], exits=[NEAR])
     out = capsys.readouterr().out
     assert "[NOTE] 'Ayo's' is not kept as an alias: the name check already finds 'Saint Ayo's'" in out
     assert json.loads((camp / "locations.json").read_text())["Saint Ayo's"]["aliases"] == ["the Mercy Clinic"]
@@ -177,11 +178,11 @@ def test_a_new_name_close_to_an_existing_one_is_refused_unless_another(world, ca
     assert manager.create_npc("Ilse Varga", "her niece", another=True)
     assert manager.create_npc("Juniper", "a Lark-series android")
     places = LocationManager(ws)
-    assert places.add_location("The Lantern noodle stall", "on Lantern Row", "A stall.")
+    assert places.add_location("The Lantern noodle stall", "on Lantern Row", "A stall.", exits=[NEAR])
     capsys.readouterr()
     assert not places.add_location("The Lantern", "on Lantern Row", "A stall.")
     assert "close to location:The Lantern noodle stall" in capsys.readouterr().err
-    assert places.add_location("The Lantern", "on Lantern Row", "A bar.", another=True)
+    assert places.add_location("The Lantern", "on Lantern Row", "A bar.", another=True, exits=[NEAR])
 
 
 def test_a_long_name_needs_a_short_one_on_the_command_line(world):

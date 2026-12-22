@@ -19,6 +19,7 @@ from lib.session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMP = ("campaigns", "dungeon-crawler-carl")
+NEAR = ("Warehouse Street Level", "an alley")            # the way to each place made here
 
 
 def _tool(dcc_world, tool, *args):
@@ -37,21 +38,21 @@ def test_a_place_can_be_bare_until_the_story_goes_there(dcc_world, capsys):
     still on disk before it is narrated."""
     from lib.session_manager import SessionManager
     locations = LocationManager(dcc_world)
-    assert locations.add_location("The Kettle", "two streets down")
+    assert locations.add_location("The Kettle", "two streets down", exits=[NEAR])
     assert "(sketch)" in capsys.readouterr().out
     assert _load(dcc_world, "locations.json")["The Kettle"]["description"] == ""
     with pytest.raises(ValueError, match="no description yet"):
         SessionManager(dcc_world).move_party("The Kettle")
     assert locations.add_location("The Annex", "two streets down",
-                                  "A capsule hostel, coffins stacked eight high.")
+                                  "A capsule hostel, coffins stacked eight high.", exits=[NEAR])
     assert _load(dcc_world, "locations.json")["The Annex"]["description"].startswith("A capsule")
 
 
 def test_the_command_takes_the_description(dcc_world):
-    result = _tool(dcc_world, "gm-location.sh", "add", "The Kettle", "two streets down")
+    result = _tool(dcc_world, "gm-location.sh", "add", "The Kettle", "two streets down", "--exit", *NEAR)
     assert result.returncode == 0 and "(sketch)" in result.stdout, result.stdout + result.stderr
     result = _tool(dcc_world, "gm-location.sh", "add", "The Annex", "two streets down",
-                   "A capsule hostel.", "--alias", "the hostel")
+                   "A capsule hostel.", "--alias", "the hostel", "--exit", *NEAR)
     assert result.returncode == 0, result.stdout + result.stderr
     assert _load(dcc_world, "locations.json")["The Annex"]["description"] == "A capsule hostel."
 
@@ -60,7 +61,7 @@ def test_a_place_takes_no_alias_as_a_person_does(dcc_world):
     """--no-alias, as gm-npc.sh create takes it: a place needs no shorter name, so it
     changes nothing; with --alias as well, it is refused."""
     result = _tool(dcc_world, "gm-location.sh", "add", "The Inquiry Office", "behind the bar",
-                   "A narrow office.", "--no-alias")
+                   "A narrow office.", "--no-alias", "--exit", *NEAR)
     assert result.returncode == 0, result.stdout + result.stderr
     assert not _load(dcc_world, "locations.json")["The Inquiry Office"].get("aliases")
     both = _tool(dcc_world, "gm-location.sh", "add", "The Sensor Room", "behind the bar",
@@ -72,7 +73,7 @@ def test_a_place_takes_no_alias_as_a_person_does(dcc_world):
 def test_describe_replaces_by_alias_and_shows_the_old_text(dcc_world, capsys):
     locations = LocationManager(dcc_world)
     locations.add_location("The Kettle", "two streets down", "A capsule hostel.",
-                           aliases=["the Kettle hostel"])
+                           aliases=["the Kettle hostel"], exits=[NEAR])
     capsys.readouterr()
     assert not locations.set_description("The Kettle", "")
     assert locations.set_description("the Kettle hostel", "A capsule hostel, eight high.")
@@ -102,7 +103,8 @@ def test_a_move_to_an_undescribed_place_is_refused(dcc_world):
 
 def test_a_move_by_alias_goes_to_the_place(dcc_world):
     LocationManager(dcc_world).add_location("The Kettle", "two streets down",
-                                            "A capsule hostel.", aliases=["the Kettle hostel"])
+                                            "A capsule hostel.", aliases=["the Kettle hostel"],
+                                            exits=[NEAR])
     SessionManager(dcc_world).move_party("the Kettle hostel")
     overview = _load(dcc_world, "campaign-overview.json")
     assert overview["player_position"]["current_location"] == "The Kettle"
@@ -112,13 +114,12 @@ def test_a_move_by_alias_goes_to_the_place(dcc_world):
 
 def test_the_brief_shows_the_place_and_its_exits(dcc_world):
     lm = LocationManager(dcc_world)
-    lm.add_location("The Kettle", "two streets down", "Coffins rented by the week, stacked eight high.")
+    lm.add_location("The Kettle", "two streets down", "Coffins rented by the week, stacked eight high.",
+                    exits=[NEAR])
     SessionManager(dcc_world).move_party("The Kettle")
     brief = SessionManager(dcc_world).get_full_context()
     assert "The Kettle: Coffins rented by the week, stacked eight high." in brief
-    assert "Exits: " not in brief                      # going there made none
-    lm.connect_locations("The Kettle", "Warehouse Street Level", "an alley behind the bins")
-    assert "Exits: Warehouse Street Level (an alley behind the bins)" in SessionManager(dcc_world).get_full_context()
+    assert "Exits: Warehouse Street Level (an alley)" in brief
 
 
 def test_the_brief_asks_for_a_missing_description(dcc_world):

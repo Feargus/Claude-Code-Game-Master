@@ -16,7 +16,7 @@ A site is the target of a run, a job or a dungeon: a place the player tries to g
 
 Before the player gets there, spawn `site-architect` with the site's name, what it is, its size, the locations the story requires, and any source passages. It saves the site, every location and every connection. Do this as soon as the player commits to the job, not at the door.
 
-**In a mapped site, only the mapped connections exist.** No door, vent or shortcut appears because the player needs one, and no guard disappears because the player didn't plan for them. Making a new way (blowing a wall, cutting a fence, writing an exploit) is a roll with a cost, never a free discovery.
+**In a mapped site, only the mapped connections exist.** No door, vent or shortcut appears because the player needs one, and no guard disappears because the player didn't plan for them. Making a new way (blowing a wall, cutting a fence, writing an exploit) is a roll with a cost, never a free discovery; once made, it is a connection (`gm-location.sh connect`).
 
 ## Narrative flow
 
@@ -29,7 +29,7 @@ Enter → describe the entrance and the visible ways on → explore → fights a
 3. **Move:** `bash tools/gm-session.sh move "<Site>#<Location>" --takes <time>` (its own name alone will do while it is the only one). Only ever to a connected location. Arriving from outside prints the site's card; a move within it prints only the location's description and connections.
 4. **Describe** in 2–4 sentences: what's there and the ways on the player can see. Never mention what is still hidden.
 
-When the site changes (a guard down, a door blown, an alarm raised), persist it: `bash tools/gm-location.sh describe` for the location, or a consequence or clock for what follows.
+When the site changes (a guard down, a door blown, an alarm raised), persist it: `bash tools/gm-location.sh describe` for the location, `block "<a>" "<b>" "<why>"` / `unblock` for a connection closed or opened, or a consequence or clock for what follows.
 
 ## Reward a site win
 

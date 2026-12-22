@@ -225,7 +225,7 @@ bash tools/gm-session.sh opening <<'EOF'
   "time": "<YYYY-MM-DD HH:MM>",
   "place": {"name": "<this room, not a kingdom>", "position": "<where it is>",
             "description": "<what it is like, from the book>"},
-  "exits": [{"name": "<what you can see from here>",
+  "exits": [{"name": "<what you can see from here>", "path": "<how one gets there>",
              "description": "<what it is like, a sentence or two>"}],
   "npcs": [{"name": "<Name>", "who": "<who they are, in the book>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
             "aliases": ["<short name the story uses>"], "physique": "<…>", "style": "<…>",
@@ -276,7 +276,7 @@ Each answers with a JSON list of `{name, note}`, the note ONE sentence, named
 things only. Merge the lists by name, then make one record per entry, places first:
 
 ```bash
-bash tools/gm-location.sh add "<place>" "<where it is, from the book>"          # bare: described before it is narrated
+bash tools/gm-location.sh add "<place>" "<where it is, from the book>" --exit "<the place it lies next to>" "<how one gets there>"   # bare: described before it is narrated
 bash tools/gm-npc.sh create "<Name>" --background "<the note>" --location "<place>" --alias "<short name>" # a sketch
 bash tools/gm-mob.sh add "<creature>" --note "<the note>"                         # stats before it is fought
 bash tools/gm-glossary.sh add "<item or term>" "<the note>"                       # relics, institutions, the book's words

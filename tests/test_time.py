@@ -173,7 +173,8 @@ def _overview(dcc_world):
 def bridge(dcc_world):
     """A recorded, described place to move to."""
     assert LocationManager(dcc_world).add_location(
-        "The Old Spine Bridge", "over the warehouse district", "A cracked span of old rebar.")
+        "The Old Spine Bridge", "over the warehouse district", "A cracked span of old rebar.",
+        exits=[("Warehouse Street Level", "an alley")])
     return "The Old Spine Bridge"
 
 

@@ -157,9 +157,8 @@ class Cards:
                  f"bash tools/gm-location.sh describe \"{location}\" \"...\")"]
         exits = place.get("connections") or []
         if exits and sites.in_site(location):
-            lines.append("  Exits: " + "; ".join(
-                f"{sites.own_name(c['to']) if sites.same_site(c['to'], location) else c['to']}"
-                + (f" ({c['path']})" if c.get("path") else "") for c in exits))
+            from ways import exit_text
+            lines.append("  Exits: " + "; ".join(exit_text(c, location) for c in exits))
         if sites.in_site(location):
             import items
             lines += items.card_lines(place, "  ")
@@ -201,8 +200,8 @@ class Cards:
                          f"bash tools/gm-location.sh describe \"{site}\" \"...\")")
             exits = place.get("connections") or []
             if exits:
-                lines.append("Exits: " + "; ".join(
-                    f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits))
+                from ways import exit_text
+                lines.append("Exits: " + "; ".join(exit_text(c, site) for c in exits))
             import sites
             inside = [sites.own_name(k) for k in self.locations
                       if sites.in_site(k) and sites.site_of(k) == site]

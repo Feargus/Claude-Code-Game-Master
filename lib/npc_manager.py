@@ -57,7 +57,7 @@ class NPCManager(EntityManager):
             raw = str(raw).strip()
             cid, error = ids.resolve(raw if raw.lower().startswith("location:") else f"location:{raw}")
             if error:
-                errors.append(f"{error} (a new place: gm-location.sh add \"<name>\" \"<where>\" first)")
+                errors.append(f"{error} (a new place: gm-location.sh add \"<name>\" \"<where>\" --exit \"<place>\" \"<how>\" first)")
             elif cid[9:] not in keys:
                 keys.append(cid[9:])
         return keys, errors

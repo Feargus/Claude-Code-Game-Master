@@ -27,7 +27,8 @@ def _camp(world) -> Path:
 
 def _house(world):
     lm = LocationManager(world)
-    assert lm.add_location(HOUSE, "off the promenade", "A house of silk and mirrors.")
+    assert lm.add_location(HOUSE, "off the promenade", "A house of silk and mirrors.",
+                           exits=[("Warehouse Street Level", "the promenade")])
     assert lm.add_location(KITCHENS, "below the salon", "Copper pots and a scrubbed table.")
     assert lm.add_location(SALON, "the ground floor", "Low couches, a dais.")
 
@@ -56,7 +57,7 @@ def test_a_location_needs_its_site_and_one_level(dcc_world, capsys):
     _house(dcc_world)
     assert not lm.add_location(f"{KITCHENS}#Pantry", "x", "y")
     assert 'one "#" at most' in capsys.readouterr().err
-    assert lm.add_location("The Iron House", "x", "A forge.")
+    assert lm.add_location("The Iron House", "x", "A forge.", exits=[(HOUSE, "a yard")])
     assert lm.add_location("The Iron House#The Kitchens", "x", "Soot and stew.")  # every House may
 
 
@@ -134,7 +135,8 @@ def test_connect_finds_both_places_as_show_does(dcc_world, capsys):
     a location and a place outside its site, or two sites."""
     _house(dcc_world)
     lm = LocationManager(dcc_world)
-    assert lm.add_location("The Iron House", "across the canal", "A forge.", aliases=["the Forge"])
+    assert lm.add_location("The Iron House", "across the canal", "A forge.", aliases=["the Forge"],
+                           exits=[("Bone Garden", "the canal path")])
     assert lm.connect_locations(KITCHENS, "The Salon", "a service door")
     assert lm.connect_locations("The Kitchens", "Warehouse Street Level", "the coal chute")
     assert lm.connect_locations("the Forge", SALON, "a bridge over the canal")

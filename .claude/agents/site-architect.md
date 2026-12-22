@@ -45,10 +45,10 @@ Description (a few sentences of what's there), then any of: **security** (camera
 
 ## Save it
 
-First the site itself, if it isn't recorded yet: what it is, who built it and who holds it now, what anyone outside can see of it. Then each location, named `<Site>#<Location>`, and the connections between them:
+First the site itself, if it isn't recorded yet: what it is, who built it and who holds it now, what anyone outside can see of it, and its `--exit`: the place on record next to it (`gm-location.sh list`) and how one gets there. Then each location, named `<Site>#<Location>`, and the connections between them:
 
 ```
-bash tools/gm-location.sh add "Vey Vault" "under the Vey tower, Lantern Row" "The Vey family's private vault: built by Kessler Security, held by the bank since the family fell. From the street, a loading bay and a tower lobby."
+bash tools/gm-location.sh add "Vey Vault" "under the Vey tower, Lantern Row" "The Vey family's private vault: built by Kessler Security, held by the bank since the family fell. From the street, a loading bay and a tower lobby." --exit "Lantern Row" "the service street behind the tower"
 bash tools/gm-location.sh add "Vey Vault#Loading Dock" "street level, under the Vey tower" "Bare concrete, two shutters, a camera over each. Security: camera loop to the guard room. Enemies: 2 corp guard. HIDDEN: a maintenance hatch behind the compactor (Awareness 20)."
 bash tools/gm-location.sh connect "Vey Vault#Loading Dock" "Vey Vault#Freight Lift" "locked: freight lift, keycard or Tech 20"
 ```

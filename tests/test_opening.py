@@ -332,6 +332,22 @@ def test_a_room_of_the_place_is_a_location_in_its_site(world):
     assert "Inside: Ro's Back Room" in card
 
 
+def test_a_new_opening_place_has_a_way_to_the_places_on_record(world):
+    """The frame's places exist before the opening: the first scene's place is joined to
+    one of them, by one of its exits, or refused with nothing made."""
+    from lib.location_manager import LocationManager
+    ws, camp = world
+    assert LocationManager(ws).add_location("The Spine", "the arcology's core", "Lifts and wind.")
+    spec = json.loads(json.dumps(SPEC))
+    with pytest.raises(OpeningError, match="'Lanternside' has no way to a place on record"):
+        Opening(ws).apply(spec)
+    assert list(_load(camp, "locations.json")) == ["The Spine"]
+    spec["exits"].append({"name": "The Spine", "path": "the freight lift"})
+    Opening(ws).apply(spec)
+    assert _load(camp, "locations.json")["The Spine"]["connections"] == [
+        {"to": "Lanternside", "path": "the freight lift"}]
+
+
 def test_an_opening_in_a_location_of_a_site_has_exits_out_of_it(world):
     """The opening's place may be a location in a site: its exits outside the site are
     connected to it, as to any place."""

@@ -78,7 +78,8 @@ class SessionManager(EntityManager):
             raise ValueError(
                 f"{error.rstrip('.')}. A new place is added before the party goes there: "
                 f"bash tools/gm-location.sh add \"{name}\" \"<where it is>\" "
-                f"\"<what it is like, a sentence or two>\", then move.")
+                f"\"<what it is like, a sentence or two>\" --exit \"<a place on record>\" "
+                f"\"<how one gets there>\", then move.")
         key = cid.partition(":")[2]
         place = (self.json_ops.load_json("locations.json") or {}).get(key) or {}
         if not str(place.get("description") or "").strip():
@@ -87,43 +88,28 @@ class SessionManager(EntityManager):
                 f"bash tools/gm-location.sh describe \"{key}\" \"<a sentence or two>\", then move.")
         return key
 
-    def move_party(self, location: str, with_time: bool = False) -> dict[str, str]:
-        """
-        Move party to new location (a recorded place with a description, by its
-        name or an alias). Returns dict with previous and current location.
-        `with_time`: the journey took time, and the line says the time of arrival.
-        Raises ValueError (check_destination).
-        """
-        location = self.check_destination(location)
-        campaign = self.json_ops.load_json(self.campaign_file)
+    def location(self) -> str:
+        """The key of the place the party is at, or ''."""
+        pos = (self.json_ops.load_json(self.campaign_file) or {}).get("player_position") or {}
+        return (pos.get("current_location") or "") if isinstance(pos, dict) else ""
 
-        if 'player_position' not in campaign:
-            campaign['player_position'] = {}
-
-        old_location = campaign['player_position'].get('current_location', 'Unknown')
-        campaign['player_position']['previous_location'] = old_location
-        campaign['player_position']['current_location'] = location
-        campaign['player_position']['arrival_time'] = self.get_timestamp()
-        # A new scene starts with only the party (gm-scene.sh enter adds others).
-        if str(location).lower() != str(old_location).lower():
-            campaign['scene'] = {'location': location, 'present': []}
-
+    def place_party(self, key: str) -> None:
+        """Put the party at a recorded place, by its key. A new scene starts with only the
+        party (gm-scene.sh enter adds others). A trip there: travel.py."""
+        campaign = self.json_ops.load_json(self.campaign_file) or {}
+        before = self.location()
+        campaign.setdefault("player_position", {}).update(
+            previous_location=before or None, current_location=key, arrival_time=self.get_timestamp())
+        if key.lower() != before.lower():
+            campaign["scene"] = {"location": key, "present": []}
         self.json_ops.save_json(self.campaign_file, campaign)
 
-
-        result = {
-            "previous_location": old_location,
-            "current_location": location
-        }
-
-        arrival = ""
-        if with_time:
-            from game_time import current_time
-            from time_manager import describe
-            moment = current_time(self.json_ops)
-            arrival = f", {describe(moment)}" if moment else ""
-        print(f"[SUCCESS] Moved to {location}{arrival}")
-        return result
+    def move_party(self, location: str) -> str:
+        """Put the party at a place, by its name or an alias, without a trip (the opening).
+        Returns its key; raises ValueError (check_destination)."""
+        key = self.check_destination(location)
+        self.place_party(key)
+        return key
 
     def get_full_context(self) -> str:
         """The session brief (lib/brief.py)."""
@@ -143,14 +129,6 @@ def main():
     subparsers = parser.add_subparsers(dest='action', help='Action to perform')
 
     subparsers.add_parser('location', help='the current location, alone on a line')
-
-    # Move party
-    move_parser = subparsers.add_parser('move', help='Move party to location')
-    move_parser.add_argument('location', nargs='+', help='Location name')
-    move_parser.add_argument('--with-time', action='store_true',
-                             help='The journey took time: the line gives the time of arrival')
-    move_parser.add_argument('--check', action='store_true',
-                             help='Only check that the place can be moved to (before travel time passes)')
 
     # Full session context
     subparsers.add_parser('context', help='The start brief (one-command startup)')
@@ -174,21 +152,9 @@ def main():
         import header
         print(header.line(manager.json_ops))
         return
-    if args.action == 'move':
-        location = ' '.join(args.location)
-        try:
-            if args.check:
-                manager.check_destination(location)
-                return
-            manager.move_party(location, with_time=args.with_time)
-        except ValueError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            sys.exit(1)
-        return                               # move_party printed the one line
 
     if args.action == 'location':
-        pos = (manager.json_ops.load_json(manager.campaign_file) or {}).get('player_position') or {}
-        print(pos.get('current_location') or '' if isinstance(pos, dict) else '')
+        print(manager.location())
 
     elif args.action == 'context':
         print(manager.get_full_context())

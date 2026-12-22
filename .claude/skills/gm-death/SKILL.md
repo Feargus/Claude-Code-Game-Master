@@ -22,5 +22,5 @@ When death can happen and how it must be telegraphed is in `CLAUDE.md` → Stake
    - **A party member or an existing figure:** a canon character, with that NPC's sheet as the first suggestion; save with `gm-player.sh create --canon "<NPC>" --replace`, the JSON after it.
 
    Either way the fallen character's sheet goes to `fallen/`, and they become an NPC with what they knew. The new character knows only what they witnessed or were told (`gm-note.sh witness` / `tell`); a canon character keeps what the NPC knew.
-5. **Bridge the fiction:** how and why the story passes to this person. Update the location and the scene (`gm-session.sh move`, `gm-scene.sh enter`), then resume play.
+5. **Bridge the fiction:** how and why the story passes to this person. Update the location and the scene (`gm-session.sh move "<place>" --cut`: nobody travels there; `gm-scene.sh enter`), then resume play.
 6. **The dead stay in the world's memory:** referenced, mourned, looted, avenged. Threads and clocks go on.

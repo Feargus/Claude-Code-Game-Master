@@ -1,49 +1,125 @@
 {
   "Tutorial Guild Hall": {
     "position": "A cavernous underground chamber serving as the Tutorial Guild Hall. Stone walls arch overhead, lit by flickering torches. The hall contains various tutorial stations and information boards. This is where new crawlers receive their initial orientation to the dungeon.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "First Junction",
+        "path": "the guild's front door"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-28T21:41:24.992910+00:00"
   },
   "First Junction": {
     "position": "A T-intersection in the dungeon corridors outside the Tutorial Guild Hall. Left passage has dripping water and clicking sounds. Right passage is silent with a copper-blood smell.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Tutorial Guild Hall",
+        "path": "the guild's front door"
+      },
+      {
+        "to": "Cricket Nest",
+        "path": "a chittering tunnel"
+      },
+      {
+        "to": "Fungal Corridor",
+        "path": "a damp passage"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-28T22:01:48.213887+00:00"
   },
   "Cricket Nest": {
     "position": "A thirty-foot chamber infested with Giant Cave Crickets. Littered with bones, torn cloth, and debris. Connected to the First Junction via the left passage.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "First Junction",
+        "path": "a chittering tunnel"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-28T22:09:41.794151+00:00"
   },
   "Fungal Corridor": {
     "position": "A passage between the Cricket Nest and Bone Garden, filled with strange glowing fungi.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "First Junction",
+        "path": "a damp passage"
+      },
+      {
+        "to": "Bone Garden",
+        "path": "an arch of ribs"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-28T22:46:33.593122+00:00"
   },
   "Bone Garden": {
     "position": "A large chamber before the stairs. Three paths lead to the exit: LEFT (trapped Crawler Corpse Alley), CENTER (The Butcher's patrol), RIGHT (unknown - nobody returns).",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Fungal Corridor",
+        "path": "an arch of ribs"
+      },
+      {
+        "to": "Floor 1 Stairs",
+        "path": "a stairwell door"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-28T22:46:34.279502+00:00"
   },
   "Floor 1 Stairs": {
     "position": "The exit from Floor 1 to Floor 2. Guarded by three approach paths.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Bone Garden",
+        "path": "a stairwell door"
+      },
+      {
+        "to": "Floor 2 - The Warrens",
+        "path": "the stairs down"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-28T22:46:34.937146+00:00"
   },
   "Floor 2 - The Warrens": {
     "position": "Below Floor 1. A maze of tunnels, monster dens, and scattered safe rooms. More dangerous than the tutorial floor.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 1 Stairs",
+        "path": "the stairs down"
+      },
+      {
+        "to": "Floor 2 Junction",
+        "path": "a burrow"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-29T00:30:31.631725+00:00"
   },
   "Floor 2 Junction": {
     "position": "Central hub of Floor 2: The Warrens. Five tunnels branch off - North (water/safe room), East (screaming), West (chittering), South (stairs to Floor 1), and Down (narrow crack with warm air).",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 2 - The Warrens",
+        "path": "a burrow"
+      },
+      {
+        "to": "North Tunnel Safe Room",
+        "path": "the north tunnel"
+      },
+      {
+        "to": "East Tunnel Stalker Den",
+        "path": "the east tunnel"
+      },
+      {
+        "to": "Floor 3 - The Frozen Depths",
+        "path": "the stairs down"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-29T00:46:42.738083+00:00",
     "context": [
@@ -58,31 +134,80 @@
   },
   "North Tunnel Safe Room": {
     "position": "Floor 2, North Tunnel. A water-worn cavern with an underground stream, barricaded entrance, and claimed by Mongo's Crew. Has bedrolls, firepit, and fresh water.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 2 Junction",
+        "path": "the north tunnel"
+      }
+    ],
     "description": "Floor 2, North Tunnel. A water-worn cavern with an underground stream, barricaded entrance, and scattered bedrolls. A temporary camp for crawlers passing through.",
     "discovered": "2026-01-29T00:46:33.145135+00:00"
   },
   "East Tunnel Stalker Den": {
     "position": "Floor 2, East Tunnel. Site of cave stalker ambush. Bodies of Imani's fallen crew. Rescued survivors here.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 2 Junction",
+        "path": "the east tunnel"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-29T01:29:57.120098+00:00"
   },
   "Floor 3 - The Frozen Depths": {
     "position": "Below Floor 2. An arctic nightmare of ice caverns, frozen corridors, and deadly cold. Temperature drops rapidly. New threats await.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 2 Junction",
+        "path": "the stairs down"
+      },
+      {
+        "to": "Floor 3 - The Over City",
+        "path": "the city's gate"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-30T01:25:09.105653+00:00"
   },
   "Floor 3 - The Over City": {
     "position": "A massive expanse of ancient ruins the size of Arizona, set under a fake starlit sky. Crumbling stone buildings overgrown with vines stretch to the horizon. Villages dot the landscape with shops and guilds. A volcano smolders somewhere beneath. Day/night cycle - monsters are more dangerous at night. NPCs of many races dwell here: orcs, humans, elves, skyfowl.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 3 - The Frozen Depths",
+        "path": "the city's gate"
+      },
+      {
+        "to": "Over City Village",
+        "path": "the village road"
+      },
+      {
+        "to": "The Desperado Club",
+        "path": "a flight of black steps"
+      },
+      {
+        "to": "Grimaldi's Circus Perimeter",
+        "path": "the fairground road"
+      },
+      {
+        "to": "Mordecai's Guildhall",
+        "path": "the guild street"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-30T01:27:09.231928+00:00"
   },
   "Over City Village": {
     "position": "A walled settlement in the Over City ruins. Has the Broken Column Inn, pubs, shops, and a branch of the Desperado Club. Guarded by orc warriors during the day. Safe haven from night creatures.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 3 - The Over City",
+        "path": "the village road"
+      },
+      {
+        "to": "The Broken Column Inn",
+        "path": "across the square"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-30T01:33:41.939185+00:00",
     "context": [
@@ -97,7 +222,12 @@
   },
   "The Broken Column Inn": {
     "position": "Inside Over City Village - a two-story stone inn built around a massive broken Roman column. Serves as tavern, rooms for rent, and safe haven for crawlers.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Over City Village",
+        "path": "across the square"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-30T01:39:00.518482+00:00",
     "context": [
@@ -112,7 +242,12 @@
   },
   "The Desperado Club": {
     "position": "A six-story Art Deco building that looks like 1920s New York dropped into ancient ruins. Glowing neon knife logo spins above. Rock monster bouncer at the door. Public area open to all crawlers; members-only section requires tattoo or pass. Inside: Jobs board, Silk Road marketplace, Guild-O-Rama, and other services. Like Las Vegas mixed with Mardi Gras and 1970s disco.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 3 - The Over City",
+        "path": "a flight of black steps"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-30T01:41:38.500220+00:00",
     "context": [
@@ -127,7 +262,16 @@
   },
   "Grimaldi's Circus Perimeter": {
     "position": "Outer ring of the cursed circus in the Over City ruins. Patrolled by skull-masked lemurs and Terror Clowns. Big Top visible from here.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Floor 3 - The Over City",
+        "path": "the fairground road"
+      },
+      {
+        "to": "Circus Outskirts",
+        "path": "a gap in the fence"
+      }
+    ],
     "description": "",
     "discovered": "2026-01-30T21:20:38.708410+00:00",
     "context": [
@@ -142,7 +286,16 @@
   },
   "Circus Outskirts": {
     "position": "The smoldering remains of Grimaldi's Circus in the Over City ruins. The Big Top collapsed in flames. Dragon scorch marks everywhere. Floor 3.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Grimaldi's Circus Perimeter",
+        "path": "a gap in the fence"
+      },
+      {
+        "to": "The Laughing Crypt",
+        "path": "a mausoleum door"
+      }
+    ],
     "description": "",
     "discovered": "2026-02-01T23:20:05.990552+00:00",
     "context": [
@@ -157,7 +310,12 @@
   },
   "The Laughing Crypt": {
     "position": "Underground tunnels beneath Grimaldi's Circus where failed performers were kept. Painted clown faces line the walls, their smiles cracked and peeling. The air smells of greasepaint and old death.",
-    "connections": [],
+    "connections": [
+      {
+        "to": "Circus Outskirts",
+        "path": "a mausoleum door"
+      }
+    ],
     "description": "Two-level crypt where Grimaldi regenerates his circus family. Bodies arranged in ritual patterns around a central pit.",
     "internal_layout": "UPPER: Entry Chamber (bodies around pit, double doors to surface) → DOWN: Resurrection Pit (Grimaldi's chamber). EAST: Trophy Alcove (circus memorabilia, failed performer remains).",
     "current_area": "Entry Chamber",
@@ -182,6 +340,10 @@
       {
         "to": "Warehouse District (Airborne)",
         "path": "the guild's airlift"
+      },
+      {
+        "to": "Floor 3 - The Over City",
+        "path": "the guild street"
       }
     ],
     "description": "",

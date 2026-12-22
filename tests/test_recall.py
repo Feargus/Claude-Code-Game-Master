@@ -193,9 +193,10 @@ def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, 
     assert SAME_MEANING < 0.71 < 0.73 < SAME_SITE_MEANING
     monkeypatch.setenv("GM_EMBEDDER", "fake")
     places = LocationManager(dcc_world)
-    assert places.add_location("Bone Hall", "under the stairs", "A hall of bone.")
+    way = [("Bone Garden", "a cold stair")]
+    assert places.add_location("Bone Hall", "under the stairs", "A hall of bone.", exits=way)
     assert places.add_location("Bone Hall#Inquiry Office", "on the command deck", OFFICE)
-    assert places.add_location("Inquiry Office", "on the command deck", OFFICE)
+    assert places.add_location("Inquiry Office", "on the command deck", OFFICE, exits=way)
     _open(dcc_world)
     capsys.readouterr()
     assert places.add_location("Bone Hall#Hearing Room", "on the command deck", HEARING)  # 0.73

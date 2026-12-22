@@ -14,6 +14,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 from entity_manager import EntityManager
 
 
+class LocationError(ValueError):
+    """A change to a place that can't be made. The message says how to fix it."""
+
+
 class LocationManager(EntityManager):
     """Manage location operations. Inherits from EntityManager for common functionality."""
 
@@ -32,7 +36,7 @@ class LocationManager(EntityManager):
             print(f"  [NOTE] {note}")
 
     def add_location(self, name: str, position: str, description: str = "", aliases=None,
-                     another: bool = False) -> bool:
+                     another: bool = False, exits=()) -> bool:
         """
         Add a new location. `position`: where it is ("two streets down from
         Lantern Row"); `description`: what it is like, a sentence or two. A place
@@ -41,23 +45,19 @@ class LocationManager(EntityManager):
         so a place is on disk before it is narrated. `aliases`: shorter names the story will use ("the Yard"
         for "Old Iron's Yard"), each checked (world_ids.check_alias). A name close
         to an existing place's (world_ids.close_names) is refused unless `another`.
+        `exits`: its ways to places on record, [(place, how one gets there)], written
+        at both ends; a new site needs one (_ways_in).
         Returns True on success, False on failure
         """
         from world_ids import WorldIds
         description = str(description or "").strip()
         aliases, dropped = WorldIds.drop_needless_aliases([a.strip() for a in aliases or []], name)
         ids = WorldIds(self.json_ops)
-        errors = [e for a in aliases if (e := ids.check_alias(a, f"location:{name}"))]
-        if errors:
-            for error in errors:
-                print(f"[ERROR] {error}", file=sys.stderr)
+        if self._refused([e for a in aliases if (e := ids.check_alias(a, f"location:{name}"))]):
             return False
         # Validate name: a site, or "<site>#<location>" (sites.py)
         import sites
-        errors = sites.name_errors(name, self.json_ops.load_json(self.locations_file) or {})
-        if errors:
-            for error in errors:
-                print(f"[ERROR] {error}", file=sys.stderr)
+        if self._refused(sites.name_errors(name, self.json_ops.load_json(self.locations_file) or {})):
             return False
 
         # Check if location already exists
@@ -65,25 +65,58 @@ class LocationManager(EntityManager):
             print(f"[ERROR] Location '{name}' already exists", file=sys.stderr)
             return False
 
-        refusal = "" if another else self._like_another(ids, name, position, description)
-        if refusal:
-            print(f"[ERROR] {refusal}", file=sys.stderr)
+        exits, errors = self._ways_in(name, exits)
+        if not another and (refusal := self._like_another(ids, name, position, description)):
+            errors.insert(0, refusal)
+        if self._refused(errors):
             return False
         # Create location data
         location_data = {
             'position': position,
-            'connections': [],
+            'connections': [{'to': place, 'path': how} for place, how in exits],
             'description': description,
             'discovered': self.get_timestamp()
         }
         if aliases:
             location_data['aliases'] = list(dict.fromkeys(aliases))
 
-        # Save to file
-        if self._add_entity(self.locations_file, name, location_data):
+        places = self._load_entities(self.locations_file)
+        places[name] = location_data
+        for place, how in exits:
+            places[place].setdefault('connections', []).append({'to': name, 'path': how})
+        if self._save_entities(self.locations_file, places):
             self._report_added(name, position, location_data.get('aliases'), description, dropped)
             return True
         return False
+
+    @staticmethod
+    def _refused(errors: list[str]) -> bool:
+        """Print what is wrong, and whether anything is."""
+        for error in errors:
+            print(f"[ERROR] {error}", file=sys.stderr)
+        return bool(errors)
+
+    def _ways_in(self, name: str, exits) -> tuple[list[tuple[str, str]], list[str]]:
+        """(the exits a new place comes with, as [(place, how)], what is wrong with them).
+        Every site has a way to another one from the start (ways.py), so a new one needs an
+        exit as soon as there is another; the locations of a site reach each other."""
+        import sites
+        from world_ids import WorldIds
+        ids, found, errors = WorldIds(self.json_ops), {}, []
+        for place, how in exits or ():
+            cid, error = ids.resolve_as(place, ("location",))
+            how = " ".join(str(how or "").split())
+            if error or not how:
+                errors.append(error or f"How does one get from {name} to {place}? Say it in a "
+                                       f"few words: --exit \"{place}\" \"<how>\".")
+            else:
+                found[cid.partition(":")[2]] = how
+        others = any(not sites.in_site(key) for key in self._load_entities(self.locations_file))
+        if others and not found and not errors and not sites.in_site(name):
+            errors.append(f"How does one get to {name}? Every place has a way to another one: add "
+                          f"--exit \"<a place on record>\" \"<how one gets from one to the other>\" "
+                          f"(bash tools/gm-location.sh list shows them).")
+        return list(found.items()), errors
 
     def _like_another(self, ids, name: str, position: str, description: str) -> str:
         """Why a new place reads like one that exists ('' if it doesn't): a close
@@ -122,8 +155,10 @@ class LocationManager(EntityManager):
 
     def connect_locations(self, from_loc: str, to_loc: str, path: str) -> bool:
         """
-        Connect two recorded places both ways: sites, locations in a site (a
-        site's layout, or a location's own way out of its site), or one of each.
+        A way between two recorded places, at both ends: sites, locations in a site (a
+        site's layout, or a location's own way out of its site), or one of each. For one
+        that was forgotten, or that an event in play made; a way that exists already gets
+        the new words.
         """
         from_loc, to_loc = self._key(from_loc), self._key(to_loc)
         if from_loc is None or to_loc is None:
@@ -131,33 +166,73 @@ class LocationManager(EntityManager):
         if from_loc == to_loc:
             print(f"[ERROR] '{from_loc}' can't be connected to itself", file=sys.stderr)
             return False
-        locations = self._load_entities(self.locations_file)
-
-        # Check if connection already exists
-        existing_connections = [c['to'] for c in locations[from_loc].get('connections', [])]
-        if to_loc in existing_connections:
-            print(f"[ERROR] Connection already exists between '{from_loc}' and '{to_loc}'", file=sys.stderr)
+        places = self._load_entities(self.locations_file)
+        was = ""
+        for here, there in ((from_loc, to_loc), (to_loc, from_loc)):
+            exits = places[here].setdefault('connections', [])
+            old = next((c for c in exits if c['to'] == there), None)
+            if old is None:
+                exits.append({'to': there, 'path': path})
+            else:
+                was = old.get('path') or ""
+                old['path'] = path
+        if not self._save_entities(self.locations_file, places):
             return False
+        print(f"[SUCCESS] Connected {from_loc} and {to_loc}: {path}" + (f" (was: {was})" if was else ""))
+        return True
 
-        # Add bidirectional connection
-        if 'connections' not in locations[from_loc]:
-            locations[from_loc]['connections'] = []
-        if 'connections' not in locations[to_loc]:
-            locations[to_loc]['connections'] = []
+    def _exit_between(self, places: dict, here: str, there: str) -> tuple[str, str]:
+        """The ends of the exit that joins two places: they themselves, or the ends of the
+        only exit between their sites. Raises LocationError."""
+        import sites
+        from ways import exit_text
+        if any(c['to'] == there for c in places[here].get('connections') or []):
+            return here, there
+        found = [] if sites.same_site(here, there) else [
+            (key, c['to']) for key, place in places.items() for c in place.get('connections') or []
+            if sites.same_site(key, here) and sites.same_site(c['to'], there)]
+        if len(found) == 1:
+            return found[0]
+        if found:
+            raise LocationError(f"Several exits join {here} and {there}: "
+                                + "; ".join(f"{a} and {b}" for a, b in found)
+                                + ". Give the two ends of the one you mean.")
+        exits = "; ".join(exit_text(c) for c in places[here].get('connections') or [])
+        raise LocationError(f"No exit joins {here} and {there}. {here}'s exits: {exits or 'none'}.")
 
-        locations[from_loc]['connections'].append({
-            'to': to_loc,
-            'path': path
-        })
-        locations[to_loc]['connections'].append({
-            'to': from_loc,
-            'path': path
-        })
+    def _set_blocked(self, here: str, there: str, why: str) -> tuple[str, str, str]:
+        """Block an exit at both ends (`why`), or open it again (''). Returns its ends and
+        its path. Raises LocationError."""
+        from world_ids import WorldIds
+        ids, ends = WorldIds(self.json_ops), []
+        for name in (here, there):
+            cid, error = ids.resolve_as(name, ("location",))
+            if error:
+                raise LocationError(error)
+            ends.append(cid.partition(":")[2])
+        places = self._load_entities(self.locations_file)
+        a, b = self._exit_between(places, *ends)
+        path = ""
+        for x, y in ((a, b), (b, a)):
+            for c in places[x].get('connections') or []:
+                if c['to'] == y:
+                    path = c.get('path') or ""
+                    c.pop('blocked', None)
+                    if why:
+                        c['blocked'] = why
+        self._save_entities(self.locations_file, places)
+        return a, b, path
 
-        if self._save_entities(self.locations_file, locations):
-            print(f"[SUCCESS] Connected {from_loc} <-> {to_loc} via {path}")
-            return True
-        return False
+    def block_exit(self, here: str, there: str, why: str) -> tuple[str, str, str]:
+        """Nobody can take the exit between two places until it is open again: a trip stops
+        before it (travel.py). `why` is what one finds there."""
+        why = " ".join(str(why or "").split())
+        if not why:
+            raise LocationError("Say why the exit is blocked: what one finds there.")
+        return self._set_blocked(here, there, why)
+
+    def unblock_exit(self, here: str, there: str) -> tuple[str, str, str]:
+        return self._set_blocked(here, there, "")
 
     def set_description(self, name: str, description: str) -> bool:
         """
@@ -287,11 +362,23 @@ def main():
     alias_parser.add_argument('aliases', nargs='*', help='aliases to add')
     alias_parser.add_argument('--remove', action='append', default=[], help='an alias to remove')
 
-    # Connect locations
-    connect_parser = subparsers.add_parser('connect', help='Connect two places, both ways')
+    # The ways between places
+    add_parser.add_argument('--exit', action='append', nargs=2, dest='exits', default=[],
+                            metavar=('PLACE', 'HOW'),
+                            help='a way to a place on record, and how one gets there (repeatable); '
+                                 'a new site needs one, a location in a site does not')
+    connect_parser = subparsers.add_parser(
+        'connect', help='A way that was forgotten, or that an event made; or new words for one')
     connect_parser.add_argument('from_loc', help='From location')
     connect_parser.add_argument('to_loc', help='To location')
-    connect_parser.add_argument('path', help='Path description')
+    connect_parser.add_argument('path', help='how one gets from one to the other')
+    block_parser = subparsers.add_parser('block', help='Nobody can take the exit between two places')
+    block_parser.add_argument('from_loc', help='From location')
+    block_parser.add_argument('to_loc', help='To location')
+    block_parser.add_argument('why', help='what one finds there ("a bulkhead has sealed itself")')
+    unblock_parser = subparsers.add_parser('unblock', help='The exit is open again')
+    unblock_parser.add_argument('from_loc', help='From location')
+    unblock_parser.add_argument('to_loc', help='To location')
 
     # Describe location
     describe_parser = subparsers.add_parser('describe', help='Set location description')
@@ -335,7 +422,7 @@ def main():
             print("[ERROR] Give --alias or --no-alias, not both.", file=sys.stderr)
             sys.exit(1)
         if not manager.add_location(args.name, args.position, args.description,
-                                    aliases=args.aliases, another=args.another):
+                                    aliases=args.aliases, another=args.another, exits=args.exits):
             sys.exit(1)
 
     elif args.action == 'alias':
@@ -351,6 +438,17 @@ def main():
     elif args.action == 'connect':
         if not manager.connect_locations(args.from_loc, args.to_loc, args.path):
             sys.exit(1)
+
+    elif args.action in ('block', 'unblock'):
+        try:
+            a, b, path = (manager.block_exit(args.from_loc, args.to_loc, args.why)
+                          if args.action == 'block' else manager.unblock_exit(args.from_loc, args.to_loc))
+        except LocationError as error:
+            print(f"[ERROR] {error}", file=sys.stderr)
+            sys.exit(1)
+        way = f"between {a} and {b}" + (f" ({path})" if path else "")
+        print(f"[SUCCESS] Blocked {way}: {args.why}" if args.action == 'block' else
+              f"[SUCCESS] Open again {way}")
 
     elif args.action == 'describe':
         if not manager.set_description(args.name, args.description):
@@ -383,10 +481,10 @@ def main():
         key = manager._key(args.name)
         if key is None:
             sys.exit(1)
+        from ways import exit_text
         exits = manager.get_connections(key)
-        print(f"Exits of {key}: " + "; ".join(
-            f"{c['to']} ({c['path']})" if c.get("path") else c["to"] for c in exits)
-            if exits else f"{key} has no recorded exits.")
+        print(f"Exits of {key}: " + "; ".join(exit_text(c) for c in exits)
+              if exits else f"{key} has no recorded exits.")
 
 
 if __name__ == "__main__":

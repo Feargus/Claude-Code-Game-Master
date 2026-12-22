@@ -7,11 +7,15 @@ show_usage() {
     echo "Usage: gm-session.sh <action> [args]"
     echo ""
     echo "Session Actions:"
-    echo "  move <location> [--takes <duration>]"
-    echo "                           - Move party to a recorded, described place (gm-location.sh add);"
-    echo "                             --takes 20m lets that much time pass first; it stops on"
-    echo "                             the way for what has to be played now (--through \"<name>\":"
-    echo "                             not for that, as gm-time.sh advance)"
+    echo "  move <location> [--takes <duration>] [--through [\"<name>\"]] [--around] [--cut]"
+    echo "                           - The party goes to a recorded, described place, the shortest"
+    echo "                             way over the exits on record; the output says which. The"
+    echo "                             trip stops where something happens on the way: a consequence"
+    echo "                             waiting there, a blocked exit, something to play now"
+    echo "                             (--through \"<name>\": not for that, as gm-time.sh advance)."
+    echo "                             --takes 20m: the travel time; --around: the character knows"
+    echo "                             what is blocked and avoids it; --cut: no trip, the story"
+    echo "                             goes on there (a new character, a jump)"
     echo "  context                  - The brief: everything to play from (the start of a session);"
     echo "                             for a campaign from a book, what the book says of the place"
     echo "  choices [on|off|toggle]  - The action menu (three numbered options) on or off (no arg: show state)"
@@ -84,70 +88,15 @@ case "$ACTION" in
         ;;
 
     move)
-        # Split off `--takes <duration>`; everything else is the location.
-        TAKES=""
-        PLACE=()
-        THROUGH=()
-        while [ "$#" -gt 0 ]; do
-            if [ "$1" = "--through" ]; then
-                if [ "$#" -ge 2 ] && [ "${2#--}" = "$2" ]; then
-                    THROUGH+=(--through "$2")
-                    shift 2
-                else
-                    THROUGH+=(--through)
-                    shift
-                fi
-            elif [ "$1" = "--takes" ]; then
-                if [ "$#" -lt 2 ]; then
-                    echo "[ERROR] --takes requires a duration, e.g. 20m or 2h" >&2
-                    exit 1
-                fi
-                TAKES="$2"
-                shift 2
-            else
-                PLACE+=("$1")
-                shift
-            fi
-        done
-        set -- "${PLACE[@]}"
-        if [ "$#" -lt 1 ]; then
-            echo "Usage: gm-session.sh move <location> [--takes <duration>]"
-            exit 1
-        fi
-        # A place not recorded or not described is refused before any time passes.
-        $PYTHON_CMD "$LIB_DIR/session_manager.py" move --check "$@" || exit 1
-        # The journey's time passes first, so clocks fill and the time is right on
-        # arrival. On the way the character is at no place and only with the party,
-        # so only the time fires consequences there; the check below runs at the
-        # destination. Time stops on the way for what has to be played now (exit 3):
-        # then the party doesn't move, and the output says how to go on.
-        # What happened on the way is printed after the move's one line.
-        JOURNEY=""
-        WITH_TIME=()
-        if [ -n "$TAKES" ]; then
-            JOURNEY=$($PYTHON_CMD "$LIB_DIR/time_manager.py" advance "$TAKES" --on-the-way --to "$*" "${THROUGH[@]}")
-            RESULT=$?
-            if [ $RESULT -ne 0 ]; then
-                [ -n "$JOURNEY" ] && printf '%s\n' "$JOURNEY"
-                if [ $RESULT -eq 3 ]; then exit 0; fi     # stopped on the way: not moved
-                exit $RESULT
-            fi
-            WITH_TIME=(--with-time)
-        fi
-        $PYTHON_CMD "$LIB_DIR/session_manager.py" move "$@" "${WITH_TIME[@]}"
+        # The trip, from place to place (lib/travel.py): what it prints ends with the card
+        # of the new place. 3: it stopped between two places, so there is no new scene.
+        $PYTHON_CMD "$LIB_DIR/travel.py" "$@"
         RESULT=$?
+        if [ $RESULT -eq 3 ]; then exit 0; fi
         if [ $RESULT -ne 0 ]; then exit $RESULT; fi
-        [ -n "$JOURNEY" ] && printf '%s\n' "$JOURNEY"
 
-        # Reactivity: fire any consequences whose triggers match the new scene.
-        bash "$TOOLS_DIR/gm-consequence.sh" tick
-
-        # A faction's job or an ask still owed: a new scene is a moment it may fit.
-        $PYTHON_CMD "$LIB_DIR/factions.py" owed --arrival
-
-        # The new place's card: what it is like, who is usually here, what waits here.
-        echo ""
-        $PYTHON_CMD "$LIB_DIR/cards.py" location
+        # A campaign from a book: what the book says of the place the party is at now.
+        PLACE=$($PYTHON_CMD "$LIB_DIR/session_manager.py" location 2>/dev/null)
 
         # Grounded lore brief on FIRST visit to a place with retained book text.
         # The loremaster cache gates this: revisits are silent, so the deep read
@@ -155,10 +104,10 @@ case "$ACTION" in
         CAMPAIGN_DIR=$(bash "$TOOLS_DIR/gm-campaign.sh" path 2>/dev/null)
         if [ -f "$CAMPAIGN_DIR/source/current-document.txt" ]; then
             # ponytail: grep-for-key on the JSON cache, jq-free; a false hit just skips one auto-brief
-            if ! grep -qF "\"$1\":" "$CAMPAIGN_DIR/loremaster-cache.json" 2>/dev/null; then
+            if ! grep -qF "\"$PLACE\":" "$CAMPAIGN_DIR/loremaster-cache.json" 2>/dev/null; then
                 echo ""
-                echo "First visit — grounding in the source (gm-lore.sh \"$1\" --full for the whole chapter):"
-                $PYTHON_CMD "$LIB_DIR/loremaster.py" "$1" 2>/dev/null || true
+                echo "First visit — grounding in the source (gm-lore.sh \"$PLACE\" --full for the whole chapter):"
+                $PYTHON_CMD "$LIB_DIR/loremaster.py" "$PLACE" 2>/dev/null || true
             fi
         fi
 
@@ -167,7 +116,7 @@ case "$ACTION" in
             echo ""
             # Minimal GM context - silently queries/auto-enhances
             # Note: scene command is quiet when no RAG exists; real errors will show
-            CONTEXT=$(bash "$TOOLS_DIR/gm-enhance.sh" scene "$@")
+            CONTEXT=$(bash "$TOOLS_DIR/gm-enhance.sh" scene "$PLACE")
             if [ -n "$CONTEXT" ]; then
                 echo "$CONTEXT"
             fi

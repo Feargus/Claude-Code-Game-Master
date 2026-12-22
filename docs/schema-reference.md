@@ -196,7 +196,9 @@ A dictionary keyed by location name (a site, or `<site>#<location>`: below).
     "position": "string (relative position, e.g. 'north of town')",
     "description": "string (what the place looks like)",
     "connections": [
-      {"to": "Other Location", "path": "rocky trail"}
+      {"to": "Other Location", "path": "rocky trail"},
+      {"to": "Third Location", "path": "a rope bridge", "blocked": "the ropes are cut"},
+      {"to": "Fourth Location", "path": "hidden: a crawlway behind the pumps"}
     ],
     "discovered": "ISO timestamp",
     "presence": {"<faction id>": 4, "<another>": 0},
