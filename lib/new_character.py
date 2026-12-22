@@ -1,6 +1,5 @@
-#!/usr/bin/env python3
 """
-Create the player character from a finished interview.
+Create the player character from a finished interview (gm-player.sh create).
 
 Character creation is an interview, not a rules engine: the GM suggests values and
 the player may choose whatever they like. This module fills in what the interview
@@ -216,35 +215,3 @@ class CharacterCreator(EntityManager):
         world_rules.set_values(self.json_ops, "player", rule_values, "character creation")
         return {"success": True, "character": character, "warnings": warnings + notes,
                 "archived": archived}
-
-
-def main():
-    from cli_output import Parser, emit_error
-    parser = Parser(description="Create the player character from a finished interview")
-    parser.add_argument("character", nargs="?",
-                        help="the character as JSON; left out: read from after the command")
-    parser.add_argument("--canon", metavar="NPC", help="the character is this NPC from the campaign")
-    parser.add_argument("--replace", action="store_true",
-                        help="hand the story to a new PC (archives the current one to fallen/)")
-    args = parser.parse_args()
-
-    from cli_output import json_input
-    try:
-        data = json_input(args.character, "the character")
-    except ValueError as error:
-        sys.exit(emit_error(str(error)))
-
-    result = CharacterCreator().create(data, canon=args.canon, replace=args.replace)
-    if not result["success"]:
-        sys.exit(emit_error(result["error"]))
-
-    character = result["character"]
-    lines = [f"✓ {sheet_mod.name(character)} enters the world"]
-    lines += [f"Note: {w}" for w in result["warnings"]]
-    if result["archived"]:
-        lines.append(f"Archived the outgoing hero to: {result['archived']}")
-    print("\n".join(lines))
-
-
-if __name__ == "__main__":
-    main()

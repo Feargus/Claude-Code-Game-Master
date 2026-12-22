@@ -85,7 +85,7 @@ class JsonOperations:
         """
         filepath = self._resolve_path(filename)
         # Its own temp file per process: two commands writing at once must not
-        # move each other's half-written file into place (tools/common.sh makes
+        # move each other's half-written file into place (command_lock.py makes
         # commands take turns; this is for whatever runs without the wrappers).
         temp_path = filepath.with_suffix(f'.{os.getpid()}.tmp')
 

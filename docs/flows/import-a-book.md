@@ -64,10 +64,9 @@ wiki is incomplete. The new product says those names are not on stage yet.
 
 ## Where an import goes wrong
 
-- A punctuated campaign name splitting across two directories — slug via
-  `campaign_manager.py slugify`; resolve existing folders via `resolve`, never
-  a `tr | sed` pipeline. See the same landmine in older notes: an empty slug
-  joined onto `campaigns/` is what `clean` would read as every campaign.
+- A punctuated campaign name splitting across two directories: every name goes
+  through `CampaignManager._slugify` (a new one) or `_resolve_in` (one that exists),
+  which never give an empty name or a folder outside `campaigns/`.
 - Agents validating against a live campaign file — see
   extraction vs runtime schema
   (legacy extractors only).

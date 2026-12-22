@@ -164,7 +164,7 @@ def test_cli(world):
     r = run("witness", "Tod", "--dry-run")
     assert "npc:Tod would learn 0 fact(s)" in r.stdout and "f2" in r.stdout  # Tod knew f1
     r = run("add", "It rained there", "--at", "The Sanguine Ring", "--nowhere")
-    assert r.returncode == 1 and "not both" in r.stderr
+    assert r.returncode == 1 and "--nowhere: not allowed with argument --at" in r.stderr
 
 
 def test_a_version_belongs_to_its_truths_plot(world):

@@ -6,8 +6,9 @@ The tick is all-or-nothing, warns past an advisory cap, and rolls back whole.
 """
 
 import json
+import os
+import re
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -124,19 +125,21 @@ def test_the_check_leaves_out_the_ticks_own_consequences(dcc_world, monkeypatch)
 
 def _cli(world, *args):
     root = Path(__file__).resolve().parent.parent
-    return subprocess.run([sys.executable, str(root / "lib" / "world_tick.py"), *args],
-                          capture_output=True, text=True, cwd=str(Path(world).parent))
+    return subprocess.run(["bash", str(root / "tools" / "gm-session.sh"), *args], capture_output=True,
+                          text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=str(world)))
 
 
-def test_cli_apply_and_rollback(dcc_world):
-    r = _cli(dcc_world, "apply", json.dumps([{"fact": "a rumor spreads"}]))
+def test_cli_apply_log_and_rollback(dcc_world):
+    r = _cli(dcc_world, "world-tick", json.dumps([{"fact": "a rumor spreads"}]))
     assert r.returncode == 0, r.stderr
     assert r.stdout.splitlines()[0].startswith("[SUCCESS] Applied f")
-    r = _cli(dcc_world, "rollback")
+    first, text = _cli(dcc_world, "world-tick-log").stdout.splitlines()[-2:]
+    assert re.search(r": f\d+$", first) and text == "  a rumor spreads"
+    r = _cli(dcc_world, "world-tick-rollback")
     assert r.stdout == "[SUCCESS] Rolled back the last world tick\n"
 
 
 def test_cli_refusal_says_nothing_was_kept(dcc_world):
-    r = _cli(dcc_world, "apply", json.dumps([{"consequence": {"text": "x"}}]))
+    r = _cli(dcc_world, "world-tick", json.dumps([{"consequence": {"text": "x"}}]))
     assert r.returncode == 1
     assert "Nothing from this tick was kept" in r.stderr

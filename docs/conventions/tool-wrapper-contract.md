@@ -1,13 +1,8 @@
 # The tool wrapper contract
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
-
-Three layers, no exceptions: **`tools/gm-*.sh` → `lib/*.py` → per-campaign JSON**. The
-wrapper resolves the interpreter and the campaign; the manager holds the logic; state lives
-on disk as plain JSON under `world-state/campaigns/<name>/`.
-
-Always invoke as `bash tools/gm-<tool>.sh <command>`, never the Python directly — the
-wrapper is what supplies the campaign resolution below.
+Three layers: **`tools/gm-<tool>.sh` → `lib/<module>.py` → the campaign's JSON files** in
+`world-state/campaigns/<name>/`. The GM runs `bash tools/gm-<tool>.sh <command> …`; the
+module reads the words, does the work and prints what happened.
 
 **The GM knows the tools only from outside:** their output, their help and its own
 instructions (`CLAUDE.md`, the skills, the command files). It never reads `lib/`, `tools/`
@@ -16,73 +11,65 @@ write (an opening, a rule's definition) is given in full in the command's help o
 instructions, never as "the fields: `lib/opening.py`". When something the GM needs is
 missing there, the fix is to add it there, not to let the GM read the code.
 
-## What `common.sh` guarantees before a manager runs
+## A wrapper only passes the words on
 
-Every wrapper sources it, and inherits:
+Every wrapper is the same two lines: it loads `common.sh`, then calls
+`run_tool <module>.py "$@"`. `common.sh` does three things:
 
-- **`PYTHON_CMD`** — `uv run python` if `uv` is on PATH, else `python3`, else `python`.
-  This is why project instructions say never to call bare `python`: the wrapper already
-  chose, and choosing differently skips the venv.
-- **Path anchoring** — `PROJECT_ROOT` is derived from the script's own location, and
-  `common.sh` then **`cd`s there**, so tools work from any working directory. Deriving the
-  root is not enough on its own: with no `GM_WORLD_STATE_BASE` in the environment the
-  Python side falls back to the *relative* path `world-state`, which resolves against
-  whatever directory the caller was in — `cd /tmp && bash <repo>/tools/gm-note.sh
-  categories` reported no active campaign and left a stray `/tmp/world-state/` behind. The
-  `cd` is what closes that, for every wrapper at once. Because it moves the process,
-  `common.sh` first saves the caller's directory as **`CALLER_PWD`**: any verb taking a
-  path argument must resolve a relative one against **two anchors, in order** —
-  `CALLER_PWD` first, then `PROJECT_ROOT` — and only then report it missing, naming both
-  places it looked. Both anchors are real: a human types a path relative to their own
-  directory, while a *tool* emits one relative to the project root every wrapper now
-  stands in. A tool that emits a `world-state/campaigns/<name>/authored-canon.md`
-  binder and pipes it straight into `gm-extract.sh prepare <document>` (today's only
-  such verb) would, with `CALLER_PWD` as the sole anchor, fail from every directory but
-  the repo root.
-- **`WORLD_STATE_BASE`** — `$PROJECT_ROOT/world-state`, unless `GM_WORLD_STATE_BASE` is
-  set in the environment, which wins. That env var is the isolation seam: the Python side
-  honours it too (`resolve_world_state_base`, `lib/campaign_manager.py`) whenever a manager
-  is constructed without an explicit directory, so exporting it moves a whole wrapper +
-  manager run onto another world-state tree. Tests that drive the real wrappers point it at
-  a tmp tree instead of mutating the player's live campaign.
-  The `cd` sharpens the trap on the other side of that seam: a manager that BYPASSES
-  `resolve_world_state_base` (as `AgentExtractor` did — it takes its default raw) resolves
-  `world-state` to the **live** tree no matter what the environment says.
-  `lib/agent_extractor.py` did exactly that and wrote whole campaigns
-  into the developer's world-state during tests, so the rule is that a wrapper hands its
-  manager the base explicitly — `--world-state "$WORLD_STATE_BASE"` (`gm-extract.sh`)
-  or a `$CAMPAIGN_DIR` built from it.
-- **`GM_TOOL`** — the wrapper's own name (`gm-note.sh`), exported for the Python behind
-  it. Every manager builds its command line with `cli_output.Parser`, so a mistake in a
-  command is one `[ERROR]` line naming the tool as the GM calls it, never the Python file:
-  for an unrecognized argument, its usual cause (a name of several words without quotes);
-  otherwise, the usage of the subcommand that failed.
-- **`require_active_campaign`** — multi-campaign support is a single file,
-  `world-state/active-campaign.txt`. Every tool reads it; nothing takes a campaign
-  argument by default. It is the ONLY campaign guard (`gm-extract.sh`'s `require_campaign`
-  is a name *resolver* — explicit-arg-else-active — not a guard copy): wrapper-local copies drift out of
-  sync with it (three once did, and kept telling the player to run `/new-game` when the
-  real fix was `gm-campaign.sh switch`), so the failure text lives in `common.sh` and names
-  both repairs — activate a campaign on disk, or start a fresh adventure. A wrapper adds
-  only its own routing around the call: usage and mistyped verbs answer BEFORE the guard so
-  a typo reports itself as a typo (`gm-session.sh`), and a verb that legitimately runs
-  pre-activation takes an explicit campaign name in any argument position instead
-  (`gm-extract.sh`'s campaign-named verbs).
+- It goes to the project's folder, wherever the command was typed: the managers look for
+  `world-state/` in the working directory.
+- It keeps the place where the command was typed in `CALLER_PWD`, for a path given
+  relative to it (`gm-extract.sh prepare <file>`, the only one). Such a path is looked for
+  there first, then in the project's folder, which is how a tool prints one.
+- It finds Python: `uv run python` where there is `uv`, else `python3` or `python`.
+
+## The module defines its words
+
+Each module has a `build_parser()`: the tool's commands, and every word and option with its
+explanation, beside the code that reads them (`Parser`, `lib/cli_output.py`). A tool whose
+commands live in several modules collects them: `gm-session.sh move` is defined in
+`travel.py`, the opening in `opening.py`, the world tick in `world_tick.py`. From that one
+definition come:
+
+- **The help.** `gm-x.sh --help`, or the tool alone, lists its commands, each with its usage
+  and a line; `gm-x.sh <command> --help` explains every word, and gives the form of any JSON
+  it takes. Help needs no campaign.
+- **The mistakes.** One `[ERROR]` line naming the tool as the GM calls it, with the usual
+  cause or the usage of the command that was called; exit code 1.
+- **The active campaign.** A command needs one unless it is defined with
+  `needs_campaign=False`. Without one it stops, and says how to get one
+  (`require_campaign`). The words are read first, so a typo is reported as a typo.
+- **The commands' turns.** One command at a time works on a campaign, since each reads the
+  files, changes them and writes them back (`lib/command_lock.py`). A command that changes
+  no records and may run for minutes is defined with `takes_turns=False`.
+
+`tests/test_help.py` checks that every wrapper only passes its words on, that every command
+has its line and every word its explanation. `tests/test_commands_in_the_instructions.py`
+checks that every command written in `CLAUDE.md`, the skills, the command files and the
+agents exists, with its options.
+
+## Which world-state, which campaign
+
+- `world-state/` in the project's folder, unless `GM_WORLD_STATE_BASE` names another: the
+  tests point it at a temporary one instead of the player's campaigns. A manager made
+  without a folder of its own reads it (`resolve_world_state_base`,
+  `lib/campaign_manager.py`); one that bypasses that works on the player's campaigns
+  whatever the variable says.
+- The active campaign is the one this Claude Code session switched to
+  (`world-state/sessions/<id>`), else the last one any session did
+  (`world-state/active-campaign.txt`): `CampaignManager.get_active`.
 
 ## Output is text, for the GM
 
 What a command prints, and how, is in [output.md](output.md). There is no machine format:
-`--json` was removed on 2026-11-22 (the GM used it once in about a thousand tool calls,
-and of 29 commands checked, 8 accepted it but printed text and 10 refused it). Tests call the managers' functions,
-or read the campaign files a command wrote. JSON is only ever input
-(`cli_output.json_input`: the opening, a beat, a character).
+the tests call the managers' functions, or read the campaign files a command wrote. JSON is
+only ever input (`cli_output.json_input`: the opening, a beat, a character).
 
-## Input validation is a manager concern, not a wrapper one
+## Input is checked by the managers
 
-`lib/validators.py` holds the shared input guards (names, attitudes, dice notation) that
-managers call before writing. The wrapper layer validates almost nothing — `common.sh` has
-a `validate_name`, but the real trust boundary is inside the Python. A manager that skips
-`Validators` writes whatever it was handed straight to disk.
+The parser checks the form of the words; what they mean (a known place, a skill that
+exists, an attitude in adjectives) is checked by the manager before it writes, so that a
+JSON input and another module's call are held to the same.
 
 ## Related
 

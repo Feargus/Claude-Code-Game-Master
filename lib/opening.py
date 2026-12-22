@@ -1,63 +1,18 @@
-#!/usr/bin/env python3
 """The opening: a new campaign's first scene, set up in one go.
 
-One JSON object, applied all-or-nothing through the same functions play uses, so
-everything it makes is an ordinary record afterwards: places, NPCs, the scene
-list, a plot, facts, clocks, consequences. Nothing is kept as a separate "pack"
-that could go stale. Run it once,
-after the character exists and the player has said where and when to start.
+One JSON object (its form is the command's help, `add_command`), applied all-or-nothing
+through the same functions play uses, so everything it makes is an ordinary record
+afterwards: places, NPCs, the scene list, a plot, facts, clocks, consequences. Nothing is
+kept as a separate "pack" that could go stale. Run it once, after the character exists and
+the player has said where and when to start.
 
-  {"time": "2187-10-25 19:00",                       optional: the start, as gm-time.sh set
-   "place": {"name": "Lanternside", "position": "Level 40 of the Spine",
-             "description": "...", "aliases": ["..."]},
-   "exits": [{"name": "The Lantern noodle stall", "position": "...",
-              "description": "...", "path": "visible from here",
-              "aliases": ["the Lantern"]}],
-   "npcs": [{"name": "Auntie Ro", "who": "...", "attitude": "friendly",
-             "aliases": ["Ro"], "location": ["The Lantern noodle stall"],
-             "present": true, "physique": "...", "big_five": "O0 C2 E1 A1 N-1",
-             "voice": "..."}],
-   "plot": {"name": "The Writ", "kind": "main",
-            "hook": "Dekker's crew walks into the market with a writ ...",
-            "owner": "Dekker", "goal": "clear the market by the end of the week",
-            "involves": ["Dekker", "Seraphine Halcyon-Vey", "The Chrome"]},
-   "developments": [...]}
-
-- A place or NPC that already exists (an import made it) is given by its name
-  alone and used as it is; a place with no description yet needs one given. A new place, exits included, needs a `description`
-  (what it is like, a sentence or two: on disk before it is narrated) and a
-  `position` (an exit's defaults to "next to <the place>"). A new place needs a way to
-  the world made before it: once any place is on record, one of its exits is such a
-  place, with the `path` there. An exit inside the
-  place (a room upstairs, its back alley) is a location in its site:
-  "<the place>#<the room>", with no path, since every location in a site
-  reaches every other. A new NPC needs
-  `who`, and `aliases` when the name has several words (`[]` if there is no
-  shorter name: check_short_names), and is usually found in the place unless `location` or
-  `"nowhere": true` says otherwise. NPCs are in the
-  scene unless `"present": false`. Any sheet text field can be given too
-  (sheet.TEXT_FIELDS: physique, style, presence, big_five, voice, tells, want,
-  fears, ...). `attitude`, their attitude towards the player as one or more adjectives
-  ("wary", "fond, exasperated"; leave it out if they have none), becomes a fact
-  they hold. `character_knows`: what the character knows of them, a sentence
-  ("Rook has known Mother Sable since he was nineteen: she runs the Velvet
-  Concern"), becomes a fact only the character holds, so it is on their card;
-  leave it out for someone the character has never heard of. A new NPC or place
-  whose name is close to an existing one is refused unless the entry has
-  `"another": true`.
-- The plot is required: every campaign starts with at least one. Its `name` is a
-  short key (plot_manager.check_key); its `hook`, the problem that won't wait, is
-  where it stands at the start; its `goal` is what it is after (the owner's aim,
-  or what solving its problem means); `owner` says whose goal it is, if
-  anyone's; `kind` is one of schemas.PLOT_KINDS (default main). `involves` names
-  people and places that exist already, sketches included (/new-game step 2c);
-  those still sketches are the horizon: named, and not built until play walks
-  there. An existing plot can be given by name ("plot": "<name>", plus "hook").
-- `developments`: the premise, the secrets, the antagonist's clock and any
-  consequences, in the form /gm world takes (world_tick.py): each a fact with its
-  holders, whoever did it or saw it ("Nausicaa hid the chip": Nausicaa; none
-  given: nobody, for what nobody knows yet), optionally a consequence and a clock.
-  Each belongs to the opening's plot unless it names another ("plot").
+- The plot is required: every campaign starts with at least one. Its `hook`, the problem
+  that won't wait, is where it stands at the start. `involves` names people and places
+  that exist already, sketches included (/new-game step 2c); those still sketches are the
+  horizon: named, and not built until play walks there.
+- `attitude` becomes a fact the NPC holds about the player, `character_knows` one that only
+  the character holds, so it is on that NPC's card.
+- `developments` are a world tick's (world_tick.py), without its log.
 """
 
 import contextlib
@@ -102,7 +57,7 @@ class Opening:
     @staticmethod
     def check(spec: Any) -> None:
         if not isinstance(spec, dict):
-            raise OpeningError("The opening is a JSON object (see opening.py).")
+            raise OpeningError("The opening is one JSON object: gm-session.sh opening --help.")
         unknown = set(spec) - {"time", "place", "exits", "npcs", "plot", "hook", "developments"}
         if unknown:
             raise OpeningError(f"Unknown field(s): {', '.join(sorted(unknown))}.")
@@ -424,26 +379,53 @@ def summary(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
-    """opening.py '<json>' (see the module docstring)."""
-    from cli_output import emit_error
-    args = sys.argv[1:]
-    if len(args) > 1:
-        print("Usage: gm-session.sh opening <<'EOF' (the JSON) EOF   (the fields: lib/opening.py)",
-              file=sys.stderr)
-        return 1
-    from cli_output import json_input
+def add_command(sub) -> None:
+    from cli_output import JSON_AFTER
+    from schemas import PLOT_KINDS
+    p = sub.add_parser(
+        "opening", help="a new campaign's first scene, set up in one go", description=(
+            "A new campaign's first scene, set up in one go, once the character exists: the place and its "
+            "exits, the people there, the main plot, facts, clocks. If any part is refused, nothing is kept."),
+        notes=f"""gm-session.sh opening <<'EOF'
+{{"time": "2187-10-25 19:00",
+ "place": {{"name": "Lanternside", "position": "Level 40 of the Spine",
+           "description": "<what it is like>"}},
+ "exits": [{{"name": "<a place on record>", "path": "<how one gets there>"}},
+           {{"name": "The Lantern noodle stall", "position": "<where it is>",
+            "path": "visible from here", "description": "<what it is like>",
+            "aliases": ["the Lantern"]}},
+           {{"name": "Lanternside#<a room or an alley of it>", "description": "<what it is like>"}}],
+ "npcs": [{{"name": "Auntie Ro", "aliases": ["Ro"], "who": "<who they are>",
+           "attitude": "fond, wary", "physique": "...", "style": "...", "presence": "...",
+           "big_five": "O0 C2 E1 A1 N-1", "voice": "...",
+           "character_knows": "<what the character knows of them>"}}],
+ "plot": {{"name": "The Writ", "kind": "main",
+          "hook": "<where it stands at the start: the problem that won't wait>",
+          "goal": "<what it is after: the owner's aim, or what solving it means>",
+          "owner": "<whose goal it is, if anyone's>",
+          "involves": ["<a person, place or faction on record>"]}},
+ "developments": [
+   {{"fact": "<the premise, or a secret>", "holders": ["<who knows it>"]}},
+   {{"fact": "<what the antagonist is doing>", "holders": ["npc:Dekker"],
+    "clock": {{"name": "Eviction", "text": "<their aim>", "segments": 4, "due_in": "3d",
+              "consequence": "<what happens when it is full>"}}}}]}}
+EOF
+  time          the start, as gm-time.sh set takes it; left out if it is set already
+  place         a new one needs a position and a description, one on record only its name (and a description, if it has none yet)
+  exits         as the place; the position may be left out ("next to <the place>"). Once any place is on record, a new place needs an exit to one. A room or an alley of the place needs no path
+  npcs          a new one needs who, and aliases if the name has several words ([]: there is no shorter one); one on record only the name. Left out: attitude if they have none, character_knows for a stranger. Also: location, where they are usually found, if not here (a list), or "nowhere": true; "present": false, not in the scene; any other field of the sheet (tells, want, need, values, fears, goal, ...)
+  plot          one on record: its name alone, with "hook" beside it. Kinds: {", ".join(PLOT_KINDS)}
+  developments  what has happened by the start, with the fields of gm-session.sh world-tick --help; they belong to this plot unless they name another
+"another": true in an entry says that a new place or person whose name is close to one on record is someone or somewhere else.""")
+    p.add_argument("opening", nargs="?", metavar="JSON", help=JSON_AFTER)
+    p.set_defaults(run=set_up)
+
+
+def set_up(args) -> int:
+    from cli_output import emit_error, json_input
     try:
-        spec = json_input(args[0] if args else None, "the opening")
-    except ValueError as error:
-        return emit_error(str(error))
-    try:
-        result = Opening().apply(spec)
-    except OpeningError as error:
-        return emit_error(str(error))
+        result = Opening().apply(json_input(args.opening, "the opening"))
+    except ValueError as error:                  # an OpeningError, or no valid JSON
+        return emit_error(error)
     print(summary(result))
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -4,7 +4,6 @@ World statistics module for GM tools
 Provides counts and summaries of world state
 """
 
-import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -222,38 +221,17 @@ class WorldStats:
                 print(f"  - {char['name']} - Level {char['level']}")
 
 
-    def print_counts(self):
-        """Print simple counts for preview"""
-        counts = self.get_counts()
-        print(f"  - {counts['npcs']} NPCs")
-        print(f"  - {counts['locations']} Locations")
-        print(f"  - {counts['facts']} Facts")
-        print(f"  - {counts['consequences_active'] + counts['consequences_resolved']} Consequences")
-        print(f"  - {counts['characters']} Characters")
+def build_parser():
+    from cli_output import Parser
+    parser = Parser("gm-overview.sh", "The campaign in numbers: how many people, places, facts, "
+                                      "consequences and plots there are.")
+    parser.add_argument("--detailed", action="store_true", help="with the first of each by name")
+    return parser
 
 
 def main():
-    """CLI interface for world statistics"""
-
-    from cli_output import Parser
-    parser = Parser(description='World state statistics')
-    parser.add_argument('action', nargs='?', default='overview',
-                        choices=['overview', 'counts', 'json'],
-                        help='Action to perform')
-    parser.add_argument('--detailed', '-d', action='store_true',
-                        help='Show detailed information')
-
-    args = parser.parse_args()
-
-    stats = WorldStats()
-
-    if args.action == 'overview':
-        stats.print_overview(args.detailed)
-    elif args.action == 'counts':
-        stats.print_counts()
-    elif args.action == 'json':
-        overview = stats.get_overview(args.detailed)
-        print(json.dumps(overview, indent=2))
+    args = build_parser().parse_args()
+    WorldStats().print_overview(args.detailed)
 
 
 if __name__ == "__main__":

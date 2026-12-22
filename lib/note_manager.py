@@ -18,6 +18,8 @@ from game_time import STORED_FORMAT, current_time, stored_time
 from json_ops import JsonOperations
 
 TRUTH_VALUES = ("partial", "wrong")  # a missing `truth` means true
+BEAT_FIELDS = ("fact", "about", "not_about", "holders", "also", "secret", "truth", "version_of",
+               "at", "nowhere", "plot", "when", "from")          # of a fact given as JSON
 
 
 def check_attitude(raw) -> tuple:
@@ -985,17 +987,13 @@ class NoteManager:
     def beat(self, items) -> list:
         """Several facts of one beat at once, all checked before any is written.
 
-        Each item is a fact as `add` takes it ({"fact", "about", "not_about",
-        "holders", "also", "secret", "truth", "version_of", "at", "nowhere",
-        "plot", "when", "from"}; "plot" is one plot's name or a list, as `--plot` is on the
-        command line, the opening and the world tick); `version_of` may name an
-        earlier item of the same call as
+        Each item is a fact as `add` takes it (BEAT_FIELDS; "plot" is one plot's name or a
+        list, as `--plot` is on the command line, the opening and the world tick);
+        `version_of` may name an earlier item of the same call as
         "#1", "#2", ... (a deception: the truth first, then the false impression
         the fooled one holds). Returns the new ids; raises ValueError and writes
         nothing if any item is refused.
         """
-        allowed = {"fact", "about", "not_about", "holders", "also", "secret",
-                   "truth", "version_of", "at", "nowhere", "plot", "when", "from"}
         def as_list(value):
             return None if value is None else [value] if isinstance(value, str) else list(value)
         if not isinstance(items, list) or not items:
@@ -1007,7 +1005,7 @@ class NoteManager:
             if not isinstance(item, dict) or not str(item.get("fact") or "").strip():
                 errors.append(f"{where} needs a \"fact\".")
                 continue
-            extra = set(item) - allowed
+            extra = set(item) - set(BEAT_FIELDS)
             if "category" in extra:
                 errors.append(f"{where}: a fact has no category; leave \"category\" out.")
                 extra.discard("category")
@@ -1120,106 +1118,152 @@ def _print_found(found: list, limit: int, filtered: bool = True) -> None:
             print(f"+{more} older: narrow it with {NARROW}")
 
 
-def main():
-    """CLI interface for note management."""
+def build_parser():
     import argparse
 
-    from cli_output import Parser
-    parser = Parser(description="Facts")
+    from cli_output import JSON_AFTER, Parser
+    parser = Parser(
+        "gm-note.sh", "facts: what is true or has happened, each with who knows it.",
+        notes='The word add may be left out: gm-note.sh "Wren paid off Dekker" --about location:Lanternside\n'
+              "Who or what a fact is about: player, npc:<name>, location:<name>, faction:<name>. Its holders, "
+              "who know it: player, npc:<name>, street (the word on the street), public (everyone).")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("add", help="record a fact")
-    p.add_argument("fact")
-    p.add_argument("more", nargs="*", help=argparse.SUPPRESS)   # the old form: <category> <fact>
-    p.add_argument("--about", action="append", default=[],
-                   help="who or what it concerns (repeatable): player, npc:<name>, location:<name>")
-    p.add_argument("--not-about", dest="not_about", action="append", default=[],
-                   help="a name found in the text that the fact is not about")
-    p_add = p
-    p_add.add_argument("--holders", action="append",
-                       help="who knows it (repeatable), instead of the default: the player "
-                            "and the NPCs present. player, npc:<name>, street, public")
-    p_add.add_argument("--also", action="append",
-                       help="who else knows it, on top of the default (repeatable)")
-    p_add.add_argument("--secret", action="store_true", help="nobody knows it yet (a clue nobody has found); what only others "
-                            "know is theirs: --holders")
-    p_add.add_argument("--truth", choices=list(TRUTH_VALUES),
-                       help="partial (true, but leaves things out) or wrong; default true")
-    p_add.add_argument("--version-of", dest="version_of",
-                       help="the id of the fullest true version of this fact")
-    p_add.add_argument("--at", help="where it happened (default: the current location)")
-    p_add.add_argument("--nowhere", action="store_true",
-                       help="it happened nowhere in particular (a truth, a secret, off-screen)")
-    p_add.add_argument("--plot", action="append", dest="plots", default=[],
-                       help="the plot it belongs to (repeatable)")
-    p_add.add_argument("--when", help="when it happened, if earlier than now: \"YYYY-MM-DD HH:MM\"")
-    p_add.add_argument("--from", dest="by",
-                       help="who said it (an NPC): they know it too; a version they tell "
-                            "needs them to know a version of its truth")
-    p = sub.add_parser("plot", help="add recorded facts to a plot, or take them out")
-    p.add_argument("fact_id", nargs="+")
-    p.add_argument("--add", action="append", default=[])
-    p.add_argument("--remove", action="append", default=[])
-    p = sub.add_parser("truth", help="mark a recorded fact true, partial or wrong")
-    p.add_argument("fact_id")
-    p.add_argument("truth", choices=["true"] + list(TRUTH_VALUES))
-    p.add_argument("--version-of", dest="version_of")
-    p.add_argument("--no-version", dest="no_version", action="store_true",
-                   help="drop the link to the true version")
-    p = sub.add_parser("edit", help="give a recorded fact a new text")
-    p.add_argument("fact_id")
-    p.add_argument("text")
-    p = sub.add_parser("remove", help="take a fact recorded by mistake out of play")
-    p.add_argument("fact_id")
+    truth = "partial (true, but it leaves things out) or wrong"
+    nowhere = "it happened nowhere in particular (a truth, a secret, something off-screen)"
+
+    p = sub.add_parser("add", help="record a fact, a sentence or two", description=(
+        "Record a fact: a sentence or two on what is true or has happened. The word add may be left out. "
+        "Without --holders, --also or --secret, those present know it: the player, the party and the "
+        "scene list (gm-scene.sh). Without --at or --nowhere it happened here if someone here knows it, "
+        "else nowhere in particular."))
+    p.add_argument("fact", help="the sentence, in quotes and without a category in front")
+    p.add_argument("more", nargs="*", help=argparse.SUPPRESS)          # <category> <fact>: refused
+    p.add_argument("--about", action="append", metavar="who or what", default=[],
+                   help="who or what it concerns; the names found in the text are added by themselves")
+    p.add_argument("--not-about", dest="not_about", action="append", metavar="who or what", default=[],
+                   help="a name found in the text that it isn't about")
+    knows = p.add_mutually_exclusive_group()
+    knows.add_argument("--holders", action="append", metavar="holder",
+                       help="who knows it, instead of those present")
+    knows.add_argument("--also", action="append", metavar="holder",
+                       help="who else knows it, besides those present")
+    knows.add_argument("--secret", action="store_true",
+                       help="nobody knows it yet (a clue nobody has found); what only others know is "
+                            "theirs: --holders")
+    p.add_argument("--truth", choices=TRUTH_VALUES, help=truth)
+    p.add_argument("--version-of", dest="version_of", metavar="fact id",
+                   help="the fullest true version of it")
+    where = p.add_mutually_exclusive_group()
+    where.add_argument("--at", metavar="place", help="where it happened, if not here")
+    where.add_argument("--nowhere", action="store_true", help=nowhere)
+    p.add_argument("--plot", action="append", dest="plots", metavar="plot", default=[],
+                   help="a plot it belongs to")
+    p.add_argument("--when", metavar="time", help='when it happened, if earlier than now: "YYYY-MM-DD HH:MM"')
+    p.add_argument("--from", dest="by", metavar="npc",
+                   help="who said it (what they told, a lie, half of it): they know it too. A version they "
+                        "tell needs them to know a version of its truth")
+
+    p = sub.add_parser("beat", help="record several facts of one beat at once, all or none", notes=(
+        """gm-note.sh beat <<'EOF'
+[{"fact": "<what everyone saw>"},
+ {"fact": "<the hidden part>", "holders": ["player", "npc:Tod"]},
+ {"fact": "<what the fooled one now believes>", "holders": ["npc:Benno Rusk"],
+  "truth": "wrong", "version_of": "#2"}]
+EOF
+"#2" is the second fact of this call. The fields are the options of gm-note.sh add: """
+        + ", ".join(BEAT_FIELDS) + "."))
+    p.add_argument("facts", nargs="?", metavar="JSON", help=JSON_AFTER)
+
     p = sub.add_parser("tell", help="someone learns recorded facts")
-    p.add_argument("words", nargs="+", metavar="<fact id>... <holder>",
-                   help="the facts first, then who learns them")
-    p.add_argument("--from", dest="by", help="who told them (they must know it)")
-    p = sub.add_parser("at", help="change where a recorded fact happened")
-    p.add_argument("fact_id")
-    p.add_argument("place", nargs="?")
-    p.add_argument("--nowhere", action="store_true",
-                   help="it happened nowhere in particular (a truth, a secret, off-screen)")
-    p = sub.add_parser("about", help="change a recorded fact's about")
-    p.add_argument("fact_id")
-    p.add_argument("--add", action="append", default=[])
-    p.add_argument("--remove", action="append", default=[])
-    p = sub.add_parser("holders", help="take off a recorded fact who was put there by mistake")
-    p.add_argument("fact_id")
-    p.add_argument("--remove", action="append", required=True)
-    p = sub.add_parser("show", help="facts in full, by id")
-    p.add_argument("fact_ids", nargs="+")
-    p = sub.add_parser("find", help="facts by who knows them, who they are about, ...")
-    p.add_argument("--held-by", dest="held_by", action="append", default=[],
-                   help="who knows it (repeatable; public facts count, street ones don't)")
-    p.add_argument("--about", action="append", default=[], help="who or what it concerns (repeatable)")
-    p.add_argument("--secret", action="store_true", help="nobody knows it")
-    p.add_argument("--hidden", action="store_true", help="the player doesn't know it")
-    p.add_argument("--truth", choices=list(TRUTH_VALUES))
-    p.add_argument("--text", help="words that must all occur in it")
-    p.add_argument("--at", help="where it happened")
-    p.add_argument("--plot", help="the plot it belongs to")
-    p.add_argument("--limit", type=int, default=10, help="how many (0: all); newest first")
-    p.add_argument("--like", metavar="QUESTION",
-                   help="rank by meaning, best first (recall.py): --held-by, --hidden, --secret, "
-                        "--truth, --text still filter; --about, --at, --plot only "
-                        "raise a fact's rank")
-    p = sub.add_parser("beat", help="several facts of one beat at once")
-    p.add_argument("facts", nargs="?", help='JSON list: [{"fact": ..., "holders": [...], ...}, ...]; '
-                                 'version_of may be "#1" (an earlier fact of this beat). '
-                                 "Left out: read from after the command (<<'EOF' ... EOF)")
-    p = sub.add_parser("witness", help="someone was there: they learn what happened at a place")
-    p.add_argument("who")
-    p.add_argument("--at", help="the place (default: the current location)")
-    p.add_argument("--from", dest="since", help='game time "YYYY-MM-DD HH:MM"')
-    p.add_argument("--to", dest="until", help='game time "YYYY-MM-DD HH:MM"')
-    p.add_argument("--include", action="append", default=[],
-                   help="also teach this suggested fact (a secret, a fact only others hold)")
-    p.add_argument("--dry-run", dest="dry_run", action="store_true", help="only list")
-    p = sub.add_parser("recent", help="the latest facts")
-    p.add_argument("count", type=int, nargs="?", default=10)
-    args = parser.parse_args()
-    if not args.action:
-        parser.print_help()
+    p.add_argument("words", nargs="+", metavar="<fact id>... <holder>...",
+                   help="the facts, then who learns them")
+    p.add_argument("--from", dest="by", metavar="npc", help="who told them, if someone did; they must know it")
+    p = sub.add_parser("witness", help="someone was there: they learn what happened at a place", description=(
+        "Someone was there, before they had a name perhaps: they learn what happened there in the open. "
+        "Secrets, facts only others hold and wrong beliefs are listed, not taught."))
+    p.add_argument("who", metavar="npc", help="who was there")
+    p.add_argument("--at", metavar="place", help="where, if not here")
+    p.add_argument("--from", dest="since", metavar="time", help='only from then on: "YYYY-MM-DD HH:MM"')
+    p.add_argument("--to", dest="until", metavar="time", help='only until then: "YYYY-MM-DD HH:MM"')
+    p.add_argument("--include", action="append", metavar="fact id", default=[],
+                   help="one of the facts only listed that they could have perceived: they learn it too")
+    p.add_argument("--dry-run", dest="dry_run", action="store_true", help="only list what they would learn")
+
+    p = sub.add_parser("edit", help="give a fact a new text")
+    p.add_argument("fact_id", help="the fact")
+    p.add_argument("text", help="what it says now")
+    p = sub.add_parser("truth", help="mark a fact true, partial or wrong")
+    p.add_argument("fact_id", help="the fact")
+    p.add_argument("truth", choices=("true", *TRUTH_VALUES), help=f"true, {truth}")
+    version = p.add_mutually_exclusive_group()
+    version.add_argument("--version-of", dest="version_of", metavar="fact id",
+                         help="the fullest true version of it")
+    version.add_argument("--no-version", dest="no_version", action="store_true",
+                         help="it is a version of no other fact any more")
+    p = sub.add_parser("at", help="change where a fact happened")
+    p.add_argument("fact_id", help="the fact")
+    where = p.add_mutually_exclusive_group(required=True)
+    where.add_argument("place", nargs="?", help="where it happened")
+    where.add_argument("--nowhere", action="store_true", help=nowhere)
+    p = sub.add_parser("about", help="change who or what a fact is about, or show it")
+    p.add_argument("fact_id", help="the fact")
+    p.add_argument("--add", action="append", metavar="who or what", default=[], help="it concerns them too")
+    p.add_argument("--remove", action="append", metavar="who or what", default=[], help="it doesn't concern them")
+    p = sub.add_parser("plot", help="add facts to a plot, or take them out")
+    p.add_argument("fact_id", nargs="+", help="each fact")
+    p.add_argument("--add", action="append", metavar="plot", default=[], help="they belong to it")
+    p.add_argument("--remove", action="append", metavar="plot", default=[], help="they don't")
+    p = sub.add_parser("holders", help="take off who was put on a fact by mistake; who learns it: tell")
+    p.add_argument("fact_id", help="the fact")
+    p.add_argument("--remove", action="append", metavar="holder", required=True, help="who doesn't know it")
+    p = sub.add_parser("remove", help="take out a fact recorded by mistake, or twice")
+    p.add_argument("fact_id", help="the fact")
+
+    p = sub.add_parser("show", help="facts in full: who knows them, their truth and versions")
+    p.add_argument("fact_ids", nargs="+", metavar="fact id", help="each fact")
+    p = sub.add_parser("find", help="facts by who knows them, what they are about, or their meaning",
+                       description="Facts by who knows them, who or what they are about, where they "
+                                   "happened; the newest first. The options combine.")
+    p.add_argument("--held-by", dest="held_by", action="append", metavar="holder", default=[],
+                   help="known to them (what is public counts, what is on the street doesn't)")
+    p.add_argument("--about", action="append", metavar="who or what", default=[], help="concerning them")
+    hidden = p.add_mutually_exclusive_group()
+    hidden.add_argument("--secret", action="store_true", help="known to nobody")
+    hidden.add_argument("--hidden", action="store_true", help="not known to the player")
+    p.add_argument("--truth", choices=TRUTH_VALUES, help="only the partial, or the wrong ones")
+    p.add_argument("--text", metavar="words", help="with all of these words in it")
+    p.add_argument("--at", metavar="place", help="that happened there")
+    p.add_argument("--plot", metavar="plot", help="that belong to it")
+    p.add_argument("--like", metavar="question",
+                   help="ranked by meaning, the best first (\"have we met a clown before?\"); --about, --at "
+                        "and --plot then exclude nothing, they raise a fact's rank")
+    p.add_argument("--limit", type=int, metavar="N", default=10, help="how many at most (10); 0: all")
+    p = sub.add_parser("recent", help="the newest facts")
+    p.add_argument("count", type=int, metavar="N", nargs="?", default=10, help="how many (10)")
+    return parser
+
+
+def _words(parser) -> list[str]:
+    """The words of the command line. Whatever begins with no command is a fact to add, the
+    word `add` left out; a single word there is a slip (a mistyped command, a category), and
+    refused."""
+    words = sys.argv[1:]
+    first = words[0] if words else ""
+    commands = parser._commands()
+    if not first or first in (*commands, "help", "-h", "--help"):
+        return words
+    if not first.startswith("-") and len(first.split()) == 1:
+        raise ValueError(f"gm-note.sh: no command '{first}'. It has: {', '.join(commands)}. A fact is a "
+                         f"sentence in quotes, without a category in front. Nothing was recorded.")
+    return ["add", *words]
+
+
+def main():
+    parser = build_parser()
+    try:
+        args = parser.parse_args(_words(parser))
+    except ValueError as error:
+        print(f"[ERROR] {error}", file=sys.stderr)
         sys.exit(1)
 
     try:
@@ -1230,10 +1274,8 @@ def main():
                     f"A fact has no category: gm-note.sh \"<the fact>\" [--about ...]. "
                     f"Got {1 + len(args.more)} texts, the first \"{args.fact}\"; nothing was recorded.")
             if len(args.fact.split()) < 2:
-                raise ValueError(
-                    f"A fact is a sentence, and \"{args.fact}\" is one word; nothing was recorded. "
-                    f"gm-note.sh \"<the fact>\", or one of: tell, about, plot, truth, edit, remove, "
-                    f"beat, witness, show, find, recent.")
+                raise ValueError(f"A fact is a sentence, and \"{args.fact}\" is one word; nothing was "
+                                 f"recorded.")
             if not manager.add_fact(args.fact,
                                     about=args.about, not_about=args.not_about,
                                     holders=args.holders, secret=args.secret,

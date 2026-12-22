@@ -140,7 +140,7 @@ def test_command_sets_advances_and_shows(dcc_world):
 def test_command_rejects_the_old_form(dcc_world):
     result = _gm_time(dcc_world, "Dusk", "Day of Ash")
     assert result.returncode == 1
-    assert "Usage" in result.stdout
+    assert "no command 'Dusk'. It has: show, advance, set." in result.stderr
 
 
 def test_command_explains_a_bad_duration(dcc_world):

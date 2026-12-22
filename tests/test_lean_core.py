@@ -119,4 +119,4 @@ def test_the_start_of_play_is_one_command():
     for gone in ("start", "status"):
         r = subprocess.run(["bash", str(ROOT / "tools" / "gm-session.sh"), gone],
                            capture_output=True, text=True)
-        assert r.returncode == 1 and "Unknown action" in r.stdout
+        assert r.returncode == 1 and f"no command '{gone}'" in r.stderr

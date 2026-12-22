@@ -11,15 +11,21 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 NOT_A_TOOL = {"gm-statusline.sh"}                 # Claude Code's status line, not a command
-PASSES_ON = re.compile(r'^run_(?:tool|without_campaign) (\w+)\.py "\$@"$', re.M)
 TOOLS = sorted(p.name for p in (ROOT / "tools").glob("gm-*.sh") if p.name not in NOT_A_TOOL)
-CONVERTED = [t for t in TOOLS if PASSES_ON.search((ROOT / "tools" / t).read_text(encoding="utf-8"))]
+WRAPPER = re.compile(r'source "\$\(dirname "\$0"\)/common\.sh"\nrun_tool (\w+)\.py "\$@"')
+
+
+def module_of(tool: str) -> str:
+    """The module a tool's wrapper runs; the wrapper does nothing else."""
+    lines = (ROOT / "tools" / tool).read_text(encoding="utf-8").splitlines()
+    code = "\n".join(line for line in lines if line.strip() and not line.startswith("#"))
+    found = WRAPPER.fullmatch(code)
+    assert found, f"{tool} does more than pass its words on:\n{code}"
+    return found.group(1)
 
 
 def parser_of(tool: str):
-    """The parser behind a tool, from the module its wrapper runs."""
-    module = PASSES_ON.search((ROOT / "tools" / tool).read_text(encoding="utf-8")).group(1)
-    return importlib.import_module(f"lib.{module}").build_parser()
+    return importlib.import_module(f"lib.{module_of(tool)}").build_parser()
 
 
 def every_command(tool: str) -> list:
@@ -28,7 +34,7 @@ def every_command(tool: str) -> list:
     return [parser, *parser._commands().values()]
 
 
-@pytest.mark.parametrize("tool", CONVERTED)
+@pytest.mark.parametrize("tool", TOOLS)
 def test_a_tools_help_explains_all_of_it(tool):
     """Each command has a line, each word and option an explanation, and the help is about
     the tool, not the code: no file of ours, no word that only the code uses."""
@@ -40,12 +46,12 @@ def test_a_tools_help_explains_all_of_it(tool):
         for action in parser._shown():
             assert str(action.help or "").strip(), f"{parser.prog}: {action.dest} isn't explained"
         text = parser.format_help()
-        assert not re.search(r"\\blib/|\\.py\\b|\\btools/", text), parser.prog
+        assert not re.search(r"\blib/|\.py\b|\btools/", text), parser.prog
         assert "_" not in parser.usage_line(), parser.prog             # a name of the code's
         assert max(map(len, text.splitlines())) <= 110, parser.prog
 
 
-@pytest.mark.parametrize("tool", CONVERTED)
+@pytest.mark.parametrize("tool", TOOLS)
 def test_the_tool_answers_help_without_a_campaign(tool, isolated_world_state):
     """Through the wrapper, for the tool and for one of its commands."""
     commands = list(parser_of(tool)._commands())
@@ -54,10 +60,3 @@ def test_the_tool_answers_help_without_a_campaign(tool, isolated_world_state):
                               capture_output=True, text=True)
         assert (done.returncode, done.stderr) == (0, ""), (tool, words)
         assert " ".join([tool, *words]) in done.stdout.splitlines()[0]
-
-
-@pytest.mark.parametrize("tool", CONVERTED)
-def test_a_wrapper_only_passes_the_words_on(tool):
-    lines = (ROOT / "tools" / tool).read_text(encoding="utf-8").splitlines()
-    code = [line for line in lines[1:] if line.strip() and not line.startswith("#")]
-    assert len(code) <= 3 and code[-1].startswith("run_"), tool

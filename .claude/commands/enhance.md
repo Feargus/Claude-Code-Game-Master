@@ -35,13 +35,13 @@ If no entity found, use **Option A: Exploratory Search** instead.
 Use when searching for general information:
 
 ```bash
-bash tools/gm-enhance.sh search "$ARGUMENTS" -n 15
+bash tools/gm-search.sh "$ARGUMENTS" -n 15
 ```
 
 Examples:
-- `search "vault lower levels"` - Find content about a site
-- `search "Grimjaw background personality"` - Learn about an NPC
-- `search "who guards the server core"` - Find who stands in the way
+- `"vault lower levels"` - Find content about a site
+- `"Grimjaw background personality"` - Learn about an NPC
+- `"who guards the server core"` - Find who stands in the way
 
 **Process the results:**
 1. Read through returned passages
@@ -116,9 +116,11 @@ Lay a site out when the player commits to the job, not at the door. See `gm-site
 
 ## Command Reference
 
+`bash tools/gm-search.sh "<question or keywords>"` for exploratory queries, concepts and
+general info; for something on record, `bash tools/gm-enhance.sh`:
+
 | Command | Use For |
 |---------|---------|
-| `search "keywords"` | Exploratory queries, concepts, general info |
 | `find "name"` | Locate a specific entity and determine type |
 | `query "name"` | Get passages for a known entity |
 | `apply "name"` | Save enhancements to entity |

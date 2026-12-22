@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Off-screen developments (/gm world): the world keeps living when you look away.
 
@@ -7,20 +6,8 @@ owns the deterministic machinery. Each development is something that HAPPENED,
 recorded as a fact; it may also set something in motion: a consequence with a
 real trigger, and/or a threat clock. A tick is all-or-nothing (an invalid part
 undoes the whole tick), warns past an advisory cap (default 3), is logged, and
-the last one can be rolled back.
-
-A development (JSON object):
-  {"fact": "Dekker has hired a tracker who hunts the grey sleeve.",   required
-   "about": ["npc:Dekker"],     optional; names in the fact are added anyway
-   "holders": ["npc:Dekker"],   optional: whoever did it or saw it; none: nobody knows it yet
-   "truth": "wrong", "version_of": "f12",   optional: a cover story, a planted lie
-   "consequence": {"text": "The tracker finds Fearghas",              optional
-                   "triggers": [{"type": "on_location", "match": "Old Iron's Yard"}]},
-   "plot": "Vey Inheritance",   optional: the plot it belongs to (or a list), given to all its parts
-   "clock": {"name": "Tracker", "text": "The tracker closes in",      optional; the name
-             "segments": 3,                                           is a short key
-             "due_in": "3d", "consequence": "The tracker finds Fearghas",
-             }}
+the last one can be rolled back. A development's form is the command's help
+(`add_commands`).
 
 The opening (opening.py) records its developments through `record` too.
 """
@@ -33,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 from consequence_manager import ConsequenceManager
+
+CAP = 3               # more than so many developments in a tick get a note: a few, small ones
 
 
 class WorldTickError(ValueError):
@@ -108,7 +97,7 @@ class WorldTick:
                 tcm.remove_clock(name)
         return True
 
-    def apply(self, developments: list[dict[str, Any]], cap: int = 3,
+    def apply(self, developments: list[dict[str, Any]], cap: int = CAP,
               enabled: bool = True) -> list[dict[str, Any]]:
         """Record every development. enabled=False = no-op (tone).
 
@@ -265,64 +254,80 @@ class WorldTick:
         return (self.json_ops.load_json(self.log_file) or {}).get("ticks", [])
 
 
-def main():
-    """CLI: the GM proposes developments (a model call in /gm); this persists them.
+def add_commands(sub) -> None:
+    from cli_output import JSON_AFTER
+    p = sub.add_parser(
+        "world-tick", help="record what has happened off-screen, each as a fact", description=(
+            "Record what has happened off-screen (/gm world): a list of developments, each a fact, and "
+            "what it sets in motion. If any part is refused, nothing of the tick is kept."),
+        notes="""gm-session.sh world-tick <<'EOF'
+[{"fact": "Meridian has posted foreclosure notices across Level 40.", "holders": ["street"]},
+ {"fact": "Dekker has hired a tracker who hunts the grey sleeve.", "holders": ["npc:Dekker"],
+  "plot": "Vey Inheritance",
+  "clock": {"name": "Tracker", "text": "The tracker closes in", "segments": 3, "due_in": "3d",
+            "consequence": "The tracker finds Fearghas"}},
+ {"fact": "...",
+  "consequence": {"text": "<what happens>",
+                  "triggers": [{"type": "on_location", "match": "Old Iron's Yard"}]}}]
+EOF
+  fact         what has happened, in a sentence or two
+  holders      who knows it, first whoever did it or saw it (npc:<name>, faction:<name>, street, public, player); left out: nobody yet
+  about        who or what it concerns, besides the names in it
+  at           where it happened; left out: nowhere in particular
+  truth        "partial" or "wrong", with "version_of": "<fact id>": a cover story, a planted lie
+  plot         the plot it belongs to, with its clock and its consequence; several: a list
+  clock        a time limit: name (one to three words), text (what it is about), segments, and due_in ("3d") or due ("YYYY-MM-DD HH:MM"), or "on": "event" for one that moves by hand; consequence: what happens when it is full
+  consequence  what waits to happen: text, and triggers, each a type and its match as in gm-consequence.sh add --help
+All are optional but fact.""")
+    p.add_argument("developments", nargs="?", metavar="JSON", help=JSON_AFTER)
+    p.set_defaults(run=tick)
+    p = sub.add_parser("world-tick-rollback", help="undo the newest world tick: its facts, clocks and consequences")
+    p.set_defaults(run=rollback)
+    p = sub.add_parser("world-tick-log", help="every world tick so far, and what it made")
+    p.set_defaults(run=log)
 
-    apply '<json>'   json = a list of developments (see the module docstring)
-    rollback         undo the most recent tick
-    history          show all ticks
-    """
+
+def tick(args) -> int:
     import contextlib
     import io
-    import json
 
-    from cli_output import Parser, emit_error
-    parser = Parser(description="Between-session world tick")
-    sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("apply")
-    p.add_argument("developments", nargs="?",
-                   help="JSON list of developments; left out: read from after the command")
-    p.add_argument("--cap", type=int, default=3)
-    sub.add_parser("rollback")
-    sub.add_parser("history")
-
-    args = parser.parse_args()
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
-
+    from cli_output import emit_error, json_input
     wt = WorldTick()
-    if args.action == "apply":
-        from cli_output import json_input
-        try:
-            devs = json_input(args.developments, "the developments")
-        except ValueError as error:
-            sys.exit(emit_error(str(error)))
-        if not isinstance(devs, list):
-            sys.exit(emit_error("developments must be a JSON list"))
-        report = io.StringIO()                    # each fact's lines, after the first line
-        try:
-            with contextlib.redirect_stdout(report):
-                applied = wt.apply(devs, cap=args.cap)
-        except WorldTickError as error:
-            sys.exit(emit_error(f"{str(error).rstrip('.')}. Nothing from this tick was kept."))
-        made = ["".join([a["fact"]] + [f" and {k} {a[k]}" for k in ("consequence", "clock")
-                                         if a.get(k)]) for a in applied]
-        print(f"[SUCCESS] Applied {'; '.join(made)}" if made else "[SUCCESS] Nothing to apply")
-        if wt.last_overflow:
-            print(f"[NOTE] More than the cap of {args.cap}: "
-                  f"{', '.join(a['fact'] for a in wt.last_overflow)} too")
-        print(report.getvalue(), end="")
-        wt.check(applied)
-    elif args.action == "rollback":
-        ok = wt.rollback_last()
-        print("[SUCCESS] Rolled back the last world tick" if ok
-              else "[SUCCESS] Nothing to do: there is no world tick to roll back")
-        if not ok:
-            sys.exit(1)
-    else:
-        print(json.dumps(wt.history(), indent=2))
+    report = io.StringIO()                    # each fact's lines, after the first line
+    try:
+        given = json_input(args.developments, "the developments")
+        if not isinstance(given, list):
+            return emit_error("The developments are a JSON list: gm-session.sh world-tick --help.")
+        with contextlib.redirect_stdout(report):
+            applied = wt.apply(given)
+    except WorldTickError as error:
+        return emit_error(f"{str(error).rstrip('.')}. Nothing from this tick was kept.")
+    except ValueError as error:                                  # no valid JSON
+        return emit_error(error)
+    made = ["".join([a["fact"]] + [f" and {k} {a[k]}" for k in ("consequence", "clock") if a.get(k)])
+            for a in applied]
+    print(f"[SUCCESS] Applied {'; '.join(made)}" if made else "[SUCCESS] Nothing to apply")
+    if wt.last_overflow:
+        print(f"[NOTE] More than the cap of {CAP}: {', '.join(a['fact'] for a in wt.last_overflow)} too")
+    print(report.getvalue(), end="")
+    wt.check(applied)
+    return 0
 
 
-if __name__ == "__main__":
-    main()
+def rollback(_args) -> int:
+    if WorldTick().rollback_last():
+        print("[SUCCESS] Rolled back the last world tick")
+        return 0
+    from cli_output import emit_error
+    return emit_error("There is no world tick to roll back.")
+
+
+def log(_args) -> int:
+    ticks = WorldTick().history()
+    for t in ticks:
+        made = [*t.get("facts", []), *t.get("added", []), *(f"clock {name}" for name in t.get("clocks", []))]
+        print("\n".join([f"{t.get('at', '?')}: {', '.join(made)}",
+                         *(f"  {text}" for text in t.get("developments", []))]))
+    if not ticks:
+        print("No world tick yet.")
+    return 0

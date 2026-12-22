@@ -225,7 +225,7 @@ def build_parser():
                     "are in it word for word are kept.",
         notes="""gm-bible.sh write <<'EOF'
 {"name": "...",
- "premise": "<what the world is, in a few sentences: where, who lives there, how much magic or chrome>",
+ "premise": "<what the world is: where, who lives there, how much magic or chrome>",
  "genre_bend": "<what sets it apart from its genre>", "tone": "...", "themes": ["..."],
  "voice": {"narration": "second person, present tense", "style": "...", "sample_passages": ["..."]},
  "glossary": {"<term>": {"description": "..."}}, "currency": "<the money, plural>"}

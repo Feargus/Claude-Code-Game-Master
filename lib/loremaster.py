@@ -18,7 +18,6 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from book_bible import log_token_estimate
 from entity_manager import EntityManager
 from rag.coarse_index import CoarseIndex
 
@@ -92,7 +91,6 @@ class Loremaster(EntityManager):
         if pointers:
             chapter = self.index.load_chapter(pointers[0]["index"])
             excerpt = chapter.get("text", "")[:self.EXCERPT_CHARS]
-            log_token_estimate(chapter.get("text", ""), label="loremaster")
 
         brief = {
             "location": location,
@@ -114,6 +112,28 @@ class Loremaster(EntityManager):
         if not pointers:
             return ""
         return self.index.load_chapter(pointers[0].get("index", -1)).get("text", "")
+
+
+def scene_lines(campaign_dir, place: str, arriving: bool = False) -> list[str]:
+    """What the source book says of the place the party is at: passages close to it, and,
+    `arriving` there for the first time, its chapter. [] in a campaign made without a book."""
+    import json
+    folder = Path(campaign_dir)
+    lines: list[str] = []
+    if arriving and (folder / "source" / "current-document.txt").exists():
+        cache = folder / "loremaster-cache.json"
+        if not cache.exists() or place not in json.loads(cache.read_text(encoding="utf-8") or "{}"):
+            try:
+                brief = Loremaster().brief_for(place)
+                lines += ["", f"The first visit, from the book (the whole chapter: bash tools/gm-lore.sh "
+                              f"\"{place}\" --full):", json.dumps(brief, indent=2)]
+            except LoremasterError:              # not indexed yet: the passages below say so
+                pass
+    if place and (folder / "vectors").is_dir():
+        from entity_enhancer import EntityEnhancer
+        passages = EntityEnhancer().scene_lines(place)
+        lines += ["", *passages] if passages else []
+    return lines
 
 
 def build_parser():

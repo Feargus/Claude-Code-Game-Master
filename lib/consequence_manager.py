@@ -1023,101 +1023,113 @@ def print_fired(fired: list[dict[str, Any]]) -> None:
         print("\n".join(fired_lines(c, indent="")))
 
 
+def build_parser():
+    from cli_output import Parser
+    from time_manager import all_hours
+    parser = Parser(
+        "gm-consequence.sh", "consequences: what waits to happen until something triggers it.",
+        notes="A consequence waits, fires once, and is resolved once it has been played out.")
+    sub = parser.add_subparsers(dest="action")
+    p = sub.add_parser("add", help="something waits to happen", description=(
+        "Something waits to happen. It fires once, when the first of its triggers matches; then you play "
+        "it out, and its effects happen by themselves. A time limit (\"in 2 days\") is no trigger: it is "
+        "a clock (gm-clock.sh add)."), notes=(
+        f"""What --match says for each --trigger-type:
+  on_location  "<place>": the party is there; for a site, at any of its locations (the places beside it: a trigger each)
+  on_npc       "<npc>": they are in the scene (in the party, or gm-scene.sh enter)
+  on_time      a word for the time of day, which means its hours on the game clock: {all_hours()}; any time after dark is three of them, a trigger each
+  on_death     "<npc>" or player: gm-npc.sh kill or gm-player.sh kill records it
+  on_clock     "<clock>": it is full; "<clock>:<segment>": it reaches that segment, a sign on the way
+  on_learn     "<who> learns <fact id>" or "<who> learns about <who or what>": the first time; who is player, npc:<name>, street, public or anyone
+  on_rule      "<rule>:<value>" or "<rule>:<value>@<holder>": a world rule reaches the value from either side, or enters the state ("Sea level:5", "Patience:0@faction:lull", "Addiction:hooked@npc:Wren")
+  on_fact      "<the fact it waits for, in words>": when a recorded fact may be it, the output says so, and you fire it by judgment
+Places, people and clocks must exist, but for a clock that a waiting consequence starts.
+
+A world rule's effect (--rule-effect), as a rule's result has it, with "of":
+  '{{"change": "Standing", "of": "faction:police", "by": -4}}'
+  '{{"rate_of": "Standing", "of": "faction:kin", "shift": 1}}'
+
+Examples:
+  gm-consequence.sh add "Dekker's crew leans on Auntie Ro" --trigger-type on_location --match "The Lantern noodle stall"
+  gm-consequence.sh add "Patrols double on the Mile and the stations check IDs" --trigger-type on_clock --match "Crackdown:2" --offscreen --fact --holders street
+  gm-consequence.sh add "The Fork bargains" "someone is alone with the chip"
+  gm-consequence.sh add "Word gets out" "the job goes loud" --starts-clock "Vendetta" --clock-segments 3 --clock-on event
+  gm-consequence.sh add "The witness reaches the Palimpsest" --trigger-type on_clock --match "Witness" --tells f42 --to "npc:Sister Lacuna\""""))
+    p.add_argument("description", metavar="what happens", help="what you read when it fires")
+    p.add_argument("trigger", metavar="fact it waits for", nargs="?",
+                   help="the short form of --trigger-type on_fact --match")
+    group = p.add_options("[--trigger-type <type> --match <what>]...",
+                          "What fires it, as many as fit (the first to match does):")
+    group.add_argument("--trigger-type", dest="trigger_type", action="append", metavar="type",
+                       choices=ConsequenceManager.TRIGGER_TYPES,
+                       help=", ".join(ConsequenceManager.TRIGGER_TYPES))
+    group.add_argument("--match", action="append", metavar="what",
+                       help="what of that type (below), one for each --trigger-type, in the same order")
+    p.add_argument("--offscreen", action="store_true",
+                   help="it happens where the character isn't: time doesn't stop for it, it goes into "
+                        "the timeline")
+    p.add_argument("--plot", action="append", dest="plots", metavar="plot", default=[],
+                   help="a plot it belongs to")
+    group = p.add_options("[--fact [<its options>]]",
+                          "Its fact: when it fires, its text is recorded as one, so write it as the fact:")
+    group.add_argument("--fact", action="store_true",
+                       help="record it. One fact for each consequence: versions for different people are "
+                            "consequences of their own")
+    group.add_argument("--holders", action="append", metavar="holder", default=[],
+                       help="who will know it, whoever does it or sees it; without it whoever is there "
+                            "when it fires, and off-screen nobody")
+    group.add_argument("--secret", action="store_true", help="nobody will know it")
+    group.add_argument("--truth", choices=("partial", "wrong"),
+                       help="half of a truth, or a lie (a rumour about a plan is a version of the plan's "
+                            "fact)")
+    group.add_argument("--version-of", dest="version_of", metavar="fact id", help="the fact it is a version of")
+    group.add_argument("--about", action="append", metavar="who or what", default=[],
+                       help="who or what it concerns, besides the names in it")
+    group.add_argument("--at", metavar="place", help="where it will happen")
+    group = p.add_options("[--tells <fact id>... --to <holder>...]", "Who learns recorded facts when it fires:")
+    group.add_argument("--tells", action="append", metavar="fact id", default=[], help="a fact")
+    group.add_argument("--to", action="append", metavar="holder", default=[], help="who learns it, or each of them")
+    p.add_argument("--rule-effect", dest="rule_effects", action="append", metavar="JSON", default=[],
+                   help="what it does to a world rule (below)")
+    group = p.add_options("[--starts-clock <name> [<its options>]]",
+                          "A clock that starts when it fires, unless it exists already:")
+    group.add_argument("--starts-clock", dest="starts_clock", metavar="name",
+                       help="its short name; consequences can wait for it at once")
+    group.add_argument("--clock-text", dest="clock_text", metavar="text", help="what it is about")
+    group.add_argument("--clock-segments", dest="clock_segments", type=int, metavar="N", default=1,
+                       help="how many steps until it is full (1)")
+    group.add_argument("--clock-on", dest="clock_on", default="time", choices=("time", "event"),
+                       help="time: it fills as game time passes (the default); event: it moves by hand")
+    group.add_argument("--clock-due-in", dest="clock_due_in", metavar="duration",
+                       help="due this long after the consequence fires (3d)")
+    group.add_argument("--clock-due", dest="clock_due", metavar="time", help='or due at "YYYY-MM-DD HH:MM"')
+    group.add_argument("--clock-consequence", dest="clock_consequence", metavar="text",
+                       help="what happens when it is full")
+
+    sub.add_parser("check", help="what waits, and what has fired and isn't resolved yet")
+    sub.add_parser("tick", help="fire what matches the scene now; a move and passing time do it by themselves")
+    p = sub.add_parser("fire", help="fire one by hand: what it waits for has happened")
+    p.add_argument("id", help="the consequence (c12)")
+    p.add_argument("--by", dest="by_fact", metavar="fact id", help="the recorded fact that it waited for")
+    p.add_argument("--reason", metavar="text", help="or what happened")
+    p = sub.add_parser("resolve", help="it has fired and been played out")
+    p.add_argument("id", help="the consequence")
+    p = sub.add_parser("rearm", help="it has fired and waits again: the moment was wrong, or it may recur")
+    p.add_argument("id", help="the consequence")
+    p = sub.add_parser("edit", help="reword one that waits, when the story has moved on", description=(
+        "Reword one that waits (a clock's outcome too), when the story has moved on. Its triggers and "
+        "effects stay."))
+    p.add_argument("id", help="the consequence")
+    p.add_argument("text", metavar="what happens", help="as it stands now")
+    sub.add_parser("log", help="why each one fired")
+    sub.add_parser("list-resolved", help="the resolved ones")
+    return parser
+
+
 def main():
     """CLI interface for consequence management"""
-    import json
-
-    from cli_output import Parser
-    parser = Parser(description='Consequence management')
-    subparsers = parser.add_subparsers(dest='action', help='Action to perform')
-
-    # Add consequence
-    add_parser = subparsers.add_parser('add', help='Add new consequence')
-    add_parser.add_argument('description', help='Consequence description')
-    add_parser.add_argument('trigger', nargs='?',
-                            help='The fact it waits for, in words (an on_fact trigger); '
-                                 'leave out with --trigger-type')
-    add_parser.add_argument('--trigger-type', dest='trigger_type', action='append',
-                            choices=list(ConsequenceManager.TRIGGER_TYPES),
-                            help='Structured trigger type (enables auto-firing). Repeat with '
-                                 '--match for several triggers; any one fires it.')
-    add_parser.add_argument('--match', action='append',
-                            help='Structured trigger match value, one per --trigger-type, in order')
-    add_parser.add_argument('--offscreen', action='store_true',
-                            help="It happens where the character isn't: when it fires, time "
-                                 "doesn't stop for it (it goes into the timeline)")
-    add_parser.add_argument('--plot', action='append', dest='plots', default=[],
-                            help='The plot it belongs to (repeatable)')
-    add_parser.add_argument('--fact', action='store_true',
-                            help='When it fires, its text is recorded as a fact (its future '
-                                 'fact), with the fields below')
-    add_parser.add_argument('--holders', action='append', default=[], metavar='HOLDER',
-                            help='With --fact: who will know it (repeatable); none given: '
-                                 'whoever is there when it fires, nobody off-screen')
-    add_parser.add_argument('--secret', action='store_true',
-                            help='With --fact: nobody will know it (a GM-only secret)')
-    add_parser.add_argument('--truth', choices=['wrong', 'partial'],
-                            help='With --fact: a wrong or partial version (a lie, half of it)')
-    add_parser.add_argument('--version-of', dest='version_of', metavar='FACT_ID',
-                            help='With --fact and --truth: the fact it is a version of')
-    add_parser.add_argument('--about', action='append', default=[], metavar='ID',
-                            help='With --fact: who or what it is about, beyond the names in it')
-    add_parser.add_argument('--at', metavar='PLACE',
-                            help='With --fact: where it will happen')
-    add_parser.add_argument('--tells', action='append', default=[], metavar='FACT_ID',
-                            help='When it fires, the --to holders learn this fact (repeatable: '
-                                 'they learn each one)')
-    add_parser.add_argument('--to', action='append', default=[], metavar='HOLDER',
-                            help='Who learns the --tells facts (repeatable)')
-    add_parser.add_argument('--rule-effect', dest='rule_effects', action='append', default=[],
-                            metavar='JSON',
-                            help='When it fires, a world rule\'s effect (repeatable), e.g. '
-                                 '\'{"change": "Standing", "of": "faction:police", "by": -3}\' '
-                                 'or \'{"rate_of": "Standing", "of": "faction:kin", "shift": 1}\'')
-    add_parser.add_argument('--starts-clock', dest='starts_clock', metavar='NAME',
-                            help='When it fires, start this clock (unless it already exists)')
-    add_parser.add_argument('--clock-text', dest='clock_text',
-                            help='What the started clock is about')
-    add_parser.add_argument('--clock-segments', dest='clock_segments', type=int, default=1)
-    add_parser.add_argument('--clock-on', dest='clock_on', default='time', choices=['time', 'event'])
-    add_parser.add_argument('--clock-due-in', dest='clock_due_in',
-                            help='Time clock: due this long after the consequence fires, e.g. 3d')
-    add_parser.add_argument('--clock-due', dest='clock_due', help='Time clock: due at "YYYY-MM-DD HH:MM"')
-    add_parser.add_argument('--clock-consequence', dest='clock_consequence',
-                            help='What happens when the started clock fills')
-
-    # Check pending
-    subparsers.add_parser('check', help='Check pending consequences')
-
-    # Tick (reactivity): fire matching consequences for the current scene
-    subparsers.add_parser('tick', help='Fire consequences whose triggers match the current scene')
-
-    subparsers.add_parser('log', help='Why each consequence fired')
-    edit_parser = subparsers.add_parser('edit', help='Reword a waiting consequence')
-    edit_parser.add_argument('id', help='Consequence id (c12)')
-    edit_parser.add_argument('text', help='What happens, as it now stands')
-    rearm_parser = subparsers.add_parser('rearm', help='A fired consequence waits again')
-    rearm_parser.add_argument('id', help='Consequence id (c12)')
-
-    # Fire by hand
-    fire_parser = subparsers.add_parser('fire', help='Fire a consequence by hand (its condition happened)')
-    fire_parser.add_argument('id', help='Consequence id (c12)')
-    fire_parser.add_argument('--reason', help='What happened that fired it')
-    fire_parser.add_argument('--by', dest='by_fact', help='Id of the recorded fact that fulfilled it (f17)')
-
-    # Resolve
-    resolve_parser = subparsers.add_parser('resolve', help='Resolve a consequence')
-    resolve_parser.add_argument('id', help='Consequence id (c12)')
-
-    # List resolved
-    subparsers.add_parser('list-resolved', help='List resolved consequences')
-
     from cli_output import emit_error
-    args = parser.parse_args()
-
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
+    args = build_parser().parse_args()
 
     manager = ConsequenceManager()
 
@@ -1219,9 +1231,11 @@ def main():
 
     elif args.action == 'list-resolved':
         resolved = manager.list_resolved()
-        if resolved:
-            print(json.dumps(resolved, indent=2))
-        else:
+        for c in resolved:
+            fired = c.get('fired') or {}
+            print(f"  {c['id']} {c['consequence']} (because: {fired.get('reason', '?')}"
+                  f"{', ' + fired['game_time'].replace('T', ' ') if fired.get('game_time') else ''})")
+        if not resolved:
             print("No resolved consequences")
 
 

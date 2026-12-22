@@ -83,6 +83,7 @@ def build_parser():
     from cli_output import Parser
     parser = Parser(
         "gm-dice.sh", "Roll plain dice for a one-off chance in the story, and print the sum with what it means.",
+        needs_campaign=False,
         notes="A chance the world has as a rule, read the same way every time: gm-rule.sh roll. "
               "Something someone does: gm-skill-contest.sh, never this.\n"
               'gm-dice.sh "1d6" --for "the frayed rope snaps on 1-2"')

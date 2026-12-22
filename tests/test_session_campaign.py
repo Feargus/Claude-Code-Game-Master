@@ -18,9 +18,8 @@ def test_each_session_keeps_the_campaign_it_switched_to(isolated_world_state, mo
 
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-a")
     assert CampaignManager().get_active() == "salt"
-    shell = subprocess.run(["bash", "-c", f'source "{TOOLS}/common.sh"; get_active_campaign'],
-                           capture_output=True, text=True)
-    assert shell.stdout.strip() == "salt", shell.stderr
+    tool = subprocess.run(["bash", str(TOOLS / "gm-campaign.sh"), "active"], capture_output=True, text=True)
+    assert tool.stdout.strip() == "salt", tool.stderr
 
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")      # no session: the shared one, the last switch
     assert CampaignManager().get_active() == "idle"

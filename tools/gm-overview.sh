@@ -1,21 +1,4 @@
 #!/bin/bash
-# gm-overview.sh - World state overview (thin wrapper for world_stats.py)
-
+# gm-overview.sh: the campaign in numbers (lib/world_stats.py; how to use it: --help)
 source "$(dirname "$0")/common.sh"
-
-require_active_campaign
-
-echo "WORLD STATE OVERVIEW"
-echo "===================="
-
-if [ "$1" == "--detailed" ] || [ "$1" == "-d" ]; then
-    $PYTHON_CMD "$LIB_DIR/world_stats.py" overview --detailed
-    RESULT=$?
-else
-    $PYTHON_CMD "$LIB_DIR/world_stats.py" overview
-    RESULT=$?
-fi
-
-echo ""
-echo "Use gm-note.sh find --like \"<question>\" to search what the world remembers"
-exit $RESULT
+run_tool world_stats.py "$@"

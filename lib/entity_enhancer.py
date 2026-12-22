@@ -7,6 +7,8 @@ Queries the campaign's vector store for passages mentioning an entity and return
 context that can be used to enrich the entity with additional details.
 """
 
+import contextlib
+import io
 import json
 import sys
 from difflib import SequenceMatcher
@@ -200,6 +202,14 @@ class EntityEnhancer:
 
         return best_match
 
+    def unsearchable(self) -> str:
+        """Why the book can't be searched now, or ''."""
+        if not self._ensure_rag():
+            return getattr(self, 'not_ready', '') or 'The book search is off: bash tools/gm-recall.sh status'
+        if self._vector_store.count() == 0:
+            return "The book search has nothing to search: import a book first (/import)."
+        return ""
+
     def search_raw(self, query: str, n_results: int = 15) -> list[dict[str, Any]]:
         """
         Direct RAG search without entity filtering.
@@ -214,15 +224,8 @@ class EntityEnhancer:
         Returns:
             List of passage dicts with 'text', 'distance', 'metadata'
         """
-        if not self._ensure_rag():
-            print(f"[ERROR] {getattr(self, 'not_ready', '') or 'The book search is off: bash tools/gm-recall.sh status'}",
-                  file=sys.stderr)
-            return []
-
-        # Check if vector store has data
-        if self._vector_store.count() == 0:
-            print("[ERROR] The book search has nothing to search: import a book first (/import).",
-                  file=sys.stderr)
+        if reason := self.unsearchable():
+            print(f"[ERROR] {reason}", file=sys.stderr)
             return []
 
         results = self._vector_store.query_by_text(
@@ -571,13 +574,25 @@ class EntityEnhancer:
         # Auto-enhance: store passages for future visits
         if location_key:
             context_texts = [p["text"][:500] for p in passages[:5]]  # Top 5, truncated
-            self.apply_enhancements("location", location_key, context_texts)
+            with contextlib.redirect_stdout(io.StringIO()):           # in passing, no news
+                self.apply_enhancements("location", location_key, context_texts)
 
         return {
             "source": "rag",
             "location": location_name,
             "passages": passages
         }
+
+    def scene_lines(self, place: str) -> list[str]:
+        """get_scene_context in a few lines, for the GM; [] when the book has nothing on it."""
+        found = self.get_scene_context(place)
+        if found is None:
+            return []
+        if found["source"] == "stored":
+            return [f"[GM Context: {found['location']}]",
+                    *(f"  • {passage[:100]}..." for passage in found["context"])]
+        return [f"[GM Context: {found['location']} (from source)]",
+                *(f"  • {passage['text'][:100]}..." for passage in found["passages"][:3])]
 
     def list_unenhanced(self, entity_type: str | None = None) -> list[dict[str, Any]]:
         """
@@ -788,62 +803,40 @@ class EntityEnhancer:
         }
 
 
+def build_parser():
+    from cli_output import Parser
+    kinds = list(ENTITY_QUERIES)
+    parser = Parser(
+        "gm-enhance.sh", "what the source book says of a person, place or plot on record, and adding it to "
+                         "the record. For a campaign made from a book (/import).",
+        notes="To search the book for anything else: gm-search.sh \"<question>\".")
+    sub = parser.add_subparsers(dest='action')
+    p = sub.add_parser('find', help="what is on record under a name, and of which kind")
+    p.add_argument('name', help="a person, place or plot")
+    p = sub.add_parser('query', help="the book's passages on something on record")
+    p.add_argument('name', help="a person, place or plot")
+    p.add_argument('--type', choices=kinds, help="what kind to look for, if not the one on record")
+    p.add_argument('-n', '--num', type=int, metavar="N", default=10, help="how many at most (10)")
+    p = sub.add_parser('apply', help="add passages, or a new description, to a record")
+    p.add_argument('name', help="a person, place or plot")
+    p.add_argument('--context', action='append', metavar="passage", help="a passage to add")
+    p.add_argument('--description', metavar="text", help="the new description")
+    p = sub.add_parser('summary', help="a record and the book's passages on it, as JSON")
+    p.add_argument('name', help="a person, place or plot")
+    p = sub.add_parser('list-unenhanced', help="the records without passages from the book")
+    p.add_argument('--type', choices=kinds, help="only this kind")
+    p = sub.add_parser('batch', help="add passages to every record without any")
+    p.add_argument('-n', '--max', type=int, metavar="N", help="at most so many records")
+    p = sub.add_parser('site-check', help="the locations of a site")
+    p.add_argument('name', metavar="site", help="the site")
+    p = sub.add_parser('scene', help="the book on a place, in a few lines")
+    p.add_argument('name', metavar="place", help="a place, or what to look for")
+    return parser
+
+
 def main():
     """CLI interface for entity enhancement."""
-
-    from cli_output import Parser
-    parser = Parser(description='Entity enhancement using RAG')
-    subparsers = parser.add_subparsers(dest='action', help='Action to perform')
-
-    # Find entity
-    find_parser = subparsers.add_parser('find', help='Find entity by name')
-    find_parser.add_argument('name', help='Entity name to search for')
-
-    # Query passages
-    query_parser = subparsers.add_parser('query', help='Query passages for entity')
-    query_parser.add_argument('name', help='Entity name')
-    query_parser.add_argument('--type', help='Entity type (npc, location, site, plot)')
-    query_parser.add_argument('-n', '--num', type=int, default=10, help='Max results per query')
-
-    # Apply enhancements
-    apply_parser = subparsers.add_parser('apply', help='Apply context to entity')
-    apply_parser.add_argument('name', help='Entity name')
-    apply_parser.add_argument('--context', action='append', help='Context passage to add')
-    apply_parser.add_argument('--description', help='New description')
-
-    # List unenhanced
-    list_parser = subparsers.add_parser('list-unenhanced', help='List entities without enhancement')
-    list_parser.add_argument('--type', help='Filter by entity type')
-
-    # Summary command (find + query in one)
-    summary_parser = subparsers.add_parser('summary', help='Get enhancement summary for entity')
-    summary_parser.add_argument('name', help='Entity name')
-
-    # Raw search command (no entity filtering)
-    search_parser = subparsers.add_parser('search', help='Direct RAG search (no entity filtering)')
-    search_parser.add_argument('query', help='Search query (keywords, phrases, questions)')
-    search_parser.add_argument('-n', '--num', type=int, default=15, help='Max results')
-    search_parser.add_argument('--full', action='store_true', help='Show full passage text')
-    search_parser.add_argument('--excerpt-chars', type=int, default=350, help='Excerpt length when not using --full')
-
-    # Dungeon check command
-    site_parser = subparsers.add_parser('site-check', help='List the locations of a site')
-    site_parser.add_argument('name', help='Site name to check')
-
-    # Scene context command (GM-internal, minimal output)
-    scene_parser = subparsers.add_parser('scene', help='Get scene context for GM use (minimal output)')
-    scene_parser.add_argument('name', help='Location name or description')
-
-    # Batch enhance command
-    batch_parser = subparsers.add_parser('batch', help='Batch enhance all unenhanced entities')
-    batch_parser.add_argument('-n', '--max', type=int, help='Max entities to process')
-
-    args = parser.parse_args()
-
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
-
+    args = build_parser().parse_args()
     enhancer = EntityEnhancer()
 
     if args.action == 'find':
@@ -918,29 +911,6 @@ def main():
         summary = enhancer.get_enhancement_summary(entity, passages)
         print(json.dumps(summary, indent=2, default=str))
 
-    elif args.action == 'search':
-        print(f"RAG Search: {args.query}")
-        print(f"Max results: {args.num}\n")
-
-        passages = enhancer.search_raw(args.query, args.num)
-
-        if passages:
-            print(f"Found {len(passages)} passages:\n")
-            for i, p in enumerate(passages, 1):
-                relevance = 1 - p['distance']
-                page = p['metadata'].get('page', '?')
-                print(f"--- Passage {i} (relevance: {relevance:.2f}, page: {page}) ---")
-                if args.full:
-                    print(p['text'])
-                else:
-                    excerpt = p['text'][:args.excerpt_chars]
-                    if len(p['text']) > args.excerpt_chars:
-                        excerpt += "..."
-                    print(excerpt)
-                print()
-        else:
-            print("No passages found. Is the vector store populated?")
-
     elif args.action == 'site-check':
         info = enhancer.get_site_info(args.name)
         print(f"Site: {info['site_name']}")
@@ -949,31 +919,11 @@ def main():
             for name in info['locations']:
                 print(f"  {name}")
         else:
-            print("\n** No locations laid out yet **")
-            print("Consider spawning site-architect to lay out its locations.")
-
-        # Output JSON for script parsing
-        print("\n--- JSON ---")
-        print(json.dumps(info, indent=2))
+            print("None is laid out yet: the site-architect agent does it.")
 
     elif args.action == 'scene':
-        # GM-internal scene context (minimal output)
-        result = enhancer.get_scene_context(args.name)
-
-        if result is None:
-            # Silent - no RAG available for this campaign
-            pass
-        elif result["source"] == "stored":
-            print(f"[GM Context: {result['location']}]")
-            for ctx in result["context"]:
-                # Show first 100 chars of each context passage
-                print(f"  • {ctx[:100]}...")
-        else:
-            # From RAG query
-            loc_name = result.get("location", args.name)
-            print(f"[GM Context: {loc_name} (from source)]")
-            for p in result["passages"][:3]:
-                print(f"  • {p['text'][:100]}...")
+        for line in enhancer.scene_lines(args.name):
+            print(line)
 
     elif args.action == 'batch':
         print("Batch Enhancement")

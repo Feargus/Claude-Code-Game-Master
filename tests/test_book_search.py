@@ -119,7 +119,7 @@ def test_the_command_searches_only_a_book(dcc_world):
     assert r.returncode == 1 and r.stderr.startswith("[ERROR] This campaign has no book to search")
     assert 'gm-note.sh find --like "the ferry"' in r.stderr
     r = _search(dcc_world, "the", "ferry")
-    assert r.returncode == 2 and "unrecognized argument: ferry" in r.stderr
+    assert r.returncode == 1 and "unrecognized arguments: ferry. A name of several words" in r.stderr
 
 
 @pytest.mark.skipif(not CampaignVectorStore.is_available(), reason="needs the model files")

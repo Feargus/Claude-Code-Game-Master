@@ -246,19 +246,5 @@ def status_lines() -> list[str]:
             + ("" if state["version"] == version() else "; outdated, replaced at the next use")]
 
 
-def main() -> int:
-    action = sys.argv[1] if len(sys.argv) > 1 else "status"
-    if action == "serve":
-        return serve()
-    if action == "status":
-        print("\n".join(status_lines()))
-        return 0
-    if action == "stop":
-        print("[SUCCESS] The helper stopped." if stop() else "The helper wasn't running.")
-        return 0
-    print("[ERROR] Use: embed_helper.py status | stop | serve", file=sys.stderr)
-    return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__ == "__main__":                    # started by `_start`, nobody else
+    sys.exit(serve())

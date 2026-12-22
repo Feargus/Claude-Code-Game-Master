@@ -73,9 +73,9 @@ def line(json_ops) -> str:
     if now is not None:
         parts += [derive_date(now), f"{now:%H:%M}"]
     parts += world_values(json_ops)
-    credits = (sheet.get("possessions") or {}).get("credits")
-    if credits is not None:
-        parts.append(f"{credits} {currency(json_ops)}")
+    money = (sheet.get("possessions") or {}).get("credits")
+    if money is not None:
+        parts.append(f"{money} {currency(json_ops)}")
     wound = worst_wound(sheet)
     if wound:
         parts.append(wound)

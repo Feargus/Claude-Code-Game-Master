@@ -16,7 +16,6 @@ def _cmd():
 
 
 HYBORIAN_RULESET = {"name": "The Hyborian Age", "active_agents": []}
-NEW_CHARACTER = Path(__file__).resolve().parent.parent / "lib" / "new_character.py"
 
 
 def _make_world(tmp_path, slug, ruleset):
@@ -32,9 +31,8 @@ def _save(world, payload):
     """Run `create` against `world`."""
     import os
     import subprocess
-    import sys
     return subprocess.run(
-        [sys.executable, str(NEW_CHARACTER), json.dumps(payload), "--replace"],
+        ["bash", str(ROOT / "tools" / "gm-player.sh"), "create", json.dumps(payload), "--replace"],
         capture_output=True, text=True, env={**os.environ, "GM_WORLD_STATE_BASE": str(world)},
     )
 
@@ -96,12 +94,6 @@ def test_the_death_protocol_routes_new_characters_to_the_interview():
     swap = text[text.index("Swap in the new character"):]
     assert "/create-character" in swap and "create --replace" in swap
     assert "--canon" in swap
-
-
-def test_gm_player_banner_is_kit_neutral():
-    text = (ROOT / "tools" / "gm-player.sh").read_text(encoding="utf-8")
-    assert "D&D Player Character Manager" not in text
-    assert "Player Character Manager" in text
 
 
 def test_a_sheet_without_race_or_class_saves_and_validates(tmp_path):

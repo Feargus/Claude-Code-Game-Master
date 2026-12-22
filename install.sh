@@ -10,7 +10,7 @@
 #   - Homebrew (macOS only)
 #   - Python 3.11+
 #   - uv (fast Python package manager)
-#   - jq (JSON processor used by tools)
+#   - jq (JSON processor, for the status line)
 #   - All Python dependencies from pyproject.toml
 #   - Claude Code (npm package) — if Node.js is available
 
@@ -203,20 +203,20 @@ main() {
     fi
 
     # ------------------------------------------------------------------
-    # 4. jq (used by gm-extract.sh and other tools)
+    # 4. jq (the status line)
     # ------------------------------------------------------------------
     step "4/7  jq (JSON processor)"
 
     if command -v jq >/dev/null 2>&1; then
         ok "jq found"
     else
-        warn "jq not found — some tools (gm-extract.sh) need it"
+        warn "jq not found — the status line needs it"
         if [ "$OS_TYPE" = "mac" ]; then
             if confirm "Install jq via Homebrew?"; then
                 brew install jq
                 ok "jq installed"
             else
-                warn "Skipping jq — some tools may not work correctly"
+                warn "Skipping jq — no status line without it"
             fi
         elif [ "$OS_TYPE" = "linux" ]; then
             if command -v apt-get >/dev/null 2>&1; then
@@ -313,7 +313,7 @@ main() {
     fi
 
     # Semantic recall and the book search (if installed)
-    if uv run python lib/embedder.py status 2>/dev/null | grep -q "Semantic recall: ready"; then
+    if bash tools/gm-recall.sh status 2>/dev/null | grep -q "Semantic recall: ready"; then
         ok "Semantic recall ready (EmbeddingGemma on ONNX Runtime; also the book search)"
         PASS=$((PASS + 1))
     elif uv run python -c "import onnxruntime, tokenizers, numpy" 2>/dev/null; then
@@ -327,7 +327,7 @@ main() {
         ok "jq available"
         PASS=$((PASS + 1))
     else
-        warn "jq missing — gm-extract.sh will have limited functionality"
+        warn "jq missing — no status line without it"
     fi
 
     # Claude Code

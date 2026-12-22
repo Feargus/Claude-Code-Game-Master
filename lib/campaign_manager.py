@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Campaign management module for GM tools
-Handles multi-campaign support with CRUD operations
+Campaigns (gm-campaign.sh): each a folder under world-state/campaigns/. One is active, and
+the tools work on it.
 """
 
 import contextlib
@@ -49,10 +49,9 @@ class CampaignManager:
         """Normalize a campaign name to its folder slug (matches create()).
 
         The ONE slug rule for the whole system: lowercase, every run of
-        non-alphanumerics becomes a single dash, edge dashes trimmed. Shell
-        (`campaign_manager.py slugify`) and extraction (`AgentExtractor.
-        _sanitize_name`) both route here, so a punctuated name like
-        "Baldur's Gate: Book 1" lands in exactly one directory.
+        non-alphanumerics becomes a single dash, edge dashes trimmed. The book
+        import (`AgentExtractor._sanitize_name`) routes here too, so a punctuated
+        name like "Baldur's Gate: Book 1" lands in exactly one directory.
 
         NEVER returns an empty string. A name with no ASCII alphanumerics at all
         ("龍の伝説", "!!!") gets a deterministic hash slug instead: an empty slug
@@ -74,8 +73,8 @@ class CampaignManager:
 
         A name is only an exact match if it names a DIRECT child of
         campaigns_dir. "../rag" and absolute paths are directories too, and a
-        caller that joins the result back onto campaigns/ (gm-extract.sh clean
-        rm -rf's it) would then delete outside the campaign tree entirely.
+        caller that joins the result back onto campaigns/ (`delete`) would then
+        delete outside the campaign tree entirely.
         _slugify used to make that impossible by stripping slashes and dots;
         resolving real folder names has to refuse it explicitly.
 
@@ -254,7 +253,7 @@ class CampaignManager:
     def delete(self, name: str, confirm: bool = False) -> bool:
         """
         Delete a campaign and all its data
-        Requires confirm=True to actually delete
+        Requires confirm=True to actually delete (_delete asks first)
         Returns True on success
         """
         name = self._resolve_name(name)
@@ -265,8 +264,8 @@ class CampaignManager:
             return False
 
         if not confirm:
-            print(f"[ERROR] Deleting {name} ({campaign_path}) can't be undone: add --confirm. "
-                  f"Nothing was deleted.", file=sys.stderr)
+            print(f"[ERROR] Deleting {name} ({campaign_path}) can't be undone. Nothing was deleted.",
+                  file=sys.stderr)
             return False
 
         try:
@@ -427,76 +426,53 @@ class CampaignManager:
                 json.dump({"active": [], "resolved": []}, f, indent=2)
 
 
+def build_parser():
+    from cli_output import Parser
+    parser = Parser(
+        "gm-campaign.sh", "campaigns: each a folder of its own; the tools work on the active one.",
+        notes="A campaign is named by its folder, or by the name it was created with.", needs_campaign=False)
+    sub = parser.add_subparsers(dest='action')
+    sub.add_parser('list', help="every campaign, with its character and where they are; * is the active one")
+    p = sub.add_parser('switch', help="make another campaign the active one")
+    p.add_argument('name', help="the campaign")
+    p = sub.add_parser('create', help="a new, empty campaign; it isn't active until switched to")
+    p.add_argument('name', help='its name ("The Tidewater"); the folder is named after it (the-tidewater)')
+    p.add_argument('--campaign-name', metavar="name", help="another name to show for it")
+    p = sub.add_parser('delete', help="delete a campaign with everything in it, for good")
+    p.add_argument('name', help="the campaign")
+    p.add_argument('--yes', action='store_true', help="don't ask first (needed where there is no terminal to ask on)")
+    p = sub.add_parser('info', help="a campaign's overview, character and counts, as JSON")
+    p.add_argument('name', nargs='?', help="the campaign, if not the active one")
+    sub.add_parser('active', help="the active campaign's folder name")
+    p = sub.add_parser('path', help="where a campaign's folder is")
+    p.add_argument('name', nargs='?', help="the campaign, if not the active one")
+    return parser
+
+
+def _delete(manager: CampaignManager, name: str, yes: bool) -> bool:
+    """Delete a campaign, after asking on the terminal unless `yes`. False: it wasn't."""
+    from cli_output import emit_error
+    folder = manager.get_campaign_path(name)
+    if folder is None:
+        emit_error(f"No campaign '{name}': bash tools/gm-campaign.sh list")
+        return False
+    if not yes:
+        if not sys.stdin.isatty():
+            emit_error(f"No terminal to confirm on. Deleting {folder.name} ({folder}) can't be undone: "
+                       f"add --yes. Nothing was deleted.")
+            return False
+        if input(f"Delete {folder.name} ({folder}) for good? Type 'yes': ").strip() != "yes":
+            print("Nothing was deleted.")
+            return True
+    return manager.delete(name, confirm=True)
+
+
 def main():
     """CLI interface for campaign management"""
-
-    from cli_output import Parser
-    parser = Parser(description='Campaign management')
-    subparsers = parser.add_subparsers(dest='action', help='Action to perform')
-
-    # List campaigns
-    subparsers.add_parser('list', help='List all campaigns')
-
-    # Get active campaign
-    subparsers.add_parser('active', help='Show active campaign')
-
-    # Switch campaign
-    switch_parser = subparsers.add_parser('switch', help='Switch active campaign')
-    switch_parser.add_argument('name', help='Campaign name to switch to')
-
-    # Create campaign
-    create_parser = subparsers.add_parser('create', help='Create new campaign')
-    create_parser.add_argument('name', help='Campaign folder name (character name)')
-    create_parser.add_argument('--campaign-name', help='Display name for the campaign')
-
-    # Delete campaign
-    delete_parser = subparsers.add_parser('delete', help='Delete a campaign')
-    delete_parser.add_argument('name', help='Campaign name to delete')
-    delete_parser.add_argument('--confirm', action='store_true', help='Confirm deletion')
-
-    # Get campaign info
-    info_parser = subparsers.add_parser('info', help='Get campaign info')
-    info_parser.add_argument('name', nargs='?', help='Campaign name (defaults to active)')
-
-    # Get campaign path
-    path_parser = subparsers.add_parser('path', help='Get campaign directory path')
-    path_parser.add_argument('name', nargs='?', help='Campaign name (defaults to active)')
-
-    # Slugify a name (shell callers use this instead of their own tr|sed)
-    slugify_parser = subparsers.add_parser('slugify', help='Print the folder slug for a campaign name')
-    slugify_parser.add_argument('name', help='Campaign display name or slug')
-
-    # Resolve a name to the folder that EXISTS on disk (slugify is for new names)
-    resolve_parser = subparsers.add_parser(
-        'resolve',
-        help='Print the existing campaign folder for a name (exit 3, no output, if none matches)')
-    resolve_parser.add_argument('name', help='Campaign display name or folder name')
-    resolve_parser.add_argument('--world-state', default='world-state',
-                                help='World state directory (default: world-state)')
-
-    args = parser.parse_args()
-
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
-
-    if args.action == 'slugify':
-        # Pure string work — answer before constructing a manager, which would
-        # create world-state/campaigns relative to the caller's cwd.
-        print(CampaignManager._slugify(args.name))
-        return
-
-    if args.action == 'resolve':
-        # Read-only lookup — answered before constructing a manager, whose
-        # __init__ would mkdir world-state/campaigns under the caller's cwd.
-        # Exit 3 (not 1) so a shell caller can tell "no such campaign" apart
-        # from "the interpreter could not run at all".
-        campaigns_dir = Path(resolve_world_state_base(args.world_state)) / "campaigns"
-        resolved = CampaignManager._resolve_in(campaigns_dir, args.name)
-        if not (campaigns_dir / resolved).is_dir():
-            sys.exit(3)
-        print(resolved)
-        return
+    from cli_output import emit_error, require_campaign
+    args = build_parser().parse_args()
+    if args.action == 'active' or (args.action in ('info', 'path') and args.name is None):
+        require_campaign()
 
     manager = CampaignManager()
 
@@ -524,12 +500,7 @@ def main():
                 print(f"* = active campaign ({active})")
 
     elif args.action == 'active':
-        active = manager.get_active()
-        if active:
-            print(active)
-        else:
-            print("No active campaign set")
-            sys.exit(1)
+        print(manager.get_active())
 
     elif args.action == 'switch':
         if not manager.set_active(args.name):
@@ -543,7 +514,7 @@ def main():
         print(f"Campaign created at: {path}")
 
     elif args.action == 'delete':
-        if not manager.delete(args.name, confirm=args.confirm):
+        if not _delete(manager, args.name, args.yes):
             sys.exit(1)
 
     elif args.action == 'info':
@@ -554,11 +525,9 @@ def main():
 
     elif args.action == 'path':
         path = manager.get_campaign_path(args.name)
-        if path:
-            print(path)
-        else:
-            print("Campaign not found", file=sys.stderr)
-            sys.exit(1)
+        if path is None:
+            sys.exit(emit_error(f"No campaign '{args.name}': bash tools/gm-campaign.sh list"))
+        print(path)
 
 
 if __name__ == "__main__":

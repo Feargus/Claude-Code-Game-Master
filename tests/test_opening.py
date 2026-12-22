@@ -2,8 +2,8 @@
 all or nothing, made only through the functions play uses."""
 
 import json
+import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -185,8 +185,8 @@ def test_existing_places_npcs_and_plot_are_used_as_they_are(world):
 def test_cli(world):
     ws, _ = world
     def run():
-        return subprocess.run([sys.executable, str(ROOT / "lib" / "opening.py"), json.dumps(SPEC)],
-                              capture_output=True, text=True, cwd=str(Path(ws).parent))
+        return subprocess.run(["bash", str(ROOT / "tools" / "gm-session.sh"), "opening", json.dumps(SPEC)],
+                              capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=str(ws)))
     r = run()
     assert r.returncode == 0, r.stdout + r.stderr
     assert "[SUCCESS] The opening is set up" in r.stdout

@@ -28,11 +28,6 @@ def test_segmentation_falls_back_to_size_windows():
     assert len(chapters) >= 3 and all(len(c["text"]) <= 20000 for c in chapters)
 
 
-def test_token_estimate_is_observable_not_a_cap():
-    n = book_bible.log_token_estimate("abcd" * 100, label="test")
-    assert n == 100  # 400 chars // 4; never truncates
-
-
 def test_extractor_no_longer_deletes_source_text():
     src = Path(__file__).resolve().parent.parent / "lib" / "agent_extractor.py"
     text = src.read_text(encoding="utf-8")

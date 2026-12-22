@@ -347,64 +347,67 @@ def print_clocks(moved: dict[str, dict]) -> None:
     print_fired([c for clock in moved.values() for c in clock.get("fired", [])])
 
 
-def _advance_args(args: list[str]) -> tuple[str, dict[str, Any]]:
-    """advance's words: the duration (one or more words, e.g. 1h 30m), then
-    --through ["<name>"] (repeatable; alone: through everything) and --rest."""
-    duration, flags = [], {"through": [], "through_all": False, "rest": False}
-    i = 0
-    while i < len(args):
-        word = args[i]
-        if word == "--through":
-            if i + 1 < len(args) and not args[i + 1].startswith("--"):
-                flags["through"].append(args[i + 1])
-                i += 1
-            else:
-                flags["through_all"] = True
-        elif word == "--rest":
-            flags["rest"] = True
-        elif word.startswith("--"):
-            raise TimeError(f"Unknown option {word}: advance takes --through [\"<name>\"] "
-                            f"and --rest (asleep, or in a hospital bed).")
-        else:
-            duration.append(word)
-        i += 1
-    return " ".join(duration), flags
+def add_through(parser) -> None:
+    """--through, as `advance` and a trip (travel.py) take it; `through` reads it."""
+    parser.add_argument("--through", action="append", nargs="?", metavar="name", default=[],
+                        help='don\'t stop for this: a world rule ("<rule>", or "<rule>:<outcome>"), a '
+                             "consequence's id or a clock. Without a name: stop for nothing (a montage)")
 
 
-def main(argv) -> int:
-    usage = ("Usage: time_manager.py show | advance <duration> [--through [\"<name>\"]]... "
-             "[--rest] | set \"YYYY-MM-DD HH:MM\"")
-    action = argv[0] if argv else "show"
-    value = " ".join(argv[1:])
+def through(args) -> dict[str, Any]:
+    return {"through": [name for name in args.through if name], "through_all": None in args.through}
+
+
+def build_parser():
+    from cli_output import Parser
+    parser = Parser("gm-time.sh", "the in-game time, a real date and time.", default="show")
+    sub = parser.add_subparsers(dest="action")
+    sub.add_parser("show", help="what time it is; gm-time.sh alone shows it too")
+    p = sub.add_parser("advance", help="let time pass, up to the first moment with something to play now",
+                       description="Let time pass. It goes from one moment at which something changes to "
+                                   "the next (a clock, a world rule, a consequence), each printed with its "
+                                   "time, and stops at the first one with something to play now.")
+    p.add_argument("duration", nargs="+", metavar="<duration>", help="10m, 4h, 2d, 1w, 1h 30m")
+    add_through(p)
+    p.add_argument("--rest", action="store_true",
+                   help="the character lies still (asleep, in a hospital bed): wounds heal twice as fast")
+    p = sub.add_parser("set", help="put the clock at a time: a campaign's start, or a correction",
+                       description="Put the clock at a time, in one jump: a campaign's start, or a "
+                                   "correction. Time clocks are recomputed, and what matches the new time "
+                                   "fires.")
+    p.add_argument("time", nargs="+", metavar="<time>", help='"YYYY-MM-DD HH:MM"')
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
     try:
         manager = TimeManager()
-        if action == "advance" and value:
-            duration, flags = _advance_args(argv[1:])
-            manager.advance(parse_duration(duration), through=flags["through"],
-                            through_all=flags["through_all"], resting=flags["rest"])
+        if args.action == "advance":
+            manager.advance(parse_duration(" ".join(args.duration)), **through(args), resting=args.rest)
             print("\n".join(first_line(manager)))
             print_moments(manager)
-        elif action == "set" and value:
-            from consequence_manager import unresolved
+        elif args.action == "set":
+            from consequence_manager import (
+                ConsequenceManager,
+                print_fired,
+                unresolved,
+                unresolved_lines,
+            )
             before = {c.get("id") for c in unresolved(manager.json_ops)}
-            moved = manager.set_time(parse_time(value))
+            moved = manager.set_time(parse_time(" ".join(args.time)))
             print(f"Time set: {describe(manager.get_game_time())}")
             print_clocks(moved)
             print_rule_changes(manager)
-            from consequence_manager import ConsequenceManager, print_fired
             with contextlib.redirect_stdout(sys.stderr):
                 result = ConsequenceManager(manager.world_state_dir).tick_from_session()
             print_fired(result['fired'])
-            from consequence_manager import unresolved_lines
             for line in unresolved_lines(manager.json_ops, before):
                 print(line)
-        elif action == "show" and not value:
+        else:
             moment = manager.get_game_time()
             print(f"Time: {describe(moment)}" if moment else
                   "No game time yet. Set it once with: gm-time.sh set \"YYYY-MM-DD HH:MM\"")
-        else:
-            print(usage, file=sys.stderr)
-            return 1
     except TimeError as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
@@ -412,4 +415,4 @@ def main(argv) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

@@ -48,7 +48,7 @@ def test_conditions_take_just_the_condition(dcc_world):
     assert "grappled" in _sheet(dcc_world)["status"]["conditions"]
     assert "grappled" in _run(dcc_world, "gm-condition.sh", "check").stdout
     old_form = _run(dcc_world, "gm-condition.sh", "add", "Tandy", "poisoned")
-    assert old_form.returncode == 1 and "Usage" in old_form.stdout
+    assert old_form.returncode == 1 and "unrecognized arguments: poisoned" in old_form.stderr
     assert _run(dcc_world, "gm-condition.sh", "remove", "grappled").returncode == 0
     assert "grappled" not in _sheet(dcc_world)["status"]["conditions"]
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Session management module for GM tools
-Handles the start of play, party movement and the session brief
+The session (gm-session.sh): where the party is, the play-style preferences and the brief.
+Its other commands are defined beside what they do: a trip (travel.py), the opening
+(opening.py), the world tick (world_tick.py).
 """
 
 import sys
@@ -121,58 +122,58 @@ class SessionManager(EntityManager):
         return (self.json_ops.load_json(self.campaign_file) or {}).get("scene")
 
 
-def main():
-    """CLI interface for session management"""
-
+def build_parser():
+    import opening
+    import travel
+    import world_tick
     from cli_output import Parser
-    parser = Parser(description='Session management')
-    subparsers = parser.add_subparsers(dest='action', help='Action to perform')
+    parser = Parser("gm-session.sh", "the session: its brief, the party's moves, what happens off-screen.")
+    sub = parser.add_subparsers(dest='action')
+    p = sub.add_parser('context', help="the brief: everything to play from, at the start of a session")
+    p.set_defaults(run=_context)
+    travel.add_command(sub)
+    p = sub.add_parser('header', help="the header, a reply's last line in play, from the records")
+    p.set_defaults(run=_header)
+    p = sub.add_parser('choices', help="the action menu, three numbered options after a beat: on, off, or shown")
+    p.add_argument('value', nargs='?', choices=['on', 'off', 'toggle'], help="without it: which it is now")
+    p.set_defaults(run=_choices)
+    opening.add_command(sub)
+    world_tick.add_commands(sub)
+    return parser
 
-    subparsers.add_parser('location', help='the current location, alone on a line')
 
-    # Full session context
-    subparsers.add_parser('context', help='The start brief (one-command startup)')
-
-    subparsers.add_parser('header', help="The header: the reply's last line, from the records")
-
-    choices_parser = subparsers.add_parser('choices', help='Toggle the action-menu play style')
-    choices_parser.add_argument('value', nargs='?', default='show',
-                                choices=['on', 'off', 'toggle', 'show'],
-                                help='on | off | toggle | show (default: show)')
-
-    args = parser.parse_args()
-
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
-
+def _context(_args) -> int:
+    from loremaster import scene_lines
     manager = SessionManager()
+    print(manager.get_full_context())
+    for line in scene_lines(manager.campaign_dir, manager.location()):
+        print(line)
+    return 0
 
-    if args.action == 'header':
-        import header
-        print(header.line(manager.json_ops))
-        return
 
-    if args.action == 'location':
-        print(manager.location())
+def _header(_args) -> int:
+    import header
+    print(header.line(SessionManager().json_ops))
+    return 0
 
-    elif args.action == 'context':
-        print(manager.get_full_context())
 
-    elif args.action == 'choices':
-        val = getattr(args, 'value', 'show')
-        current = manager.get_preferences().get('action_menu', True)
-        if val != 'show':
-            new = (not current) if val == 'toggle' else (val == 'on')
-            manager.set_preference('action_menu', new)
-            current = new
-        state = 'on' if current else 'off'
-        if val == 'show':
-            print(f"Action menu is {state}.")
-        else:
-            print(f"Action menu turned {state}. "
-                  f"{'Beats will end with exactly three numbered choices.' if current else 'Beats will end with the narration: no choices, no closing question.'}")
+def _choices(args) -> int:
+    manager = SessionManager()
+    on = manager.get_preferences().get('action_menu', True)
+    if args.value is None:
+        print(f"Action menu is {'on' if on else 'off'}.")
+        return 0
+    on = not on if args.value == 'toggle' else args.value == 'on'
+    manager.set_preference('action_menu', on)
+    print("Action menu turned on. Beats will end with exactly three numbered choices." if on else
+          "Action menu turned off. Beats will end with the narration: no choices, no closing question.")
+    return 0
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    return args.run(args)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

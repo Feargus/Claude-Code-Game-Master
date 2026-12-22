@@ -20,8 +20,8 @@ def test_an_error_goes_to_standard_error_with_exit_code_1(capsys):
 
 
 def _tool():
-    parser = Parser("gm-ferry.sh", "The ferry: who crosses, and when.", default="list",
-                    notes="A crossing takes an hour.\n  gm-ferry.sh add Wren --to \"the far shore\"")
+    parser = Parser("gm-ferry.sh", "the ferry: who crosses, and when.", default="list",
+                    needs_campaign=False, takes_turns=False, notes="A crossing takes an hour.\n  gm-ferry.sh add Wren --to \"the far shore\"")
     sub = parser.add_subparsers(dest="action")
     sub.add_parser("list", help="who is waiting")
     p = sub.add_parser("add", help="someone crosses", description="Someone crosses, paid or not.",
@@ -42,7 +42,7 @@ def _tool():
 def test_a_tools_help_lists_its_commands_as_they_are_written():
     """One source: the usage comes from what the command accepts, its line from its help."""
     assert _tool().format_help() == """\
-gm-ferry.sh: The ferry: who crosses, and when.
+gm-ferry.sh — the ferry: who crosses, and when.
 
   gm-ferry.sh list
       who is waiting
@@ -84,12 +84,12 @@ The dead ride free.
 
 def test_no_words_are_the_default_command_or_the_help(capsys):
     assert _tool().parse_args([]).action == "list"
-    plain = Parser("gm-ferry.sh", "The ferry.")
+    plain = Parser("gm-ferry.sh", "the ferry.")
     plain.add_subparsers(dest="action").add_parser("list", help="who is waiting")
     for words in ([], ["help"], ["--help"]):
         with pytest.raises(SystemExit) as done:
             plain.parse_args(words)
-        assert done.value.code == 0 and capsys.readouterr().out.startswith("gm-ferry.sh: The ferry.\n")
+        assert done.value.code == 0 and capsys.readouterr().out.startswith("gm-ferry.sh — the ferry.\n")
 
 
 def test_a_command_there_is_not_names_those_there_are(capsys):
@@ -126,8 +126,7 @@ def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
     r = run("gm-player.sh", "item")
     assert r.returncode == 1
     first, *usage = r.stderr.strip().splitlines()
-    assert first == "[ERROR] gm-player.sh item: the following arguments are required: " \
-        "item_action, words."
+    assert first == "[ERROR] gm-player.sh item: missing: add|remove|move|list."   # as the usage has it
     assert usage[0].startswith("Usage: gm-player.sh item ")
     r = run("gm-note.sh", "add", "x", "--wrong-flag")
     assert r.stderr.strip() == "[ERROR] gm-note.sh: unrecognized arguments: --wrong-flag."

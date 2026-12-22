@@ -7,12 +7,13 @@ What the commands print is in docs/conventions/output.md. There is no JSON outpu
 A tool's help is written once, where its words are defined, and `Parser` puts it into
 form: the tool's `--help` lists its commands, each with its usage and its one line; a
 command's `--help` explains every word and option it takes. The wrappers in tools/ only
-pass the words on.
+pass the words on: that a campaign must be active, and that commands take turns, is seen to
+here too.
 """
 
 import argparse
 import json
-import os
+import re
 import sys
 import textwrap
 
@@ -27,6 +28,16 @@ def emit_error(message) -> int:
     return 1
 
 
+def require_campaign() -> None:
+    """Stop, with what to do, when no campaign is active."""
+    from campaign_manager import CampaignManager
+    if CampaignManager().get_active() is None:
+        sys.exit(emit_error("No active campaign. This command needs one.\n"
+                            "  Campaigns on disk:  bash tools/gm-campaign.sh list\n"
+                            "  Activate one:       bash tools/gm-campaign.sh switch <name>\n"
+                            "  Or start fresh:     /gm (new adventure), /new-game or /import"))
+
+
 FROM_STDIN = "-"
 
 
@@ -35,7 +46,7 @@ FROM_STDIN = "-"
 def _name(action: argparse.Action) -> str:
     """One value of an argument as the usage writes it: "<place>", or its choices."""
     if action.metavar and not isinstance(action.metavar, tuple):
-        return action.metavar if "<" in action.metavar else f"<{action.metavar}>"
+        return action.metavar if re.search(r"[<|]", action.metavar) else f"<{action.metavar}>"
     if action.choices is not None:
         return "|".join(str(c) for c in action.choices)
     return f"<{action.dest.replace('_', ' ')}>"
@@ -87,13 +98,18 @@ class Parser(argparse.ArgumentParser):
     without --due). Exit code 1, as for any command that didn't do what it was asked.
 
     `gm-x.sh help [<command>]` is `--help`, and so is a tool called with no words, unless it
-    does something then (`default`: the command that stands for no words)."""
+    does something then (`default`: the command that stands for no words).
 
-    def __init__(self, prog=None, description="", notes="", default="", **kwargs):
-        super().__init__(prog=prog or os.environ.get("GM_TOOL"), description=description, epilog=notes,
-                         **kwargs)
+    Once the words are understood, a command needs an active campaign and waits for its turn
+    (command_lock.py). A tool or one of its commands that doesn't says so: `needs_campaign`,
+    `takes_turns`."""
+
+    def __init__(self, prog, description="", notes="", default="", needs_campaign=True,
+                 takes_turns=True, **kwargs):
+        super().__init__(prog=prog, description=description, epilog=notes, **kwargs)
         self.register("action", "parsers", _Commands)
         self.default, self.summary = default, ""
+        self.needs_campaign, self.takes_turns = needs_campaign, takes_turns
 
     # ---------- reading the words ----------
 
@@ -113,6 +129,13 @@ class Parser(argparse.ArgumentParser):
         parsed, extra = self.parse_known_args(args, namespace)
         if extra:
             self._left_over(extra, parsed)
+        command = self._called(parsed)
+        if self.needs_campaign and command.needs_campaign:
+            require_campaign()
+        if self.takes_turns and command.takes_turns:
+            from command_lock import take_turn
+            if waited_in_vain := take_turn():
+                sys.exit(emit_error(waited_in_vain))
         return parsed
 
     def _left_over(self, extra, parsed):
@@ -150,6 +173,11 @@ class Parser(argparse.ArgumentParser):
         super()._check_value(action, value)
 
     def error(self, message):
+        required = "the following arguments are required: "
+        if message.startswith(required):              # argparse gives their names in the code
+            written = {argparse._get_action_name(a): "" if a.nargs == "*" else _written(a) for a in self._actions}
+            names = message[len(required):].split(", ")
+            message = f"missing: {', '.join(filter(None, (written.get(n, n) for n in names)))}"
         print(f"[ERROR] {self.prog}: {message.rstrip('.')}.", file=sys.stderr)
         if not self._commands():                      # a tool's own usage would say nothing
             print(self.format_usage().rstrip(), file=sys.stderr)
@@ -180,7 +208,8 @@ class Parser(argparse.ArgumentParser):
             elif group:
                 members = [a for a in self._shown() if groups.get(id(a)) is group]
                 done.update(id(a) for a in members)
-                one = " | ".join(_written(a) + _repeats(a) for a in members)
+                one = " | ".join((_written(a) if a.option_strings else _name(a)) + _repeats(a)
+                                 for a in members)
                 parts.append(f"({one})" if group.required else f"[{one}]")
             elif action.option_strings and not action.required:
                 parts.append(f"[{_written(action)}]{_repeats(action)}")
@@ -203,7 +232,7 @@ class Parser(argparse.ArgumentParser):
     def format_help(self) -> str:
         commands = self._commands()
         if commands:
-            blocks = [_fill(f"{self.prog}: {self.description}")]
+            blocks = [_fill(f"{self.prog} — {self.description}")]
             blocks += ["\n".join(f"  {command.usage_line(2)}\n{_fill(command.summary, 6)}"
                                  for command in dict.fromkeys(commands.values()))]
             last = (f"One command, each word explained: {self.prog} <command> --help. A value of "
@@ -233,11 +262,15 @@ def _join(parts: list[str], indent: int) -> str:
 
 def _fill(text: str, indent: int = 0) -> str:
     """Text in lines of WIDTH. Each line of it stays a line of its own, and what it runs
-    over into keeps its indentation (an example, a list)."""
+    over into keeps its indentation (a list), stays in the second column of a table
+    ("  on_npc       the NPC is ..."), or is set in, for a command."""
     out = []
     for line in str(text).strip("\n").splitlines():
         inner = " " * (indent + len(line) - len(line.lstrip()))
-        out += textwrap.wrap(line.strip(), WIDTH, initial_indent=inner, subsequent_indent=inner,
+        table = re.match(r" +\S+ {2,}", line)
+        later = (" " * (indent + table.end()) if table else
+                 f"{inner}    " if re.match(r" *gm-\S+\.sh ", line) else inner)
+        out += textwrap.wrap(line.strip(), WIDTH, initial_indent=inner, subsequent_indent=later,
                              break_long_words=False, break_on_hyphens=False) or [""]
     return "\n".join(out)
 

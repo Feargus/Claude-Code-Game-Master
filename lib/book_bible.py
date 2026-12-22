@@ -7,7 +7,6 @@ its author's voice in the world bible must be in it word for word (world_bible.p
 """
 
 import re
-import sys
 from typing import Any
 
 _CHAPTER_RE = re.compile(r'^\s*(chapter\s+\w+|part\s+\w+|\d+\.\s)', re.IGNORECASE | re.MULTILINE)
@@ -53,10 +52,3 @@ def verbatim(passages: list[str], source: str) -> list[str]:
     them. An imported book is told in its author's own prose, so a paraphrase or an
     invented passage is no sample of it."""
     return [p.strip() for p in passages if p.strip() and p.strip() in source]
-
-
-def log_token_estimate(text: str, label: str = "import") -> int:
-    """Observable (never a cap) token estimate, emitted to stderr."""
-    approx = len(text or "") // 4
-    print(f"[{label}] ~{approx} tokens ({len(text or '')} chars)", file=sys.stderr)
-    return approx

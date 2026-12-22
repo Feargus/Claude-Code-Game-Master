@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Text in, vector out: EmbeddingGemma-300m (4-bit) on ONNX Runtime, for semantic recall.
 
 A vector (an embedding) stands for what a text means; texts that mean similar
@@ -15,9 +14,7 @@ Tests set GM_EMBEDDER=fake: vectors from the words' hashes, the same every run,
 so the suite needs neither the packages nor the model; GM_EMBEDDER=off (the tests'
 default) leaves vectors out where a test doesn't need them.
 
-    gm-recall.sh setup      download and check the model files
-    gm-recall.sh status     what is installed, and where; whether the helper runs
-    gm-recall.sh stop       stop the helper that keeps the model loaded (embed_helper.py)
+The commands (gm-recall.sh) are semantic_recall.py.
 """
 
 import hashlib
@@ -237,27 +234,3 @@ def status() -> list[str]:
     lines.append("Semantic recall: " + ("ready" if not missing and not files else
                                         "not installed: recording a fact is refused until it is"))
     return lines
-
-
-def main() -> int:
-    action = sys.argv[1] if len(sys.argv) > 1 else "status"
-    try:
-        if action == "setup":
-            for line in setup():
-                print(line)
-            print("[SUCCESS] The model is ready." if not packages_missing() else
-                  "[SUCCESS] The model files are ready; the packages still need: "
-                  "uv sync")
-        elif action == "status":
-            print("\n".join(status()))
-        else:
-            print(f"[ERROR] Unknown action '{action}': setup or status.", file=sys.stderr)
-            return 1
-    except EmbedderError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

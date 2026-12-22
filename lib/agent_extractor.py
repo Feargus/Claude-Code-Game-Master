@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Preparing a book for play (`gm-extract.sh prepare`): the campaign folder, the
+Preparing a book for play (gm-extract.sh): the campaign folder, the
 document's text kept in source/, the RAG index (vectors/) that gm-search.sh and
 gm-enhance.sh read, and chunk files the extractor agents read for the World
 Index (/import, Step 5.5).
@@ -10,6 +10,7 @@ someone, with gm-npc.sh create.
 """
 
 import json
+import os
 import shutil
 import sys
 from datetime import datetime
@@ -20,22 +21,18 @@ from lib.campaign_manager import CampaignManager
 from lib.json_ops import JsonOperations
 
 # RAG imports - required, no fallback
-from lib.rag import check_rag_available, get_missing_deps
+from lib.rag import get_missing_deps
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 class AgentExtractor:
     """Coordinates concurrent agent extraction of story content"""
 
-    def __init__(self, world_state_dir: str = "world-state", campaign_name: str = None):
+    def __init__(self, world_state_dir, campaign_name: str):
         self.world_state_dir = Path(world_state_dir)
-        self.campaigns_dir = self.world_state_dir / "campaigns"
         self.campaign_name = campaign_name
-
-        # Set extraction directory based on campaign
-        if campaign_name:
-            self.extraction_dir = self.campaigns_dir / self._sanitize_name(campaign_name)
-        else:
-            self.extraction_dir = self.world_state_dir / "extraction-temp"
+        self.extraction_dir = self.world_state_dir / "campaigns" / self._sanitize_name(campaign_name)
 
         # Initialize managers
         self.json_ops = JsonOperations(world_state_dir)
@@ -86,29 +83,9 @@ class AgentExtractor:
         - total_chunks: Number of chunks created
         - metadata: Additional info
         """
-        # Check RAG availability - required, no fallback
-        if not check_rag_available():
-            missing = get_missing_deps()
-            print(f"[ERROR] The book search needs semantic recall (missing: {', '.join(missing)}): "
-                  f"uv sync, then bash tools/gm-recall.sh setup.", file=sys.stderr)
-            sys.exit(1)
-
-        # Import RAG components (safe now that we checked availability)
         from lib.rag import RAGExtractor
 
-        print(f"Preparing document: {filepath}")
-
-        # Set campaign name from document if not already set
-        if not self.campaign_name:
-            self.campaign_name = Path(filepath).stem
-            self.extraction_dir = self.campaigns_dir / self._sanitize_name(self.campaign_name)
-            self.extraction_dir.mkdir(parents=True, exist_ok=True)
-            (self.extraction_dir / "chunks").mkdir(exist_ok=True)
-            (self.extraction_dir / "extracted").mkdir(exist_ok=True)
-
         print(f"Campaign folder: {self.extraction_dir}")
-
-        # Ensure campaign_name is sanitized (in case it was passed to __init__)
         sanitized_name = self._sanitize_name(self.campaign_name)
 
         # BACKUP existing data BEFORE initializing (prevents data loss on re-import)
@@ -204,54 +181,65 @@ class AgentExtractor:
         Straight through to CampaignManager._slugify — the one slug rule, so
         extraction and campaign creation always agree on the directory. Do NOT
         stem here: a campaign named "Curse of Strahd v2.0" would lose its ".0"
-        and land in a second directory. Callers that pass a *filepath* stem it
-        themselves (see prepare_for_agents).
+        and land in a second directory. `prepare` stems a book's file name itself.
         """
         return CampaignManager._slugify(name)
 
 
-def main():
-    """CLI interface for agent extraction"""
-    import sys
+def build_parser():
+    from cli_output import Parser
+    parser = Parser(
+        "gm-extract.sh", "a book made ready for play (/import).", needs_campaign=False,
+        notes="No records are made from the book here: they are made when play walks toward someone "
+              "(gm-search.sh \"<name>\", then gm-npc.sh create or gm-location.sh add). An import that "
+              "failed is removed with its campaign: gm-campaign.sh delete.")
+    sub = parser.add_subparsers(dest="action")
+    p = sub.add_parser("prepare", help="make a book searchable, in a campaign of its own", description=(
+        "Make a book searchable: the campaign's folder, the book's text, its pieces, and their index, which "
+        "is made in the background (a book indexed for an earlier campaign is copied in seconds)."))
+    p.add_argument("file", help="the book: a PDF, DOCX, Markdown or text file")
+    p.add_argument("campaign", nargs="?", metavar="campaign name", help="without it: named after the file")
+    p = sub.add_parser("wait", takes_turns=False, help="wait until the book is indexed", description=(
+        "Wait until the book is indexed, up to 9 minutes: run it again while it says so. Nothing that "
+        "searches the book runs before."))
+    p.add_argument("campaign", nargs="?", help="the campaign, if not the active one")
+    return parser
 
-    if len(sys.argv) < 2:
-        print("Usage: agent_extractor.py prepare <document> [--campaign name] [--world-state dir]")
-        sys.exit(1)
 
-    def take_flag(flag):
-        """Pull `--flag value` out of argv so the positional parsing below is
-        unaffected by it. Returns the value, or None when the flag is absent."""
-        if flag not in sys.argv:
-            return None
-        idx = sys.argv.index(flag)
-        if idx + 1 >= len(sys.argv):
-            return None
-        value = sys.argv[idx + 1]
-        sys.argv.pop(idx)
-        sys.argv.pop(idx)
-        return value
+def _prepare(name: str, campaign: str | None) -> int:
+    """A relative path is one from where the command was typed (CALLER_PWD, tools/common.sh),
+    or, as a tool prints it, from the project's folder."""
+    from cli_output import emit_error
+    places = list(dict.fromkeys(Path(base) / name for base in (os.environ.get("CALLER_PWD") or ".", ROOT)))
+    document = next((p for p in places if p.is_file()), None)
+    if document is None:
+        return emit_error("\n".join([f"File not found: {name}", *(f"  Looked in: {p}" for p in places)]))
+    if missing := get_missing_deps():
+        return emit_error(f"The book search needs semantic recall (missing: {', '.join(missing)}): uv sync, "
+                          f"then bash tools/gm-recall.sh setup (the model, 217 MB).")
+    print(f"Preparing document for extraction: {document}")
+    done = AgentExtractor(CampaignManager().world_state_dir, campaign or document.stem).prepare_for_agents(
+        str(document))
+    print(f"[SUCCESS] {done['document_name']} is in campaign {Path(done['campaign_folder']).name}, in "
+          f"{done['total_chunks']} pieces")
+    return 0
 
-    campaign_name = take_flag('--campaign')
-    # Which world-state tree this run reads and writes. The default is RELATIVE,
-    # so with common.sh having cd'd to the project root it means the live tree —
-    # every wrapper therefore passes its own WORLD_STATE_BASE (the seam
-    # GM_WORLD_STATE_BASE moves), the same way gm-extract.sh's other verbs hand
-    # their manager an explicit path.
-    world_state_dir = take_flag('--world-state') or "world-state"
 
-    extractor = AgentExtractor(world_state_dir=world_state_dir, campaign_name=campaign_name)
-    command = sys.argv[1]
+def _wait(campaign: str | None) -> int:
+    from cli_output import emit_error, require_campaign
+    from lib.rag.vector_store import wait
+    if campaign is None:
+        require_campaign()
+    folder = CampaignManager().get_campaign_path(campaign)
+    if folder is None:
+        return emit_error(f"No campaign '{campaign}': bash tools/gm-campaign.sh list")
+    return wait(folder)
 
-    if command == "prepare" and len(sys.argv) > 2:
-        # Prepare document for extraction
-        filepath = sys.argv[2]
-        result = extractor.prepare_for_agents(filepath)
-        print(json.dumps(result, indent=2))
 
-    else:
-        print(f"Unknown command: {command}")
-        print("Usage: agent_extractor.py prepare <document> [--campaign name]")
+def main() -> int:
+    args = build_parser().parse_args()
+    return _prepare(args.file, args.campaign) if args.action == "prepare" else _wait(args.campaign)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

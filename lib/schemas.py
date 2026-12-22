@@ -245,7 +245,8 @@ def main():
     import sys
 
     from cli_output import Parser
-    parser = Parser(description='Validate world state schemas')
+    parser = Parser("schemas.py", "check a campaign's files against their schemas.",
+                    needs_campaign=False, takes_turns=False)
     parser.add_argument('campaign_dir', nargs='?', help='Campaign directory to validate')
     parser.add_argument('--all', action='store_true', help='Validate all campaigns')
 

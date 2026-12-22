@@ -53,9 +53,9 @@ bash tools/gm-location.sh list       # the world's places
   skip to your one-line report. Only `add` when the plot is genuinely new.
 
 ## Step 3 — Develop ONE plot
-Compose: a **short name** (one to four words, the id), a **kind** (`main` / `antagonist` /
-`mystery` / `conspiracy` / `background`), a one-line grounded **description**, and, if it is
-someone's scheme, its **owner** and their **goal** — every name drawn from the records.
+Compose: a **short name** (one to four words, the id), a **kind**
+(`bash tools/gm-plot.sh add --help` lists them), a one-line grounded **description**, and, if
+it is someone's scheme, its **owner** and their **goal** — every name drawn from the records.
 
 ## Step 4 — Persist it (a plot + a clock + a consequence that bring it forward)
 ```bash
@@ -70,7 +70,7 @@ bash tools/gm-clock.sh add "<short clock name>" 4 --text "<the countdown>" --due
   --plot "<short name>" --consequence "<what comes to a head>"
 
 # What happens the moment play walks into it.
-bash tools/gm-consequence.sh add "<payoff hook>" "when <central NPC> is next in the scene" \
+bash tools/gm-consequence.sh add "<payoff hook>" \
   --trigger-type on_npc --match "<central NPC>" --plot "<short name>"
 ```
 

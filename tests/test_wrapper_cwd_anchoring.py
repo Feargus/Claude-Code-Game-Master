@@ -91,8 +91,8 @@ def live_world_state_untouched():
     `prepare` is the one verb here that builds an AgentExtractor, and that
     manager took the relative default `world-state` — which, after common.sh's
     `cd`, IS the developer's live tree, whatever GM_WORLD_STATE_BASE said. These
-    tests wrote whole campaigns into it. The wrapper now passes
-    `--world-state "$WORLD_STATE_BASE"`, and this is what holds that."""
+    tests wrote whole campaigns into it. It is given CampaignManager's base now,
+    and this is what holds that."""
     live = PROJECT_ROOT / "world-state"
 
     def snapshot():
@@ -129,11 +129,7 @@ READ_VERBS = [
     ("tools/gm-consequence.sh", "list-resolved"),
     ("tools/gm-location.sh", "list"),
     ("tools/gm-overview.sh",),
-    # `check <name>` is this wrapper's read verb. A bare `list` is not one of its
-    # actions, and its arg-count guard exits before `require_active_campaign` —
-    # so the run never reached the campaign resolution this test is about.
     ("tools/gm-condition.sh", "check"),
-    ("tools/gm-extract.sh", "list"),
 ]
 
 

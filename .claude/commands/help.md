@@ -38,7 +38,7 @@ Display all available commands and tools.
 
 ================================================================
 
-  CLI TOOLS (bash tools/gm-*.sh; most print their usage when run bare)
+  CLI TOOLS (bash tools/gm-*.sh; --help explains each one, and each of its commands)
   --------------------------------------------------------
   Session and world
   gm-session.sh     The brief (context), moves, the header, the opening, world ticks
@@ -62,7 +62,7 @@ Display all available commands and tools.
   gm-npc.sh         NPC sheets: create, set fields, stats, items, places, party
   gm-faction.sh     Factions: create, show, set fields, aliases, assets, members, turns
   gm-note.sh        Facts: what happened, who knows it
-  gm-consequence.sh What happens later, and what triggers it
+  gm-consequence.sh  What happens later, and what triggers it
   gm-clock.sh       Threat clocks
   gm-plot.sh        Plot threads
   gm-recall.sh      Semantic recall: setup, status (recall itself: gm-note.sh find --like)

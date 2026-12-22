@@ -275,8 +275,7 @@ play.
 6. Optional thin binder: a short `authored-canon.md` of *this street only*, then
    `gm-extract.sh prepare` so RAG has something to pull. Do not author the continent.
 
-**Write the opening**, all of it in one call (the example shows the fields; the others
-are listed below it). It makes everything through the normal tools, and keeps nothing
+**Write the opening**, all of it in one call (the example shows the usual fields). It makes everything through the normal tools, and keeps nothing
 if any part is refused:
 
 ```bash
@@ -307,15 +306,9 @@ bash tools/gm-session.sh opening <<'EOF'
 EOF
 ```
 
-**Fields the example leaves out**, when needed:
-- a person: `location` (where they're usually found, if not here; a list), `"nowhere": true`
-  (no usual place), `"present": false` (named here, not in the scene), any other sheet field
-  (`tells`, `want`, `fears`, …), `"another": true` (a name close to an existing person's,
-  but someone else; a place takes it too);
-- a development: `about`, `truth` and `version_of` (a cover story or a planted lie), `plot`
-  (a plot other than the opening's), `consequence` (what it sets in motion:
-  `{"text": "<what happens>", "triggers": [{"type": "on_location", "match": "<place>"}]}`);
-- a place or person that exists already (an import made it): its name alone.
+**Fields the example leaves out**, when needed (someone usually found elsewhere or not in the
+scene, a cover story, what a development sets in motion): `gm-session.sh opening --help`. A
+place or person that exists already (an import made it) is given by its name alone.
 
 **A new place is joined to the world:** one of its exits is a place on record (its name and
 the `path` there are enough). The exits are the ways the party can take from here.

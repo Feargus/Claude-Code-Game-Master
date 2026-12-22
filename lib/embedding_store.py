@@ -314,40 +314,5 @@ def _start_jobs() -> None:
                              stderr=log, start_new_session=True, close_fds=True)
 
 
-def main() -> int:
-    args = sys.argv[1:]
-    if args[:1] == ["job"] and len(args) == 2:
-        return job(args[1])
-    from campaign_manager import CampaignManager
-    from embedder import get_embedder
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        print("[ERROR] No active campaign.", file=sys.stderr)
-        return 1
-    store = EmbeddingStore(campaign)
-    embedder = get_embedder()
-    if args[:1] == ["status"]:
-        if embedder is None:
-            print("This campaign: not embedded (semantic recall is off)")
-        else:
-            have, waiting = store.counts(embedder.name)
-            print(f"This campaign: {have} texts embedded, {waiting} waiting")
-        return 0
-    if args[:1] == ["embed"]:
-        if embedder is None:
-            print("[ERROR] Semantic recall isn't installed: bash tools/gm-recall.sh status",
-                  file=sys.stderr)
-            return 1
-        def show(done, total):
-            print(f"\r  {done}/{total}", end="", flush=True)
-        start = time.time()
-        done = store.update(embedder, progress=show)
-        print(f"\n[SUCCESS] Embedded {done} texts in {time.time() - start:.0f} s." if done
-              else "[SUCCESS] Everything is embedded already.")
-        return 0
-    print("[ERROR] Use: embedding_store.py status | embed | job <campaign folder>", file=sys.stderr)
-    return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__ == "__main__":                    # the background job, started by `_start_jobs`
+    sys.exit(job(sys.argv[2]))

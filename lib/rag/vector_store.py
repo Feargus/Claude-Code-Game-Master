@@ -385,17 +385,5 @@ def status_line(campaign_dir) -> str:
     return f"The book: {done} of {total} pieces indexed (the job goes on in the background)"
 
 
-def main() -> int:
-    if len(sys.argv) == 3 and sys.argv[1] == "index":
-        return index_job(sys.argv[2])
-    if len(sys.argv) in (3, 4) and sys.argv[1] == "wait":
-        return wait(sys.argv[2], float(sys.argv[3]) if len(sys.argv) == 4 else 9.0)
-    if len(sys.argv) == 3 and sys.argv[1] == "status":
-        print(status_line(sys.argv[2]) or "This campaign has no book indexed.")
-        return 0
-    print("[ERROR] Use: vector_store.py index | status <campaign folder>", file=sys.stderr)
-    return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__ == "__main__":                    # the background job, started by `start_index_job`
+    sys.exit(index_job(sys.argv[2]))

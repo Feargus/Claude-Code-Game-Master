@@ -5,7 +5,6 @@
 `Brief.text`). It reads the campaign's files and writes nothing.
 """
 
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -75,15 +74,7 @@ class Brief:
         lines = []
         for section in self.SECTIONS:
             lines += getattr(self, f"_section_{section}")()
-        context = "\n".join(lines)
-
-        # Token observability: soft ~2k-token target is GUIDANCE only, never a hard
-        # cut. Opt in with DM_DEBUG_CONTEXT=1 to watch the budget without altering output.
-        if os.environ.get('DM_DEBUG_CONTEXT'):
-            approx_tokens = len(context) // 4
-            print(f"[context] ~{approx_tokens} tokens ({len(context)} chars)", file=sys.stderr)
-
-        return context
+        return "\n".join(lines)
 
     def _section_header(self) -> list[str]:
         lines = []

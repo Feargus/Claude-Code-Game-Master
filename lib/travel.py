@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """A trip: the party goes from one place to another (gm-session.sh move).
 
 From one site to another it takes the shortest way over the exits on record (ways.py),
@@ -24,7 +23,6 @@ can't be read.
 """
 
 import contextlib
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -38,13 +36,13 @@ from session_manager import SessionManager
 from time_manager import (
     TimeError,
     TimeManager,
+    add_through,
     describe,
     format_duration,
     parse_duration,
     print_moments,
+    through,
 )
-
-NO_NEW_SCENE = 3      # the exit code of a trip that stopped between places, or never began
 
 
 class TravelError(ValueError):
@@ -99,8 +97,8 @@ class Trip:
 
     # ---------- the trip ----------
 
-    def go(self) -> int:
-        """Make the trip and print it. Returns the exit code (NO_NEW_SCENE)."""
+    def go(self) -> None:
+        """Make the trip and print it."""
         parts = max(1, len(self.legs))
         for i in range(parts):
             if self.legs and self.legs[i].blocked:
@@ -153,27 +151,26 @@ class Trip:
         return (f"  To go on: bash tools/gm-session.sh move \"{self.goal}\""
                 + (f" --takes \"{left}\"" if left else "") + flags)
 
-    def _arrived(self) -> int:
+    def _arrived(self) -> None:
         self._print(f"[SUCCESS] Moved to {self.goal}{self._time()}", self.legs)
         from consequence_manager import print_fired
         print_fired(self._fire())
-        return self._scene(self.goal)
+        self._scene(self.goal)
 
-    def _stopped_at(self, i: int, place: str) -> int:
+    def _stopped_at(self, i: int, place: str) -> None:
         left = self._left() if self.takes else ""
         self._print(f"[STOPPED] At {place}, on the way to {self.goal}{self._time()}"
                     + (f": {left} of the journey left" if left else ""),
                     self.legs[:i + 1], self._go_on(left))
-        return self._scene(place)
+        self._scene(place)
 
-    def _stopped_between(self, i: int) -> int:
+    def _stopped_between(self, i: int) -> None:
         past = f", past {self.passed[-1]}" if self.passed else ""
         left = self._left()
         self._print(f"[STOPPED] On the way to {self.goal}{past}{self._time(', at ')}: {left} of the "
                     f"journey left", self.legs[:i + 1], self._go_on(left))
-        return NO_NEW_SCENE
 
-    def _blocked(self, i: int) -> int:
+    def _blocked(self, i: int) -> None:
         leg, place = self.legs[i], self.passed.pop() if self.passed else self.start
         by = f" ({leg.path})" if leg.path else ""
         other = ways.find(self.places, place, self.goal, around=True)
@@ -184,10 +181,10 @@ class Trip:
             f"\"{leg.start}\" \"{leg.end}\"")
         if i == 0:
             print(f"[STOPPED] At {place}: the way to {self.goal}{by} is blocked: {leg.blocked}\n{what_now}")
-            return NO_NEW_SCENE
+            return
         self._print(f"[STOPPED] At {place}, on the way to {self.goal}{self._time()}: the way on{by} is "
                     f"blocked: {leg.blocked}", self.legs[:i], what_now)
-        return self._scene(place)
+        self._scene(place)
 
     def _print(self, first: str, legs: list[ways.Leg], *details: str) -> None:
         """The first line, what to do, the way so far with the places passed, then what
@@ -212,12 +209,14 @@ class Trip:
         like = str(self.places[place].get("description") or "").strip()
         return f"  Passed {place}: {like}" + (f" Eyes there: {', '.join(eyes)}." if eyes else "")
 
-    def _scene(self, place: str) -> int:
+    def _scene(self, place: str) -> None:
         """The new scene: a faction's job or an ask still owed (a moment it may fit), and the
-        place's card; within the site it left, only the location's own lines."""
+        place's card; within the site it left, only the location's own lines. Then what the
+        source book says of it, in a campaign made from one."""
         import faction_rules
         import factions
         from cards import Cards
+        from loremaster import scene_lines
         names = factions.known(self.ops)
         for o in faction_rules.owed(self.ops):
             if faction_rules.aimed(o["kind"]):
@@ -226,31 +225,32 @@ class Trip:
         within = sites.same_site(self.start, place) and self.start.lower() != place.lower()
         print()
         print("\n".join(cards.location_lines(place) if within else cards.location_card(place)))
-        return 0
+        for line in scene_lines(self.session.campaign_dir, place, arriving=True):
+            print(line)
 
 
-def main() -> int:
-    from cli_output import Parser, emit_error
-    parser = Parser(prog=f"{os.environ.get('GM_TOOL', 'travel.py')} move",
-                    description="The party goes to a recorded, described place, the shortest way over the "
-                                "exits on record. It stops where something happens on the way.")
-    parser.add_argument("location", nargs="+", help="the place, by its name or an alias")
-    parser.add_argument("--takes", default="", help="the travel time, e.g. 20m, 2h; without it none passes")
-    parser.add_argument("--through", action="append", nargs="?", default=[],
-                        help='what doesn\'t stop the trip: "<a rule>", "<rule>:<outcome>", a '
-                             "consequence's id or a clock (repeatable); alone: nothing does")
-    parser.add_argument("--around", action="store_true",
-                        help="the character knows what is blocked and goes another way")
-    parser.add_argument("--cut", action="store_true",
-                        help="no trip: the story goes on there (a new character, a jump)")
-    args = parser.parse_args()
+def add_command(sub) -> None:
+    p = sub.add_parser(
+        "move", help="the party goes to a place, the shortest way over the exits on record", description=(
+            "The party goes to a recorded, described place, the shortest way over the exits on record; "
+            "the output says which way. The trip stops where something happens: a consequence waiting at "
+            "a place it passes, a blocked exit, something to play now."))
+    p.add_argument("location", nargs="+", metavar="<place>", help="where to, by its name or an alias")
+    p.add_argument("--takes", metavar="duration", default="",
+                   help="the travel time (20m, 2h); without it no time passes")
+    add_through(p)
+    p.add_argument("--around", action="store_true",
+                   help="the character knows what is blocked and goes another way")
+    p.add_argument("--cut", action="store_true",
+                   help="no trip, the story goes on there (a new character, a jump)")
+    p.set_defaults(run=move)
+
+
+def move(args) -> int:
+    from cli_output import emit_error
     try:
-        return Trip(goal=" ".join(args.location), takes=args.takes,
-                    through=[n for n in args.through if n], through_all=None in args.through,
-                    around=args.around, cut=args.cut).go()
+        Trip(goal=" ".join(args.location), takes=args.takes, **through(args), around=args.around,
+             cut=args.cut).go()
     except (ValueError, TimeError) as error:       # ValueError: a TravelError, a place that won't do
         return emit_error(error)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return 0

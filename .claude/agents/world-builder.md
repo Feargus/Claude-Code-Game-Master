@@ -130,7 +130,7 @@ What good expansion tends to include:
 
 ### Consequences:
 ```bash
-./tools/gm-consequence.sh "[future event]" "[timing]"
+./tools/gm-consequence.sh add "[future event]" --trigger-type on_location --match "[place]"
 ```
 
 ## Error Recovery

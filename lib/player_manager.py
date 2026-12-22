@@ -3,7 +3,8 @@
 change its fields, items, credits and conditions, XP and growth, death. (The
 world's own rules, Bleed and the like, are world_rules.py: gm-rule.sh.)
 
-Creation is new_character.py; wounds, armor and cyberware are body.py.
+Creation is new_character.py; wounds, armor and cyberware are body.py; the commands for
+conditions are conditions.py.
 A campaign has one player character, so no command takes a name: they all work
 on the active one.
 """
@@ -417,58 +418,110 @@ def _int(text: str, what: str) -> int:
         sys.exit(1)
 
 
-def main():
-    from cli_output import Parser
-    parser = Parser(description='The player character')
+def build_parser():
+    from cli_output import JSON_AFTER, Parser
+    parser = Parser(
+        "gm-player.sh", "the player character: their sheet, items, credits and growth.",
+        notes="No command takes a name: a campaign has one player character. Wounds, armor and cyberware: "
+              "gm-body.sh. Conditions: gm-condition.sh.")
     sub = parser.add_subparsers(dest='action')
-
-    sub.add_parser('show', help='The whole sheet, readable')
-    p = sub.add_parser('set', help='Text fields: identity, look, personality')
+    p = sub.add_parser('create', help="save a new character, from a finished interview", description=(
+        "Save a new character, from a finished interview (/create-character). Only a name is needed, with "
+        "aliases if it has several words: what is left out gets its default (attributes d12, luck 7, "
+        "credits 20, the common skills at 0)."),
+        notes="""gm-player.sh create <<'EOF'
+{"identity": {"name": "Mara Voss", "aliases": ["Mara"], "race": "...", "role": "courier",
+              "background": "..."},
+ "look": {"physique": "...", "style": "...", "presence": "..."},
+ "personality": {"big_five": "O1 C-1 E1 A0 N1", "demeanor": "...", "voice": "...", "tells": "...",
+                 "want": "...", "need": "...", "values": "...", "fears": "..."},
+ "stats": {"attributes": {"STR": 11, "AGI": 14}, "skills": {"Piloting": 4}, "luck": 7,
+           "traits": {"<name>": "<what it does>"}},
+ "untrained": ["<a common skill they lack>"],
+ "body": {"armor": [{"name": "Padded jacket", "zones": {"chest": 1, "left_arm": 1}}],
+          "cyberware": [{"name": "Reflex wire", "zone": "chest", "effect": "quick starts"}]},
+ "items": {"gear": ["burner phone", {"name": "holdout pistol", "concealed": true}],
+           "inventory": ["..."]},
+ "possessions": {"credits": 20, "vehicles": ["..."], "lodging": ["..."]},
+ "rules": {"<a world rule>": 1}}
+EOF""")
+    p.add_argument('character', nargs='?', metavar="JSON", help=JSON_AFTER)
+    p.add_argument('--canon', metavar="npc",
+                   help="the character is this NPC: their sheet is the base, and what they know becomes "
+                        "the player's")
+    p.add_argument('--replace', action='store_true',
+                   help="they take the story over from the character before, whose sheet goes to fallen/")
+    sub.add_parser('show', help="the whole sheet")
+    p = sub.add_parser('set', help="fill in or change fields of the sheet")
     sheet_mod.add_field_flags(p)
+    p = sub.add_parser('alias', help="shorter names the story uses for them")
+    p.add_argument('aliases', nargs='*', metavar="name", help="each to add")
+    p.add_argument('--remove', action='append', metavar="name", default=[], help="one to take off")
 
-    p = sub.add_parser('alias', help='Add or remove a shorter name the story uses')
-    p.add_argument('aliases', nargs='*')
-    p.add_argument('--remove', action='append', default=[])
+    p = sub.add_parser('item', help="what they carry")
+    p.add_argument('item_action', choices=['add', 'remove', 'move', 'list'],
+                   help="they have it, don't have it any more, or keep it elsewhere now; or list everything")
+    p.add_argument('words', nargs='*', metavar="[[gear|inventory] <item>]",
+                   help='add: where they keep it, then its name (gear "a slim pistol"); remove and move: its '
+                        "name. gear: worn or within reach; inventory: packed away")
+    p.add_argument('--concealed', action='store_true', help="hidden on them")
+    p.add_argument('--note', metavar="text", default='', help="a word about it")
+    p.add_argument('--to', choices=sheet_mod.ITEM_PLACES, help="move: where to")
+    p = sub.add_parser('loot', help="several items at once into the inventory, and credits")
+    p.add_argument('--credits', type=int, metavar="N", default=0, help="how many they gain")
+    p.add_argument('--items', nargs='+', metavar="item", default=[], help="each item")
+    p = sub.add_parser('credits', help="their credits: gained, spent or shown")
+    p.add_argument('amount', nargs='?', metavar="+N|-N", help="gained or spent; without it: what they have")
 
-    p = sub.add_parser('xp', help='Correct XP by hand (logged)')
-    p.add_argument('amount')
-    p.add_argument('--reason', default='')
-    p = sub.add_parser('award', help='XP for an achievement: small, medium or large')
-    p.add_argument('--size', required=True, choices=['small', 'medium', 'large'])
-    p.add_argument('--reason', required=True)
-    p = sub.add_parser('grow', help='Apply one level of growth that is due')
-    p.add_argument('--attribute', required=True)
-    p.add_argument('--skill', action='append', default=[])
-    p.add_argument('--perk', nargs=2, required=True, metavar=('NAME', 'EFFECT'))
-    p = sub.add_parser('raise', help='Correction: an attribute or a skill +1')
-    p.add_argument('kind', choices=['attribute', 'skill'])
-    p.add_argument('target')
-    p = sub.add_parser('perk', help='Correction: add or rewrite a perk')
-    p.add_argument('perk')
-    p.add_argument('function')
+    p = sub.add_parser('award', help="XP for an achievement; skills and fights pay XP by themselves")
+    p.add_argument('--size', required=True, choices=['small', 'medium', 'large'],
+                   help="20, 50 or 100 % of the current level")
+    p.add_argument('--reason', metavar="text", required=True, help="what was achieved")
+    p = sub.add_parser('grow', help="a level of growth that is due: one attribute, two skills, a perk")
+    p.add_argument('--attribute', metavar="attribute", required=True, help="one die size up")
+    p.add_argument('--skill', action='append', metavar="skill", required=True,
+                   help="+1; an untrained one becomes 0. Two different ones")
+    p.add_argument('--perk', nargs=2, required=True, metavar=('name', 'what it does'), help="a new one")
+    p = sub.add_parser('kill', help="they die: a fact, and what waited for their death", description=(
+        "They die. The death is recorded as a fact and the consequences waiting for it fire. Then: the "
+        "Death Protocol (the gm-death skill)."))
+    p.add_argument('--cause', metavar="text", help='how, without "died" ("shot on the Spine")')
 
-    p = sub.add_parser('kill', help='The player character dies')
-    p.add_argument('--cause')
+    p = sub.add_parser('xp', help="a correction: XP by hand")
+    p.add_argument('amount', metavar="+N|-N", help="how much")
+    p.add_argument('--reason', metavar="text", default='', help="why, for the log")
+    p = sub.add_parser('raise', help="a correction: an attribute one die size up, or a skill +1")
+    p.add_argument('kind', choices=['attribute', 'skill'], help="which of the two")
+    p.add_argument('target', metavar="name", help="its name")
+    p = sub.add_parser('perk', help="a correction: add a perk, or reword one")
+    p.add_argument('perk', metavar="name", help="its name")
+    p.add_argument('function', metavar="what it does", help="in a sentence")
+    return parser
 
-    p = sub.add_parser('credits', help='Show or change credits')
-    p.add_argument('amount', nargs='?', help='+N or -N; without it, show them')
-    p = sub.add_parser('item', help='Items: add, remove, move, list')
-    p.add_argument('item_action', choices=['add', 'remove', 'move', 'list'])
-    p.add_argument('words', nargs='*', help='add: gear|inventory "<item>"; remove/move: "<item>"')
-    p.add_argument('--concealed', action='store_true')
-    p.add_argument('--note', default='')
-    p.add_argument('--to', choices=list(sheet_mod.ITEM_PLACES), help='move: where to')
-    p = sub.add_parser('loot', help='Items into the inventory, plus credits')
-    p.add_argument('--credits', type=int, default=0)
-    p.add_argument('--items', nargs='+', default=[])
-    p = sub.add_parser('condition', help='Conditions: add, remove, list')
-    p.add_argument('cond_action', choices=['add', 'remove', 'list'])
-    p.add_argument('condition', nargs='?')
 
-    args = parser.parse_args()
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
+def _create(args) -> int:
+    """A new character from the interview's JSON (new_character.py)."""
+    from cli_output import emit_error, json_input
+    from new_character import CharacterCreator
+    try:
+        data = json_input(args.character, "the character")
+    except ValueError as error:
+        return emit_error(error)
+    result = CharacterCreator().create(data, canon=args.canon, replace=args.replace)
+    if not result["success"]:
+        return emit_error(result["error"])
+    print(f"✓ {sheet_mod.name(result['character'])} enters the world")
+    for warning in result["warnings"]:
+        print(f"Note: {warning}")
+    if result["archived"]:
+        print(f"Archived the outgoing hero to: {result['archived']}")
+    return 0
+
+
+def main():
+    args = build_parser().parse_args()
+    if args.action == 'create':
+        sys.exit(_create(args))
     manager = PlayerManager()
 
     if args.action == 'show':
@@ -523,11 +576,6 @@ def main():
             print("[ERROR] Provide --items and/or --credits", file=sys.stderr)
             sys.exit(1)
         result = manager.apply_loot(args.items, args.credits)
-    elif args.action == 'condition':
-        result = manager.modify_condition(args.cond_action, args.condition)
-    else:
-        parser.print_help()
-        sys.exit(1)
     if not result.get('success'):
         sys.exit(1)
 

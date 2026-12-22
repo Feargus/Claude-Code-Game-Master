@@ -52,13 +52,9 @@ specific destination — see [onboarding and the death hand-off](onboarding-and-
 install and setup.
 
 The "exists but none active" state is its own branch because it is not a broken install and
-`/setup` does not fix it. `world-state/active-campaign.txt` is what every tool resolves state
-through; without it `WORLD_STATE_DIR` is empty. The state-reading wrappers
-(`gm-session.sh` and `gm-enhance.sh` when given no campaign name) guard on
-that and exit with the two commands that fix it, rather than handing the Python layer an
-empty path and surfacing a traceback. Usage/help output still prints without a campaign, and
-a verb given an explicit campaign name (e.g. `gm-extract.sh wait <campaign>`) still
-runs pre-activation because the name is explicit.
+`/setup` does not fix it: a command that needs a campaign then stops with the two commands that
+fix it (`require_campaign`, `lib/cli_output.py`). Help still works, and so does a command that
+names its campaign (`gm-extract.sh wait <campaign>`).
 
 ## Related
 

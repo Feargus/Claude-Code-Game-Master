@@ -91,8 +91,6 @@ def test_the_command(isolated_world_state, monkeypatch, tmp_path):
     out = run("gm-plot.sh", "add", "Ferry", "--goal", "cross the river")
     assert out.returncode == 1 and "gm-recall.sh setup" in out.stderr and not out.stdout
     assert "Ferry" not in run("gm-plot.sh", "list").stdout
-    gone = run("gm-recall.sh", "recall", "the ferry")
-    assert gone.returncode == 1 and "find --like" in gone.stderr
 
 
 # ---------- step d: the cards and the brief rank by the scene ----------
@@ -213,7 +211,6 @@ def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, 
 def test_in_play_without_the_model_a_new_person_or_place_is_refused(dcc_world, monkeypatch,
                                                                     capsys):
     import embedder
-
     from lib.location_manager import LocationManager
     from lib.npc_manager import NPCManager
     monkeypatch.setenv("GM_EMBEDDER", "")
@@ -308,7 +305,7 @@ def test_without_the_model_a_fact_is_refused(dcc_world, monkeypatch, capsys):
 
 def test_a_confident_plot_and_person_are_linked_at_once_with_the_undo(dcc_world, monkeypatch, capsys):
     """From CONFIDENT a plot or a person is linked, not suggested."""
-    import recall_notes                       # as note_manager imports it
+    import recall_notes  # as note_manager imports it
     from lib.npc_manager import NPCManager
     from lib.plot_manager import PlotManager
     monkeypatch.setenv("GM_EMBEDDER", "fake")

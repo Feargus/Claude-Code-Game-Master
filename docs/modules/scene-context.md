@@ -41,8 +41,7 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
   newer ones printed above (often on the place's card) are named by id first.
 
 A fact is printed once; later it is named by id ("also f12"). There is no `--full`, no
-KEY FACTS by category, and no session summary (the session log is gone). `DM_DEBUG_CONTEXT=1`
-prints an approximate token count to stderr without changing the output.
+KEY FACTS by category, and no session summary (the session log is gone).
 
 ## Which search tool
 
