@@ -23,8 +23,10 @@ the model loaded), and each is compared with:
   the same scene, whose moments share people, place and things; versions of one truth
   aside): "Seren told Ilaria she is to marry Strake" after the betrothal is on
   record. The GM then tells the earlier fact to those who don't hold it and
-  edits the new one down to what is new, or removes it. Not after an edit: an
-  edit is mostly the answer to this note, and the note would come again;
+  edits the new one down to what is new, or removes it; or, when they have worked
+  out only part of it, makes the new one a partial version of it, so they learn no
+  more than that. Not after an edit: an edit is mostly the answer to this note,
+  and the note would come again;
 - **the case written for a world rule that it reads most like** (CASE_NOTE or more):
   how the rule is judged there, so this one is judged alike (world_rules.py,
   "cases"). A case kept from play is left out: it is one of the story's own events,
@@ -345,8 +347,9 @@ def same_scene(a: dict, b: dict) -> bool:
 
 def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
     """The earlier facts this one repeats, with what to do: tell the earlier one
-    to whoever doesn't hold it, and keep only what is new here. One from the same
-    scene from SCENE_TWIN_NOTE: a scene's moments read alike."""
+    to whoever doesn't hold it, and keep only what is new here; or make this one a
+    partial version of it, if they know only part. One from the same scene from
+    SCENE_TWIN_NOTE: a scene's moments read alike."""
     root = fact.get("version_of") or fid
     ranked = sorted(((float(v @ vectors[f"fact:{k}"]), k) for k, other in facts.items()
                      if number(other) < number(fact) and f"fact:{k}" in vectors
@@ -366,6 +369,9 @@ def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
                        f"{' '.join(_quoted(h) for h in missing)} --from \"<who told them>\"")
             out.append(f"  and keep only what is new: bash tools/gm-note.sh edit {fid} "
                        f"\"<what is new>\", or remove {fid} if nothing is")
+            if not fact.get("truth") and facts[k].get("truth") != "wrong":
+                out.append(f"  If they know only part of it: bash tools/gm-note.sh truth {fid} "
+                           f"partial --version-of {k}")
         else:
             out.append(f"  They know {k} already. If it does: bash tools/gm-note.sh remove {fid}, "
                        f"or edit {fid} \"<what is new>\"")

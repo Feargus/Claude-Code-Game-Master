@@ -329,7 +329,9 @@ def test_a_confident_plot_and_person_are_linked_at_once_with_the_undo(dcc_world,
 
 def test_a_new_fact_that_repeats_an_earlier_one_is_named_with_the_fix(dcc_world, monkeypatch, capsys):
     """"X told Y …" after the news is on record: tell the earlier fact, keep only
-    what is new. Versions of one truth are meant to resemble it: never named."""
+    what is new. When someone holds the new one and not the earlier, they may have
+    worked out only part of it: the note says how to record it so. Versions of one
+    truth are meant to resemble it: never named."""
     monkeypatch.setenv("GM_EMBEDDER", "fake")
     nm = NoteManager(dcc_world)
     news = nm.add_fact("Seren is to marry Strake at the next feast of the Steward.",
@@ -341,10 +343,13 @@ def test_a_new_fact_that_repeats_an_earlier_one_is_named_with_the_fix(dcc_world,
     assert f"[CHECK] {told} may repeat {news}" in printed
     assert f"gm-note.sh tell {news} player --from" in printed
     assert f"gm-note.sh edit {told}" in printed
+    assert (f"  If they know only part of it: bash tools/gm-note.sh truth {told} partial "
+            f"--version-of {news}\n") in printed
     again = nm.add_fact("Seren is to marry Strake at the next feast of the Steward, again.",
                         holders=["npc:Mordecai"], nowhere=True)
-    assert f"They know {news} already. If it does: bash tools/gm-note.sh remove {again}" \
-        in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert f"They know {news} already. If it does: bash tools/gm-note.sh remove {again}" in printed
+    assert "only part of it" not in printed
     nm.add_fact("Seren is to marry Strake at the last feast of the Steward.", holders=["player"],
                 truth="wrong", version_of=news, nowhere=True)
     assert f"may repeat {news}" not in capsys.readouterr().out
