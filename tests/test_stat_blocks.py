@@ -178,6 +178,26 @@ def test_cli(world):
     assert r.returncode == 0 and "Mastiff: ○○○○○○" in r.stdout
 
 
+def test_the_list_says_once_what_a_skill_not_listed_counts(world):
+    """One line for all the mobs, at the end; only one with a default of its own has a
+    line about it. A mob shown alone says it itself."""
+    ws, _ = world
+
+    def run(*words):
+        done = subprocess.run([sys.executable, str(ROOT / "lib" / "stat_block.py"), *words],
+                              capture_output=True, text=True, cwd=str(Path(ws).parent))
+        assert done.returncode == 0, done.stderr
+        return done.stdout
+    run("add", "sewer crab", "--note", "all shell", "--attr", "default=6", "--skill", "default=-5",
+        "--wounds", "1")
+    listed = run("list")
+    assert [line for line in listed.splitlines() if "not listed" in line] == [
+        "  not listed: -5 (the default, common skills included)",
+        "Skills not listed, unless the mob says otherwise: common skills 0, the rest untrained −3"]
+    assert listed.splitlines()[-1].startswith("Skills not listed")
+    assert "  not listed: common skills 0, the rest untrained −3" in run("show", "rat")
+
+
 def test_a_mob_without_stats_is_added_as_a_sketch(dcc_world):
     """Adding a mob with no stats prints one line; the roll says what it needs."""
     root = Path(__file__).resolve().parent.parent

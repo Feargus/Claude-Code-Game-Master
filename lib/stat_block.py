@@ -43,6 +43,7 @@ from skills import IMPROVISED_FILE
 
 REPO_MOBS = skill_list.SKILLS_DIR / "mobs.json"
 COMMON_VALUE = 0   # a common skill an NPC or mob doesn't list, unless it has a default
+NOT_LISTED = f"common skills {COMMON_VALUE}, the rest untrained −3"
 USUAL_DIE = (4, 24)  # outside: a warning, not a refusal (power creep is fine)
 
 
@@ -190,8 +191,11 @@ def set_faction(entry: dict[str, Any], json_ops, faction: str) -> None:
     identity["factions"] = [{"id": cid.partition(":")[2]}]
 
 
-def describe(name: str, entry: dict[str, Any], factions: dict | None = None) -> str:
-    """One readable block; `factions`: {id: record}, so a faction reads by name."""
+def describe(name: str, entry: dict[str, Any], factions: dict | None = None,
+             listed: bool = False) -> str:
+    """One readable block; `factions`: {id: record}, so a faction reads by name.
+    `listed`: one of a list, which says once what a skill not listed counts; only a mob
+    with a default of its own says it then."""
     stats = entry.get("stats") or {}
     attrs = stats.get("attributes") or {}
     order = [a for a in ATTRIBUTES if a in attrs] + (["default"] if "default" in attrs else [])
@@ -208,8 +212,8 @@ def describe(name: str, entry: dict[str, Any], factions: dict | None = None) -> 
     lines.append("  skills: " + (", ".join(f"{k} {v}" for k, v in skills.items()) or "(none listed)"))
     if "default" in skills:
         lines.append(f"  not listed: {skills['default']} (the default, common skills included)")
-    else:
-        lines.append(f"  not listed: common skills {COMMON_VALUE}, the rest untrained −3")
+    elif not listed:
+        lines.append(f"  not listed: {NOT_LISTED}")
     lines.append(f"  wounds: {(entry.get('body') or {}).get('wounds', '(not set)')}")
     lines += [f"  {line}" for line in not_ready(name, entry)]
     return "\n".join(lines)
@@ -310,7 +314,8 @@ class Mobs:
 
 def _list(mobs: "Mobs", names: dict, faction: str | None) -> None:
     """The campaign's kinds of enemy (with `faction`, only its people), then the
-    repo's examples, the scale; with none of a faction's, how to make one."""
+    repo's examples, the scale; with none of a faction's, how to make one. Last, once for
+    all of them, what a skill not listed counts."""
     campaign = mobs.campaign()
     if faction:
         from world_ids import WorldIds
@@ -327,10 +332,11 @@ def _list(mobs: "Mobs", names: dict, faction: str | None) -> None:
     else:
         print("This campaign's mobs:" if campaign else "This campaign has no mobs of its own.")
     for key, entry in campaign.items():
-        print(describe(key, entry, names))
+        print(describe(key, entry, names, listed=True))
     print("\nThe repo's example mobs (the scale for new ones):")
     for key, entry in mobs.repo().items():
-        print(describe(key, entry, names))
+        print(describe(key, entry, names, listed=True))
+    print(f"\nSkills not listed, unless the mob says otherwise: {NOT_LISTED}")
 
 
 def main() -> int:
