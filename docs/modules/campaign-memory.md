@@ -50,9 +50,11 @@ facts, and before that session summaries and arc entries).
   up to it read like: a faction's plan, a meeting set) and the earlier facts (0.80; 0.85 for one
   from the same scene, at the same site within the hour, whose moments read alike; versions of
   one truth aside, not after an edit: a fact it may repeat, with the commands to tell the earlier one and edit
-  the new one down to what is new) and the cases of the world's rules (0.50, a first guess:
-  the closest, with how the rule was judged there and the command to change it; only
-  what happens in a case is embedded), and the fact's own output names what fits.
+  the new one down to what is new) and the cases written for the world's rules (0.50, a
+  first guess: the closest, with how the rule is judged there and the command to change it;
+  only what happens in a case is embedded; a case kept from play is left out, since whatever
+  happens around the same people and places reads like it), and the fact's own output names
+  what fits.
 - **The check as a consequence or clock is made** (`check_events`, the same module):
   `gm-consequence.sh add`, `gm-clock.sh add` with an outcome and `/gm world` compare it
   with the consequences still waiting and the outcomes of the clocks not yet full (0.60,

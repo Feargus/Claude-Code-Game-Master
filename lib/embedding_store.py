@@ -100,17 +100,19 @@ def texts(campaign_dir: Path) -> dict[str, str]:
     return out
 
 
-def case_texts(ruleset) -> dict[str, str]:
+def case_texts(ruleset, written_only: bool = False) -> dict[str, str]:
     """{"case:<rule>:<n>": what happens in it}, for every case of the campaign's own
-    rules: a new fact is compared with them (does a rule judge it?), recall_notes.py,
-    and so is a question (gm-rule.sh cases --like). Only what happens: how it is
-    judged would pull in facts about that instead."""
-    from world_rules import case_key
+    rules: a question is compared with them (gm-rule.sh cases --like), and a new fact
+    with the ones written for a rule (`written_only`: does the rule judge it?),
+    recall_notes.py. Only what happens: how it is judged would pull in facts about
+    that instead."""
+    from world_rules import case_key, written
     out = {}
     for rule in (ruleset.get("rules") or []) if isinstance(ruleset, dict) else []:
         if isinstance(rule, dict) and rule.get("name"):
             for n, case in enumerate(rule.get("cases") or [], 1):
-                if isinstance(case, dict) and str(case.get("case") or "").strip():
+                if (isinstance(case, dict) and str(case.get("case") or "").strip()
+                        and (written(case) or not written_only)):
                     out[case_key(rule["name"], n)] = str(case["case"])
     return out
 

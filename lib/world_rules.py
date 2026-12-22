@@ -630,6 +630,12 @@ def case_key(rule: str, number: int) -> str:
     return f"case:{rule}:{number}"
 
 
+def written(case: dict[str, Any]) -> bool:
+    """Whether a case was written for the rule, not kept from play (which has the game
+    time it was judged at, also once the player has confirmed or banned it)."""
+    return case.get("status") != "improvised" and "game_time" not in case
+
+
 def _own(json_ops, raw_rule) -> tuple[dict, dict]:
     """(the ruleset, the campaign's own rule `raw_rule` names, as stored in it)."""
     rule = find_rule(json_ops, raw_rule)

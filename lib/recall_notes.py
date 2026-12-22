@@ -25,8 +25,10 @@ the model loaded), and each is compared with:
   record. The GM then tells the earlier fact to those who don't hold it and
   edits the new one down to what is new, or removes it. Not after an edit: an
   edit is mostly the answer to this note, and the note would come again;
-- **the case of a world rule it reads most like** (CASE_NOTE or more): how the
-  rule was judged there, so this one is judged alike (world_rules.py, "cases").
+- **the case written for a world rule that it reads most like** (CASE_NOTE or more):
+  how the rule is judged there, so this one is judged alike (world_rules.py,
+  "cases"). A case kept from play is left out: it is one of the story's own events,
+  with its people and places, and whatever happens around them next reads like it.
 
 A new consequence (a new clock's outcome is one) is compared in the same way with
 the consequences still waiting (check_events): one that reads like it may be the
@@ -69,8 +71,9 @@ OUTCOME_NOTE = 0.75         # Tithonus: what a full clock brings against the fac
                             # to it (a faction's plan, the hearing set, an offer to help)
                             # 0.59–0.71, none its event; a first guess above them
 CASE_NOTE = 0.50            # a first guess: Tithonus's facts against sample cases written
-                            # without the character's name, the right ones 0.48–0.54, the
-                            # nearest wrong one 0.47
+                            # without the character's name, the right ones 0.43–0.54, the
+                            # nearest wrong one 0.47; its cases from play matched 27 of the
+                            # next 44 facts, up to 0.77 and none rightly
 CONFIDENT = 0.65            # a plot or person linked by itself from here
 LOG_FLOOR = 0.40            # triggers logged from here, so the misses show too
 LOG = "recall-check.log"
@@ -114,7 +117,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
     triggers = trigger_texts(store)
     events = list(event_texts(store))
     ruleset = _load(campaign_dir / "ruleset.json") or {}
-    cases = list(case_texts(ruleset))
+    cases = list(case_texts(ruleset, written_only=True))
     keys = [f"fact:{fid}" for fid in fact_ids] + list(triggers) + events + cases
     vectors = EmbeddingStore(campaign_dir).embed(embedder, keys)
     facts = {f["id"]: f for f in _load(campaign_dir / "facts.json") or []
@@ -228,8 +231,9 @@ def _happened(campaign_dir, fid, v, vectors, events, named, store, log) -> list[
 
 
 def _judged(fid, v, vectors, cases, ruleset, log) -> list[str]:
-    """The case of a world rule that a new fact reads most like, from CASE_NOTE: how
-    the rule was judged there, with the command to change it if this fact does."""
+    """The case written for a world rule that a new fact reads most like, from
+    CASE_NOTE: how the rule is judged there, with the command to change it if this
+    fact does."""
     ranked = sorted(((float(v @ vectors[k]), k) for k in cases if k in vectors), reverse=True)
     if not ranked or ranked[0][0] < LOG_FLOOR:
         return []

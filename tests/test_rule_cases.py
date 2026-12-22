@@ -160,9 +160,9 @@ def test_the_cases_closest_to_what_happened(dcc_world):
 
 
 def test_a_new_fact_that_reads_like_a_case_names_it(dcc_world, monkeypatch, capsys):
-    """Recall compares a new fact with every case (what happens in it) and names the
-    closest from CASE_NOTE, with how it was judged and the command; the log keeps the
-    best score, for tuning."""
+    """Recall compares a new fact with the cases written for each rule (what happens in
+    them) and names the closest from CASE_NOTE, with how it is judged and the command;
+    the log keeps the best score, for tuning."""
     from lib.note_manager import NoteManager
     monkeypatch.setenv("GM_EMBEDDER", "fake")
     wr.define(_ops(dcc_world), [SEALS])
@@ -179,3 +179,27 @@ def test_a_new_fact_that_reads_like_a_case_names_it(dcc_world, monkeypatch, caps
     assert f"{fid} case Seals:2 " in log
     notes.add_fact("Rain fell on the quiet market.", holders=["player"], nowhere=True)
     assert "reads like a case" not in capsys.readouterr().out
+
+
+def test_a_case_from_play_is_not_named_after_a_fact(dcc_world, monkeypatch, capsys):
+    """A case kept from play is one of the story's own events, and whatever happens around
+    the same people and places reads like it: a new fact is compared only with the cases
+    written for a rule, also once the player has confirmed the one from play. A question
+    still finds it."""
+    from lib.note_manager import NoteManager
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    ops = _ops(dcc_world)
+    wr.define(ops, [{**SEALS, "cases": CASES + [PLAY]}])
+    notes = NoteManager(dcc_world)
+    for status in ("improvised", "canon"):
+        if status == "canon":
+            wr.set_case_status(ops, "Seals", 3, status)
+        assert wr.find_rule(ops, "Seals")["cases"][2].get("status", "canon") == status
+        capsys.readouterr()
+        notes.add_fact(f"Noor cut the line to the pavilion ({status}).", holders=["player"],
+                       nowhere=True)
+        assert "reads like a case" not in capsys.readouterr().out
+    log = (Path(dcc_world) / "campaigns" / CAMPAIGN / "recall-check.log").read_text(encoding="utf-8")
+    assert " case Seals:3 " not in log
+    asked = _run(dcc_world, "cases", "--like", "Noor cut the line to the pavilion", embedder="fake")
+    assert "Seals 3. Case: Noor cut the line to the pavilion → no change" in asked.stdout, asked.stderr

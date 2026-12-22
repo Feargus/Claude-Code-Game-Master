@@ -123,8 +123,8 @@ any." What the player says goes into them.
 - **In the fiction's words:** what happens as the story tells it, never a roll.
 - **Without the character's name** ("the character" where it matters): the character
   may not exist yet, and their name is in nearly every fact, which would make every
-  case read alike to recall. Recall names the case a new fact reads most like, with how
-  it was judged.
+  case read alike to recall. Recall names the one of these cases a new fact reads most
+  like, with how it is judged.
 
 The brief shows them under the rule's When, and so does `gm-rule.sh list`: judge by
 them in play. The player's cases are the rule's own (`canon`). In play the GM's
