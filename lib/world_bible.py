@@ -9,8 +9,7 @@
      "voice": {"narration": "second person, present tense", "style": "...",
                "sample_passages": ["..."]},
      "glossary": {"a low": {"description": "..."}},    the world's own words (glossary.py)
-     "currency": "tallies",  its word for money, plural; without it, credits
-     "confirmed": true}      the player approved it
+     "currency": "tallies"}  its word for money, plural; without it, credits
 
 /new-game and /import write it with `gm-bible.sh write`, some of the fields or all of
 them. The brief shows what the world is, and its voice, at the start of every session
@@ -40,7 +39,7 @@ DEFAULT_CURRENCY = "credits"
 
 
 class BibleError(ValueError):
-    """A bible that can't be written or confirmed. The message says how to fix it."""
+    """A bible that can't be written or shown. The message says how to fix it."""
 
 
 def lacking(bible: dict[str, Any]) -> list[str]:
@@ -114,8 +113,7 @@ class WorldBible:
 
     def write(self, fields: dict[str, Any]) -> list[str]:
         """Write the given fields; the others stay, and so do the other entries of `voice`
-        and `glossary`. A new bible is a draft until it is confirmed; changing one leaves
-        that as it was. Returns the sample passages left out because they aren't in the
+        and `glossary`. Returns the sample passages left out because they aren't in the
         campaign's book word for word. Raises BibleError, and writes nothing, for a field
         there isn't or one that is wrong."""
         if not isinstance(fields, dict) or not fields:
@@ -125,9 +123,9 @@ class WorldBible:
             raise BibleError(
                 f"The bible has no field '{strange[0]}'. It has: {', '.join(FIELDS)}. The "
                 f"factions, the places and the world's own rules are records of their own "
-                f"(gm-faction.sh create, gm-location.sh add, gm-rule.sh define), and the "
-                f"player's approval is gm-bible.sh confirm. Nothing was written.")
-        bible = {**self.bible, **fields} if self.bible else {**fields, "confirmed": False}
+                f"(gm-faction.sh create, gm-location.sh add, gm-rule.sh define). Nothing "
+                f"was written.")
+        bible = {**self.bible, **fields}
         for key in ("voice", "glossary"):
             old, new = self.bible.get(key), fields.get(key)
             if isinstance(old, dict) and isinstance(new, dict):
@@ -150,25 +148,13 @@ class WorldBible:
         bible["voice"] = {**bible["voice"], "sample_passages": kept}
         return [p for p in given if p.strip() not in kept]
 
-    def is_confirmed(self) -> bool:
-        """Whether the player approved it; a bible without the flag counts as approved."""
-        return bool(self.bible.get('confirmed', True))
-
-    def confirm(self) -> None:
-        """The player approved the bible. Raises BibleError if it isn't complete."""
-        if short := lacking(self.bible):
-            raise BibleError(f"The world bible still lacks {', '.join(short)}: add them first "
-                             f"(bash tools/gm-bible.sh write).")
-        self.bible['confirmed'] = True
-        self.json_ops.save_json(FILE, self.bible)
-
     def _faction_names(self) -> list[str]:
         """The names of the campaign's factions (factions.json)."""
         import factions
         return [f.get('name', fid) for fid, f in factions.load(self.json_ops).items()]
 
     def review_summary(self) -> dict[str, Any]:
-        """The draft to review before play: what the world is, how it is told, its
+        """What the player approves before play: what the world is, how it is told, its
         factions and its own rules (the ruleset's, world_rules.py)."""
         return {
             **{key: self.bible.get(key) for key in (*TEXTS, "themes")},
@@ -176,7 +162,6 @@ class WorldBible:
             'voice_style': self.voice().get('style'),
             'factions': self._faction_names(),
             'rules': [r['name'] for r in world_rules.own_rules(self.json_ops)],
-            'confirmed': self.is_confirmed(),
         }
 
 
@@ -192,9 +177,7 @@ def world_lines(bible: dict[str, Any]) -> list[str]:
 def bible_lines(bible: dict[str, Any]) -> list[str]:
     """All of the bible as text: its name, what the world is, its voice, its money and
     its own words."""
-    lines = [str(bible.get("name") or "(no name yet)")
-             + ("" if bible.get("confirmed", True) else " (a draft, not confirmed yet)")]
-    lines += world_lines(bible)
+    lines = [str(bible.get("name") or "(no name yet)"), *world_lines(bible)]
     voice = bible.get("voice") if isinstance(bible.get("voice"), dict) else {}
     if voice.get("narration"):
         lines.append(f"Narration: {voice['narration']}")
@@ -210,10 +193,8 @@ def bible_lines(bible: dict[str, Any]) -> list[str]:
 
 
 def review_lines(summary: dict[str, Any]) -> list[str]:
-    """The draft to show the player before play (WorldBible.review_summary)."""
-    lines = [f"{summary.get('name') or '(no name yet)'}: "
-             f"{'confirmed' if summary.get('confirmed') else 'a draft, not confirmed yet'}"]
-    lines += world_lines(summary)
+    """What to show the player for approval, before play (WorldBible.review_summary)."""
+    lines = [str(summary.get("name") or "(no name yet)"), *world_lines(summary)]
     for label, key in (("Narration", "narration"), ("Voice", "voice_style")):
         if summary.get(key):
             lines.append(f"{label}: {summary[key]}")
@@ -225,8 +206,7 @@ def review_lines(summary: dict[str, Any]) -> list[str]:
 
 def _write(wb: WorldBible, fields: dict[str, Any]) -> None:
     left_out = wb.write(fields)
-    print(f"[SUCCESS] Wrote the world bible of {wb.bible.get('name') or 'this campaign'}"
-          + ("" if wb.is_confirmed() else ", a draft until the player approves it (gm-bible.sh confirm)"))
+    print(f"[SUCCESS] Wrote the world bible of {wb.bible.get('name') or 'this campaign'}")
     for passage in left_out:
         print(f"[NOTE] Left out, since the book doesn't have it word for word: \"{passage.strip()}\"")
     if short := lacking(wb.bible):
@@ -240,8 +220,7 @@ def main():
     p = sub.add_parser("write", help="write some of its fields or all of them; the others stay")
     p.add_argument("fields", nargs="?", help="the fields as JSON; without it: read from after the command")
     sub.add_parser("show", help="all of it, as text")
-    sub.add_parser("review", help="the draft to show the player before play")
-    sub.add_parser("confirm", help="the player approved it")
+    sub.add_parser("review", help="what to show the player for approval, before play")
     args = parser.parse_args()
     wb = WorldBible()
     try:
@@ -249,9 +228,6 @@ def main():
             _write(wb, json_input(args.fields, "the bible"))
         elif not wb.exists():
             raise BibleError("This campaign has no world bible yet. Write it: bash tools/gm-bible.sh write")
-        elif args.action == "confirm":
-            wb.confirm()
-            print(f"[SUCCESS] World bible confirmed: {wb.bible.get('name')}")
         else:
             print("\n".join(review_lines(wb.review_summary()) if args.action == "review"
                             else bible_lines(wb.bible)))

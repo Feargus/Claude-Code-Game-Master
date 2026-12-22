@@ -573,8 +573,7 @@ it at the start of every session. See [the world bible](modules/world-bible.md).
   "themes": ["..."],
   "voice": { "narration": "string", "style": "string", "sample_passages": ["..."] },
   "glossary": { "<term>": { "description": "string", "plots": ["<plot>"] } },
-  "currency": "the word for its money, plural",
-  "confirmed": true
+  "currency": "the word for its money, plural"
 }
 ```
 
@@ -582,8 +581,6 @@ it at the start of every session. See [the world bible](modules/world-bible.md).
 - `voice.narration` is the person and tense the story is told in ("second person, present
   tense"), first in the brief's NARRATIVE VOICE; without it, `CLAUDE.md`'s default. The
   sample passages are written in it, except an imported book's, which are the book's own words.
-- `confirmed`: the player approved it (`gm-bible.sh confirm`); a bible without it counts as
-  approved.
 
 The factions and their ties are in `factions.json`, the places in `locations.json`, the
 world's own rules in `ruleset.json` (`gm-rule.sh define`).

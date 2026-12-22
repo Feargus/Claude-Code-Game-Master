@@ -105,8 +105,8 @@ Draft the bible and voice so the holodeck *sounds* like the book.
 This is identity. It is not a census.
 
 Read large spans of `current-document.txt` (the chapters that carry the world's
-voice), then write the bible. The command checks it, saves it as a draft and says what
-it still lacks; given again with some of the fields, it changes only those.
+voice), then write the bible. The command checks it, saves it and says what it still
+lacks; given again with some of the fields, it changes only those.
 
 ```bash
 bash tools/gm-bible.sh write <<'EOF'
@@ -171,14 +171,13 @@ EOF
 bash tools/gm-rule.sh list
 ```
 
-Then show the player the draft, with its factions and rules:
+Then show the player the world, with its factions and rules:
 
 ```bash
 bash tools/gm-bible.sh review
 ```
 
-Ask them: **looks right — play it** / **change something**.
-`bash tools/gm-bible.sh confirm` only after they say so.
+Ask them: **looks right — play it** / **change something**. Go on only after they say so.
 
 ---
 

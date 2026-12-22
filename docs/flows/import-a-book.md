@@ -18,7 +18,7 @@ the campaign file is a journal; the book is the world.
    one sanctioned use is the light one-sentence World Index (Step 5.5).
 3. **World identity.** Bible → the book's own rules (`gm-rules`) → voice. Tone
    and how the holodeck *sounds*. Horizon names, not a gazetteer. The player
-   confirms the bible; `/import` never confirms on their behalf.
+   approves it before anything is built on it.
 4. **The stage.** The `/create-character` interview (`gm-player.sh create`), then one
    room, the exits you can see, the people in it, and a plot whose hook will not
    wait, written with `gm-session.sh opening`. Enhance only the people in this room.

@@ -82,7 +82,7 @@ with the bible (Phase B) and written in Phase C.
 YOU (the main GM agent) author the world's identity NOW, in one pass. Get it right
 here; everything else grows from the table.
 
-**The bible.** The command checks it, saves it as a draft and says what it still lacks.
+**The bible.** The command checks it, saves it and says what it still lacks.
 Given again with some of the fields, it changes only those (`{"tone": "…"}`).
 ```bash
 bash tools/gm-bible.sh write <<'EOF'
@@ -142,8 +142,8 @@ Show the user the name, premise, genre bend, tone, themes, voice style and narra
 factions, the districts and landmarks, and the world's own rules you suggest, each in a
 sentence or two with its numbers and its cases (`gm-rules`, "Cases: how a rule is
 judged"): how you will judge it in play, for the player to correct.
-**Gate play on their approval** — let them edit or accept. When they accept:
-`bash tools/gm-bible.sh confirm`, then Phase C.
+**Gate play on their approval** — let them edit (`gm-bible.sh write` with what changes)
+or accept. Then Phase C.
 
 ---
 
@@ -358,7 +358,7 @@ cases, and write the ones they approve (Phase C step 1).
 2. **The bible and the factions:** Phase B, every field chosen by you: the `premise`
    is their sentence with what fits it; genre bend, tone, themes and voice grow from it.
    The narration is second person, present tense, unless the player asked for another.
-   Don't present it for approval: `gm-bible.sh confirm` at once.
+   Don't present it for approval.
 3. **The frame:** Phase C steps 2–3 (the factions' power and relations, the frame's
    places), and step 1 only for the rules the player asked for.
 4. **The character:** Phase D, the `/create-character` interview (their own, or one
@@ -369,7 +369,7 @@ cases, and write the ones they approve (Phase C step 1).
 ---
 
 ## COMPLETION CHECKLIST (play tonight)
-- [ ] the world bible, approved and confirmed (`gm-bible.sh confirm`)
+- [ ] the world bible: it lacks nothing, and the player approved it
 - [ ] the world's own rules (`gm-rule.sh list`)
 - [ ] the frame: factions with power and relations, the districts and landmarks
 - [ ] the `/create-character` interview (`gm-player.sh create`): who, their trouble, fast or slow

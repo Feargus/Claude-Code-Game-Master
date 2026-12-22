@@ -7,13 +7,12 @@
 #    "glossary": {"<term>": {"description": "..."}}, "currency": "<the money, plural>"}
 #   EOF
 #   gm-bible.sh show            all of it, as text
-#   gm-bible.sh review          the draft to show the player before play: with the factions and rules
-#   gm-bible.sh confirm         the player approved it
+#   gm-bible.sh review          what to show the player for approval: with the factions and rules
 
 source "$(dirname "$0")/common.sh"
 
 if [ "$#" -lt 1 ] || [ "$1" = "help" ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
-    sed -n '4,11p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '4,10p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
 fi
 

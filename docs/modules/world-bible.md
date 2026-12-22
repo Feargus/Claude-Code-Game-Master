@@ -44,10 +44,9 @@ the GM's. A world of one's own has no text to compare with: its samples are writ
 
 ## The player approves it
 
-A new bible is a draft (`confirmed: false`). `gm-bible.sh review` shows it with the
-factions and the world's rules; `gm-bible.sh confirm` marks it approved, and refuses one
-that lacks something. Nothing in play checks the mark: the command files put the player's
-answer between the two.
+`gm-bible.sh review` shows it with the factions and the world's rules. The command files
+have the GM wait for the player's answer before building on it; nothing is stored about
+the answer.
 
 ## Related
 
