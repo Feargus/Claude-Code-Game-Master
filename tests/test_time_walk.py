@@ -253,6 +253,29 @@ def test_off_screen_does_not_stop_but_keeps_its_do_now(dcc_world, ops):
     assert fired[0]["id"] == cid and fired[0]["match_reason"].endswith(", off-screen)")
 
 
+def test_a_full_clock_stops_unless_all_it_brings_is_off_screen(dcc_world, ops):
+    """A clock can carry what happens where the character isn't: it fills like any
+    off-screen event, into the timeline. With anything to play it stops time, and so
+    does one that brings nothing: a deadline the GM has to judge."""
+    from lib import time_stops
+    from lib.time_manager import TimeManager
+    clocks, cm = ThreatClockManager(dcc_world), ConsequenceManager(dcc_world)
+    for name, hours in (("Word", 1), ("Tea", 2), ("Rent", 3)):
+        clocks.add_clock(name, 1, due_at=START + timedelta(hours=hours))
+    word = cm.add_consequence("She sends word", trigger_type="on_clock", match="Word", offscreen=True)
+    cm.add_consequence("The old man sleeps", trigger_type="on_clock", match="Tea", offscreen=True)
+    cm.add_consequence("He sits at her table", trigger_type="on_clock", match="Tea")
+    manager = TimeManager(dcc_world)
+    manager.advance(4 * 60)
+    assert manager.stopped == START + timedelta(hours=2)          # the tea, not the word
+    routine = [m for m in manager.moments if not m["stops"]]
+    lines = time_stops.timeline_lines(ops, routine, *manager.here, manager.through)
+    assert lines == ["  Clock Word: 1/1 — Fri 26 Oct 05:30"]
+    assert [c["id"] for c in time_stops.routine_fired(routine)] == [word]
+    manager.advance(2 * 60)
+    assert manager.stopped == START + timedelta(hours=3)          # the rent brings nothing
+
+
 def test_the_output_when_time_stops(dcc_world, quiet):
     import os
     import subprocess

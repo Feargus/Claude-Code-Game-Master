@@ -5,7 +5,8 @@ the first event", step 3).
 A moment of the time walk (time_manager.TimeManager.advance) stops time when it holds
 something to play now:
 - a consequence that fires, unless it was created `--offscreen`;
-- a time clock that fills;
+- a time clock that fills, unless all it brings is off-screen (one that brings nothing
+  stops: the GM judges what it means);
 - a world rule's result with a Do-now line (`gm`) coming on, for a holder who is
   here: the character, the world, the current place, a person present.
 
@@ -159,7 +160,9 @@ def judge(json_ops, moment: dict[str, Any], through: Through, place: str,
         if not c.get("offscreen") and c.get("id") not in through.consequences:
             stops.append(("consequence", c))
     for name, clock in moment["clocks"].items():
-        if clock["current"] >= clock["max"] and name not in through.clocks:
+        brought = clock.get("fired") or []
+        off_screen = brought and all(c.get("offscreen") for c in brought)
+        if clock["current"] >= clock["max"] and not off_screen and name not in through.clocks:
             stops.append(("clock", name))
     for report in moment["rules"]:
         for item in do_now(report):

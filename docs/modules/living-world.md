@@ -18,9 +18,9 @@ clock's next segment, each world rule's block `next_time`, the time-of-day words
 waiting consequence is on), and the step goes from one such moment to the next,
 setting the time, moving clocks and rules and checking consequences at each. It stops
 at the first moment with something to play now (a consequence that fires and isn't
-`offscreen`, a clock that fills, a rule's result with a Do-now line for a holder who
-is here) and prints the timeline of the routine rest, how much is left and the
-command to go on. `--through "<name>"` (a rule, `"<rule>:<outcome>"`, a consequence id,
+`offscreen`, a clock that fills unless all it brings is, a rule's result with a Do-now
+line for a holder who is here) and prints the timeline of the routine rest, how much is
+left and the command to go on. `--through "<name>"` (a rule, `"<rule>:<outcome>"`, a consequence id,
 a clock) doesn't stop for those; `--through` alone never stops. `gm-session.sh move
 --takes` stops on the way (exit 3 from `time_manager.py`; the party doesn't move).
 Eight days of a bag drawn every 4 hours take about 0.9 s on the RPi.
