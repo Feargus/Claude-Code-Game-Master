@@ -173,6 +173,13 @@ def _place(m, raw, who) -> str:
     return cid.partition(":")[2]
 
 
+def _site(r) -> str:
+    """The site of the place an action is aimed at: presence is the site's
+    (factions.presence), whichever of its locations the action happens in."""
+    import sites
+    return sites.site_of(r["at"])
+
+
 def _rival_there(json_ops, a, who) -> None:
     from factions import presence
     if presence(json_ops, a["at"]).get(a["rival"], 0) < 1:
@@ -337,7 +344,7 @@ def _relation_lines(json_ops, changed) -> list[str]:
 
 
 def _deltas(results) -> tuple[dict, dict]:
-    """The sums of all changes: {(faction, power): N}, {(place, faction): N}."""
+    """The sums of all changes: {(faction, power): N}, {(site, faction): N}."""
     powers: dict[tuple[str, str], int] = {}
     places: dict[tuple[str, str], int] = {}
 
@@ -354,9 +361,9 @@ def _deltas(results) -> tuple[dict, dict]:
         if not effect or "at" not in r:
             continue
         if kind in ("reinforce", "seize"):
-            add(places, (r["at"], fid), effect)
+            add(places, (_site(r), fid), effect)
         if kind in ("push", "strike", "seize"):
-            add(places, (r["at"], r["rival"]), -effect)
+            add(places, (_site(r), r["rival"]), -effect)
     return powers, places
 
 
@@ -441,11 +448,12 @@ def _what(r, name, powers, places, json_ops) -> list[str]:
         return [f"{r['power']} +{r['effect']}"]
     if kind in ("reinforce", "push", "strike", "seize") and "at" in r and r["effect"]:
         who = r["faction"] if kind == "reinforce" else r["rival"]
-        before, after = places[(r["at"], who)]
-        out = [f"{possessive(name(who))} presence at {r['at']}: {before} → {after}"]
+        site = _site(r)
+        before, after = places[(site, who)]
+        out = [f"{possessive(name(who))} presence at {site}: {before} → {after}"]
         if kind == "seize":
-            b, a = places[(r["at"], r["faction"])]
-            out.append(f"{possessive(name(r['faction']))} presence at {r['at']}: {b} → {a}")
+            b, a = places[(site, r["faction"])]
+            out.append(f"{possessive(name(r['faction']))} presence at {site}: {b} → {a}")
         return out + (_record(r, name) if kind in COMPLEX else [])
     if kind == "push":
         return ["nothing changes this time"]

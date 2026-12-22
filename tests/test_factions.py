@@ -426,6 +426,23 @@ def test_the_presence_command(borant, ops, dcc_world):
     assert bad.returncode == 1 and bad.stderr.startswith("[ERROR]")
 
 
+def test_presence_is_the_sites_not_a_rooms(borant, ops, dcc_world):
+    """Presence is read from the site for every location in it, so it is written there: a
+    change for a location is refused and names the site; without a change, the location
+    shows its site's, and nothing is written."""
+    from lib.location_manager import LocationManager
+    site = _here(ops)
+    room = f"{site}#Loading Dock"
+    LocationManager(dcc_world).add_location(room, "at the back", "A dock with a rolling door.")
+    borant.set_presence(site, ["Meridian=4"])
+    before = (Path(ops.world_state_dir) / "locations.json").read_text(encoding="utf-8")
+    for given, remove in ((["Meridian=2"], []), ([], ["Meridian"])):
+        with pytest.raises(FactionError, match=f'presence "{site}" <faction>=N'):
+            borant.set_presence(room, given, remove)
+    assert borant.set_presence(room, []) == (room, {"meridian-group": 4})
+    assert (Path(ops.world_state_dir) / "locations.json").read_text(encoding="utf-8") == before
+
+
 # ---------- found in the review ----------
 
 def test_a_dead_leader_is_marked_and_the_successor_named(borant, ops, dcc_world):

@@ -420,13 +420,22 @@ class FactionManager:
         return {"faction": fid, "npc": key, "lost": lost}
 
     def set_presence(self, raw_place, given: list[str], remove=()) -> tuple[str, dict[str, int]]:
-        """Presence at a place: "<faction>=N" each (0–5), `remove` forgets one. Returns
-        (place key, presence)."""
+        """Presence at a site: "<faction>=N" each (0–5), `remove` forgets one. Returns
+        (place key, presence). A location in a site shows its site's, and a change for it
+        is refused; without a change nothing is written."""
+        import sites
         cid, error = self._ids().resolve_as(raw_place, ("location",))
         if error:
             raise FactionError(error)
         place = cid.partition(":")[2]
         here = presence(self.json_ops, place)
+        if not given and not remove:
+            return place, here
+        if sites.in_site(place):
+            site = sites.site_of(place)
+            raise FactionError(f"{place} is part of {site}, and a faction's presence is the whole "
+                               f"site's: bash tools/gm-location.sh presence \"{site}\" <faction>=N, "
+                               f"if it changed there.")
         for raw in given:
             name, sep, number = str(raw).rpartition("=")
             if not sep or not number.strip().lstrip("-").isdigit():

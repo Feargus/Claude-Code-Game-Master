@@ -15,10 +15,11 @@ if [ "$#" -lt 1 ]; then
     echo "                                       names the story will use, e.g. \"the Yard\""
     echo "  alias <name> <alias>... [--remove <alias>]"
     echo "                                     - Add or remove a location's shorter names"
-    echo "  presence <name> [<faction>=N]... [--remove <faction>]"
-    echo "                                     - Factions' presence here, 0 (not there: an"
-    echo "                                       enemy's headquarters) to 5 (they run it);"
-    echo "                                       without values: show it"
+    echo "  presence <site> [<faction>=N]... [--remove <faction>]"
+    echo "                                     - Factions' presence at a site and in all its"
+    echo "                                       locations, 0 (not there: an enemy's"
+    echo "                                       headquarters) to 5 (they run it); without"
+    echo "                                       values: show it"
     echo "  connect <from> <to> <path>         - Connect two places, both ways: sites or"
     echo "                                       locations in a site (\"<Site>#<Location>\")"
     echo "  describe <name> <description>      - Replace the description with a fuller one"
@@ -62,7 +63,7 @@ case "$ACTION" in
 
     presence)
         if [ "$#" -lt 1 ]; then
-            echo "Usage: gm-location.sh presence <name> [<faction>=N]... [--remove <faction>]"
+            echo "Usage: gm-location.sh presence <site> [<faction>=N]... [--remove <faction>]"
             exit 1
         fi
         $PYTHON_CMD "$LIB_DIR/location_manager.py" presence "$@"
@@ -116,7 +117,7 @@ case "$ACTION" in
 
     *)
         echo "Unknown action: $ACTION"
-        echo "Valid actions: add, alias, presence, connect, describe, item, get, list, connections"
+        echo "Valid actions: add, alias, presence, connect, describe, item, show (get), list, connections"
         exit 1
         ;;
 esac

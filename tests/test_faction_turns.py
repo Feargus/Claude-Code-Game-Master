@@ -82,6 +82,28 @@ def test_everything_is_judged_from_the_start_of_the_turn(ops):
     assert presence(ops, _here(ops))["meridian-group"] == 1
 
 
+def test_an_action_at_a_room_counts_at_its_site(ops, dcc_world):
+    """Presence is the site's: a push and a reinforcement in two rooms of one site change
+    the site's presence, which every room of it has. The lines name the site for the
+    presence, and the room for where it happens."""
+    from lib.location_manager import LocationManager
+    site = _here(ops)
+    for room in ("Loading Dock", "Office"):
+        LocationManager(dcc_world).add_location(f"{site}#{room}", "at the back", f"The {room}.",
+                                                another=True)
+    lines = "\n".join(ft.apply(ops, ft.resolve(ops, ft.check(ops, [
+        {"faction": "Meridian", "action": "push", "power": "Military", "rival": "system",
+         "at": f"{site}#Loading Dock"},
+        {"faction": "crawlers", "action": "reinforce", "power": "Military", "at": f"{site}#Office"},
+    ]), Dice(6, 1, 5))))                                            # margin +5: -2; a 5: +2
+    assert presence(ops, site) == {"meridian-group": 2, "system": 1, "crawlers": 2}
+    places = ops.load_json("locations.json")
+    assert [k for k in places if "#" in k and "presence" in places[k]] == []
+    assert f"Meridian Group: Push back (Military) against The System / Borant Corp at {site}#Loading Dock" in lines
+    assert f"The System / Borant Corp's presence at {site}: 3 → 1" in lines
+    assert f"The Crawlers' presence at {site}: 0 → 2" in lines
+
+
 def test_a_strike_costs_and_hits_hard(ops):
     wr.change(ops, "Military", "Meridian", by=4)                    # 7 against 3
     ft.apply(ops, ft.resolve(ops, ft.check(ops, [

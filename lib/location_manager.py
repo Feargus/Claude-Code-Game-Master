@@ -252,7 +252,7 @@ def _show(manager, name: str) -> str | None:
 
 
 def _presence(manager, args) -> None:
-    """gm-location.sh presence <place> [<faction>=N ...] [--remove <faction>]."""
+    """gm-location.sh presence <site> [<faction>=N ...] [--remove <faction>]."""
     from factions import FactionError, FactionManager, known
     m = FactionManager(manager.json_ops)
     try:
@@ -311,8 +311,8 @@ def main():
     get_parser.add_argument('name', help='Location name')
 
     # Presence of factions
-    presence_parser = subparsers.add_parser('presence', help="Factions' presence at a place (0-5)")
-    presence_parser.add_argument('name', help='Location name')
+    presence_parser = subparsers.add_parser('presence', help="Factions' presence at a site (0-5)")
+    presence_parser.add_argument('name', help='The site (a location in it shows the same)')
     presence_parser.add_argument('values', nargs='*', help='<faction>=N, N from 0 to 5')
     presence_parser.add_argument('--remove', action='append', default=[], help='forget a faction here')
 
