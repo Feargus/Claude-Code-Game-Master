@@ -120,7 +120,7 @@ Narrower expertise comes from **traits**, not extra skills. For example, a pilot
 
 ## Rolling
 
-Every roll is a contest between an **active** side, which acts, and a **reactive** side, which resists. Either side can be a flat difficulty instead of a character.
+Every roll is a contest between an **active** side, which acts, and a **reactive** side, which resists. **A person rolls with their own stats**, whether they are talked round, sneaked past or robbed; someone who has none gets them first (below). A flat difficulty stands in for a side that is nobody: a lock, a wall, a poison, a crowd.
 
 1. **Decide the stakes first:** the difficulty, if there is one, and what a failure will cost. Never tell the player.
 2. **Build the roll** as above.

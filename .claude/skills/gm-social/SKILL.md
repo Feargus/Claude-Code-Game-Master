@@ -1,6 +1,6 @@
 ---
 name: gm-social
-description: Social / NPC interaction workflow — load NPC context, how they regard the player, social mechanics (Persuasion/Deception/Intimidation/Insight difficulties), and persisting what they now feel and know + consequences. Load whenever the player talks to, persuades, or reads an NPC ("I talk to...", "I ask...").
+description: Social / NPC interaction workflow — load NPC context, how they regard the player, social mechanics (what a person resists Persuasion, Intimidation, Deception and Insight with), and persisting what they now feel and know + consequences. Load whenever the player talks to, persuades, or reads an NPC ("I talk to...", "I ask...").
 ---
 
 # Social / NPC Interaction
@@ -22,17 +22,19 @@ Only on real contact — do not pre-flesh NPCs the player never engages. Once se
 Friendly (helpful, warm) · Neutral (professional, cautious) · Hostile (dismissive, cold). Read it from their recorded attitude towards the player (first on their card; `gm-npc.sh attitude "<name>"`), what else they hold about the player, and their personality.
 
 ## 3. Social mechanics — when to roll
-Roll with `gm-skill-contest.sh` (see `gm-skills`).
+Roll with `gm-skill-contest.sh` (see `gm-skills`) against the person, who resists with their own stats.
 
-| Skill | Difficulty (Friendly / Neutral / Hostile) | Use |
-|-------|-----------------------------------|-----|
-| Persuasion | 20 / 25 / 30 | Change their mind |
-| Deception | 20 / 25 / 30 (plausible→outrageous) | Hide truth |
-| Intimidation | 20 / 25 / 30 (weak→strong-willed) | Force compliance |
-| Insight | opposed vs Deception, or 20-30 | Read them |
+| The player's skill | They resist with | Use |
+|-------|-------|-----|
+| Persuasion | Composure | Change their mind |
+| Intimidation | Composure | Force compliance |
+| Deception | Insight | Hide truth |
+| Insight | Deception | Read what they hide |
 
-Modifiers for the player: unreasonable request −5; good rapport +2.
-**No roll needed:** public info, normal commerce at listed prices, casual talk, giving things freely.
+- **No stats yet?** Give them first, fitted to who they are (the strong-willed have Composure, the shrewd Insight): `bash tools/gm-npc.sh stats "[name]" --attr NRV=12 --attr default=10 --skill Composure=2 --wounds 3`. Someone nameless (a clerk, a guard) is a kind: `gm-mob.sh list`, or `add` one with its stats.
+- **Modifiers for the player:** the person's attitude, +2 friendly, −2 hostile; a lie that is mostly true +2, an outrageous one −2; an unreasonable request −5.
+
+**No roll needed:** public info, normal commerce at listed prices, casual talk, giving things freely, reading what someone shows openly.
 
 ## 4. Persist NPC memory
 What happened is a fact, with the NPC among its holders (they were there). When it changes how they regard the player, record the new attitude, adjectives only: `bash tools/gm-npc.sh attitude "[name]" "wary, resentful"`. What they remember, owe or hide is a fact only they hold: `bash tools/gm-note.sh "[what]" --holders npc:[name] --about player`. Reactions compound across sessions, because the brief shows these under them.
