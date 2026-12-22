@@ -178,11 +178,7 @@ def listener_names(json_ops, ids) -> list[str]:
             else h.removeprefix("npc:") for h in ids]
 
 
-def _listen(sm, words) -> None:
-    stop = "--stop" in words
-    names = [w for w in words if w != "--stop"]
-    if not names:
-        raise ValueError("Who? gm-scene.sh listen <npc or faction:id>... [--stop]")
+def _listen(sm, names: list[str], stop: bool) -> None:
     label = lambda ids: _names(listener_names(sm.json_ops, ids))     # noqa: E731
     if stop:
         ids = sm._listeners(names)
@@ -203,46 +199,74 @@ def _listen(sm, words) -> None:
             print(f"[NOTE] {label(ids)}: {why}")
 
 
+def build_parser():
+    from cli_output import Parser
+    parser = Parser(
+        "gm-scene.sh", "who is in the current scene.", default="show",
+        notes="The party is always present. Every move begins a new scene with the party alone and no "
+              "listeners. Without a command: show.")
+    sub = parser.add_subparsers(dest="action")
+    sub.add_parser("show", help="who is here, and who is usually found here")
+    p = sub.add_parser("enter", help="NPCs join the scene; what waited for them fires")
+    p.add_argument("names", nargs="+", metavar="npc", help="each who comes in")
+    p = sub.add_parser("leave", help="NPCs leave the scene")
+    p.add_argument("names", nargs="+", metavar="npc", help="each who goes")
+    p = sub.add_parser("listen", help="someone hears the scene without being in it",
+                       description="Someone hears the scene without being in it (a bug, a tapped comm, "
+                                   "eyes in a public place): every fact recorded here goes to them too, "
+                                   "until the next move.")
+    p.add_argument("names", nargs="+", metavar="npc or faction:id", help="each who listens")
+    p.add_argument("--stop", action="store_true", help="they don't hear it any more")
+    return parser
+
+
 def main() -> int:
-    args = sys.argv[1:]
-    action = args[0] if args else "show"
+    args = build_parser().parse_args()
     try:
         sm = SceneManager()
-        if action == "show" and len(args) <= 1:
+        if args.action == "show":
             from cards import Cards
             print("\n".join(Cards(sm.json_ops).scene()))
-        elif action == "enter" and args[1:]:
-            result = sm.enter(args[1:])
-            entered, already = result["entered"], result["already"]
-            print(f"[SUCCESS] {_names(entered)} {'is' if len(entered) == 1 else 'are'} here"
-                  if entered else f"[SUCCESS] Nothing to do: {_names(already)} "
-                                  f"{'was' if len(already) == 1 else 'were'} here already")
-            if entered and already:
-                print(f"[NOTE] {_names(already)} {'was' if len(already) == 1 else 'were'} "
-                      f"here already")
-            if entered:
-                from cards import Cards
-                cards = Cards(sm.json_ops)
-                print("\n\n".join("\n".join(cards.npc_card(name)) for name in entered))
-        elif action == "listen" and args[1:]:
-            _listen(sm, args[1:])
-        elif action == "leave" and args[1:]:
-            keys, _ = sm._resolve(args[1:])
-            gone = sm.leave(args[1:])
-            away = [k for k in keys if k not in gone]
-            print(f"[SUCCESS] {_names(gone)} left" if gone else
-                  f"[SUCCESS] Nothing to do: {_names(away)} "
-                  f"{'was' if len(away) == 1 else 'were'}n't in the scene")
-            if gone and away:
-                print(f"[NOTE] {_names(away)} {'was' if len(away) == 1 else 'were'}n't in the scene")
+        elif args.action == "enter":
+            _enter(sm, args.names)
+        elif args.action == "listen":
+            _listen(sm, args.names, args.stop)
         else:
-            print("Usage: gm-scene.sh [show] | enter <npc>... | leave <npc>... | "
-                  "listen <npc or faction:id>... [--stop]", file=sys.stderr)
-            return 1
+            _leave(sm, args.names)
     except (RuntimeError, ValueError) as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def _were(names: list[str]) -> str:
+    return "was" if len(names) == 1 else "were"
+
+
+def _enter(sm: SceneManager, names: list[str]) -> None:
+    """NPCs join the scene: their cards, then the consequences that waited for them."""
+    result = sm.enter(names)
+    entered, already = result["entered"], result["already"]
+    print(f"[SUCCESS] {_names(entered)} {'is' if len(entered) == 1 else 'are'} here" if entered else
+          f"[SUCCESS] Nothing to do: {_names(already)} {_were(already)} here already")
+    if entered and already:
+        print(f"[NOTE] {_names(already)} {_were(already)} here already")
+    if entered:
+        from cards import Cards
+        cards = Cards(sm.json_ops)
+        print("\n\n".join("\n".join(cards.npc_card(name)) for name in entered))
+    from consequence_manager import ConsequenceManager, print_fired
+    print_fired(ConsequenceManager().tick_from_session()["fired"])
+
+
+def _leave(sm: SceneManager, names: list[str]) -> None:
+    keys, _ = sm._resolve(names)
+    gone = sm.leave(names)
+    away = [k for k in keys if k not in gone]
+    print(f"[SUCCESS] {_names(gone)} left" if gone else
+          f"[SUCCESS] Nothing to do: {_names(away)} {_were(away)}n't in the scene")
+    if gone and away:
+        print(f"[NOTE] {_names(away)} {_were(away)}n't in the scene")
 
 
 if __name__ == "__main__":

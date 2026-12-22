@@ -1,22 +1,4 @@
 #!/bin/bash
-# gm-skill-contest.sh - Roll a skill contest (wrapper for skill_contest.py)
-
+# gm-skill-contest.sh: skill contests (lib/skill_contest.py; how to use it: --help)
 source "$(dirname "$0")/common.sh"
-
-if [ "$#" -lt 1 ]; then
-    echo "Usage: gm-skill-contest.sh --active NAME SKILL ATTR ATTR ATTR | --active-dc DC LABEL"
-    echo "                           --reactive NAME SKILL ATTR ATTR ATTR | --reactive-dc DC LABEL"
-    echo "                           [--active-adv ATTR REASON]... [--active-dis ATTR REASON]..."
-    echo "                           [--reactive-adv ATTR REASON]... [--reactive-dis ATTR REASON]..."
-    echo "                           [--mod VALUE LABEL]..."
-    echo ""
-    echo "Prints the quality. >= 0 means the active side succeeds."
-    echo ""
-    echo "Example: gm-skill-contest.sh --active Fearghas \"Long guns\" DFT AGI ITU \\"
-    echo "           --reactive rat Evasion AGI ITU NRV --reactive-dis NRV \"exhausted\" --mod -2 \"darkness\""
-    exit 1
-fi
-
-require_active_campaign
-
-$PYTHON_CMD "$LIB_DIR/skill_contest.py" "$@"
+run_tool skill_contest.py "$@"

@@ -325,34 +325,45 @@ def show(sheet: dict[str, Any]) -> str:
 
 # --- The command line ---
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser():
     from cli_output import Parser
-    parser = Parser(description="Wounds, armor and cyberware of the player.")
-    sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("show")
-    for action in ("hit", "heal"):
-        p = sub.add_parser(action)
-        p.add_argument("zone")
-        p.add_argument("wounds", nargs="?", default="1")
-    p = sub.add_parser("treat", help="after a successful Medicine contest: first aid, or a "
-                                     "doctor's treatment")
-    p.add_argument("zones", nargs="+")
+    parser = Parser(
+        "gm-body.sh", "the character's wounds, armor and cyberware, each a row of boxes.",
+        notes=f"Zones: {', '.join(ZONES)}.\n"
+              "Wounds in a zone: 1 bruised, 2 injured, 3 nearly unusable, 4 destroyed. They heal by "
+              "themselves as game time passes, faster with care (treat).")
+    sub = parser.add_subparsers(dest="action")
+    sub.add_parser("show", help="the whole body")
+    p = sub.add_parser("hit", help="a hit lands: the armor takes it first, then flesh or chrome")
+    p.add_argument("zone", help="where it lands")
+    p.add_argument("wounds", nargs="?", default="1", help="how many wounds it deals (1)")
+    p = sub.add_parser("heal", help="wounds go at once, healed by something else than time")
+    p.add_argument("zone", help="where")
+    p.add_argument("wounds", nargs="?", default="1", help="how many (1)")
+    p = sub.add_parser("treat", help="care, after a successful Medicine contest: the zone heals faster",
+                       description="First aid, or a doctor's treatment, after a successful Medicine "
+                                   "contest. It makes the zone heal faster until it is whole or "
+                                   "wounded again.")
+    p.add_argument("zones", nargs="+", metavar="zone", help="the zones treated in this session")
     p.add_argument("--doctor", action="store_true", help="a doctor's treatment (their profession)")
-    p.add_argument("--with", dest="supply", default="", help="a medpack or the like, used up")
-    p = sub.add_parser("note")
-    p.add_argument("zone")
-    p.add_argument("text")
-    p = sub.add_parser("armor")
-    p.add_argument("name")
-    p.add_argument("zones", nargs="+", metavar="ZONE:BOXES")
-    p.add_argument("--dr", default="0")
-    p = sub.add_parser("cyberware")
-    p.add_argument("name")
-    p.add_argument("zone")
-    p.add_argument("boxes")
-    p.add_argument("--effect", default="")
-    for action in ("repair", "remove"):
-        sub.add_parser(action).add_argument("name")
+    p.add_argument("--with", dest="supply", metavar="item", default="", help="a medpack or the like, used up")
+    p = sub.add_parser("note", help="the story of a zone's wounds, in words")
+    p.add_argument("zone", help="where")
+    p.add_argument("text", help='what one sees of it ("" clears it)')
+    p = sub.add_parser("armor", help="put on armor, on the outside of what is worn")
+    p.add_argument("name", help="what it is")
+    p.add_argument("zones", nargs="+", metavar="<zone>:<boxes>...", help="each zone it covers, and its boxes "
+                                                                  "there: chest:3 left_arm:2")
+    p.add_argument("--dr", metavar="N", default="0", help="wounds it takes off every hit before its boxes")
+    p = sub.add_parser("cyberware", help="new chrome in a zone, with boxes of its own")
+    p.add_argument("name", help="what it is")
+    p.add_argument("zone", help="where it is built in")
+    p.add_argument("boxes", help="how many wounds stop it working")
+    p.add_argument("--effect", metavar="text", default="", help="what it does")
+    p = sub.add_parser("repair", help="armor or cyberware is whole again")
+    p.add_argument("name", help="which")
+    p = sub.add_parser("remove", help="armor taken off, or cyberware taken out")
+    p.add_argument("name", help="which")
     return parser
 
 

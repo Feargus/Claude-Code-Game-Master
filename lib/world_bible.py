@@ -213,15 +213,32 @@ def _write(wb: WorldBible, fields: dict[str, Any]) -> None:
         print(f"[NOTE] It still lacks: {', '.join(short)}")
 
 
-def main():
-    from cli_output import Parser, emit_error, json_input
-    parser = Parser(description="The world bible: what the world is and how it is told")
-    sub = parser.add_subparsers(dest="action", required=True)
-    p = sub.add_parser("write", help="write some of its fields or all of them; the others stay")
-    p.add_argument("fields", nargs="?", help="the fields as JSON; without it: read from after the command")
+def build_parser():
+    from cli_output import JSON_AFTER, Parser
+    parser = Parser("gm-bible.sh", "the world bible: what the world is and how it is told.")
+    sub = parser.add_subparsers(dest="action")
+    p = sub.add_parser(
+        "write", help="write some of its fields or all of them, as JSON; the others stay",
+        description="Write the bible, or change some of its fields. A field given replaces the old "
+                    "one, but voice and glossary keep their other entries. The output says what is "
+                    "still lacking. In a campaign with a book's text, only the sample passages that "
+                    "are in it word for word are kept.",
+        notes="""gm-bible.sh write <<'EOF'
+{"name": "...",
+ "premise": "<what the world is, in a few sentences: where, who lives there, how much magic or chrome>",
+ "genre_bend": "<what sets it apart from its genre>", "tone": "...", "themes": ["..."],
+ "voice": {"narration": "second person, present tense", "style": "...", "sample_passages": ["..."]},
+ "glossary": {"<term>": {"description": "..."}}, "currency": "<the money, plural>"}
+EOF""")
+    p.add_argument("fields", nargs="?", metavar="JSON", help=JSON_AFTER)
     sub.add_parser("show", help="all of it, as text")
-    sub.add_parser("review", help="what to show the player for approval, before play")
-    args = parser.parse_args()
+    sub.add_parser("review", help="what to show the player for approval, with the factions and rules")
+    return parser
+
+
+def main():
+    from cli_output import emit_error, json_input
+    args = build_parser().parse_args()
     wb = WorldBible()
     try:
         if args.action == "write":

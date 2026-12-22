@@ -116,16 +116,20 @@ class Loremaster(EntityManager):
         return self.index.load_chapter(pointers[0].get("index", -1)).get("text", "")
 
 
+def build_parser():
+    from cli_output import Parser
+    parser = Parser(
+        "gm-lore.sh", "What the source book says of a place: its chapter, and an excerpt. For a campaign "
+                      "made from a book (/import). Kept for each place, so asking again costs nothing.")
+    parser.add_argument("location", nargs="+", metavar="place", help="a place, or what to look for")
+    parser.add_argument("--full", action="store_true", help="the whole chapter as well")
+    parser.add_argument("--important", action="store_true", help="read afresh, for a big moment")
+    return parser
+
+
 def main():
     import json
-
-    from cli_output import Parser
-    parser = Parser(description="Loremaster scene brief")
-    parser.add_argument("location", nargs="+")
-    parser.add_argument("--important", action="store_true")
-    parser.add_argument("--full", action="store_true",
-                        help="include the entire chapter span (the long-context read)")
-    args = parser.parse_args()
+    args = build_parser().parse_args()
 
     try:
         brief = Loremaster().brief_for(" ".join(args.location),

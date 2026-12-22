@@ -98,4 +98,4 @@ def test_the_wrapper_rolls_and_says_how_to_use_it(isolated_world_state):
     bad = subprocess.run(["bash", wrapper, "2d6+1x4", "--for", "a test"], capture_output=True, text=True)
     assert bad.returncode == 1 and bad.stderr.startswith("[ERROR] Can't read the dice")
     usage = subprocess.run(["bash", wrapper], capture_output=True, text=True)
-    assert usage.returncode == 1 and "gm-rule.sh roll" in usage.stdout and "--for" in usage.stdout
+    assert usage.returncode == 0 and "gm-rule.sh roll" in usage.stdout and "--for" in usage.stdout

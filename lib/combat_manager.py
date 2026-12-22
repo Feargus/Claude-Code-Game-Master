@@ -213,35 +213,40 @@ class CombatManager(EntityManager):
         return "\n".join(["⚔ FIGHT", *self.fighter_lines()])
 
 
-def main():
-    from cli_output import Parser, emit_error
-    parser = Parser(description="Persisted fight state")
+def build_parser():
+    from cli_output import Parser
+    parser = Parser("gm-combat.sh", "a fight's state: each enemy's wounds, notes and conditions.",
+                    notes="The character's own wounds: gm-body.sh. The rolls: gm-skill-contest.sh.")
     sub = parser.add_subparsers(dest='action')
-    sub.add_parser('start')
-    p = sub.add_parser('add-enemy')
-    p.add_argument('name')
-    p.add_argument('wounds', type=int, nargs='?')
-    p.add_argument('--as', dest='sheet', help='the NPC or mob it is an instance of; wounds from its sheet')
-    p.add_argument('--faction', help='the faction it fights for, if its sheet says none')
-    p = sub.add_parser('wound')
-    p.add_argument('name')
-    p.add_argument('count', type=int, nargs='?', default=1)
-    p.add_argument('--note')
-    p = sub.add_parser('condition')
-    p.add_argument('name')
-    p.add_argument('op', choices=['add', 'remove'])
-    p.add_argument('condition')
-    sub.add_parser('header')
-    sub.add_parser('status')
-    sub.add_parser('end')
+    sub.add_parser('start', help="a fight begins")
+    p = sub.add_parser('add-enemy', help="an enemy joins, one line for each",
+                       description="An enemy joins the fight. Of several alike, each has a line of its "
+                                   "own (\"street thug 1\", \"street thug 2\").",
+                       notes='gm-combat.sh add-enemy "street thug 1" --as "street thug"\n'
+                             'gm-combat.sh add-enemy "something odd" 2')
+    p.add_argument('name', help="what to call this one")
+    p.add_argument('wounds', type=int, nargs='?', help="how many wounds take it out; left out with --as")
+    p.add_argument('--as', dest='sheet', metavar="NPC or mob", help="who or what it is: its wounds come from that sheet")
+    p.add_argument('--faction', metavar="faction", help="who it fights for, if its sheet says none")
+    p = sub.add_parser('wound', help="an enemy is wounded")
+    p.add_argument('name', help="which one")
+    p.add_argument('count', type=int, nargs='?', default=1, metavar="wounds", help="how many (1)")
+    p.add_argument('--note', metavar="text", help='what it does to them ("right arm disabled")')
+    p = sub.add_parser('condition', help="an enemy's condition comes or goes")
+    p.add_argument('name', help="which one")
+    p.add_argument('op', choices=['add', 'remove'], help="whether it comes or goes")
+    p.add_argument('condition', help="prone, blinded, ...")
+    sub.add_parser('header', help="the fight as it stands")
+    sub.add_parser('end', help="the fight is over: XP for each enemy taken out (wounds squared, times 10)")
+    return parser
 
-    args = parser.parse_args()
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
+
+def main():
+    from cli_output import emit_error
+    args = build_parser().parse_args()
 
     m = CombatManager()
-    if args.action in ('header', 'status'):
+    if args.action == 'header':
         print(m.header())
         return
     actions = {

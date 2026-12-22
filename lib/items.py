@@ -279,35 +279,39 @@ def card_lines(place: dict[str, Any], indent: str = "") -> list[str]:
     return lines
 
 
+def build_parser():
+    from cli_output import Parser
+    parser = Parser("gm-item.sh", "items that change hands, or change.",
+                    notes="An item exists once: it moves whole. What the character buys, finds or uses up: "
+                          "gm-player.sh item. What the story leaves at a place: gm-location.sh item.")
+    sub = parser.add_subparsers(dest="action")
+    p = sub.add_parser("give", help="an item moves from one to another")
+    p.add_argument("item", help="its name")
+    p.add_argument("source", metavar="from", help="player, an NPC, a place, or here (the current place)")
+    p.add_argument("target", metavar="to", help="the same")
+    p.add_argument("--into", choices=sheet_mod.ITEM_PLACES,
+                   help="where a person keeps it (inventory)")
+    p.add_argument("--concealed", action="store_true",
+                   help="on a person: on them but hidden, as gear; at a place: hidden there")
+    p.add_argument("--note", metavar="text", help="where in the place, or a word about the item")
+    p = sub.add_parser("rename", help="its state changed (a key that went live): a new name, still one item")
+    p.add_argument("item", help="its name")
+    p.add_argument("new_name", help="its new name")
+    p.add_argument("--with", dest="holder", metavar="whose",
+                   help="player, an NPC, a place or here, when more than one has an item by that name")
+    p = sub.add_parser("describe", help="a new note for an item where it is")
+    p.add_argument("item", help="its name")
+    p.add_argument("note", help='at a place, where in it; on a person, a word about it ("" takes it off)')
+    p.add_argument("--with", dest="holder", metavar="whose",
+                   help="player, an NPC, a place or here, when more than one has an item by that name")
+    return parser
+
+
 def main() -> int:
     from campaign_manager import CampaignManager
-    from cli_output import Parser, emit_error
+    from cli_output import emit_error
     from json_ops import JsonOperations
-    parser = Parser(description="Items changing hands")
-    sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("give", help="move an item from the player, an NPC or a place to another")
-    p.add_argument("item")
-    p.add_argument("source", help="player, an NPC, a place, or here")
-    p.add_argument("target", help="player, an NPC, a place, or here")
-    p.add_argument("--into", choices=sheet_mod.ITEM_PLACES,
-                   help="where a person keeps it (default: inventory)")
-    p.add_argument("--concealed", action="store_true",
-                   help="on them but hidden (gear); at a place: hidden there")
-    p.add_argument("--note", help="where in the place, or a word about the item")
-    p = sub.add_parser("rename", help="a new name for an item where it is (its state changed)")
-    p.add_argument("item")
-    p.add_argument("new_name")
-    p.add_argument("--with", dest="holder",
-                   help="whose it is (player, an NPC, a place, here), when more than one has one")
-    p = sub.add_parser("describe", help="a new note for an item where it is (\"\" takes it off)")
-    p.add_argument("item")
-    p.add_argument("note")
-    p.add_argument("--with", dest="holder",
-                   help="whose it is (player, an NPC, a place, here), when more than one has one")
-    args = parser.parse_args()
-    if args.action not in ("give", "rename", "describe"):
-        parser.print_help()
-        return 1
+    args = build_parser().parse_args()
     campaign = CampaignManager().get_active_campaign_dir()
     if campaign is None:
         return emit_error("No active campaign.")

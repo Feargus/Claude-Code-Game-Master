@@ -130,22 +130,28 @@ def _missing(json_ops, raw: str) -> str:
     return f"No term '{raw}' in the glossary{hint}"
 
 
+def build_parser():
+    from cli_output import Parser
+    parser = Parser("gm-glossary.sh", "the world's own words: its things, institutions and slang.")
+    sub = parser.add_subparsers(dest="action")
+    sub.add_parser("list", help="every term with its meaning")
+    p = sub.add_parser("show", help="what one term means here")
+    p.add_argument("term", help="the term")
+    p = sub.add_parser("add", help="a new term")
+    p.add_argument("term", help="the word or short name")
+    p.add_argument("description", metavar="meaning", help="what it means here, in a line")
+    p.add_argument("--plot", action="append", dest="plots", metavar="plot", default=[],
+                   help="the plot it belongs to")
+    p = sub.add_parser("describe", help="a new meaning for a term; the term stays")
+    p.add_argument("term", help="the term")
+    p.add_argument("description", metavar="meaning", help="what it means here, in a line")
+    return parser
+
+
 def main() -> int:
     from campaign_manager import CampaignManager
-    from cli_output import Parser
     from json_ops import JsonOperations
-    parser = Parser(description="The world's own terms")
-    sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("list")
-    sub.add_parser("show").add_argument("term")
-    for action in ("add", "describe"):
-        p = sub.add_parser(action)
-        p.add_argument("term")
-        p.add_argument("description")
-        if action == "add":
-            p.add_argument("--plot", action="append", dest="plots", default=[],
-                           help="the plot it belongs to (repeatable)")
-    args = parser.parse_args()
+    args = build_parser().parse_args()
 
     campaign = CampaignManager().get_active_campaign_dir()
     if campaign is None:

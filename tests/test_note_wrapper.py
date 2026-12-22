@@ -75,7 +75,7 @@ def test_every_subcommand_is_passed_on_not_recorded(dcc_world):
     for name in sorted(names - {"add"}):
         r = _run(dcc_world, name, "--help")
         assert r.returncode == 0, (name, r.stderr)
-        assert r.stdout.startswith(f"usage: gm-note.sh {name} "), (name, r.stdout[:80])
+        assert r.stdout.startswith(f"Usage: gm-note.sh {name} "), (name, r.stdout[:80])
 
 
 def test_at_moves_a_recorded_fact(dcc_world):

@@ -687,70 +687,113 @@ def _tags(given) -> list[str]:
 
 # ---------- the command line ----------
 
-def main() -> int:
-    from campaign_manager import CampaignManager
-    from cli_output import Parser
-    from json_ops import JsonOperations
-    parser = Parser(description="Factions")
-    sub = parser.add_subparsers(dest="action", required=True)
+TURN_HELP = """gm-faction.sh turn <<'EOF'
+[{"faction": "<id>", "action": "<action>", "power": "Military|Economic|Political|Covert",
+  "rival": "<id>", "at": "<place>", "asset": "<name>", "who": "<npc>", "plot": "<plot>",
+  "note": "<what they do, a few words>"}, ...]
+EOF
+Simple actions (numbers only):
+  build: more of a power
+  reinforce: more presence at a place ("at")
+  push: less presence for a rival there ("rival", "at")
+Complex actions (facts to record; they cost 2 of the power used, 3 when they fail):
+  strike: a rival's presence at a place, by force ("rival", "at")
+  seize: a rival's asset, or a place ("rival", "asset" or "at")
+  take: kidnap, arrest or blackmail someone ("who")
+  spy: learn a fact the rival holds ("rival")
+  expose: make a fact about the rival known ("rival")
+  deal: a pact, a truce, a bribe ("rival")
+A complex action that succeeds moves the plan clock of the faction's plot: its one open plot, or
+"plot"; none with "plot": "none"."""
+
+
+def build_parser():
+    from cli_output import JSON_AFTER, Parser
+    parser = Parser(
+        "gm-faction.sh", "factions: groups with a goal, impulses and values.",
+        notes="A faction is named by its id, its name or an alias. Its goal is a plot it owns, its "
+              "secrets are facts it holds (gm-note.sh ... --holders faction:<id>), its power and "
+              "relations are rules (gm-rule.sh), its presence at a place is the place's "
+              "(gm-location.sh presence).")
+    sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("create", help="a new faction")
-    p.add_argument("name")
-    p.add_argument("--description", required=True, help="what it is, a sentence or two")
-    p.add_argument("--id", default="", help='its short id ("lull"); default: from the name')
-    p.add_argument("--kind", default="", help="gang, syndicate, megacorp, …")
-    p.add_argument("--impulse", action="append", default=[], help="what drives it (repeatable)")
-    p.add_argument("--value", action="append", default=[],
-                   help="what it stands for, or never does (repeatable)")
-    p.add_argument("--alias", action="append", default=[], help="a shorter name (repeatable)")
-    p.add_argument("--tag", action="append", default=[], help="corp, gang, police… (repeatable)")
-    p.add_argument("--leader", default="")
-    p.add_argument("--successor", default="")
+    p.add_argument("name", help="its name")
+    p.add_argument("--description", metavar="text", required=True, help="what it is, a sentence or two")
+    p.add_argument("--id", default="", help='its short id, which never changes ("lull"); without it, made '
+                                            "from the name")
+    p.add_argument("--kind", metavar="text", default="", help="gang, syndicate, megacorp, ...")
+    p.add_argument("--impulse", action="append", metavar="text", default=[], help="what drives it")
+    p.add_argument("--value", action="append", metavar="text", default=[],
+                   help="what it stands for, or never does")
+    p.add_argument("--alias", action="append", metavar="name", default=[], help="a shorter name")
+    p.add_argument("--tag", action="append", metavar="word", default=[], help="corp, gang, police, ...")
+    p.add_argument("--leader", metavar="npc", default="", help="who runs it")
+    p.add_argument("--successor", metavar="npc", default="", help="who takes over after them")
     p.add_argument("--another", action="store_true", help="another faction, though the name is close")
-    p = sub.add_parser("set", help="replace one field")
-    p.add_argument("faction")
-    p.add_argument("field")
-    p.add_argument("values", nargs="*")
-    p = sub.add_parser("alias", help="add or remove shorter names")
-    p.add_argument("faction")
-    p.add_argument("aliases", nargs="*")
-    p.add_argument("--remove", action="append", default=[])
-    p = sub.add_parser("asset", help="a named asset: add, change its note, or remove")
-    p.add_argument("faction")
-    p.add_argument("name")
-    p.add_argument("note", nargs="?", default="")
-    p.add_argument("--remove", action="store_true")
-    p = sub.add_parser("tie", help="how one faction sees another, a line; no text removes it")
-    p.add_argument("faction")
-    p.add_argument("other")
-    p.add_argument("text", nargs="?", default="")
-    p = sub.add_parser("join", help="an NPC joins: they learn what the faction knows")
-    p.add_argument("faction")
-    p.add_argument("npc")
+    p = sub.add_parser("set", help="replace one field", notes="gm-faction.sh set lull impulses \"never pay "
+                                                              "twice\" \"keep the harbour\"")
+    p.add_argument("faction", help="which")
+    p.add_argument("field", choices=(*TEXT_FIELDS, *PEOPLE_FIELDS, *LIST_FIELDS), help="which field")
+    p.add_argument("values", nargs="*", metavar="value",
+                   help="its new value; for impulses, values and tags the whole list, each its own "
+                        "argument; none clears it")
+    p = sub.add_parser("alias", help="shorter names")
+    p.add_argument("faction", help="which")
+    p.add_argument("aliases", nargs="*", metavar="name", help="each to add")
+    p.add_argument("--remove", action="append", metavar="name", default=[], help="one to take off")
+    p = sub.add_parser("asset", help="something of its own with a name: a ship, a patent, a safe house")
+    p.add_argument("faction", help="whose")
+    p.add_argument("name", help="what it is called")
+    p.add_argument("note", nargs="?", default="", help="what it is, one sentence")
+    p.add_argument("--remove", action="store_true", help="it is gone")
+    p = sub.add_parser("tie", help="how one faction sees another, in a line",
+                       description="How one faction sees another, in a line: a history between them. The "
+                                   "number of it is the Relation (gm-rule.sh).")
+    p.add_argument("faction", help="who sees")
+    p.add_argument("other", help="whom")
+    p.add_argument("text", nargs="?", default="", help="how; without it the tie is removed")
+    p = sub.add_parser("join", help="an NPC becomes a member, and knows what the faction knows")
+    p.add_argument("faction", help="which")
+    p.add_argument("npc", help="who")
     flag = p.add_mutually_exclusive_group()
     flag.add_argument("--secret", dest="secret", action="store_const", const=True,
-                      help="only the faction's members know it")
+                      help="only its members know it; for a member already: from now on")
     flag.add_argument("--open", dest="secret", action="store_const", const=False,
-                      help="a member already: no longer secret")
-    p = sub.add_parser("leave", help="an NPC leaves: they no longer know what only it knew")
-    p.add_argument("faction")
-    p.add_argument("npc")
-    sub.add_parser("show", help="a faction in full").add_argument("faction")
+                      help="for a member already: no longer secret")
+    p = sub.add_parser("leave", help="an NPC leaves, and no longer knows what only the faction knew")
+    p.add_argument("faction", help="which")
+    p.add_argument("npc", help="who")
+    p = sub.add_parser("show", help="a faction in full: its rule values, members, presence, facts")
+    p.add_argument("faction", help="which")
     sub.add_parser("list", help="every faction, one line each")
-    p = sub.add_parser("turn", help="a faction turn: the JSON list of actions after the command")
-    p.add_argument("actions", nargs="?", default="-")
-    p.add_argument("--only", help="this one faction takes its turn, nobody else (without it, "
-                                  "every faction needs an action)")
-    p = sub.add_parser("job", help="a faction's job for the character: offer (the JSON after "
-                                   "the command), then done, failed or refused")
-    p.add_argument("what", choices=("offer", "done", "failed", "refused"))
-    p.add_argument("faction")
-    p.add_argument("spec", nargs="?", default="-")
-    p = sub.add_parser("owed", help="the faction turns drawn and not played yet, with their commands")
-    p.add_argument("--arrival", action="store_true",
-                   help="only the jobs and asks, for a new scene (gm-session.sh move)")
-    p = sub.add_parser("ask", help="an owed ask: one of the character's people, drawn at random")
-    p.add_argument("--again", action="store_true", help="draw another person (the first didn't fit)")
-    args = parser.parse_args()
+    p = sub.add_parser("turn", help="a faction turn: what each faction does, rolled together",
+                       notes=TURN_HELP)
+    p.add_argument("actions", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
+    p.add_argument("--only", metavar="faction", help="this one takes its turn and nobody else; without it, "
+                                                     "every faction needs an action")
+    p = sub.add_parser("job", help="a job token: a faction asks the character to act for its plot",
+                       description="A drawn job token: the faction offers the character a complex action "
+                                   "for its plot, with a deadline (offer, with the JSON after it). Then "
+                                   "how it ended: done, failed or refused.",
+                       notes="gm-faction.sh job offer <faction> <<'EOF'\n"
+                             '{"action": "take", "power": "Covert", "who": "<npc>", "due": "2d",\n'
+                             ' "how": "<how they ask>", "note": "<what they want done>"}\n'
+                             "EOF\n"
+                             "The action is a complex one of a faction turn (gm-faction.sh turn --help).")
+    p.add_argument("what", choices=("offer", "done", "failed", "refused"), help="the offer, or how it ended")
+    p.add_argument("faction", help="whose job")
+    p.add_argument("spec", nargs="?", metavar="JSON", default="-", help="offer: " + JSON_AFTER)
+    p = sub.add_parser("ask", help="a people token: one of the character's people, drawn at random, wants something")
+    p.add_argument("--again", action="store_true", help="draw another, the first didn't fit")
+    p = sub.add_parser("owed", help="the turns drawn and not played yet, with their commands")
+    p.add_argument("--arrival", action="store_true", help="only the jobs and asks, for a new scene")
+    return parser
+
+
+def main() -> int:
+    from campaign_manager import CampaignManager
+    from json_ops import JsonOperations
+    args = build_parser().parse_args()
 
     campaign = CampaignManager().get_active_campaign_dir()
     if campaign is None:

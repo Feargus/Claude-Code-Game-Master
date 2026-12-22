@@ -15,7 +15,6 @@ the story with `tools/gm-dice.sh` (a d6 with the odds set before the roll). Anyt
 it can't read in full is refused, never half-rolled.
 """
 
-import argparse
 import random
 import re
 import sys
@@ -80,13 +79,21 @@ def write_log(campaign_dir: Path, notation: str, total: int, meaning: str) -> No
         log.write(f"{stamp}\tgame {game}\t{notation} = {total}\tfor: {meaning}\n")
 
 
+def build_parser():
+    from cli_output import Parser
+    parser = Parser(
+        "gm-dice.sh", "Roll plain dice for a one-off chance in the story, and print the sum with what it means.",
+        notes="A chance the world has as a rule, read the same way every time: gm-rule.sh roll. "
+              "Something someone does: gm-skill-contest.sh, never this.\n"
+              'gm-dice.sh "1d6" --for "the frayed rope snaps on 1-2"')
+    parser.add_argument("dice", help="1d20, 1d20+5, 2d6, d6, 2d6+1d4-1")
+    parser.add_argument("--for", dest="meaning", metavar="what the results mean", required=True,
+                        help='set before the roll: "Aurelio is home on 1-4", "hours = the roll"')
+    return parser
+
+
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="gm-dice.sh", description="Plain dice for a one-off chance in the story.")
-    parser.add_argument("dice", help="e.g. 1d20, 1d20+5, 2d6, d6, 2d6+1d4-1")
-    parser.add_argument("--for", dest="meaning", required=True,
-                        help='what the results mean, set before the roll: "Aurelio is home on 1-4"')
-    args = parser.parse_args(argv)
+    args = build_parser().parse_args(argv)
     meaning = " ".join(args.meaning.split())
     if not meaning:
         print('[ERROR] Say what the results mean before the roll: --for "home on 1-4".',

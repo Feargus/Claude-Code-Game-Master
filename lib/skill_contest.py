@@ -338,30 +338,34 @@ def practise(campaign_dir: Path, skill: str, quality: int) -> list:
     return gains
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser():
     from cli_output import Parser
     parser = Parser(
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="Roll a skill contest between an active side, which acts, and a\n"
-                    "reactive side, which resists it. Each side is a character (--active,\n"
-                    "--reactive: its name, the skill and three attributes) or, when it is\n"
-                    "none, a difficulty (--active-dc, --reactive-dc: a number and what it\n"
-                    "stands for): a lock, a wall to climb, the cold, how hard a search is.\n"
-                    "Prints the quality; >= 0 means the active side succeeds.")
-
-    spec = ("NAME", "SKILL", "ATTR", "ATTR", "ATTR")
+        "gm-skill-contest.sh", "Roll a skill contest between an active side, which acts, and a reactive "
+        "side, which resists. A side is someone with a sheet (their name, the skill and three "
+        "attributes), or, when it is nobody, a difficulty: a lock, a wall to climb, the cold. Prints "
+        "the quality: 0 or more, and the active side succeeds.",
+        notes='gm-skill-contest.sh --active Fearghas "Long guns" DFT AGI ITU --reactive rat Evasion AGI '
+              'ITU NRV --reactive-dis NRV "exhausted" --mod -2 "darkness"\n'
+              "Skills, difficulties and what counts as an advantage: the gm-skills skill.")
+    spec = ("name", "skill", "ATTR", "ATTR", "ATTR")
+    who = "a character, an NPC or a mob, the skill they use and its three attributes"
     active = parser.add_mutually_exclusive_group(required=True)
-    active.add_argument("--active", nargs=2 + DICE_PER_ROLL, metavar=spec)
-    active.add_argument("--active-dc", nargs=2, metavar=("DC", "LABEL"))
+    active.add_argument("--active", nargs=2 + DICE_PER_ROLL, metavar=spec, help=f"who acts: {who}")
+    active.add_argument("--active-dc", nargs=2, metavar=("N", "label"),
+                        help="nobody acts: a difficulty and what it stands for")
     reactive = parser.add_mutually_exclusive_group(required=True)
-    reactive.add_argument("--reactive", nargs=2 + DICE_PER_ROLL, metavar=spec)
-    reactive.add_argument("--reactive-dc", nargs=2, metavar=("DC", "LABEL"))
-
-    for flag in ("--active-adv", "--active-dis", "--reactive-adv", "--reactive-dis"):
-        parser.add_argument(flag, nargs=2, action="append", metavar=("ATTR", "REASON"),
-                            help="an attribute and the reason; repeatable")
-    parser.add_argument("--mod", nargs=2, action="append", metavar=("VALUE", "LABEL"),
-                        help="net modifier relative to the active side; repeatable")
+    reactive.add_argument("--reactive", nargs=2 + DICE_PER_ROLL, metavar=spec, help=f"who resists: {who}")
+    reactive.add_argument("--reactive-dc", nargs=2, metavar=("N", "label"),
+                          help="nobody resists: a difficulty and what it stands for")
+    for flag, what in (("--active-adv", "an advantage of the active side"),
+                       ("--active-dis", "a disadvantage of the active side"),
+                       ("--reactive-adv", "an advantage of the reactive side"),
+                       ("--reactive-dis", "a disadvantage of the reactive side")):
+        parser.add_argument(flag, nargs=2, action="append", metavar=("ATTR", "reason"),
+                            help=f"{what}: on which attribute, and why")
+    parser.add_argument("--mod", nargs=2, action="append", metavar=("N", "label"),
+                        help="a modifier for the active side (minus: against it), and what it is")
     return parser
 
 

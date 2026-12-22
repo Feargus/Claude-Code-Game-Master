@@ -92,6 +92,6 @@ def test_cli(tcm, dcc_world):
     assert r.returncode == 0, r.stderr
     assert "Foreclosure: [○○○○] 0/4" in r.stdout and "due 06:00" in r.stdout
     r = run("--earlier", "1d", "--later", "2h")
-    assert r.returncode == 1 and "exactly one" in r.stderr
+    assert r.returncode == 1 and "--later: not allowed with argument --earlier" in r.stderr
     r = run("--later", "1d")
     assert r.returncode == 0 and "due 06:00, Tuesday, 30 October 2187" in r.stdout

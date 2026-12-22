@@ -402,7 +402,7 @@ def close_name_refusal(close: list[str], kind: str, name: str) -> str:
     """Why a new record with a name close to existing ones is refused, or ''."""
     if not close:
         return ""
-    tool = {"npc": "gm-npc.sh show", "location": "gm-location.sh get",
+    tool = {"npc": "gm-npc.sh show", "location": "gm-location.sh show",
             "faction": "gm-faction.sh show"}[kind]
     first = close[0].partition(":")[2]
     what = {"npc": "person", "location": "place", "faction": "faction"}[kind]

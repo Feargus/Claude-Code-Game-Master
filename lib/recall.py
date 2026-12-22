@@ -315,7 +315,7 @@ def close_in_meaning(json_ops, kind: str, text: str, among=None, needed=None):
 
 
 def meaning_refusal(kind: str, new: str, hit) -> str:
-    what, tool = ("person", "gm-npc.sh show") if kind == "npc" else ("place", "gm-location.sh get")
+    what, tool = ("person", "gm-npc.sh show") if kind == "npc" else ("place", "gm-location.sh show")
     alias = "gm-npc.sh alias" if kind == "npc" else "gm-location.sh alias"
     who = "who" if kind == "npc" else "which"
     return (f"'{new}' reads like {hit[0]}, {who} exists already (closeness {hit[1]:.2f}). The same "

@@ -108,7 +108,7 @@ def test_usually_here_is_exact(presence_world):
 def test_an_alias_reaches_the_npc_through_the_wrapper(presence_world):
     env = {**os.environ, "GM_WORLD_STATE_BASE": presence_world}
     status = subprocess.run(
-        ["bash", str(ROOT / "tools" / "gm-npc.sh"), "status", "The Barkeep"],
+        ["bash", str(ROOT / "tools" / "gm-npc.sh"), "show", "The Barkeep"],
         cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=60,
     )
     assert status.returncode == 0, status.stdout + status.stderr

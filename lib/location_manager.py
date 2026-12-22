@@ -334,87 +334,81 @@ def _presence(manager, args) -> None:
                         or "no presence written"))
 
 
-def main():
-    """CLI interface for location management"""
+def build_parser():
+    import argparse
 
     from cli_output import Parser
-    parser = Parser(description='Location management')
-    subparsers = parser.add_subparsers(dest='action', help='Action to perform')
+    parser = Parser(
+        "gm-location.sh", "places: sites, the locations in them, and the exits between them.",
+        notes='A location in a site is "<Site>#<Location>" ("The Saffron House#Ilaria\'s Room"); its own '
+              "name is enough while no other has it.")
+    sub = parser.add_subparsers(dest='action')
+    p = sub.add_parser(
+        'add', help="a new place, with its exits",
+        description="A new place, written before it is narrated. Every site but the first comes with an "
+                    "--exit to a place on record, one for each place it leads to; the locations of a "
+                    "site reach each other and need none.",
+        notes='gm-location.sh add "Volcano Temple" "north of the village" "Black obsidian steps climb '
+              'into fog." --exit "The Village" "a rocky path"')
+    p.add_argument('name', help="its name")
+    p.add_argument('position', metavar="where", help='where it is ("two streets down from Lantern Row")')
+    p.add_argument('description', nargs='?', default='',
+                   help="what it is like, a sentence or two; left out for a place only talked about, "
+                        "which nobody can go to until it is described")
+    p.add_argument('--exit', action='append', nargs=2, dest='exits', default=[], metavar=('place', 'how'),
+                   help='a way to a place on record, and how one gets there; one that begins with '
+                        '"hidden" is taken by no trip until it is found')
+    p.add_argument('--alias', action='append', dest='aliases', metavar="name",
+                   help='a shorter name the story will use ("the Yard")')
+    p.add_argument('--no-alias', action='store_true', dest='no_alias', help=argparse.SUPPRESS)
+    p.add_argument('--another', action='store_true', help="another place, though it reads like one on record")
+    p = sub.add_parser('describe', help="a fuller description; it replaces the old one, which is printed")
+    p.add_argument('name', metavar="place", help="which")
+    p.add_argument('description', help="what it is like, all of it")
+    p = sub.add_parser('alias', help="shorter names")
+    p.add_argument('name', metavar="place", help="which")
+    p.add_argument('aliases', nargs='*', metavar="name", help="each to add")
+    p.add_argument('--remove', action='append', metavar="name", default=[], help="one to take off")
+    p = sub.add_parser(
+        'connect', help="a way between two places that was forgotten, or that an event made",
+        description="A way between two places, at both ends: one that was forgotten, or that an event in "
+                    "play made (a wall blown open), never because the player needs it. A way that "
+                    "exists already gets the new words.")
+    p.add_argument('from_loc', metavar="place", help="one end")
+    p.add_argument('to_loc', metavar="other place", help="the other")
+    p.add_argument('path', metavar="how", help="how one gets from one to the other")
+    p = sub.add_parser('block', help="nobody can take an exit for now: a trip stops before it")
+    p.add_argument('from_loc', metavar="place", help="one end")
+    p.add_argument('to_loc', metavar="other place", help="the other")
+    p.add_argument('why', help='what one finds there ("a bulkhead has sealed itself")')
+    p = sub.add_parser('unblock', help="the exit is open again")
+    p.add_argument('from_loc', metavar="place", help="one end")
+    p.add_argument('to_loc', metavar="other place", help="the other")
+    p = sub.add_parser('presence', help="how strong each faction is at a site",
+                       description="How strong each faction is at a site, and so in all its locations: from 0 "
+                                   "(not there: an enemy's headquarters) to 5 (they run it). Without "
+                                   "values: what is written.")
+    p.add_argument('name', metavar="site", help="which")
+    p.add_argument('values', nargs='*', metavar="[<faction>=N...]", help="each to write")
+    p.add_argument('--remove', action='append', metavar="faction", default=[], help="one to forget here")
+    p = sub.add_parser('item', help="what the story left or hid at a place",
+                       description="What the story left or hid at a place, not all that is there. From a "
+                                   "person's hands: gm-item.sh give.")
+    p.add_argument('item_action', choices=['add', 'remove'], help="put it there, or take it away")
+    p.add_argument('name', metavar="place", help="where")
+    p.add_argument('item', help="its name")
+    p.add_argument('--concealed', action='store_true', help="hidden there")
+    p.add_argument('--note', metavar="text", default='', help="where in the place")
+    p = sub.add_parser('show', help="a place's card: where it is, its exits, what a move there prints")
+    p.add_argument('name', metavar="place", help="which")
+    p = sub.add_parser('connections', help="a place's exits, in one line")
+    p.add_argument('name', metavar="place", help="which")
+    sub.add_parser('list', help="every place, the locations under their site")
+    return parser
 
-    # Add location
-    add_parser = subparsers.add_parser('add', help='Add new location')
-    add_parser.add_argument('name', help='Location name')
-    add_parser.add_argument('position', help='Relative position')
-    add_parser.add_argument('description', nargs='?', default='',
-                            help='What it is like, a sentence or two; leave it out for a place '
-                                 'named but not seen yet (a move there waits for it)')
-    add_parser.add_argument('--another', action='store_true',
-                            help='another place, though the name is close to an existing one')
-    add_parser.add_argument('--alias', action='append', dest='aliases',
-                            help='a shorter name the story will use (repeatable)')
-    add_parser.add_argument('--no-alias', action='store_true', dest='no_alias',
-                            help='no shorter name (as gm-npc.sh create takes it; a place '
-                                 'needs none, so it changes nothing)')
 
-    # Aliases
-    alias_parser = subparsers.add_parser('alias', help="Add or remove a location's aliases")
-    alias_parser.add_argument('name', help='Location name')
-    alias_parser.add_argument('aliases', nargs='*', help='aliases to add')
-    alias_parser.add_argument('--remove', action='append', default=[], help='an alias to remove')
-
-    # The ways between places
-    add_parser.add_argument('--exit', action='append', nargs=2, dest='exits', default=[],
-                            metavar=('PLACE', 'HOW'),
-                            help='a way to a place on record, and how one gets there (repeatable); '
-                                 'a new site needs one, a location in a site does not')
-    connect_parser = subparsers.add_parser(
-        'connect', help='A way that was forgotten, or that an event made; or new words for one')
-    connect_parser.add_argument('from_loc', help='From location')
-    connect_parser.add_argument('to_loc', help='To location')
-    connect_parser.add_argument('path', help='how one gets from one to the other')
-    block_parser = subparsers.add_parser('block', help='Nobody can take the exit between two places')
-    block_parser.add_argument('from_loc', help='From location')
-    block_parser.add_argument('to_loc', help='To location')
-    block_parser.add_argument('why', help='what one finds there ("a bulkhead has sealed itself")')
-    unblock_parser = subparsers.add_parser('unblock', help='The exit is open again')
-    unblock_parser.add_argument('from_loc', help='From location')
-    unblock_parser.add_argument('to_loc', help='To location')
-
-    # Describe location
-    describe_parser = subparsers.add_parser('describe', help='Set location description')
-    describe_parser.add_argument('name', help='Location name')
-    describe_parser.add_argument('description', help='Description text')
-
-    # Get location
-    get_parser = subparsers.add_parser('get', help='Get location info')
-    get_parser.add_argument('name', help='Location name')
-
-    # Presence of factions
-    presence_parser = subparsers.add_parser('presence', help="Factions' presence at a site (0-5)")
-    presence_parser.add_argument('name', help='The site (a location in it shows the same)')
-    presence_parser.add_argument('values', nargs='*', help='<faction>=N, N from 0 to 5')
-    presence_parser.add_argument('--remove', action='append', default=[], help='forget a faction here')
-
-    # List locations
-    subparsers.add_parser('list', help='List all locations')
-
-    item_parser = subparsers.add_parser('item', help='What the story left or hid at a place')
-    item_parser.add_argument('item_action', choices=['add', 'remove'])
-    item_parser.add_argument('name', help='Location name')
-    item_parser.add_argument('item', help='The item')
-    item_parser.add_argument('--concealed', action='store_true', help='hidden there')
-    item_parser.add_argument('--note', default='', help='where in the place')
-
-    # Get connections
-    connections_parser = subparsers.add_parser('connections', help='Get location connections')
-    connections_parser.add_argument('name', help='Location name')
-
-    args = parser.parse_args()
-
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
-
+def main():
+    args = build_parser().parse_args()
     manager = LocationManager()
 
     if args.action == 'add':
@@ -457,7 +451,7 @@ def main():
     elif args.action == 'presence':
         _presence(manager, args)
 
-    elif args.action == 'get':
+    elif args.action == 'show':
         text = _show(manager, args.name)
         if text is None:
             sys.exit(1)

@@ -302,12 +302,25 @@ TEXT_FIELDS = {
 }
 
 
+FIELD_HELP = {
+    "race": "human, android, ...", "role": "who they are, in a few words",
+    "background": "where they come from, a sentence", "affiliation": "whom they work for or stand with",
+    "physique": "look: sex, age, build, distinguishing features",
+    "style": "look: outfit, aesthetic, scent", "presence": "look: how they carry themselves",
+    "big-five": 'personality: the Big Five in OCEAN order, each -3 to 3 ("O1 C-2 E3 A-1 N2")',
+    "demeanor": "personality: how they are with others", "voice": "personality: how they talk",
+    "tells": "personality: what gives them away", "want": "personality: what they want",
+    "need": "personality: what they need, known to them or not",
+    "values": "personality: what they hold to", "fears": "personality: what they are afraid of",
+    "goal": "what they are after now",
+}
+
+
 def add_field_flags(parser) -> None:
-    """--race, --physique, --big-five ... on an argparse parser."""
-    for flag, (sec, field) in TEXT_FIELDS.items():
-        parser.add_argument(f"--{flag}", dest=f"field_{field}", metavar="TEXT",
-                            help=f"{sec}.{field}" + (' (Big Five, OCEAN: "O1 C-2 E3 A-1 N2")'
-                                                    if field == "big_five" else ""))
+    """--race, --physique, --big-five ... on a tool's parser (cli_output.Parser)."""
+    group = parser.add_options("[--<field> <text>]...", 'Fields of the sheet ("" clears one):')
+    for flag, (_, field) in TEXT_FIELDS.items():
+        group.add_argument(f"--{flag}", dest=f"field_{field}", metavar="text", help=FIELD_HELP[flag])
 
 
 def fields_from_args(args) -> dict[str, str]:

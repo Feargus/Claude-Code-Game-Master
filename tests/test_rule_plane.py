@@ -167,6 +167,6 @@ def test_the_command(dcc_world, ops):
     assert run("set", "Alignment", "Carl", "-2", "--axis", "Good").returncode == 0
     assert run("set", "Alignment", "--axis", "Law", "Carl", "1").returncode == 0
     assert wr.load_state(ops)["npc:Carl"]["Alignment"]["axes"] == {"Law": 1, "Good": -2}
-    assert run("change", "Humanity", "+1", "--axes", "Chrome").returncode == 2   # still refused
+    assert run("change", "Humanity", "+1", "--axes", "Chrome").returncode == 1   # still refused
     refused = run("change", "Humanity", "+1")
     assert refused.returncode == 1 and "--axis Chrome or --axis Anchor" in refused.stderr

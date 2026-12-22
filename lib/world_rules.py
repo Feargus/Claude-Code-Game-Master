@@ -1095,50 +1095,83 @@ COMMANDS = {"list": _cmd_list, "show": _cmd_show, "change": _cmd_change, "set": 
             "cases": _cmd_cases, "case": _cmd_case}
 
 
-def _parser():
+HOLDER = ("the holder: player, an NPC, a place, faction:<id> or world; left out when only the player or "
+          "only the world can hold the rule")
+BY_WORDS = (                            # the holder stands in the middle and may be left out
+    ("show", "<rule> [<holder>]", "one rule in full: its numbers, results and cases, and where it stands"),
+    ("change", "<rule> [<holder>] +N|-N", "a counter goes up or down; a plane, along an --axis"),
+    ("set", "<rule> [<holder>] <value>", "a value outright: a number, or a states rule's state (any)"),
+    ("roll", "<rule> [<holder>]", "a roll, read from the rule's results"),
+    ("move", "<rule> [<holder>] <state>", "a states rule moves, by one of its moves"),
+    ("draw", "<bag> [<holder>] [N]", "draw tokens from a bag (1)"),
+    ("put", "<bag> [<holder>] <kind> N", "add tokens to a bag"),
+    ("take", "<bag> [<holder>] <kind> N", "take tokens out of a bag"),
+    ("refill", "<bag or budget> [<holder>]", "a bag has its first tokens again, a spent budget is full"),
+    ("split", "<budget> [<holder>] <part>=N...", "split a budget among its parts, all of it"),
+    ("rate", "<rule> [<holder>]", "one holder's own rate of change, and its own resting point"),
+    ("break", "<rule> [<holder>]", "a streak ends: back to its start"),
+    ("mark", "<rule> [<holder>] <mark>", "the lasting mark an overflow left, in words"),
+    ("reveal", "<rule> [<holder>]", "the player may know this holder's value from now on"),
+    ("hide", "<rule> [<holder>]", "the player sees only the signs of this holder's value"),
+)
+
+
+def build_parser():
     from cli_output import Parser
-    parser = Parser(description="The world's own rules")
-    sub = parser.add_subparsers(dest="action", required=True)
+    parser = Parser("gm-rule.sh", "the world's own rules, and where each one stands.",
+                    notes=f"{HOLDER[0].upper()}{HOLDER[1:]}.\n"
+                          "How rules are made and judged: the gm-rules skill.")
+    sub = parser.add_subparsers(dest="action")
     sub.add_parser("list", help="every rule, and where it stands")
-    for action, words in (("show", "<rule> [holder]"),
-                          ("change", "<rule> [holder] +N|-N  (a plane: --axis <axis>)"),
-                          ("set", "<rule> [holder] N  (a plane: --axis; states: a state)"),
-                          ("reveal", "<rule> [holder]"), ("hide", "<rule> [holder]"),
-                          ("break", "<rule> [holder]"), ("move", "<rule> [holder] <state>"),
-                          ("mark", "<rule> [holder] <the mark>"),
-                          ("draw", "<bag> [holder] [N]"), ("refill", "<bag or budget> [holder]"),
-                          ("split", "<budget> [holder] <part>=N ..."),
-                          ("put", "<bag> [holder] <kind> N"), ("take", "<bag> [holder] <kind> N")):
-        p = sub.add_parser(action, help=words)
-        p.add_argument("words", nargs="+")
+    for action, words, what in BY_WORDS:
+        p = sub.add_parser(action, help=what)
+        p.add_argument("words", nargs="+", metavar=words, help=f"the rule's name; {HOLDER}")
         if action in ("change", "set"):
-            p.add_argument("--axis")
+            p.add_argument("--axis", help="a plane: along which of its two axes")
         if action in ("change", "set", "move"):
-            p.add_argument("--for", dest="because", metavar="WHAT_HAPPENED",
-                           help="what happened: kept as a case from play, with this change")
-    p = sub.add_parser("roll", help='<rule> [holder] [--with "<amount>"]...')
-    p.add_argument("words", nargs="+")
-    p.add_argument("--with", action="append", dest="named", default=[])
-    p = sub.add_parser("rate", help="<rule> [holder] --by N [--every 90d] [--toward N | --shift N]")
-    p.add_argument("words", nargs="+")
-    p.add_argument("--by", type=int)
-    p.add_argument("--every")
-    point = p.add_mutually_exclusive_group()
-    point.add_argument("--toward", type=int, help="this holder's own point")
-    point.add_argument("--shift", type=int, help="move this holder's point by N")
-    sub.add_parser("define", help="add or replace rules: the JSON list after the command")
-    sub.add_parser("plain", help="the plain rule lines, one per line, after the command")
-    sub.add_parser("remove", help="remove a rule and its values").add_argument("rule")
-    p = sub.add_parser("cases", help='how the rules are judged: ["<rule>"] [--like "<what happened>"]')
-    p.add_argument("rule", nargs="?")
-    p.add_argument("--like", help="what happened: the cases ranked by meaning")
-    p.add_argument("--limit", type=int, default=10, help="with --like, how many (0: all)")
-    p = sub.add_parser("case", help='"<rule>" "<what happened>" "<how it was judged>" | '
-                                    '"<rule>" <n> --confirm|--ban|--remove')
-    p.add_argument("words", nargs="+")
-    for flag, what in (("confirm", "the player's: the rule's own"),
-                       ("ban", "the player's: never judge so"), ("remove", "the player's: gone")):
-        p.add_argument(f"--{flag}", action="store_true", help=what)
+            p.add_argument("--for", dest="because", metavar="what happened",
+                           help="kept as a case from play, with this change")
+        if action == "roll":
+            p.add_argument("--with", action="append", dest="named", metavar="amount", default=[],
+                           help="a named amount of the rule that applies now")
+        if action == "rate":
+            p.add_argument("--by", type=int, metavar="N", help="how much, each time")
+            p.add_argument("--every", metavar="duration", help="how often (7d, 90d)")
+            point = p.add_mutually_exclusive_group()
+            point.add_argument("--toward", type=int, metavar="N", help="this holder's own resting point")
+            point.add_argument("--shift", type=int, metavar="N", help="move this holder's resting point by N")
+    sub.add_parser("define", help="add rules or replace them: a JSON list, after the command",
+                   description="Add rules, or replace them by name: a JSON list, after the command. The "
+                               "values of a rule defined again are kept, and its cases if it gives none.",
+                   notes="gm-rule.sh define <<'EOF'\n"
+                         '[{"name": "Curfew", "block": "counter", "held_by": "world", "range": [0, 5], "start": 1,\n'
+                         '  "summary": "How tightly the police hold the streets at night.",\n'
+                         '  "when": "+1 for a riot, -1 for a quiet week.",\n'
+                         '  "results": [{"from": 3, "text": "Patrols stop anyone out after ten."}],\n'
+                         '  "cases": [{"case": "A policeman is shot in public", "then": "+1"}]}]\n'
+                         "EOF\n"
+                         "The building blocks (counter, roll, states, plane, bag, budget) and their fields: "
+                         "the gm-rules skill.")
+    sub.add_parser("plain", help="the rule lines that are no mechanic (prices, customs), one per line, after the command",
+                   description="The rule lines that are no mechanic (prices, customs): one per line, after the "
+                               "command (<<'EOF' ... EOF). They replace all the old ones.")
+    p = sub.add_parser("remove", help="remove a rule and its values")
+    p.add_argument("rule", help="its name")
+    p = sub.add_parser("cases", help="how the rules are judged: their cases, numbered")
+    p.add_argument("rule", nargs="?", help="only this rule's")
+    p.add_argument("--like", metavar="what happened", help="the cases closest in meaning, best first")
+    p.add_argument("--limit", type=int, metavar="N", default=10, help="with --like: how many (10; 0: all)")
+    p = sub.add_parser("case", help="a judgment made in play, kept; or the player's word on a case",
+                       description="A judgment made in play, kept as a case from play. Or the player's word on "
+                                   "a case, by its number (cases): it is the rule's own, never so, or gone.",
+                       notes='gm-rule.sh case "Curfew" "A drone is shot down" "no change: nobody was hurt"\n'
+                             'gm-rule.sh case "Curfew" 4 --ban')
+    p.add_argument("words", nargs="+", metavar="<rule> <what happened> <how it was judged> | <rule> <number>",
+                   help="the rule, and the judgment or a case's number")
+    says = p.add_mutually_exclusive_group()
+    for flag, what in (("confirm", "the player: it is the rule's own"), ("ban", "the player: never judge so"),
+                       ("remove", "the player: it goes")):
+        says.add_argument(f"--{flag}", action="store_true", help=what)
     return parser
 
 
@@ -1146,7 +1179,7 @@ def _parse(argv=None):
     """The command line, with the words on either side of an option: the brief prints
     `change "<rule>" --axis <axis> +N`, and argparse alone takes only the words before
     `--axis` and refuses the rest."""
-    parser = _parser()
+    parser = build_parser()
     args, rest = parser.parse_known_args(argv)
     if rest and hasattr(args, "words") and not any(r.startswith("--") for r in rest):
         args.words += rest

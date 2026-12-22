@@ -397,41 +397,52 @@ def _suggest_facts(key: str) -> None:
         print(f'  If it is: bash tools/gm-note.sh plot {f["id"]} --add "{key}"')
 
 
-def main() -> int:
+def build_parser():
     from cli_output import Parser
-    from embedder import EmbedderError, require_embedder
-    parser = Parser(description="Plots")
-    sub = parser.add_subparsers(dest="action", required=True)
-    p = sub.add_parser("add", help="a new plot")
-    p.add_argument("key", help='its short name, e.g. "Eleventh Question"')
-    p.add_argument("--goal", required=True,
+    parser = Parser(
+        "gm-plot.sh", "plots: someone's goal, or the problem the story turns on.",
+        notes="Facts, clocks, consequences and glossary terms join a plot with --plot \"<plot>\".\n"
+              "Kinds:\n" + "\n".join(f"  {kind}: {what}" for kind, what in PLOT_KINDS.items()))
+    sub = parser.add_subparsers(dest="action")
+    p = sub.add_parser("add", help="a new plot",
+                       notes="Kinds:\n" + "\n".join(f"  {k}: {v}" for k, v in PLOT_KINDS.items()))
+    p.add_argument("key", metavar="plot", help='its name, one to four words that never change '
+                                               '("Eleventh Question")')
+    p.add_argument("--goal", metavar="text", required=True,
                    help="what it is after, one line: the owner's aim, or what solving it means")
-    p.add_argument("--owner", default="", help="whose goal it is: player, an NPC or a faction")
-    p.add_argument("--kind", default="main", choices=list(PLOT_KINDS))
-    p.add_argument("--involves", action="append", default=[],
-                   help="a person, place or faction it involves (repeatable)")
-    p.add_argument("--follows", default="", help="the plot this one replaces")
-    p.add_argument("--stands", default="", help="where it stands at the start")
+    p.add_argument("--owner", metavar="who", default="", help="whose goal it is: player, an NPC or a faction")
+    p.add_argument("--kind", default="main", choices=list(PLOT_KINDS), help="what kind of plot (main)")
+    p.add_argument("--involves", action="append", metavar="who or where", default=[],
+                   help="a person, place or faction it involves")
+    p.add_argument("--stands", metavar="text", default="", help="where it stands at the start")
+    p.add_argument("--follows", metavar="plot", default="", help="the plot this one replaces")
     p.add_argument("--another", action="store_true", help="another plot, though the name is close")
-    p = sub.add_parser("stands", help="where a plot stands now")
-    p.add_argument("key")
-    p.add_argument("stands")
-    p = sub.add_parser("involve", help="people and places a plot involves")
-    p.add_argument("key")
-    p.add_argument("ids", nargs="*")
-    p.add_argument("--remove", action="append", default=[])
+    p = sub.add_parser("stands", help="where a plot stands now: its one sentence")
+    p.add_argument("key", metavar="plot", help="its name")
+    p.add_argument("stands", metavar="text", help="where it stands")
+    p = sub.add_parser("involve", help="people, places and factions a plot involves")
+    p.add_argument("key", metavar="plot", help="its name")
+    p.add_argument("ids", nargs="*", metavar="who or where", help="each to add")
+    p.add_argument("--remove", action="append", metavar="who or where", default=[], help="one to take out")
     p = sub.add_parser("goal", help="reword what a plot is after")
-    p.add_argument("key")
-    p.add_argument("goal")
-    for action in ("complete", "fail"):
-        p = sub.add_parser(action, help=f"the plot ends: {action}")
-        p.add_argument("key")
-        p.add_argument("outcome", help="what came of it")
-        p.add_argument("--next", default="", help="the plot that replaces it (made first)")
-    sub.add_parser("show", help="a plot in full").add_argument("key")
-    p = sub.add_parser("list", help="plots, most pressing first")
-    p.add_argument("--status", choices=list(PLOT_STATUSES), default="open")
-    args = parser.parse_args()
+    p.add_argument("key", metavar="plot", help="its name")
+    p.add_argument("goal", metavar="text", help="the owner's aim, or what solving it means")
+    for action, how in (("complete", "a plot ends: its goal was reached"),
+                        ("fail", "a plot ends: its goal can't be reached any more")):
+        p = sub.add_parser(action, help=how)
+        p.add_argument("key", metavar="plot", help="its name")
+        p.add_argument("outcome", metavar="text", help="what came of it")
+        p.add_argument("--next", metavar="plot", default="", help="the plot that replaces it (add it first)")
+    p = sub.add_parser("show", help="a plot in full: its clocks, consequences and facts")
+    p.add_argument("key", metavar="plot", help="its name")
+    p = sub.add_parser("list", help="the open plots, most pressing first")
+    p.add_argument("--status", choices=list(PLOT_STATUSES), default="open", help="others than the open ones")
+    return parser
+
+
+def main() -> int:
+    from embedder import EmbedderError, require_embedder
+    args = build_parser().parse_args()
 
     try:
         m = PlotManager()

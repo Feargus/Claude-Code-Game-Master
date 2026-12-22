@@ -131,6 +131,31 @@ require_active_campaign() {
     fi
 }
 
+# Whether the words ask for a tool's help, which needs no campaign: none at all, "help",
+# or -h / --help among them.
+asks_for_help() {
+    [ "$#" -eq 0 ] || [ "$1" = "help" ] && return 0
+    local word
+    for word in "$@"; do
+        case "$word" in -h|--help) return 0 ;; esac
+    done
+    return 1
+}
+
+# Run the Python behind a tool, with the words as they came. The words, their help and
+# their mistakes are the module's (lib/cli_output.py, Parser), never written here.
+run_tool() {
+    asks_for_help "${@:2}" || require_active_campaign
+    run_without_campaign "$@"
+}
+
+# The same for a tool that works without an active campaign too.
+run_without_campaign() {
+    local module="$1"
+    shift
+    $PYTHON_CMD "$LIB_DIR/$module" "$@"
+}
+
 # Common timestamp function
 get_timestamp() {
     date -u +"%Y-%m-%dT%H:%M:%SZ"

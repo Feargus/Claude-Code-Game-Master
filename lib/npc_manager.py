@@ -466,96 +466,114 @@ def death_fact(args) -> dict[str, Any]:
                               "secret": args.secret}.items() if v}
 
 
-def main():
-
-
+def build_parser():
     from cli_output import Parser
-    parser = Parser(description='NPC sheets')
+    from stat_block import add_stat_options
+    parser = Parser(
+        "gm-npc.sh", "NPCs: everyone in the world but the character.",
+        notes="What an NPC knows, feels, remembers or hides is not on the sheet: it is facts they hold "
+              "(gm-note.sh ... --holders npc:<name>). Who is here now: gm-scene.sh.")
     sub = parser.add_subparsers(dest='action')
-
-    p = sub.add_parser('create', help='Create an NPC')
-    p.add_argument('name')
-    p.add_argument('role', nargs='?', default='', help='who they are, in a few words; optional if another field says who they are')
-    p.add_argument('attitude', nargs='?', help='attitude towards the player: one or more adjectives, comma separated (becomes a fact); optional')
-    p.add_argument('--location', action='append', dest='locations',
-                   help='where they are usually found (repeatable)')
-    p.add_argument('--nowhere', action='store_true', help='no usual place')
-    p.add_argument('--alias', action='append', dest='aliases',
-                   help='a shorter name (repeatable); a name of several words needs one')
+    p = sub.add_parser(
+        'create', help="a new NPC; a name and one field are enough",
+        description="A new NPC. A name and one field are enough (a role, a goal, a fear): a sketch, "
+                    "filled in when play needs it.",
+        notes='gm-npc.sh create "Mother Sable" "runs the ferry" "fond, wary" --location "The Quay" '
+              "--alias Sable")
+    p.add_argument('name', help="their name")
+    p.add_argument('role', nargs='?', default='', help="who they are, in a few words")
+    p.add_argument('attitude', nargs='?',
+                   help='how they regard the character: one or more adjectives, comma separated ("wary", '
+                        '"fond, exasperated"), never a sentence; left out if they have none. It becomes a '
+                        "fact they hold")
+    p.add_argument('--location', action='append', dest='locations', metavar="place",
+                   help="where they are usually found")
+    p.add_argument('--nowhere', action='store_true', help="no usual place")
+    p.add_argument('--alias', action='append', dest='aliases', metavar="name",
+                   help="a shorter name; a name of several words needs one")
     p.add_argument('--no-alias', action='store_true', dest='no_alias',
-                   help='a name of several words with no shorter name')
-    p.add_argument('--another', action='store_true',
-                   help='someone else, though the name is close to an existing NPC')
-    p.add_argument('--faction', action='append', default=[],
-                   help='a faction they belong to (repeatable)')
-    p.add_argument('--secret-faction', action='append', default=[], dest='secret_factions',
-                   help='a faction they belong to in secret: only its members know (repeatable)')
+                   help="a name of several words has no shorter one")
+    p.add_argument('--faction', action='append', default=[], help="a faction they belong to")
+    p.add_argument('--secret-faction', action='append', default=[], dest='secret_factions', metavar="faction",
+                   help="a faction they belong to in secret: only its members know")
+    p.add_argument('--another', action='store_true', help="someone else, though they read like an NPC on record")
     sheet_mod.add_field_flags(p)
-
-    p = sub.add_parser('attitude', help='How an NPC regards the player (or another NPC) now')
-    p.add_argument('name')
-    p.add_argument('adjectives', nargs='?', help='one or more adjectives, comma separated; without: show')
-    p.add_argument('--towards', default='player', help='player (the default) or another NPC')
-
-    p = sub.add_parser('set', help='Text fields: identity, look, personality, goal')
-    p.add_argument('name')
+    p = sub.add_parser('set', help="fill in or change fields of the sheet")
+    p.add_argument('name', help="who")
     sheet_mod.add_field_flags(p)
+    p = sub.add_parser('attitude', help="how they regard the character, or another NPC, now",
+                       description="How they regard the character, or another NPC, now: the newest counts. "
+                                   "What caused it is a fact of its own. Without adjectives: show it.")
+    p.add_argument('name', help="who")
+    p.add_argument('adjectives', nargs='?', help='one or more, comma separated ("fond, exasperated")')
+    p.add_argument('--towards', metavar="npc", default='player', help="whom, if not the character")
+    p = sub.add_parser('stats', help="attributes, skills and wounds: set them, or show them")
+    p.add_argument('name', help="who")
+    add_stat_options(p)
+    p.add_argument('--remove-skill', dest='remove_skill', action='append', metavar="skill", default=[],
+                   help="a skill they don't list any more")
+    p = sub.add_parser('alias', help="shorter names")
+    p.add_argument('name', help="who")
+    p.add_argument('aliases', nargs='*', metavar="name", help="each to add")
+    p.add_argument('--remove', action='append', metavar="name", default=[], help="one to take off")
+    for action, how in (('tag-location', "a place where they are usually found"),
+                        ('untag-location', "a place where they aren't any more")):
+        p = sub.add_parser(action, help=how)
+        p.add_argument('name', help="who")
+        p.add_argument('locations', nargs='+', metavar="place", help="each place on record")
+    p = sub.add_parser('item', help="what they carry")
+    p.add_argument('name', help="who")
+    p.add_argument('item_action', choices=['add', 'remove'], help="they have it, or don't any more")
+    p.add_argument('words', nargs='+', metavar="[gear|inventory] <item>",
+                   help='add: where they keep it, then its name (gear "a slim pistol"); remove: its name')
+    p.add_argument('--concealed', action='store_true', help="hidden on them")
+    p.add_argument('--note', metavar="text", default='', help="a word about it")
+    p = sub.add_parser('kill', help="they die: a fact, and what waited for their death",
+                       description="They die. The death is a fact, by default here, now and known to the "
+                                   "people present, and the consequences waiting for it fire.")
+    p.add_argument('name', help="who")
+    p.add_argument('--cause', metavar="text", help='how, without "died" ("in his sleep", "shot on the Spine")')
+    where = p.add_mutually_exclusive_group()
+    where.add_argument('--at', metavar="place", help="where it happened, if not here")
+    where.add_argument('--nowhere', action='store_true', help="nowhere in particular")
+    p.add_argument('--when', metavar="time", help='when, if earlier than now: "YYYY-MM-DD HH:MM"')
+    knows = p.add_mutually_exclusive_group()
+    knows.add_argument('--holders', action='append', metavar="id",
+                       help="who knows of it, instead of the people present")
+    knows.add_argument('--also', action='append', metavar="id", help="who else knows of it")
+    knows.add_argument('--secret', action='store_true', help="nobody knows of it yet")
+    for action, how in (('promote', "they join the party: present wherever the character is"),
+                        ('demote', "they leave the party")):
+        p = sub.add_parser(action, help=how)
+        p.add_argument('name', help="who")
+    p = sub.add_parser('show', help="the whole sheet, and what they know and feel about the character")
+    p.add_argument('name', help="who")
+    p = sub.add_parser('list', help="every NPC, by faction and then by surname")
+    p.add_argument('--location', metavar="place", help="only those usually found there")
+    sub.add_parser('party', help="who is in the party")
+    return parser
 
-    for action in ('show', 'status'):
-        sub.add_parser(action, help='The whole sheet').add_argument('name')
 
-    p = sub.add_parser('stats', help="Show or set an NPC's stats")
-    p.add_argument('name')
-    p.add_argument('--attr', action='append', default=[], help='ATTR=DIE, e.g. STR=12; default=10 for the rest')
-    p.add_argument('--skill', action='append', default=[], help='Skill=VALUE, e.g. Handguns=4; default=N for the rest')
-    p.add_argument('--remove-skill', dest='remove_skill', action='append', default=[])
-    p.add_argument('--wounds', type=int, help='how many wounds take them out')
+def book_lines(manager: "NPCManager", name: str) -> list[str]:
+    """What the source book says of someone, in a campaign made from one (/import)."""
+    if not (Path(manager.campaign_dir) / "vectors").is_dir():
+        return []
+    from entity_enhancer import EntityEnhancer
+    passages = EntityEnhancer().search_raw(f"{name} personality dialogue background", 4)
+    return ["", "What the book says of them:",
+            *(f"  | {' '.join(p['text'][:250].split())}" for p in passages)] if passages else []
 
-    p = sub.add_parser('alias', help="Add or remove an NPC's aliases")
-    p.add_argument('name')
-    p.add_argument('aliases', nargs='*')
-    p.add_argument('--remove', action='append', default=[])
 
-    for action in ('tag-location', 'untag-location'):
-        p = sub.add_parser(action, help='Add or remove usual places')
-        p.add_argument('name')
-        p.add_argument('locations', nargs='+')
+def main():
+    args = build_parser().parse_args()
 
-    p = sub.add_parser('item', help='Items: add gear|inventory "<item>", remove "<item>"')
-    p.add_argument('name')
-    p.add_argument('item_action', choices=['add', 'remove'])
-    p.add_argument('words', nargs='+')
-    p.add_argument('--concealed', action='store_true')
-    p.add_argument('--note', default='')
-
-    p = sub.add_parser('kill', help='Mark an NPC dead; fires its on_death consequences')
-    p.add_argument('name')
-    p.add_argument('--cause', help='how, without "died" ("in his sleep", "shot on the Spine")')
-    p.add_argument('--at', help='where it happened (default: here), as for gm-note.sh')
-    p.add_argument('--nowhere', action='store_true', help='nowhere in particular')
-    p.add_argument('--when', help='when, if earlier than now: "YYYY-MM-DD HH:MM"')
-    p.add_argument('--holders', action='append',
-                   help='who knows of it (repeatable), instead of the people present')
-    p.add_argument('--also', action='append', help='who else knows of it (repeatable)')
-    p.add_argument('--secret', action='store_true', help='nobody knows of it yet')
-
-    p = sub.add_parser('list', help='List NPCs')
-    p.add_argument('--location')
-    for action in ('promote', 'demote'):
-        sub.add_parser(action, help='Into or out of the party').add_argument('name')
-    sub.add_parser('party', help='The party members')
-
-    args = parser.parse_args()
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
     manager = NPCManager()
 
-    if args.action in ('show', 'status'):
+    if args.action == 'show':
         text = manager.show(args.name)
         if text is None:
             sys.exit(1)
-        print(text)
+        print("\n".join([text, *book_lines(manager, args.name)]))
     elif args.action == 'create':
         from world_ids import needs_short_name, short_name_example
         if args.aliases and args.no_alias:
@@ -603,6 +621,11 @@ def main():
         except (StatError, ValueError) as error:
             print(f"[ERROR] {error}", file=sys.stderr)
             sys.exit(1)
+        if not (args.attr or args.skill or args.remove_skill or args.wounds is not None):
+            from stat_block import describe
+            print(describe(result['name'], {"stats": result['entry'].get("stats"),
+                                            "body": result['entry'].get("body")}))
+            return
         print("\n".join([f"[SUCCESS] Stats of {result['name']} set"]
                         + [f"[NOTE] {line}" for line in
                            not_ready(result['name'], result['entry'], "gm-npc.sh")]

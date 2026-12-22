@@ -412,58 +412,61 @@ class ThreatClockManager(EntityManager):
         return "\n".join(lines)
 
 
-def main():
+def build_parser():
     from cli_output import Parser
-    parser = Parser(description="Threat clocks")
+    parser = Parser(
+        "gm-clock.sh", "clocks: segments that fill, as time passes or by hand.",
+        notes="A clock only counts. What it brings are consequences waiting on its segments "
+              "(gm-consequence.sh add ... --trigger-type on_clock --match \"<clock>:<segment>\"): signs "
+              "on the way, and its outcome on the last one.")
     sub = parser.add_subparsers(dest="action")
+    sub.add_parser("list", help="every clock, the most urgent first")
     p = sub.add_parser("add", help="a new clock", description=(
-        "A new clock of N segments. A time clock (the default) fills evenly as game time "
-        "passes and is full when it is due (--due-in, --due; neither: one day per segment); "
-        "an event clock (--on event) moves only by hand (gm-clock.sh advance). A clock only "
-        "counts: what it brings are consequences waiting on its segments. --consequence is "
-        "its outcome, fired the moment it fills (add prints its id). A future fact goes on "
-        "an outcome added instead with gm-consequence.sh add … --trigger-type on_clock "
-        "--match \"<name>:<last segment>\" --fact; a sign on the way with --match "
+        "A new clock. A time clock (the default) fills evenly as game time passes and is full when it "
+        "is due (--due-in, --due; neither: one day per segment); an event clock (--on event) moves "
+        "only by hand. --consequence is its outcome, fired the moment it fills. For an outcome that "
+        "becomes a fact, leave it out and add the consequence with gm-consequence.sh add ... "
+        "--trigger-type on_clock --match \"<name>\" --fact; a sign on the way with --match "
         "\"<name>:<segment>\"."))
     p.add_argument("name", help='a short key of one to three words ("Tracker", "Slow scrub"): '
-                   'triggers and commands use it, so it never changes')
+                   "triggers and commands use it, so it never changes")
     p.add_argument("segments", type=int, help="how many steps until it is full")
-    p.add_argument("--text", help="what the clock is about (reword it with gm-clock.sh text)")
+    p.add_argument("--text", help="what the clock is about")
     p.add_argument("--on", default="time", choices=("time", "event"),
-                   help="time: fills as game time passes (default); event: moves by hand")
-    p.add_argument("--consequence", help="its outcome: what happens in the world when it fills")
-    p.add_argument("--plot", action="append", dest="plots", default=[],
-                   help="the plot it belongs to (repeatable)")
-    p.add_argument("--due-in", dest="due_in", help="time clock: due after this long, e.g. 3d, 12h")
-    p.add_argument("--due", help='time clock: due at "YYYY-MM-DD HH:MM"')
+                   help="time: fills as game time passes (the default); event: moves by hand")
+    p.add_argument("--consequence", metavar="text", help="its outcome: what happens in the world when it fills")
+    p.add_argument("--plot", action="append", dest="plots", metavar="plot", default=[],
+                   help="the plot it belongs to")
+    due = p.add_mutually_exclusive_group()
+    due.add_argument("--due-in", dest="due_in", metavar="duration", help="a time clock: due after this long (3d, 12h)")
+    due.add_argument("--due", metavar="time", help='a time clock: due at "YYYY-MM-DD HH:MM"')
     p = sub.add_parser("advance", help="move an event clock by hand", description=(
         "Move an event clock by hand, when what it counts happens. A time clock fills only "
-        "as time passes: move its due time instead (gm-clock.sh due)."))
-    p.add_argument("name")
-    p.add_argument("--ticks", type=int, default=1, help="how many segments (default 1)")
+        "as time passes: move its due time instead (due)."))
+    p.add_argument("name", help="the clock")
+    p.add_argument("--ticks", type=int, metavar="N", default=1, help="how many segments (1)")
     p = sub.add_parser("due", help="move a time clock's due time", description=(
         "Move a time clock's due time when the fiction speeds it up or slows it down. It is "
         "recomputed at once, and may fill and fire."))
-    p.add_argument("name")
-    p.add_argument("--earlier", help="due this much sooner, e.g. 1d, 6h")
-    p.add_argument("--later", help="due this much later")
-    p.add_argument("--due-in", dest="due_in", help="due this long from now")
-    p.add_argument("--due", help='due at "YYYY-MM-DD HH:MM"')
-    p = sub.add_parser("text", help="reword what a clock is about",
-                       description="Reword what a clock is about; its name stays.")
-    p.add_argument("name")
-    p.add_argument("text")
-    p = sub.add_parser("remove", help="remove a clock", description=(
+    p.add_argument("name", help="the clock")
+    when = p.add_mutually_exclusive_group(required=True)
+    when.add_argument("--earlier", metavar="duration", help="due this much sooner (1d, 6h)")
+    when.add_argument("--later", metavar="duration", help="due this much later")
+    when.add_argument("--due-in", dest="due_in", metavar="duration", help="due this long from now")
+    when.add_argument("--due", metavar="time", help='due at "YYYY-MM-DD HH:MM"')
+    p = sub.add_parser("text", help="reword what a clock is about; its name stays")
+    p.add_argument("name", help="the clock")
+    p.add_argument("text", help="what it is about")
+    sub.add_parser("beats", help="the full clocks: beats due now")
+    p = sub.add_parser("remove", help="remove a clock, and what waits only on it", description=(
         "Remove a clock, and with it what waits only on it (its signs, its outcome); a "
         "consequence that also waits on something else keeps its other triggers."))
-    p.add_argument("name")
-    sub.add_parser("list", help="all clocks")
-    sub.add_parser("beats", help="the full clocks: beats due")
+    p.add_argument("name", help="the clock")
+    return parser
 
-    args = parser.parse_args()
-    if not args.action:
-        parser.print_help()
-        sys.exit(1)
+
+def main():
+    args = build_parser().parse_args()
 
     m = ThreatClockManager()
 
@@ -500,8 +503,6 @@ def main():
             text = [line(key, out)]
         elif args.action == "due":
             from time_manager import TimeError, parse_duration, parse_time
-            if sum(bool(x) for x in (args.earlier, args.later, args.due_in, args.due)) != 1:
-                refuse("Give exactly one of --earlier, --later, --due-in or --due.")
             try:
                 shift = (-parse_duration(args.earlier) if args.earlier else
                          parse_duration(args.later) if args.later else None)

@@ -339,24 +339,44 @@ def _list(mobs: "Mobs", names: dict, faction: str | None) -> None:
     print(f"\nSkills not listed, unless the mob says otherwise: {NOT_LISTED}")
 
 
-def main() -> int:
+def add_stat_options(p) -> None:
+    """The options that write a stat block, an NPC's or a mob's."""
+    p.add_argument("--attr", action="append", metavar="<ATTR>=<die>", default=[],
+                   help="an attribute's die, STR=12; default=10 is every attribute not given")
+    p.add_argument("--skill", action="append", metavar="<skill>=N", default=[],
+                   help="a skill's value, Brawling=3; default=N is every skill not given (without it "
+                        "0 for the common ones, −3 for the rest)")
+    p.add_argument("--wounds", type=int, metavar="N", help="how many wounds take them out")
+
+
+def build_parser():
     from cli_output import Parser
-    parser = Parser(description="Mobs: interchangeable enemies with stats")
+    parser = Parser("gm-mob.sh", "kinds of enemy: interchangeable, with stats and no personality.",
+                    notes="Make one when it first appears, fitted to the scene, with its stats.\n"
+                          'gm-mob.sh add "street thug" --note "hired muscle with a pipe" --attr STR=10 '
+                          "--attr default=8 --skill Brawling=2 --wounds 2")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("list")
+    p = sub.add_parser("list", help="this campaign's kinds of enemy, and the repo's examples (the scale)")
     p.add_argument("--faction", help="only the kinds that are this faction's people")
-    p = sub.add_parser("show")
-    p.add_argument("name")
-    for action in ("add", "stats"):
-        p = sub.add_parser(action)
-        p.add_argument("name")
-        p.add_argument("--faction", help='whose people they are: a faction ("" for none)')
-        p.add_argument("--attr", action="append", default=[], help="ATTR=DIE, e.g. STR=12; default=10 for the rest")
-        p.add_argument("--skill", action="append", default=[], help="Skill=VALUE, e.g. Brawling=3")
-        p.add_argument("--remove-skill", dest="remove_skill", action="append", default=[])
-        p.add_argument("--wounds", type=int)
-        p.add_argument("--note")
-    args = parser.parse_args()
+    p = sub.add_parser("show", help="one of them")
+    p.add_argument("name", metavar="mob", help="its name")
+    p = sub.add_parser("add", help="a new kind of enemy")
+    p.add_argument("name", metavar="mob", help="what they are called")
+    p.add_argument("--note", metavar="text", help="one line on what they are (needed)")
+    p.add_argument("--faction", help="whose people they are")
+    add_stat_options(p)
+    p = sub.add_parser("stats", help="change one: only what is given changes")
+    p.add_argument("name", metavar="mob", help="its name")
+    p.add_argument("--note", metavar="text", help="one line on what they are")
+    p.add_argument("--faction", help='whose people they are ("" for nobody\'s)')
+    add_stat_options(p)
+    p.add_argument("--remove-skill", dest="remove_skill", action="append", metavar="skill", default=[],
+                   help="a skill they don't list any more")
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
     try:
         mobs = Mobs()
         import factions as faction_records
@@ -367,20 +387,17 @@ def main() -> int:
             key, entry, where = mobs.find(args.name)
             print(describe(key, entry, names)
                   + ("" if where == "campaign" else "\n  (a repo example mob)"))
-        elif args.action in ("add", "stats"):
+        else:
             create = args.action == "add"
             current = {} if create else mobs.campaign().get(
                 mobs._key(mobs.campaign(), args.name) or "", {})
             entry = merged(current, parse_pairs(args.attr, "attr"), parse_pairs(args.skill, "skill"),
-                           args.remove_skill, args.wounds, args.note)
+                           getattr(args, "remove_skill", []), args.wounds, args.note)
             if args.faction is not None:
                 set_faction(entry, mobs.json_ops, args.faction)
             warnings = mobs.save(args.name, entry, create)
             key = mobs._key(mobs.campaign(), args.name)
             print("\n".join(saved_lines(key, entry, warnings, create)))
-        else:
-            parser.print_help()
-            return 1
     except StatError as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
