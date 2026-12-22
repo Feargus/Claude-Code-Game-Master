@@ -41,6 +41,8 @@ def wrong_with(tool: str, words: str) -> str:
         elif words[1:2] in ("-", "<", "…", "["):                  # an option, or "<command>"
             parsers += commands.values()
         elif tool == "gm-note.sh":                                # the word add may be left out
+            if re.match(r' "[^"]*" "', words):
+                return "two texts for one fact"
             parsers = [commands["add"]]
         else:
             return "no command"
@@ -60,6 +62,7 @@ def test_every_command_in_the_instructions_exists(path):
 def test_the_check_finds_what_is_wrong():
     text = ("`bash tools/gm-note.sh \"Wren left\" --holders npc:Wren` and `gm-plot.sh complete|fail \"X\" \"Y\"`\n"
             "| a \\| b | `gm-clock.sh ad \"X\" 3` |\n```bash\nbash tools/gm-npc.sh create \"Wren\" \\\n"
-            "    --alais W\n./tools/gm-consequence.sh \"[event]\" \"[timing]\"\nbash tools/gm-memory.sh list\n```\n")
+            "    --alais W\n./tools/gm-consequence.sh \"[event]\" \"[timing]\"\nbash tools/gm-memory.sh list\n"
+            "bash tools/gm-note.sh \"lore\" \"The moon is a ship\"\n```\n")
     assert [wrong_with(*call) for call in calls(text)] == [
-        "", "", "no command ad", "no option --alais", "no command", "no such tool"]
+        "", "", "no command ad", "no option --alais", "no command", "no such tool", "two texts for one fact"]

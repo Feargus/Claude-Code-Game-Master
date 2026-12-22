@@ -268,16 +268,12 @@ bash tools/gm-location.sh connect "[Orphaned]" "[Nearby Location]" "a winding pa
 
 ### Missing Descriptions
 ```bash
-# Use world-builder agent to enhance
-# Launch with Task tool targeting specific location/NPC
+bash tools/gm-location.sh describe "[Place]" "[what it is like, a sentence or two]"
 ```
 
-### No Plot Facts
+### No Plots
 ```bash
-# Quick plot generation
-bash tools/gm-note.sh "plot_local" "Strange disappearances plague the town at night"
-bash tools/gm-note.sh "plot_regional" "Ancient seals are weakening across the land"
-bash tools/gm-note.sh "plot_world" "The Dark Star approaches, heralding change"
+bash tools/gm-plot.sh add "[Short name]" --goal "[what it is after]" --stands "[where it stands]"
 ```
 
 ---
