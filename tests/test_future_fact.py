@@ -7,12 +7,15 @@ records it, with the fields it was given.
 
 import json
 import os
+import shlex
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 from lib.consequence_manager import ConsequenceManager
 from lib.note_manager import NoteManager
 from lib.threat_clocks import ThreatClockManager
+from lib.time_manager import TimeManager
 
 CAMPAIGN = "dungeon-crawler-carl"
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,3 +129,28 @@ def test_the_command(dcc_world):
     assert made.returncode == 0, made.stderr
     listed = run("check").stdout
     assert "when it fires, becomes a fact, known to street" in listed
+
+
+def test_a_fact_dated_ahead_is_refused_with_the_commands_that_keep_it(dcc_world, capsys):
+    """`when` is when a fact happened, so a time ahead is refused. The refusal gives the
+    two commands that keep it until then, and they work as they are written."""
+    TimeManager(dcc_world).set_time(datetime(2187, 10, 26, 16, 40))
+    before = {f["id"] for f in _facts(dcc_world)}
+    text = "Odette agreed to come down"
+    assert NoteManager(dcc_world).add_fact(text, when="2187-10-26 17:30") == ""
+    refusal = capsys.readouterr().err
+    env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world))
+    for command in ('tools/gm-clock.sh add "<name>" 1 --due "2187-10-26 17:30"',
+                    'tools/gm-consequence.sh add "<the fact>" --trigger-type on_clock '
+                    '--match "<name>" --fact --holders <id>'):
+        assert f"bash {command}" in refusal
+        words = shlex.split(command.replace("<name>", "Odette").replace("<the fact>", text)
+                            .replace("<id>", "npc:Odette"))
+        made = subprocess.run(["bash", str(ROOT / words[0]), *words[1:]],
+                              capture_output=True, text=True, env=env)
+        assert made.returncode == 0, made.stderr
+    assert _new(dcc_world, before) == []                     # no fact until its time comes
+    TimeManager(dcc_world).set_time(datetime(2187, 10, 26, 17, 30))
+    [made] = _new(dcc_world, before)
+    assert (made["fact"], made["holders"]) == (text, ["npc:Odette"])
+    assert made["game_time"] == "2187-10-26T17:30"

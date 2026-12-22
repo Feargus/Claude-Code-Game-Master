@@ -256,7 +256,8 @@ class NoteManager:
         return (cid or None), []
 
     def _when(self, when) -> tuple[str, list[str]]:
-        """(the stored game time, errors) for a fact's `when`: not later than now."""
+        """(the stored game time, errors) for a fact's `when`: not later than now. What is
+        still to come is a consequence with `--fact`: the error gives its commands."""
         if not when:
             return "", []
         from time_manager import TimeError, parse_time
@@ -267,8 +268,13 @@ class NoteManager:
         now = stored_time(self.json_ops)
         stored = moment.strftime(STORED_FORMAT)
         if now and stored > now:
-            return "", [f"when: {when} is later than now ({now.replace('T', ' ')}); a fact is "
-                        f"something that has happened."]
+            due = stored.replace("T", " ")
+            return "", [f"when: {due} is later than now ({now.replace('T', ' ')}); a fact is "
+                        f"something that has happened. What is still to come is a consequence, "
+                        f"which becomes a fact when its clock is due: bash tools/gm-clock.sh add "
+                        f"\"<name>\" 1 --due \"{due}\", then bash tools/gm-consequence.sh add "
+                        f"\"<the fact>\" --trigger-type on_clock --match \"<name>\" --fact "
+                        f"--holders <id> (--offscreen if the character isn't there)."]
         return stored, []
 
     def _holders(self, holders=None, secret: bool = False, also=None):
