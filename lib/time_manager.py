@@ -335,11 +335,15 @@ def print_moments(manager: "TimeManager") -> None:
 
 
 def print_clocks(moved: dict[str, dict]) -> None:
+    """The clocks that moved; one that set something off is announced by that alone, since
+    the consequence says which clock fired it."""
     from consequence_manager import print_fired
     for name, clock in moved.items():
+        if clock.get("fired"):
+            continue
         print(f"Clock {name}: {clock['current']}/{clock['max']}"
               + (f" — {clock['text']}" if clock.get("text") else ""))
-        if clock["current"] >= clock["max"] and not clock.get("fired"):
+        if clock["current"] >= clock["max"]:
             print(f"[DO] {name} is full and brings nothing by itself: play what that means")
     print_fired([c for clock in moved.values() for c in clock.get("fired", [])])
 

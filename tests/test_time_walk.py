@@ -270,8 +270,9 @@ def test_a_full_clock_stops_unless_all_it_brings_is_off_screen(dcc_world, ops):
     assert manager.stopped == START + timedelta(hours=2)          # the tea, not the word
     routine = [m for m in manager.moments if not m["stops"]]
     lines = time_stops.timeline_lines(ops, routine, *manager.here, manager.through)
-    assert lines == ["  Clock Word: 1/1 — Fri 26 Oct 05:30"]
-    assert [c["id"] for c in time_stops.routine_fired(routine)] == [word]
+    [sent] = time_stops.routine_fired(routine)                    # the consequence, not the clock too
+    assert lines == [] and sent["id"] == word
+    assert sent["match_reason"] == "clock Word at 1/1 (Fri 26 Oct 05:30, off-screen)"
     manager.advance(2 * 60)
     assert manager.stopped == START + timedelta(hours=3)          # the rent brings nothing
 

@@ -271,12 +271,15 @@ def timeline_lines(json_ops, moments: list[dict[str, Any]], place: str, present:
                    through: Through) -> list[str]:
     """The routine events of `moments`, identical lines grouped with all their times,
     in the order they first happened. Off-screen Do-now lines are kept in full, each
-    under its time; the consequences that fired are routine_fired's."""
+    under its time; the consequences that fired are routine_fired's, and say which clock
+    fired them."""
     grouped: dict[str, list[str]] = {}
     full: list[str] = []
     for m in moments:
         when = stamp(m["at"])
         for name, clock in m["clocks"].items():
+            if clock.get("fired"):
+                continue
             grouped.setdefault(f"Clock {name}: {clock['current']}/{clock['max']}", []).append(when)
         for report in m["rules"]:
             line = brief(json_ops, report)
