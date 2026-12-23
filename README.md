@@ -94,7 +94,6 @@ claude
 | `/gm cliffhanger` | Stop on a cliffhanger. |
 | `/gm world` | Let the world move off-screen, e.g. during a long rest. |
 | `/gm character` | Show your character sheet. |
-| `/gm status` | A short overview of the campaign. |
 
 Campaign data lives in `world-state/campaigns/`, which git ignores: **back it up yourself.**
 

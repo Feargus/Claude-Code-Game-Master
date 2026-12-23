@@ -14,8 +14,6 @@ When user invokes `/gm <subcommand>`, route to the appropriate section:
 |------------|--------|
 | (none) | Continue to STEP 0: CAMPAIGN SELECTION below |
 | character | Jump to CHARACTER DISPLAY section |
-| overview | Jump to CAMPAIGN OVERVIEW section |
-| status | Run `bash tools/gm-overview.sh` and display results |
 | end | Jump to STOPPING FOR NOW: record what is, invent nothing |
 | cliffhanger | Jump to STOPPING FOR NOW, ending on a cliffhanger |
 | world | Jump to OFF-SCREEN DEVELOPMENTS (does not stop play) |
@@ -245,26 +243,6 @@ Present the finished sheet clearly, phone-friendly: name, level, race, role, bac
 
 If no active character: don't print a sheet — ask the one question (see ENTERING A WORLD)
 and run the `/create-character` interview.
-
----
-
-## CAMPAIGN OVERVIEW
-
-**Invoked via:** `/gm overview`
-
-### 1. Load Campaign Info
-```bash
-bash tools/gm-campaign.sh info
-```
-
-### 2. Display Campaign State
-
-Show campaign name, current location/time/character, and world counts (NPCs, locations, facts, active consequences). No fenced boxes; phone-friendly.
-
-### 3. Show Active Consequences
-```bash
-bash tools/gm-consequence.sh check
-```
 
 ---
 

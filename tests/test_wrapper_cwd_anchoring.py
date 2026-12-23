@@ -128,7 +128,6 @@ READ_VERBS = [
     ("tools/gm-clock.sh", "list"),
     ("tools/gm-consequence.sh", "list-resolved"),
     ("tools/gm-location.sh", "list"),
-    ("tools/gm-overview.sh",),
     ("tools/gm-condition.sh", "check"),
 ]
 

@@ -23,7 +23,7 @@ def _run(*args):
 
 
 @pytest.mark.parametrize("words", [("gm-session.sh", "context"), ("gm-extract.sh", "wait"),
-                                   ("gm-campaign.sh", "path"), ("gm-reset.sh", "preview")])
+                                   ("gm-campaign.sh", "path"), ("gm-campaign.sh", "active")])
 def test_a_command_that_needs_a_campaign_says_so(isolated_world_state, words):
     result = _run(*words)
     assert result.returncode == 1 and result.stdout == ""
@@ -61,6 +61,18 @@ def test_deleting_never_leaves_the_campaigns_folder(keeper):
         assert result.returncode == 1 and "Nothing" not in result.stdout, name
         assert result.stderr.startswith(f"[ERROR] No campaign '{name}'"), result.stderr
         assert (keeper / "rag").is_dir() and (keeper / "campaigns" / "keeper").is_dir(), name
+
+
+def test_deleting_asks_first(keeper):
+    """There is no terminal to ask on here: without --yes nothing is deleted. A flag alone is
+    no campaign's name."""
+    folder = keeper / "campaigns" / "keeper"
+    for words, said in ((["--yes"], "missing: <name>"), (["keeper"], "add --yes. Nothing was deleted")):
+        result = _run("gm-campaign.sh", "delete", *words)
+        assert result.returncode == 1 and said in result.stderr, result.stderr
+        assert folder.is_dir()
+    result = _run("gm-campaign.sh", "delete", "Keeper", "--yes")
+    assert result.returncode == 0 and not folder.exists(), result.stderr
 
 
 def test_a_name_resolves_only_to_a_folder_in_campaigns(keeper):

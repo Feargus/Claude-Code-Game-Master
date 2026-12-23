@@ -92,10 +92,8 @@ def test_there_is_no_gm_save():
     """/gm save ended the session (a poorer /gm end: no cliffhanger, no arc
     entry) and saved nothing: every command writes to disk as it runs."""
     commands = ROOT / ".claude" / "commands"
-    for name in ("gm.md", "help.md"):
-        text = (commands / name).read_text(encoding="utf-8")
-        assert "/gm save" not in text and "SAVE SESSION" not in text, name
-    assert "| save |" not in (commands / "gm.md").read_text(encoding="utf-8")
+    text = (commands / "gm.md").read_text(encoding="utf-8")
+    assert "/gm save" not in text and "SAVE SESSION" not in text and "| save |" not in text
 
 
 def test_the_start_of_play_is_one_command():

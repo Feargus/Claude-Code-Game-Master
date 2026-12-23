@@ -308,62 +308,6 @@ class CampaignManager:
             return self.campaigns_dir / active
         return None
 
-    def get_info(self, name: str = None) -> dict[str, Any] | None:
-        """
-        Get detailed info about a campaign
-        If name is None, uses active campaign
-        """
-        if name is None:
-            name = self.get_active()
-            if name is None:
-                print("[ERROR] No active campaign set", file=sys.stderr)
-                return None
-        else:
-            name = self._resolve_name(name)
-
-        campaign_path = self.campaigns_dir / name
-        if not campaign_path.is_dir():
-            print(f"[ERROR] Campaign '{name}' does not exist", file=sys.stderr)
-            return None
-
-        info = {
-            "name": name,
-            "path": str(campaign_path),
-            "is_active": self.get_active() == name
-        }
-
-        # Read campaign overview
-        overview_file = campaign_path / "campaign-overview.json"
-        if overview_file.exists():
-            try:
-                with open(overview_file, encoding='utf-8') as f:
-                    info["overview"] = json.load(f)
-            except (OSError, json.JSONDecodeError) as e:
-                print(f"[ERROR] Can't read campaign-overview.json of {name}: {e}", file=sys.stderr)
-
-        # Read character
-        char_file = campaign_path / "character.json"
-        if char_file.exists():
-            try:
-                with open(char_file, encoding='utf-8') as f:
-                    info["character"] = json.load(f)
-            except (OSError, json.JSONDecodeError) as e:
-                print(f"[ERROR] Can't read character.json of {name}: {e}", file=sys.stderr)
-
-        # Count NPCs, locations, etc.
-        for filename in ["npcs.json", "locations.json", "facts.json"]:
-            filepath = campaign_path / filename
-            if filepath.exists():
-                try:
-                    with open(filepath, encoding='utf-8') as f:
-                        data = json.load(f)
-                    if isinstance(data, (dict, list)):
-                        info[filename.replace('.json', '_count')] = len(data)
-                except (OSError, json.JSONDecodeError) as e:
-                    print(f"[ERROR] Can't read {filename} of {name}: {e}", file=sys.stderr)
-
-        return info
-
     def init_campaign_files(self, campaign_path: Path, campaign_name: str, preserve_existing: bool = False):
         """
         Initialize campaign files in an existing directory.
@@ -441,8 +385,6 @@ def build_parser():
     p = sub.add_parser('delete', help="delete a campaign with everything in it, for good")
     p.add_argument('name', help="the campaign")
     p.add_argument('--yes', action='store_true', help="don't ask first (needed where there is no terminal to ask on)")
-    p = sub.add_parser('info', help="a campaign's overview, character and counts, as JSON")
-    p.add_argument('name', nargs='?', help="the campaign, if not the active one")
     sub.add_parser('active', help="the active campaign's folder name")
     p = sub.add_parser('path', help="where a campaign's folder is")
     p.add_argument('name', nargs='?', help="the campaign, if not the active one")
@@ -471,7 +413,7 @@ def main():
     """CLI interface for campaign management"""
     from cli_output import emit_error, require_campaign
     args = build_parser().parse_args()
-    if args.action == 'active' or (args.action in ('info', 'path') and args.name is None):
+    if args.action == 'active' or (args.action == 'path' and args.name is None):
         require_campaign()
 
     manager = CampaignManager()
@@ -516,12 +458,6 @@ def main():
     elif args.action == 'delete':
         if not _delete(manager, args.name, args.yes):
             sys.exit(1)
-
-    elif args.action == 'info':
-        info = manager.get_info(args.name)
-        if not info:
-            sys.exit(1)
-        print(json.dumps(info, indent=2))
 
     elif args.action == 'path':
         path = manager.get_campaign_path(args.name)

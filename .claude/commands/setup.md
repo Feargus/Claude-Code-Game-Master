@@ -1,70 +1,11 @@
-# /setup - Automatic Installation
+# /setup - Install the game
 
-Run this command to install GM Claude dependencies. This runs automatically on first launch.
-
-## Steps
-
-1. **Check Python version**
-   ```bash
-   python3 --version
-   ```
-   Verify Python 3.11+ is installed. If not, inform the user:
-   "Python 3.11+ is required. Install from: https://www.python.org/downloads/"
-
-2. **Create virtual environment if missing**
-   ```bash
-   [ -d ".venv" ] || python3 -m venv .venv
-   ```
-
-3. **Install dependencies (including semantic recall and the book search)**
-
-   Try uv first (faster), fall back to pip:
-   ```bash
-   if command -v uv &> /dev/null; then
-       uv sync
-   else
-       source .venv/bin/activate && pip install --upgrade pip && pip install -e .
-   fi
-   bash tools/gm-recall.sh setup
-   ```
-
-   Note: this installs numpy, onnxruntime and tokenizers (about 150 MB) and downloads the model (217 MB, checked) into `models/`. No PyTorch. Semantic recall is required: without the model, recording a fact is refused.
-
-4. **Set script permissions**
-   ```bash
-   chmod +x tools/*.sh tools/*.py lib/*.py
-   ```
-
-5. **Verify installation**
-   ```bash
-   bash tools/gm-dice.sh "1d20" --for "a test roll"
-   ```
-
-   If the dice roll works, installation is complete.
-
----
-
-## Setup Complete → Hand Off to /gm
-
-Installation is the only job of this command. `/gm` is the single front door for
-everything that follows — do NOT re-implement a campaign/import/new-game menu here.
-`/gm` already lists saved campaigns and offers **New Adventure** (a world made together, from one sentence, or from a
-book: `/new-game` or `/import`).
-
-After install succeeds, display:
-
-```
-================================================================
-  ✅ GM CLAUDE IS READY
-================================================================
-
-  Run /gm to begin.
-
-  • Pick up a saved campaign, or
-  • Start a New Adventure: build a world together, from one
-    sentence, or from a book.
-================================================================
+```bash
+./install.sh --auto
 ```
 
-Then route into `/gm` (its STEP 0 handles campaign selection, new-vs-import, and
-returning players in one place).
+It installs the Python packages (about 150 MB) and semantic recall's model (217 MB), which
+recording a fact needs, and checks that the tools run. If it stops because something is
+missing that only the player can install, such as Python 3.11, pass on the command it gives.
+
+When it is through, go on with `/gm`.

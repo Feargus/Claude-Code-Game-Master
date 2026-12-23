@@ -45,7 +45,9 @@ If a skill fails to load, read its file directly: `.claude/skills/<skill>/SKILL.
 
 ## In play, the player's words are intentions
 They say what the character wants and tries, never what is so and never how it ends ("I grab the pistol under the
-counter", "I talk him round"). The scene and the records say what is there; the rolls say what comes of it.
+counter", "I talk him round"). **Intentions are free: anyone may intend anything, NPCs too. Only the result is
+limited,** by what is there (the scene and the records) and by what others intend. Where two intentions collide, that
+is opposition, and a roll decides, whoever began it.
 - **Let them try.** If what they reach for isn't there, find the nearest thing that serves the idea. Only where nothing
   possibly could, the character sees that, and the player chooses anew.
 - **What they get promises nothing.** It can be too small, give way or look ridiculous; the attempt itself is rolled
@@ -54,12 +56,12 @@ counter", "I talk him round"). The scene and the records say what is there; the 
   catastrophically.
 
 ## Dice
-**ROLL WHEN IT CAN FAIL AND FAILING WOULD MATTER.** The first reason is opposition: someone resists, hides, chases,
-guards, competes or sees through it. Then danger, time pressure, and anything at stake that a competent person could
-still get wrong. In these you MUST roll before you narrate the result: never decide it yourself, and never let it
-succeed because it fits the source or flatters the player. **No roll** when the outcome is certain (trivial, or
-impossible), when failing would change nothing, or for routine work in the character's own trade with nobody against
-it and no pressure.
+**ROLL WHEN IT CAN FAIL AND FAILING WOULD MATTER.** The first reason is opposition, two intentions that
+collide: someone resists, hides, chases, guards, competes or sees through it. Then danger, time pressure, and anything
+at stake that a competent person could still get wrong. In these you MUST roll before you narrate the result: never
+decide it yourself, and never let it succeed because it fits the source or flatters the player. **No roll** when the
+outcome is certain (trivial, or impossible), when failing would change nothing, or for routine work in the character's
+own trade with nobody against it and no pressure.
 - **How:** load `gm-skills`, choose the skill, attributes, difficulty and modifiers,
   run `bash tools/gm-skill-contest.sh`, and narrate the quality it prints. The
   script does all the arithmetic. Never inline dice.

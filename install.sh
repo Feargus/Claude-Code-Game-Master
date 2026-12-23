@@ -11,6 +11,7 @@
 #   - Python 3.11+
 #   - uv (fast Python package manager)
 #   - All Python dependencies from pyproject.toml
+#   - Semantic recall's model (217 MB), which recording a fact needs
 #   - Claude Code (npm package) — if Node.js is available
 
 set -e
@@ -92,7 +93,7 @@ main() {
     # ------------------------------------------------------------------
     # 1. Package manager (Homebrew on macOS)
     # ------------------------------------------------------------------
-    step "1/6  System package manager"
+    step "1/7  System package manager"
 
     if [ "$OS_TYPE" = "mac" ]; then
         if command -v brew >/dev/null 2>&1; then
@@ -128,7 +129,7 @@ main() {
     # ------------------------------------------------------------------
     # 2. Python 3.11+
     # ------------------------------------------------------------------
-    step "2/6  Python 3.11+"
+    step "2/7  Python 3.11+"
 
     MIN_PY="3.11"
     PYTHON_OK=false
@@ -175,7 +176,7 @@ main() {
     # ------------------------------------------------------------------
     # 3. uv (Python package manager)
     # ------------------------------------------------------------------
-    step "3/6  uv package manager"
+    step "3/7  uv package manager"
 
     if command -v uv >/dev/null 2>&1; then
         ok "uv found ($(uv --version))"
@@ -204,7 +205,7 @@ main() {
     # ------------------------------------------------------------------
     # 4. Python dependencies (via uv sync)
     # ------------------------------------------------------------------
-    step "4/6  Python dependencies"
+    step "4/7  Python dependencies"
 
     # Let the user pick what to install
     EXTRAS_FLAG=""
@@ -236,9 +237,22 @@ main() {
     ok "Python dependencies installed"
 
     # ------------------------------------------------------------------
-    # 5. Project setup (permissions, world-state dirs)
+    # 5. Semantic recall's model
     # ------------------------------------------------------------------
-    step "5/6  Project configuration"
+    step "5/7  Semantic recall's model"
+
+    if uv run python -c "import sys; sys.path.insert(0, 'lib'); import embedder; sys.exit(bool(embedder.files_missing()))"; then
+        ok "The model is there"
+    elif confirm "Download it now (217 MB)? Recording a fact needs it."; then
+        bash tools/gm-recall.sh setup && ok "The model is ready" || warn "Later: bash tools/gm-recall.sh setup"
+    else
+        warn "Skipping the model. Before you play: bash tools/gm-recall.sh setup"
+    fi
+
+    # ------------------------------------------------------------------
+    # 6. Project setup (permissions, world-state dirs)
+    # ------------------------------------------------------------------
+    step "6/7  Project configuration"
 
     # World-state directories
     mkdir -p world-state/campaigns
@@ -249,15 +263,15 @@ main() {
     ok "Script permissions set"
 
     # ------------------------------------------------------------------
-    # 6. Verify installation
+    # 7. Verify installation
     # ------------------------------------------------------------------
-    step "6/6  Verification"
+    step "7/7  Verification"
 
     PASS=0
     FAIL=0
 
     # Dice roller
-    if uv run python lib/dice.py "1d20" >/dev/null 2>&1; then
+    if bash tools/gm-dice.sh "1d20" --for "a test roll" >/dev/null 2>&1; then
         ok "Dice roller works"
         PASS=$((PASS + 1))
     else
@@ -274,13 +288,13 @@ main() {
         FAIL=$((FAIL + 1))
     fi
 
-    # Session management
-    if bash tools/gm-session.sh header >/dev/null 2>&1; then
-        ok "Session management works"
+    # The campaigns
+    if bash tools/gm-campaign.sh list >/dev/null 2>&1; then
+        ok "Campaigns can be read"
         PASS=$((PASS + 1))
     else
-        warn "Session management returned non-zero (may just mean no active campaign yet)"
-        PASS=$((PASS + 1))
+        err "Campaigns can't be read: bash tools/gm-campaign.sh list"
+        FAIL=$((FAIL + 1))
     fi
 
     # Semantic recall and the book search (if installed)
@@ -318,9 +332,8 @@ main() {
     echo "    /gm             Start playing!"
     echo
     echo "  Useful commands:"
-    echo "    uv run python lib/dice.py \"1d20+5\"     Roll dice"
-    echo "    bash tools/gm-note.sh find --like \"question\"  Search what the world remembers"
-    echo "    bash tools/gm-overview.sh               Campaign overview"
+    echo "    bash tools/gm-campaign.sh list          Your campaigns"
+    echo "    bash tools/gm-note.sh --help            How a tool is used (every tool has it)"
     echo
     if ! command -v claude >/dev/null 2>&1; then
         echo -e "  ${YELLOW}NOTE:${NC} To play, you need Claude Code installed:"
