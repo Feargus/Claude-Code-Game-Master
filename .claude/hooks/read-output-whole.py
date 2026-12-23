@@ -3,8 +3,8 @@
 
 The tools' output is short and written for the GM: every line after the first is
 something to act on (docs/conventions/output.md). A model tends to cut it all the
-same (`| head -1`, `| tail -2`, `>/dev/null`), a habit from coding work, and then
-misses what mattered. This refuses such a command before it runs (exit code 2:
+same (`| head -1`, `| tail -2`, `| grep x`, `>/dev/null`), a habit from coding work, and
+then misses what mattered. This refuses such a command before it runs (exit code 2:
 Claude Code shows the GM the reason), so the GM runs it again whole. Other
 commands are left alone.
 
@@ -16,9 +16,9 @@ import re
 import sys
 
 TOOL = re.compile(r"tools/gm-[\w-]+\.sh")
-CUT = re.compile(r"\|\s*(head|tail)\b|>\s*/dev/null")
+CUT = re.compile(r"\|\s*(head|tail|e?grep|rg|sed|awk|cut)\b|>\s*/dev/null")
 REASON = ("[ERROR] The output of bash tools/gm-* is read whole: nothing of this command "
-          "ran; run it again without | head, | tail or >/dev/null. The output is short "
+          "ran; run it again without | head, | tail, | grep, | sed or >/dev/null. The output is short "
           "and written for you; what follows the first line is what you need to act on.")
 
 

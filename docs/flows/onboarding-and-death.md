@@ -1,6 +1,6 @@
 # Onboarding and the death hand-off
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 Two flows, one shared conviction: **the mechanics are not the point, and the player should
 never be made to do bookkeeping to keep playing.** Entering a world is the holodeck

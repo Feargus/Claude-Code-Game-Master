@@ -52,8 +52,7 @@ Most of these are created lazily — a campaign that was never imported has no `
   "time_of_day": "dawn|morning|midday|afternoon|dusk|evening|night|midnight",
   "player_position": {
     "current_location": "string or null",
-    "previous_location": "string or null",
-    "arrival_time": "ISO timestamp"
+    "previous_location": "string or null"
   },
   "scene": {"location": "the location this list belongs to",
             "present": ["NPC keys in the scene besides the party (gm-scene.sh)"],

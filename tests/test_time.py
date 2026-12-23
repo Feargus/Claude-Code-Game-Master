@@ -13,7 +13,6 @@ from lib.consequence_manager import ConsequenceManager
 from lib.location_manager import LocationManager
 from lib.threat_clocks import ThreatClockManager
 from lib.time_manager import (
-    TIMES_OF_DAY,
     TimeError,
     TimeManager,
     derive_date,
@@ -148,12 +147,6 @@ def test_command_explains_a_bad_duration(dcc_world):
     result = _gm_time(dcc_world, "advance", "a while")
     assert result.returncode == 1
     assert "Can't read the duration" in result.stderr
-
-
-def test_every_derived_word_is_a_valid_time_of_day():
-    from lib.validators import Validators
-    for _, word in TIMES_OF_DAY:
-        assert Validators.validate_time_of_day(word)[0], word
 
 
 # --- Moving with --takes ---

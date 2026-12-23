@@ -1,6 +1,6 @@
 # The player character sheet
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 ## One sheet shape
 

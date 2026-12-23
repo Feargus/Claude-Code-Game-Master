@@ -118,10 +118,6 @@ class RAGExtractor:
 
         return formatted
 
-    def get_extraction_metadata(self) -> dict:
-        """Get metadata about the last extraction."""
-        return self._extraction_metadata.copy()
-
     def get_stats(self) -> dict:
         """Get current statistics."""
         return {

@@ -1,6 +1,6 @@
 # The world's own rules
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 Every campaign plays by the repo's rules (skill contests, wounds, growth, clocks,
 consequences, facts). A world adds a few rules of its own on top, made with the world
@@ -121,11 +121,3 @@ in the world's words (`rule_time.heading_check`: "goes down by itself, 1 every 7
 **`on_rule`** (`consequence_manager.py`, an event trigger like `on_clock`): the match is
 stored as `"<rule>:<value>@<holder>"`; `world_rules.change` fires it for every value the
 change reached, after the effects. How the GM uses all this: the `gm-rules` skill.
-
-## What it replaced (2026-11-17)
-
-`stat_schema.vitals` and the sheet's `stats.counters` (`gm-player.sh vital`),
-`campaign-overview.json`'s `campaign_rules`, the bible's `signature_systems`, the
-campaign's `rules.md`, and `game_core`'s four calculators (`named_track`, `price_roll`,
-`reaction_roll`, `guarded_payoff`). Old campaigns are not converted: their old fields
-are ignored.

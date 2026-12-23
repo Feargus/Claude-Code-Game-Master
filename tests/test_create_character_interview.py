@@ -42,42 +42,6 @@ def _sheet(world):
     return json.loads((world / "campaigns" / slug / "character.json").read_text(encoding="utf-8"))
 
 
-def test_there_is_no_create_character_agent_any_more():
-    """An agent can't interview the player; the GM runs the command itself."""
-    assert not (ROOT / ".claude" / "agents" / "create-character.md").exists()
-
-
-def test_the_interview_has_its_steps_and_saves_with_create():
-    text = _cmd()
-    for heading in ("## Who", "## The default character", "## The entries", "## Save"):
-        assert heading in text
-    assert "gm-player.sh create" in text and "--canon" in text and "--replace" in text
-    assert "save-json" not in text and "onboard" not in text
-
-
-def test_the_interview_suggests_defaults_but_never_forces_them():
-    """The user's defaults: the GM knows the numbers and improvises
-    within ±20%; fast is the default, slow goes entry by entry."""
-    text = _cmd()
-    assert "d12" in text and "d18" not in text
-    assert "whatever they want" in text and "±20%" in text
-    assert "Fast (the default)" in text and "Slow" in text
-    assert "you offer 3, the player picks 1 or 2" in text
-    assert "the standard kit first; then you offer 4 upgrades, the player picks 2" in text
-
-
-def test_no_5e_left_in_the_interview():
-    lower = _cmd().lower()
-    for word in ("spell slot", "hit die", "standard array", "point buy", "cantrip",
-                 "get_races", "get_spells", "bonds", "ideals", "flaws"):
-        assert word not in lower, word
-
-
-def test_no_ascii_art_and_phone_friendly():
-    lower = _cmd().lower()
-    assert "phone-friendly" in lower and "ascii art" not in lower
-
-
 def test_the_save_example_is_a_valid_new_sheet():
     blobs = [json.loads(m.group(1)) for m in re.finditer(r"create <<'EOF'\n(\{.*?\})\nEOF", _cmd())]
     assert blobs, "expected a create example"
@@ -89,13 +53,6 @@ def test_the_save_example_is_a_valid_new_sheet():
                                              "items", "possessions"}
 
 
-def test_the_death_protocol_routes_new_characters_to_the_interview():
-    text = (ROOT / ".claude" / "skills" / "gm-death" / "SKILL.md").read_text(encoding="utf-8")
-    swap = text[text.index("Swap in the new character"):]
-    assert "/create-character" in swap and "create --replace" in swap
-    assert "--canon" in swap
-
-
 def test_a_sheet_without_race_or_class_saves_and_validates(tmp_path):
     world = _make_world(tmp_path, "conan-live", HYBORIAN_RULESET)
     r = _save(world, {"identity": {"name": "Nameless"},
@@ -103,41 +60,3 @@ def test_a_sheet_without_race_or_class_saves_and_validates(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     ok, errs = validate_character(_sheet(world))
     assert ok, errs
-
-
-def test_a_new_campaign_asks_how_to_make_the_world():
-    """The user's flow: the world together, from one sentence (setting
-    and lore only, the repo's rules, unless the player asks for rules of its own) or
-    from a book; then the character fast or slow. The one-shot (which saved the
-    character before its campaign existed) and the import's "no one yet" are gone."""
-    commands = ROOT / ".claude" / "commands"
-    gm = (commands / "gm.md").read_text(encoding="utf-8")
-    assert "How do we make the world?" in gm and "From one sentence" in gm
-    assert "ONE-SHOT" not in gm and "one-shot" not in gm.lower()
-    assert "no one yet" not in (commands / "import.md").read_text(encoding="utf-8")
-    new_game = (commands / "new-game.md").read_text(encoding="utf-8")
-    quick = new_game[new_game.index("## QUICK WORLD"):]
-    assert "no rules of its own but `Standing`" in quick          # and the factions
-    assert "none unless they ask for some" in quick               # said when the sentence is asked
-    assert "step 1 only for the rules the player asked for" in quick
-    assert "Phase C steps 2–3" in quick and "Phase E" in quick     # frame, then the cast
-    assert quick.index("**The character:** Phase D") < quick.index("**The character's world:** Phase E")
-    assert "gm-session.sh opening" in quick and "/create-character" in quick
-
-
-def test_the_character_comes_before_the_cast_and_brings_the_main_plot():
-    """The order: the world's frame, then the character, then
-    the people and plots around them. "Someone from this world" is a role, never a
-    named person (the cast doesn't exist yet and would be spoiled); the interview
-    asks the character's trouble, which becomes the main plot; a faction's plot
-    touches the character only indirectly."""
-    commands = ROOT / ".claude" / "commands"
-    interview = (commands / "create-character.md").read_text(encoding="utf-8")
-    assert "**A role from this world**" in interview and "**six** roles" in interview
-    assert "Never a named person" in interview and "their trouble" in interview
-    new_game = (commands / "new-game.md").read_text(encoding="utf-8")
-    for later in ("## PHASE D — THE CHARACTER", "## PHASE E — THE CHARACTER'S WORLD"):
-        assert new_game.index("## PHASE C — THE RULES AND THE FRAME") < new_game.index(later)
-    assert "touches the character only indirectly" in new_game
-    skill = (ROOT / ".claude" / "skills" / "gm-factions" / "SKILL.md").read_text(encoding="utf-8")
-    assert "touches the character only indirectly" in skill

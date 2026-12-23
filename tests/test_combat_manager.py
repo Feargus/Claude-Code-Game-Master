@@ -8,7 +8,7 @@ def test_start_and_add_enemy(dcc_world):
     m.start()
     c = m.add_combatant("street thug 1", 2)
     assert c["wounds"] == 2 and c["taken"] == 0
-    assert m.is_active()
+    assert "street thug 1" in m.header()
 
 
 def test_wounds_survive_a_simulated_resume(dcc_world):
@@ -52,12 +52,11 @@ def test_end_clears_state(dcc_world):
     m.start()
     m.add_combatant("Orc", 2)
     m.end()
-    assert not CombatManager(dcc_world).is_active()
+    assert CombatManager(dcc_world).header() == "No fight running."
 
 
 def test_combat_is_optional(dcc_world):
     # Never starting combat is a valid state (narrated skirmish).
-    assert CombatManager(dcc_world).is_active() is False
     assert CombatManager(dcc_world).header() == "No fight running."
 
 

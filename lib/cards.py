@@ -65,16 +65,9 @@ class Cards:
         self.locations = json_ops.load_json("locations.json") or {}
         self.overview = json_ops.load_json("campaign-overview.json") or {}
         self.player = sheet_mod.name(json_ops.load_json("character.json") or {}) or "the character"
-        self._ids = None
         self._rankers = {}
 
     # ---------- helpers ----------
-
-    def _world_ids(self):
-        if self._ids is None:
-            from world_ids import WorldIds
-            self._ids = WorldIds(self.json_ops)
-        return self._ids
 
     def _ranker(self, location: str = None):
         """The scene's ranking (recall.SceneRanker): the given place, or the current

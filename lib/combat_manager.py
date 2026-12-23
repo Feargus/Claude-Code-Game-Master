@@ -17,7 +17,6 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 
 from entity_manager import EntityManager
-from game_core import add_condition, remove_condition
 
 ADD_ENEMY = 'bash tools/gm-combat.sh add-enemy "<name>" --as "<NPC or mob>"'
 
@@ -33,9 +32,6 @@ class CombatManager(EntityManager):
 
     def _save(self, data: dict[str, Any]) -> bool:
         return self.json_ops.save_json(self.combat_file, data)
-
-    def is_active(self) -> bool:
-        return bool(self._load().get('combatants'))
 
     def start(self) -> dict[str, Any]:
         """A new, empty fight. Refused (ValueError) while one with enemies is
@@ -124,8 +120,8 @@ class CombatManager(EntityManager):
         c = self._find(data, name)
         if c is None:
             return None
-        c['conditions'] = (add_condition(c['conditions'], condition) if action == 'add'
-                           else remove_condition(c['conditions'], condition))
+        others = [x for x in c['conditions'] if x != condition]
+        c['conditions'] = [*others, condition] if action == 'add' else others
         self._save(data)
         return c
 
@@ -210,7 +206,7 @@ class CombatManager(EntityManager):
             return "No fight running."
         if not data.get('combatants'):
             return f"A fight has begun, with no enemies yet: {ADD_ENEMY}"
-        return "\n".join(["⚔ FIGHT", *self.fighter_lines()])
+        return "\n".join(["FIGHT", *self.fighter_lines()])
 
 
 def build_parser():

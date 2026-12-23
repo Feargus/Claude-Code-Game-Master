@@ -1,6 +1,6 @@
 # Persist before narrate
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 **Nothing happened until it is written to disk.** Every state change — wounds, XP, credits,
 inventory, mood, location, condition, consequence, death — is persisted *before* a word of

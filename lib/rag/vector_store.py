@@ -147,14 +147,6 @@ class CampaignVectorStore:
             self._save(embedder.name, vectors)
         return len(todo)
 
-    def add_chunks(self, chunks: list[str], embeddings, metadatas=None, ids=None) -> int:
-        """Pieces with their vectors already made (kept for the old interface)."""
-        from embedder import MODEL_NAME
-        self.set_chunks(chunks, metadatas, ids)
-        rows = self.chunks()
-        self._save(MODEL_NAME, {r["id"]: e for r, e in zip(rows, embeddings, strict=True)})
-        return len(rows)
-
     # ---------- searching ----------
 
     def query_similar(self, query_embedding, n_results: int = 10, where: dict | None = None,
@@ -178,10 +170,6 @@ class CampaignVectorStore:
                       where: dict | None = None) -> dict[str, Any]:
         """As query_similar, the question embedded as a query."""
         return self.query_similar(embedder.query(query_text), n_results=n_results, where=where)
-
-    def get_by_category(self, category: str, limit: int = 100) -> list[dict]:
-        return [{"id": r["id"], "document": r["text"], "metadata": r.get("metadata", {})}
-                for r in self.chunks() if r.get("metadata", {}).get("category") == category][:limit]
 
     # ---------- counts ----------
 
@@ -264,9 +252,6 @@ class CampaignVectorStore:
             with contextlib.suppress(FileNotFoundError):
                 (self.vectors_dir / name).unlink()
         self._cache = None
-
-    def persist(self) -> None:
-        """Nothing to do: every change is written at once."""
 
     def get_stats(self) -> dict[str, Any]:
         model, _ = self._vectors()

@@ -1,6 +1,6 @@
 # The entity graph and name resolution
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 Campaign state is a graph held together by **names, not IDs**: `plots.npcs`,
 `plots.locations`, `npc.tags.locations`, `location.connections[].to`. That choice makes

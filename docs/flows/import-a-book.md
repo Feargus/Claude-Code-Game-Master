@@ -1,6 +1,6 @@
 # Importing a book
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 `/import` puts a book on the GM's chair and opens a door. It does not finish a
 database of the book. The invariant lives in [the dream](../conventions/the-dream.md):
@@ -45,7 +45,7 @@ protagonist picks the page; the stage is built from that page.
 The bible (`gm-bible.sh write`) says what the book's world is and how it sounds: premise,
 genre bend, tone, themes and voice. The model writes them; the sample passages are the
 book's own words, checked against `current-document.txt`. A *handful* of factions are
-records of their own. The attributes and growth are always this fork's; the book's own
+records of their own. The attributes and growth are always this game's; the book's own
 rules are written into `ruleset.json` with `gm-rule.sh define`.
 
 ## Leftover census machinery

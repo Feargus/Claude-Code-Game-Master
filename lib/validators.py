@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""
-Input validation for GM tools: the two checks that are used.
-"""
+"""The check of a new name (a person, a place)."""
 
 
 class Validators:
@@ -22,21 +20,4 @@ class Validators:
         if bad:
             return False, (f"Invalid name '{name}': it can't contain {' '.join(bad)}. Use letters, "
                            "numbers, spaces, hyphens, apostrophes and full stops.")
-        return True, None
-
-    @staticmethod
-    def validate_time_of_day(time: str) -> tuple[bool, str | None]:
-        """
-        Validate a time-of-day word (the same words as time_manager.TIMES_OF_DAY)
-        Returns: (is_valid, error_message)
-        """
-        valid_times = [
-            'small hours', 'dawn', 'morning', 'noon',
-            'afternoon', 'evening', 'dusk', 'night', 'midnight'
-        ]
-
-        time_lower = time.lower().strip()
-        if time_lower not in valid_times:
-            return False, f"Invalid time. Valid times: {', '.join(valid_times)}"
-
         return True, None

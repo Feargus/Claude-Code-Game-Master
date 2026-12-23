@@ -1,6 +1,6 @@
 # Authoring an original world
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 `/new-game` is `/import` with the book replaced by generation. The door is the
 same: the world's rules, voice, one street. There is no fan-out — you author

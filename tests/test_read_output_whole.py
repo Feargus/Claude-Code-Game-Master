@@ -26,6 +26,8 @@ def run(command: str) -> subprocess.CompletedProcess:
     'N=tools/gm-note.sh; bash $N "x" | tail -2',
     'L=tools/gm-location.sh\np(){ bash $L presence "$1" aurelian=2 | tail -1; }',
     'for l in "Kettle Yard" "The Open Hand"; do bash tools/gm-location.sh show "$l" | head -12; done',
+    'bash tools/gm-note.sh 2>&1 | grep -i -A2 "at "',
+    "bash tools/gm-session.sh context | sed -n '1,40p'",
 ])
 def test_cut_output_of_the_tools_is_refused(command):
     result = run(command)
@@ -40,7 +42,7 @@ def test_cut_output_of_the_tools_is_refused(command):
     'bash tools/gm-note.sh "x"; ls world-state | head',
     "sed -n 1,80p lib/world_bible.py | head -5",
     'bash tools/gm-note.sh beat <<\'EOF\'\n[{"fact": "She turned her head."}]\nEOF',
-    'bash tools/gm-session.sh context 2>&1 | grep -v onnx',
+    "grep -rn Oduya source-material | head -5",
 ])
 def test_everything_else_runs(command):
     result = run(command)

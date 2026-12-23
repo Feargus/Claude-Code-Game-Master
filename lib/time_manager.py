@@ -27,7 +27,7 @@ from game_time import STORED_FORMAT, TimeError, current_time  # TimeError: one c
 from json_ops import JsonOperations
 from threat_clocks import ThreatClockManager
 
-# (first hour of the day, word), in order. Same words as validators.py. Midnight
+# (first hour of the day, word), in order. Midnight
 # wraps around 00:00, so it appears at both ends; "Small hours" keeps the night
 # from being cut in two.
 MAX_MOMENTS = 5000                   # moments in one step, at most (a runaway guard)

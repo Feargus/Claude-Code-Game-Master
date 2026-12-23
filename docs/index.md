@@ -6,8 +6,8 @@ These pages are for people, not for the GM. The goal is to explain, in plain and
 words, what each part of the game does: which systems there are, which of them run by
 themselves, and which levers you can pull by hand to change how the game plays.
 
-Most pages are still the upstream project's, kept as they were. They will be condensed and
-rewritten towards that goal; until then some details are out of date (the code decides).
+Most pages are older than that goal, and say so at the top. They will be condensed and
+rewritten towards it; until then some details are out of date (the code decides).
 
 ## Contents
 
@@ -28,7 +28,6 @@ rewritten towards that goal; until then some details are out of date (the code d
 | [import-a-book.md](flows/import-a-book.md) | `/import`: a world from a book. |
 | [onboarding-and-death.md](flows/onboarding-and-death.md) | The first question of a new game, and how play goes on after the character dies. |
 | **Modules** | |
-| [game-core-and-rules.md](modules/game-core-and-rules.md) | The engine every campaign shares, and the rules each one adds. |
 | [world-rules.md](modules/world-rules.md) | A campaign's own mechanics, built from a few building blocks. |
 | [living-world.md](modules/living-world.md) | Consequences, clocks and the time walk: the world moving on its own. |
 | [npc-model.md](modules/npc-model.md) | What an NPC carries. |

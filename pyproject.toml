@@ -13,7 +13,7 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
-    "License :: Other/Proprietary License",
+    "License :: Free for non-commercial use",
     "Natural Language :: English",
     "Operating System :: MacOS",
     "Operating System :: POSIX :: Linux",
@@ -44,11 +44,7 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Sstobo/Claude-Code-Game-Master"
-Documentation = "https://github.com/Sstobo/Claude-Code-Game-Master/wiki"
-Repository = "https://github.com/Sstobo/Claude-Code-Game-Master"
-Issues = "https://github.com/Sstobo/Claude-Code-Game-Master/issues"
-Author = "https://www.linkedin.com/in/sean-stobo/"
+Repository = "https://github.com/Feargus/Claude-Code-Game-Master"
 
 [build-system]
 requires = ["setuptools>=68.0.0", "wheel"]

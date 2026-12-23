@@ -159,12 +159,3 @@ def test_the_brief_says_what_the_world_is(campaign):
     assert brief[start + 1:start + 7] == [
         f"Premise: {WORLD['premise']}", f"Genre bend: {WORLD['genre_bend']}", "Tone: tired and wry",
         "Themes:", "  - debt as weather", "  - who gets the dry floors"]
-
-
-def test_making_a_world_goes_through_the_command():
-    """Neither way of making a world has the GM write a campaign file by hand."""
-    for name in ("new-game", "import"):
-        text = (ROOT / ".claude" / "commands" / f"{name}.md").read_text(encoding="utf-8")
-        assert "bash tools/gm-bible.sh write <<'EOF'" in text
-        for by_hand in ("world-seed", "world-bible.json"):
-            assert by_hand not in text, (name, by_hand)

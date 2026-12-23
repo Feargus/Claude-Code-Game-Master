@@ -1,6 +1,6 @@
 # Book search
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 Two independent retrieval paths over the same book. They do not share an index.
 

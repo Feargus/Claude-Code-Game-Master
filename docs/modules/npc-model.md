@@ -1,6 +1,6 @@
 # The NPC model
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 An NPC in `npcs.json` is four things stacked on one key: a description, an **inner life**,
 a **voice**, and — if promoted — a full **character sheet**. The stacking is additive by

@@ -147,9 +147,8 @@ class ConsequenceManager(EntityManager):
                     return ""
                 t['match'] = canonical
             if t['type'] == 'on_time':
-                ok, _ = self.validators.validate_time_of_day(t['match'])
-                if not ok:
-                    from time_manager import all_hours
+                from time_manager import all_hours, hours_of
+                if not hours_of(t['match']):
                     print(f"[ERROR] on_time matches a time-of-day word, which means its hours on the "
                           f"game clock ({all_hours()}), not '{t['match']}'. For a "
                           f"deadline at a date and time, use a clock: gm-clock.sh add \"<name>\" 1 "

@@ -77,6 +77,6 @@ bash tools/gm-consequence.sh add "<payoff hook>" \
 ## Step 5 — Report ONE line, nothing else
 Return exactly one line for the GM to drop later, e.g.:
 
-`🧵 Plot seeded: "Wench's Bargain" — comes forward when the Brythunian wench is in play or the "Border run" clock fills.`
+`Plot seeded: "Wench's Bargain" — comes forward when the Brythunian wench is in play or the "Border run" clock fills.`
 
 Nothing else. No summary, no beats, no explanation.

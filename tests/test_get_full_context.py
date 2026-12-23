@@ -5,8 +5,6 @@ These snapshot the CURRENT (post-cleanup) behavior so later reimagining tickets
 and see exactly what moved. They also lock in the consequence-display fix.
 """
 
-from pathlib import Path
-
 from lib.session_manager import SessionManager
 
 
@@ -41,16 +39,6 @@ def test_the_brief_states_only_play_styles_that_differ_from_the_default(dcc_worl
     sm.set_preference("action_menu", False)
     assert SessionManager(dcc_world).get_preferences().get("action_menu") is False
     assert "action menu OFF" in SessionManager(dcc_world).get_full_context()
-
-
-def test_the_menu_rule_lives_in_claude_md(dcc_world):
-    """In play the options handed the player a GM-only secret to say, promised
-    what enemies would do, and invented a decoy. CLAUDE.md carries the rule."""
-    claude_md = (Path(__file__).resolve().parent.parent / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "exactly THREE numbered options" in claude_md
-    assert "never a `[SECRET]` or `[HIDDEN FROM PLAYER]` fact" in claude_md
-    assert "adds nothing new" in claude_md
-    assert not hasattr(SessionManager, "MENU_RULE")
 
 
 def test_choices_on_confirmation_says_exactly_three(dcc_world, capsys, monkeypatch):

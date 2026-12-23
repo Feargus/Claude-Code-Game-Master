@@ -1,6 +1,6 @@
 # Scene context — the brief and the cards
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 This is the mechanism the whole product rests on: instead of hoping the model remembers,
 the harness *pushes* the campaign at it. The start brief (`gm-session.sh context`, `Brief`

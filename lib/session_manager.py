@@ -100,7 +100,7 @@ class SessionManager(EntityManager):
         campaign = self.json_ops.load_json(self.campaign_file) or {}
         before = self.location()
         campaign.setdefault("player_position", {}).update(
-            previous_location=before or None, current_location=key, arrival_time=self.get_timestamp())
+            previous_location=before or None, current_location=key)
         if key.lower() != before.lower():
             campaign["scene"] = {"location": key, "present": []}
         self.json_ops.save_json(self.campaign_file, campaign)

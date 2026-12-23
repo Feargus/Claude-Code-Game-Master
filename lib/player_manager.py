@@ -510,7 +510,7 @@ def _create(args) -> int:
     result = CharacterCreator().create(data, canon=args.canon, replace=args.replace)
     if not result["success"]:
         return emit_error(result["error"])
-    print(f"✓ {sheet_mod.name(result['character'])} enters the world")
+    print(f"[SUCCESS] {sheet_mod.name(result['character'])} enters the world")
     for warning in result["warnings"]:
         print(f"Note: {warning}")
     if result["archived"]:

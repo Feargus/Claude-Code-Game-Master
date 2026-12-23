@@ -1,6 +1,6 @@
 # The living world
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 Three systems claim to run without the player: consequences fire on triggers, threat
 clocks tick toward a beat, and a between-sessions world tick advances off-screen

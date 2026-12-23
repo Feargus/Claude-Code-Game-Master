@@ -1,6 +1,6 @@
 # A play turn
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 **CONTEXT → DECIDE → EXECUTE → PERSIST → NARRATE.** The order is the product. Everything
 the harness adds over "a model pretending to be a GM" lives in the first and fourth steps.
@@ -58,4 +58,4 @@ names its campaign (`gm-extract.sh wait <campaign>`).
 
 ## Related
 
-- [Game core and the world's rules](../modules/game-core-and-rules.md) — what the rules are
+- [The world's own rules](../modules/world-rules.md) — what the rules are

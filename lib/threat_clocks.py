@@ -379,10 +379,6 @@ class ThreatClockManager(EntityManager):
     def get_clocks(self) -> dict[str, Any]:
         return self._load()
 
-    def full_clocks(self) -> dict[str, Any]:
-        """The full clocks: dramatic beats that are due."""
-        return {n: c for n, c in self._load().items() if c.get("current", 0) >= c.get("max", 1)}
-
     @staticmethod
     def due_text(clock: dict[str, Any]) -> str:
         """', due <time and date>' for a time clock that has a due time, else ''."""
@@ -415,7 +411,7 @@ class ThreatClockManager(EntityManager):
         for name, c in ThreatClockManager.by_urgency(clocks):
             cur, mx = int(c.get("current", 0)), int(c.get("max", 1))
             bar = "●" * cur + "○" * max(0, mx - cur)
-            flag = "  ⚠ FULL" if cur >= mx else ""
+            flag = "  full" if cur >= mx else ""
             due = ThreatClockManager.due_text(c)
             about = f" — {c['text']}" if c.get("text") else ""
             lines.append(f"{name}: [{bar}] {cur}/{mx} (on {c.get('advance_on', 'time')}{due})"
@@ -468,7 +464,6 @@ def build_parser():
     p = sub.add_parser("text", help="reword what a clock is about; its name stays")
     p.add_argument("name", help="the clock")
     p.add_argument("text", help="what it is about")
-    sub.add_parser("beats", help="the full clocks: beats due now")
     p = sub.add_parser("remove", help="remove a clock, and what waits only on it", description=(
         "Remove a clock, and with it what waits only on it (its signs, its outcome); a "
         "consequence that also waits on something else keeps its other triggers."))
@@ -537,9 +532,6 @@ def main():
             out = {"removed": key}
             text = [f"[SUCCESS] Removed clock {key}"
                     + (f", and what waited on it: {', '.join(removed)}" if removed else "")]
-        elif args.action == "beats":
-            out = m.full_clocks()
-            text = [m.render(out) if out else "No clock is full."]
         else:
             out = m.get_clocks()
             text = [m.render(out) if out else "No clocks yet (gm-clock.sh add)."]

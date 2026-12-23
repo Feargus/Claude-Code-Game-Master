@@ -1,6 +1,6 @@
 # The dream
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 Star Trek holodeck. A fresh D&D table in 1983. Those are the same feeling.
 
@@ -31,8 +31,7 @@ loading screen. Talking to Bêlit on the *Tigress* is the game.
 
 `gm-session.sh opening` writes that stage once, through the normal tools (places,
 NPCs, the scene list, a plot whose hook is its first beat, facts, clocks). Nothing
-is kept as a separate pack, so nothing goes stale (it replaced upstream's play pack
-and its PRIMER, 2026-11-08).
+is kept as a separate pack, so nothing goes stale.
 
 Identity first. Extract last. Extract only the stage.
 

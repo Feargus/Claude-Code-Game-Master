@@ -1,6 +1,6 @@
 # Recall by meaning, and the Loremaster
 
-*Claude, 2026-11-19: kept from the upstream docs, not yet rewritten.*
+*Not rewritten yet: some details may be out of date (the code decides).*
 
 ## Recall by meaning (since 2026-11-15)
 

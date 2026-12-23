@@ -2,7 +2,7 @@
 
 A solo tabletop RPG run by Claude Code, with homebrew rules and a cyberpunk setting.
 
-> **Work in progress.** This is a heavily modified fork of [Sstobo/Claude-Code-Game-Master](https://github.com/Sstobo/Claude-Code-Game-Master). The D&D rules are gone, replaced by a homebrew system that is still being playtested and changes often. Expect rough edges and breaking changes.
+> **Work in progress.** The rules are a homebrew system that is still being playtested and changes often. Expect rough edges and breaking changes.
 
 ## About
 
@@ -14,18 +14,15 @@ The idea: move one step away from fixed rulebooks towards the LLM's judgment, wh
 
 The game keeps its state on disk (character, NPCs, places, threads, clocks, consequences), so a campaign survives across sessions, and the world keeps moving while you're away.
 
-## What's different from the original
+## How it plays
 
-Kept from upstream: the harness itself (Claude Code as the GM, scripts that save state, scene context, threat clocks, consequences, plot threads, book import and recall). Changed or new:
-
-| Area | In this fork |
+| Area | |
 |---|---|
 | **Rolls** | Every roll is a skill contest: nine attributes as die sizes (d6 to d20), 31 skills, advantage and disadvantage per attribute, labeled modifiers, automatic luck. One script, `tools/gm-skill-contest.sh`. |
 | **Harm** | No HP. Seven body zones with four wounds each; armor and cyberware absorb hits. `tools/gm-body.sh`. |
 | **Time** | A real in-game clock. Moves take time, and threat clocks fill as time passes. |
 | **Runs** | Targets of a job (a vault, a corp tower, a computer system) are laid out before you arrive, so exits can't appear just because you need one. |
 | **Characters** | Created in a short interview: the GM proposes everything from a one-line concept, you change what you like. Leveling raises attributes and skills, plus improvised perks. |
-| **Removed** | D&D 5e: its web API, monster, spell and gear agents, classes, death saves, the "World Kit" rule switch. |
 
 ## Requirements
 
@@ -107,7 +104,7 @@ Campaign data lives in `world-state/campaigns/`, which git ignores: **back it up
 | `.claude/agents/` | Helpers the GM starts by itself (plot threads, site layouts, book extraction). |
 | `tools/` | The shell commands the GM runs; each wraps a Python module in `lib/`. |
 | `tests/` | The test suite. |
-| `docs/` | Design notes from upstream, only partly updated for this fork. |
+| `docs/` | How the parts work, for people; partly out of date. |
 
 ## Development
 
@@ -116,10 +113,8 @@ uv sync --extra dev                  # tests (semantic recall comes with every u
 uv run pytest                     # run the tests
 ```
 
-## Credits
+## Credits and license
 
-Based on [Claude Code Game Master](https://github.com/Sstobo/Claude-Code-Game-Master) by [Sean Stobo](https://www.linkedin.com/in/sean-stobo/). This fork is maintained by [Feargus](https://github.com/Feargus) and was built with Claude.
+Based on [Claude Code Game Master](https://github.com/Sstobo/Claude-Code-Game-Master) by Sean Stobo, and heavily modified. The idea and the harness come from there: Claude Code as the GM, scripts that save the state, threat clocks, consequences, plots, book import and recall. The rules are new; D&D 5e is gone. Maintained by [Feargus](https://github.com/Feargus), built with Claude.
 
-## License
-
-Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), the same license as the original: free to share and adapt for non-commercial use, with attribution, under the same license. This is a modified version of the original work; see [What's different](#whats-different-from-the-original). See [LICENSE](LICENSE) for details.
+Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), like the original: free to share and adapt for non-commercial use, with attribution, under the same license. See [LICENSE](LICENSE).
