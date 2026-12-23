@@ -34,7 +34,7 @@ def test_both_slug_paths_land_in_one_directory(name, expected, tmp_path):
     campaigns = sorted(p.name for p in (world_state / "campaigns").iterdir())
     assert campaigns == [expected], "the name must land in exactly one directory"
 
-    # The Step 2 switch resolves the DISPLAY name to that same directory.
+    # Switching by the display name finds that same directory.
     assert manager.set_active(name) is True
     assert manager.get_active() == expected
 
@@ -66,9 +66,3 @@ def test_resolution_returns_the_canonical_on_disk_spelling(lookup, tmp_path):
     manager.create("Keeper", campaign_name="Keeper")
 
     assert manager._resolve_name(lookup) == "keeper"
-
-
-def test_sanitize_name_does_not_stem_the_campaign_name(tmp_path):
-    """A dotted campaign name keeps its suffix — stemming split it into two dirs."""
-    extractor = AgentExtractor(str(tmp_path / "world-state"), "Curse of Strahd v2.0")
-    assert extractor.extraction_dir.name == "curse-of-strahd-v2-0"

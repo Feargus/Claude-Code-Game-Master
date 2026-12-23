@@ -162,7 +162,6 @@ def test_the_brief_is_ordered_by_plot(world):
     assert f"{secret} Mordecai rigged the stairs. (Mordecai knows)" in block
     latest = brief.split("--- LATEST")[1]
     assert f"newer, above: {secret}" in latest and "rigged" not in latest   # named, not printed again
-    assert "KEY FACTS" not in brief and "THREAT CLOCKS" not in brief
 
 
 def test_an_owners_plot_with_nothing_to_move_it_says_so(world):

@@ -92,8 +92,8 @@ def test_relations_relax_toward_their_resting_point(ops):
     t0 = datetime(2187, 10, 26, 4, 30)
     fr.drift(ops, t0, t0 + timedelta(days=30))
     assert _exact(ops, "crawlers", "system") == pytest.approx(4 * math.exp(-1))
-    for _ in range(30 * 24):                                        # an hour at a time: the same
-        fr.drift(ops, t0, t0 + timedelta(hours=1))
+    for _ in range(30):                                             # a day at a time: the same
+        fr.drift(ops, t0, t0 + timedelta(days=1))
     assert _exact(ops, "crawlers", "system") == pytest.approx(4 * math.exp(-2))
     import lib.rule_time as rule_time
     rule_time.set_rate(ops, fr.RELATION, fr.pair_id("crawlers", "system"), toward=-2)

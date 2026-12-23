@@ -9,12 +9,7 @@ title / case / parenthetical drift in a cross-reference becomes a broken link
 parentheticals, drop punctuation, strip leading honorifics). `resolve_entity_name()`
 matches a query against a set of entity keys in increasing looseness: exact ->
 case-fold -> explicit aliases -> normalized equality -> a location's own name
-within its site, when unique. `reuse_existing_key()` is the
-import-time variant: resolve, then the longest existing key whose normalized name
-is a token-prefix of the query (long descriptive query -> short existing key).
-Used by
-entity_manager at runtime and by the import integrity gate / connection normalizer
-at extract time.
+within its site, when unique. Used by entity_manager and world_ids.
 
 `list_order()` and `surname_order()` are the order names stand in when they are listed:
 places and factions, and NPCs.
@@ -85,8 +80,7 @@ def resolve_entity_name(query, entities, aliases_key="aliases"):
 
     Args:
         query: the name to resolve (may carry titles/parens/wrong case).
-        entities: dict of {key: data} (data may carry an `aliases` list) OR an
-            iterable of key strings.
+        entities: dict of {key: data} (data may carry an `aliases` list).
         aliases_key: entity field holding alternate names.
 
     Resolution order: exact -> case-insensitive -> explicit aliases ->
@@ -96,12 +90,7 @@ def resolve_entity_name(query, entities, aliases_key="aliases"):
     if query is None:
         return None
 
-    if isinstance(entities, dict):
-        keys = list(entities.keys())
-        data_map = entities
-    else:
-        keys = list(entities)
-        data_map = {}
+    keys = list(entities)
 
     # 1. exact
     if query in keys:
@@ -117,7 +106,7 @@ def resolve_entity_name(query, entities, aliases_key="aliases"):
 
     # 3. explicit aliases on the entity
     for k in keys:
-        data = data_map.get(k)
+        data = entities[k]
         if isinstance(data, dict):
             for a in aliases_of(data, aliases_key):
                 if a.lower() == q_lower or (q_norm and normalize_entity_name(a) == q_norm):
@@ -139,28 +128,5 @@ def _in_a_site(keys, q_lower: str, q_norm: str):
               and ((own := k.split("#", 1)[1].strip()).lower() == q_lower
                    or (q_norm and normalize_entity_name(own) == q_norm))]
     return inside[0] if len(inside) == 1 else None
-
-
-def reuse_existing_key(query, entities, aliases_key="aliases"):
-    """Canonical key for an import-time reference, or None.
-
-    resolve_entity_name first; if that fails, the longest existing key whose
-    normalized name equals the query or is a token-prefix of it — so a
-    descriptive phrasing attaches to the node it names rather than becoming a stub.
-    """
-    key = resolve_entity_name(query, entities, aliases_key)
-    if key:
-        return key
-    q_norm = normalize_entity_name(query)
-    if not q_norm:
-        return None
-    keys = list(entities.keys()) if isinstance(entities, dict) else list(entities)
-    best, best_len = None, 0
-    for k in keys:
-        k_norm = normalize_entity_name(k)
-        if (k_norm and (q_norm == k_norm or q_norm.startswith(k_norm + " "))
-                and len(k_norm) > best_len):
-            best, best_len = k, len(k_norm)
-    return best
 
 

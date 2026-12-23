@@ -1,6 +1,5 @@
 """The glossary (lib/glossary.py): the world's own words, each with a line on
-what it means, kept in world-bible.json. It replaces the voice's bare word list
-and the WORLD INDEX's items; the brief lists only the terms."""
+what it means, kept in world-bible.json. The brief lists only the terms."""
 
 import json
 import os
@@ -52,18 +51,6 @@ def test_the_brief_lists_the_terms_only(dcc_world):
     brief = SessionManager(dcc_world).get_full_context()
     assert "The world's own words" in brief and "Lantern papers, the Test" in brief
     assert "forged ones are fragile" not in brief
-    assert "In-world terms to favor" not in brief
-
-
-def test_a_campaign_from_before_the_glossary_keeps_its_word_list(dcc_world):
-    ops = _ops(dcc_world)
-    bible = ops.load_json("world-bible.json")
-    bible.pop("glossary", None)
-    bible.setdefault("voice", {})["vocab"] = ["ghost", "shell"]
-    ops.save_json("world-bible.json", bible)
-    assert g.terms(ops) == ["ghost", "shell"]
-    g.add(ops, "Shell", "A body built, not born.")
-    assert g.terms(ops) == ["Shell", "ghost"]          # added properly once, not twice
 
 
 def test_the_command(dcc_world):

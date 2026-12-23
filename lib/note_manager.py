@@ -1003,9 +1003,6 @@ class NoteManager:
                 errors.append(f"{where} needs a \"fact\".")
                 continue
             extra = set(item) - set(BEAT_FIELDS)
-            if "category" in extra:
-                errors.append(f"{where}: a fact has no category; leave \"category\" out.")
-                extra.discard("category")
             if "plots" in extra:
                 errors.append(f"{where}: the field is \"plot\" (one name, or a list), "
                               f"as on the command line (--plot).")
@@ -1116,7 +1113,6 @@ def _print_found(found: list, limit: int, filtered: bool = True) -> None:
 
 
 def build_parser():
-    import argparse
 
     from cli_output import JSON_AFTER, Parser
     parser = Parser(
@@ -1133,8 +1129,7 @@ def build_parser():
         "Without --holders, --also or --secret, those present know it: the player, the party and the "
         "scene list (gm-scene.sh). Without --at or --nowhere it happened here if someone here knows it, "
         "else nowhere in particular."))
-    p.add_argument("fact", help="the sentence, in quotes and without a category in front")
-    p.add_argument("more", nargs="*", help=argparse.SUPPRESS)          # <category> <fact>: refused
+    p.add_argument("fact", help="the sentence, in quotes")
     p.add_argument("--about", action="append", metavar="who or what", default=[],
                    help="who or what it concerns; the names found in the text are added by themselves")
     p.add_argument("--not-about", dest="not_about", action="append", metavar="who or what", default=[],
@@ -1242,8 +1237,7 @@ EOF
 
 def _words(parser) -> list[str]:
     """The words of the command line. Whatever begins with no command is a fact to add, the
-    word `add` left out; a single word there is a slip (a mistyped command, a category), and
-    refused."""
+    word `add` left out; a single word there is a slip (a mistyped command), and refused."""
     words = sys.argv[1:]
     first = words[0] if words else ""
     commands = parser._commands()
@@ -1251,7 +1245,7 @@ def _words(parser) -> list[str]:
         return words
     if not first.startswith("-") and len(first.split()) == 1:
         raise ValueError(f"gm-note.sh: no command '{first}'. It has: {', '.join(commands)}. A fact is a "
-                         f"sentence in quotes, without a category in front. Nothing was recorded.")
+                         f"sentence in quotes. Nothing was recorded.")
     return ["add", *words]
 
 
@@ -1266,10 +1260,6 @@ def main():
     try:
         manager = NoteManager()
         if args.action == 'add':
-            if args.more:
-                raise ValueError(
-                    f"A fact has no category: gm-note.sh \"<the fact>\" [--about ...]. "
-                    f"Got {1 + len(args.more)} texts, the first \"{args.fact}\"; nothing was recorded.")
             if len(args.fact.split()) < 2:
                 raise ValueError(f"A fact is a sentence, and \"{args.fact}\" is one word; nothing was "
                                  f"recorded.")

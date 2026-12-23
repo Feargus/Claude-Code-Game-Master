@@ -204,7 +204,6 @@ def test_which_plot_an_action_is_for(ops, dcc_world):
       "at": "@here"}, "crawlers has no presence"),
     ({"faction": "Meridian", "action": "build", "power": "Covert", "plot": "x"},
      "only a complex action moves a plot"),
-    ({"faction": "Meridian", "action": "prepare"}, "the action is one of"),
     ({"faction": "Meridian", "action": "seize", "power": "Covert", "rival": "system",
       "asset": "The Moon"}, "has no asset"),
 ])

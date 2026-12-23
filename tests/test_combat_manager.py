@@ -55,14 +55,8 @@ def test_end_clears_state(dcc_world):
     assert CombatManager(dcc_world).header() == "No fight running."
 
 
-def test_combat_is_optional(dcc_world):
-    # Never starting combat is a valid state (narrated skirmish).
-    assert CombatManager(dcc_world).header() == "No fight running."
-
-
 def test_start_refuses_while_a_fight_is_running(dcc_world):
-    """Starting over wiped the running fight without a word: an enemy already
-    taken out was gone, and `end` paid no XP for it."""
+    """Begun anew, the fight would lose who is out already, and their XP."""
     import os
     import subprocess
     from pathlib import Path

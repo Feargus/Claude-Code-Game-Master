@@ -1,4 +1,5 @@
-"""Tests for loremaster-per-scene: find via coarse index, cache + gate deep reads."""
+"""The book's chapter for a scene (lib/loremaster.py): found through the chapter index, read for a
+new or an important place, and kept for the next visit."""
 
 from lib.loremaster import Loremaster
 

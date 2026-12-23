@@ -118,14 +118,6 @@ def test_tell_adds_only_the_new(dcc_world):
         nm.tell(fid, ["Bone Garden"])
 
 
-def test_tell_works_on_old_facts_without_holders(dcc_world):
-    facts_file = _cdir(dcc_world) / "facts.json"
-    facts = json.loads(facts_file.read_text(encoding="utf-8"))
-    facts.append({"id": "f900", "fact": "old", "timestamp": "2026-01-01"})
-    facts_file.write_text(json.dumps(facts))
-    assert NoteManager(dcc_world).tell("f900", ["Carl"]) == ["npc:Carl"]
-
-
 def test_world_tick_defaults_to_nobody_but_takes_holders(dcc_world):
     applied = WorldTick(dcc_world).apply([
         {"fact": "Mordecai sold the map."},
@@ -209,9 +201,8 @@ def test_a_fact_someone_here_knows_happened_here(dcc_world):
 
 
 def test_a_fact_nobody_here_knows_happened_elsewhere(dcc_world, capsys):
-    """Teo's errand while Ish slept was put in Ish's flat:
-    none of its holders was there. Such a fact gets no place, and the check line
-    says how to give it one."""
+    """What someone did while the character was elsewhere isn't put where the character is: it gets
+    no place, and the check line says how to give it one."""
     nm = NoteManager(dcc_world)
     capsys.readouterr()
     fid = nm.add_fact("Mordecai sold the map to a stranger", holders=["Mordecai"])
@@ -251,10 +242,9 @@ def test_where_a_fact_happened_can_be_changed(dcc_world):
 
 
 def test_a_holder_put_there_by_mistake_is_taken_off(dcc_world):
-    """Solt still in the scene list after she had left: the fact named
-    her as a holder. `holders --remove` corrects it in one call, keeping the fact's
-    id, and takes her out of its tellings; anyone who doesn't hold it, and nothing
-    changes."""
+    """Someone who had left the scene before, say. `holders --remove` corrects it in one call,
+    keeping the fact's id, and takes them out of its tellings; given anyone who doesn't hold it, it
+    changes nothing."""
     import json
     root = Path(__file__).resolve().parent.parent
 

@@ -234,9 +234,7 @@ class CampaignManager:
             return None
 
         try:
-            # Create campaign directory structure
             campaign_path.mkdir(parents=True)
-            (campaign_path / "extracted").mkdir()
 
             # Initialize empty state files
             self._init_empty_files(campaign_path, campaign_name or name)

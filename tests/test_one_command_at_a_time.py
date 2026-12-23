@@ -1,11 +1,6 @@
-"""Commands take turns: one at a time per campaign (lib/command_lock.py).
-
-Every command reads a file, changes it and writes it back. Six `gm-note.sh`
-started together used to leave five facts on disk: one command printed
-[SUCCESS] for a fact that another's write had erased, and one failed because
-both used the same temporary file. Claude Code starts independent commands side
-by side, so this happened in play.
-"""
+"""Commands take turns: one at a time per campaign (lib/command_lock.py). Every command reads a
+file, changes it and writes it back, and Claude Code starts independent commands side by side:
+without turns, the write of one would erase another's."""
 
 import fcntl
 import json

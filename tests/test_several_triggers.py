@@ -1,8 +1,5 @@
-"""A consequence can have several structured triggers; any one fires it.
-
-Before, a consequence had one trigger_type + match, so "at the Yard, or when
-Wren is present" needed two linked entries resolved by hand.
-"""
+"""A consequence can have several structured triggers ("at the Yard, or when Wren is present"); any
+one fires it."""
 
 import json
 import re

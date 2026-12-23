@@ -57,7 +57,6 @@ def test_the_file_is_one_list_in_id_order(dcc_world):
     assert [nm.add_fact("one"), nm.add_fact("two"), nm.add_fact("three")] == ["f1", "f2", "f3"]
     assert [(f["id"], f["fact"]) for f in _load(dcc_world, "facts.json")] == [
         ("f1", "one"), ("f2", "two"), ("f3", "three")]
-    assert "category" not in _load(dcc_world, "facts.json")[0]
 
 
 def test_no_game_time_in_campaign_leaves_it_out(dcc_world):
@@ -69,16 +68,20 @@ def test_no_game_time_in_campaign_leaves_it_out(dcc_world):
     assert entry["id"] == "f1"
 
 
+def test_a_fact_can_say_when_it_happened(dcc_world, capsys):
+    _set_game_time(dcc_world, "2187-10-26T04:30")
+    notes = NoteManager(dcc_world)
+    notes.add_fact("Two more guards were hired.", when="2187-10-25 22:00", nowhere=True)
+    assert _load(dcc_world, "facts.json")[-1]["game_time"] == "2187-10-25T22:00"
+    assert notes.add_fact("Something that hasn't happened yet.", when="2187-10-27 10:00") == ""
+    assert "later than now" in capsys.readouterr().err
+    notes.beat([{"fact": "The guards arrived.", "when": "2187-10-26 01:00", "nowhere": True}])
+    assert _load(dcc_world, "facts.json")[-1]["game_time"] == "2187-10-26T01:00"
+
+
 def test_a_new_id_follows_the_highest(dcc_world):
     _save(dcc_world, "facts.json", [{"id": "f7", "fact": "kept"}, {"id": "f3", "fact": "older"}])
     assert NoteManager(dcc_world).add_fact("new") == "f8"
-
-
-def test_everything_but_the_text_is_given_by_name(dcc_world):
-    """The old call, add_fact("<category>", "<fact>"), must not record the category
-    as the fact."""
-    with pytest.raises(TypeError):
-        NoteManager(dcc_world).add_fact("session_events", "The door was barred")
 
 
 def test_a_file_that_is_no_list_of_facts_is_refused_with_the_reason(dcc_world):

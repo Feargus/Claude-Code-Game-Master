@@ -1,10 +1,6 @@
-"""Factions (lib/factions.py).
-
-factions.json, keyed by a short id: `faction:<id>` is a real id from then on, for
-what a fact is about, who holds it, who learns it, and world rules held by factions.
-The record only describes the faction; an older campaign's factions are the world
-bible's, and the first `create` copies them in.
-"""
+"""Factions (lib/factions.py). factions.json, keyed by a short id: `faction:<id>` is a real id from
+then on, for what a fact is about, who holds it, who learns it, and world rules held by factions.
+The record only describes the faction."""
 
 import json
 import os
@@ -34,7 +30,7 @@ def ops(dcc_world):
 
 @pytest.fixture
 def borant(ops):
-    """The fixture's bible factions, plus Meridian, created as a new one."""
+    """The fixture's factions, plus Meridian, created as a new one."""
     m = FactionManager(ops)
     m.create("Meridian Group", "A security firm that rents out its guards by the hour.",
              kind="security company", impulses=["Sell fear, then sell the cure."],
@@ -162,7 +158,7 @@ def test_world_rules_find_the_factions_in_the_file(borant, ops):
     wr.define(ops, [PATIENCE])
     patience = wr.find_rule(ops, "Patience")
     assert wr.resolve_holder(ops, patience, "Meridian") == "faction:meridian-group"
-    assert wr.resolve_holder(ops, patience, "faction:crawlers") == "faction:crawlers"  # copied in
+    assert wr.resolve_holder(ops, patience, "faction:crawlers") == "faction:crawlers"
     assert wr.holder_name(ops, "faction:meridian-group") == "Meridian Group"
     wr.change(ops, "Patience", "Meridian", by=-2)
     shown = borant.show("Meridian")
@@ -204,7 +200,7 @@ def test_the_factions_are_listed_shown_and_set(ops):
     assert load(ops)["crawlers"]["kind"] == "the contestants" and "system" in load(ops)
 
 
-# ---------- step 2: members ----------
+# ---------- members ----------
 
 def _cards(ops):
     from lib.cards import Cards
@@ -335,7 +331,7 @@ def test_npc_create_joins_factions(borant, dcc_world):
     assert "joined faction:system (secret" in made.stdout
 
 
-# ---------- step 3: plots and the brief ----------
+# ---------- plots and the brief ----------
 
 def _plots(dcc_world):
     from lib.plot_manager import PlotManager
@@ -386,7 +382,7 @@ def test_a_faction_tied_to_the_place_by_a_plot_gets_a_card(borant, ops, dcc_worl
     assert "FACTION Meridian Group" in scene and "tied to this place by: Hostile Takeover" in scene
 
 
-# ---------- step 4a: presence ----------
+# ---------- presence ----------
 
 def test_presence_is_written_on_the_place(borant, ops):
     place = _here(ops)
@@ -461,7 +457,7 @@ def test_presence_is_the_sites_not_a_rooms(borant, ops, dcc_world):
     assert (Path(ops.world_state_dir) / "locations.json").read_text(encoding="utf-8") == before
 
 
-# ---------- found in the review ----------
+# ---------- leaders, and no factions yet ----------
 
 def test_a_dead_leader_is_marked_and_the_successor_named(borant, ops, dcc_world):
     from lib.factions import succession
@@ -483,22 +479,6 @@ def test_a_campaign_without_factions_is_told_to_make_them(ops):
         ft.check(ops, [{"faction": "crawlers", "action": "build", "power": "Military"}])
     with pytest.raises(wr.RulesError, match="comes with the factions.*none yet"):
         wr.find_rule(ops, "Military")
-
-
-def test_a_fact_can_say_when_it_happened(ops, dcc_world, capsys):
-    overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"
-    ops.save_json("campaign-overview.json", overview)
-    notes = NoteManager(dcc_world)
-    fid = notes.add_fact("Meridian hired two more guards.", when="2187-10-25 22:00", nowhere=True)
-    fact = next(f for f in json.loads((Path(ops.world_state_dir) / "facts.json").read_text()) if f["id"] == fid)
-    assert fact["game_time"] == "2187-10-25T22:00"
-    assert notes.add_fact("Something that hasn't happened yet.", when="2187-10-27 10:00") == ""
-    assert "later than now" in capsys.readouterr().err
-    written = notes.beat([{"fact": "The guards arrived.", "when": "2187-10-26 01:00", "nowhere": True}])
-    fact = next(f for f in json.loads((Path(ops.world_state_dir) / "facts.json").read_text())
-                if f["id"] == written[0])
-    assert fact["game_time"] == "2187-10-26T01:00"
 
 
 def test_npc_show_names_the_factions(borant, dcc_world):

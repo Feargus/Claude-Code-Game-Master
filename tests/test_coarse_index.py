@@ -1,6 +1,7 @@
-"""Tests for embeddings-coarse-index: chapter pointers, pluggable embedder, templates."""
+"""The chapter index of a book (lib/rag/coarse_index.py): a question finds chapters, and a chapter's
+text is loaded when it is asked for."""
 
-from lib.rag.coarse_index import CoarseIndex, _template
+from lib.rag.coarse_index import CoarseIndex
 
 SAMPLE = (
     "Chapter One\nThe spice must flow across the dunes of Arrakis. Paul watched.\n\n"
@@ -23,16 +24,6 @@ def test_query_returns_pointers_not_text_blobs():
     assert all("index" in r and "text" not in r for r in res)
     # but the pointer resolves to the full chapter on demand
     assert "Fremen" in ci.load_chapter(res[0]["index"])["text"]
-
-
-def test_embedder_is_pluggable_via_config():
-    assert CoarseIndex(embedder="keyword").embedder == "keyword"
-    assert CoarseIndex(embedder="meaning").embedder == "meaning"
-
-
-def test_query_templates_branch_by_content_type():
-    assert "mechanics" in _template("orc", "game-module")
-    assert "atmosphere" in _template("tavern", "literary")
 
 
 def test_no_results_when_nothing_matches():

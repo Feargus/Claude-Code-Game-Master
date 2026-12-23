@@ -1,11 +1,5 @@
-"""Tests for reactivity-tick-wiring.
-
-tick() fires matching consequences once per scene (last_fired_key annotates
-already-fired matches rather than suppressing them) and re-arms when the scene
-changes; tick_from_session() builds the world_state from campaign state. The
-wrappers (gm-session.sh move, gm-time.sh) call this so firing is automatic, not
-eyeballed.
-"""
+"""Consequences fire by themselves (ConsequenceManager.tick, called by gm-session.sh move and
+gm-time.sh): each once, with its effects, however many match. `rearm` makes one wait again."""
 
 import json
 from pathlib import Path
@@ -19,7 +13,7 @@ def test_a_consequence_fires_once(dcc_world):
     """Fired is a state: it matches no trigger, so it doesn't fire again when the
     time of day changes at the same place, nor is it reported at every time step."""
     cm = ConsequenceManager(dcc_world)
-    scene = {"location": "Floor 3 - The Over City", "present_npcs": [], "events": []}
+    scene = {"location": "Floor 3 - The Over City", "present_npcs": []}
     first = cm.tick(scene)
     assert any(c["id"] == "c3e61742" for c in first["fired"])  # Sheol on_location, the Over City
     assert all("match_reason" in c for c in first["fired"])
@@ -66,9 +60,8 @@ def test_rearm_makes_a_fired_consequence_wait_again(dcc_world):
 
 
 def test_every_match_fires_with_its_effects(dcc_world):
-    """There is no limit per check. With one (it was two), a third consequence at
-    the same place waited: its clock started only on a second check there, and
-    never if the player moved on first."""
+    """There is no limit per check: one left waiting would start its clock only on a second visit,
+    and never if the player moved on first."""
     cm = ConsequenceManager(dcc_world)
     place = "Floor 3 - The Over City"
     ids = [cm.add_consequence(f"payoff {i}", "here", trigger_type="on_location", match=place)
@@ -81,11 +74,3 @@ def test_every_match_fires_with_its_effects(dcc_world):
     assert all("match_reason" in c for c in result["fired"])
     clocks = Path(dcc_world) / "campaigns" / "dungeon-crawler-carl" / "threat-clocks.json"
     assert "The hunt" in json.loads(clocks.read_text(encoding="utf-8"))
-
-
-def test_tick_from_session_runs_against_campaign_state(dcc_world):
-    # Reads current location/time from campaign-overview without error.
-    result = ConsequenceManager(dcc_world).tick_from_session()
-    assert isinstance(result, dict)
-    assert "fired" in result and "disclosed" not in result
-    assert "already_fired" not in result and "near_misses" not in result

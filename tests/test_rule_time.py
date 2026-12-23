@@ -50,6 +50,12 @@ def ops(dcc_world):
     return ops
 
 
+@pytest.fixture
+def no_factions(ops):
+    """For the tests in which months pass: hundreds of faction turns would be drawn along."""
+    (Path(ops.world_state_dir) / "factions.json").unlink()
+
+
 def _value(ops, rule, holder):
     return wr.entry(ops, wr.find_rule(ops, rule), holder)["value"]
 
@@ -62,7 +68,7 @@ def _days(dcc_world, n):
 
 # ---------- rates ----------
 
-def test_a_rate_moves_a_value_by_whole_periods(dcc_world, ops):
+def test_a_rate_moves_a_value_by_whole_periods(dcc_world, ops, no_factions):
     assert _days(dcc_world, 89) == [] and _value(ops, "Sea level", "world") == 2
     assert wr.load_state(ops)["world"]["Sea level"]["rate_from"] == "2187-10-26T04:30"
     wr.change(ops, "Sea level", by=1)                       # a storm: doesn't reset the rate
@@ -82,8 +88,7 @@ def test_toward_stops_there_and_only_holders_with_a_value_move(dcc_world, ops):
 
 
 def test_toward_pulls_or_pushes_from_either_side(dcc_world, ops):
-    """With `toward`, + pulls and - pushes, whichever side the value is on (the
-    hard-country trial's Exposure, "by 1 toward 0", must come back to 0)."""
+    """With `toward`, + pulls and - pushes, whichever side the value is on."""
     from lib import rule_time
 
     def step(value, by, toward, periods, low=0, high=20):
@@ -119,7 +124,7 @@ def test_a_share_moves_part_of_the_way(dcc_world, ops):
     assert _value(ops, "Heat", "location:Bone Garden") == 0  # 2 → 1 → 0, and stays
 
 
-def test_a_rate_can_be_changed_for_one_holder(dcc_world, ops):
+def test_a_rate_can_be_changed_for_one_holder(dcc_world, ops, no_factions):
     report = wr.change(ops, "Storms", by=3)
     assert report["did"]["from 3"][0]["line"] == ("Sea level (the world): rate +1 every 90d → "
                                                   "+2 every 90d")
@@ -135,10 +140,9 @@ def test_a_rate_can_be_changed_for_one_holder(dcc_world, ops):
 
 
 def test_a_rate_set_for_the_only_holder_is_the_rules_own(dcc_world, ops):
-    """Seals: a rule held by the world alone has one value, so a rate the
-    GM sets for it is the rule's rate, not a second one beside it. An effect's
-    stays the holder's, on top of the rule's; a rule with many holders keeps
-    theirs."""
+    """A rule held by the world alone has one value, so a rate the GM sets for it is the rule's
+    rate, not a second one beside it. An effect's stays the holder's, on top of the rule's; a rule
+    with many holders keeps theirs."""
     from lib import rule_time
     rule_time.set_rate(ops, "Sea level", by=-1, every="7d")
     assert wr.find_rule(ops, "Sea level")["rate"] == {"by": -1, "every": "7d"}
@@ -154,9 +158,9 @@ def test_a_rate_set_for_the_only_holder_is_the_rules_own(dcc_world, ops):
 
 
 def test_where_a_rate_takes_the_value_is_said_when_it_is_set(dcc_world, ops):
-    """Seals' rate was set the wrong way round (+1 for "decays by itself"): when a
-    rate is defined or changed, the output says in the world's words where it takes
-    the value, with how to turn it round."""
+    """A rate is easily set the wrong way round (+1 for what decays by itself): when one is defined
+    or changed, the output says in the world's words where it takes the value, and how to turn it
+    round."""
     import json
     import os
     import subprocess
@@ -240,7 +244,7 @@ def test_wrong_options_are_refused(dcc_world, change, why):
         wr.define(ops, [_counter("Strain", **change)])
 
 
-def test_time_prints_what_the_rates_did(dcc_world, ops):
+def test_time_prints_what_the_rates_did(dcc_world, ops, no_factions):
     env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
     out = subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "advance", "91d", "--through"],
                          capture_output=True, text=True, env=env)

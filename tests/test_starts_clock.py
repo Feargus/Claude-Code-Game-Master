@@ -1,9 +1,5 @@
-"""Effects: a consequence that starts a threat clock when it fires.
-
-Clocks could already create consequences (when they fill); this is the other
-direction. The effect runs whichever way the consequence fires: scene check,
-event trigger, or by hand. A clock that already exists is left alone.
-"""
+"""Effects: a consequence that starts a threat clock when it fires, whichever way it fires: scene
+check, event trigger, or by hand. A clock that already exists is left alone."""
 
 import json
 import re

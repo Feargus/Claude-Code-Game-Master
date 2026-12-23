@@ -161,10 +161,6 @@ class SceneManager:
             self._save(overview, [k for k in listed if k not in gone])
         return gone
 
-    def reset(self) -> None:
-        """A move: the new scene starts with only the party, and no listeners."""
-        self._save(self._overview(), [], [])
-
 
 def _names(keys) -> str:
     return " and ".join([", ".join(keys[:-1]), keys[-1]] if len(keys) > 1 else keys)

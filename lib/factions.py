@@ -799,7 +799,7 @@ def main() -> int:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
     finally:
-        for note in m.notes:                       # the bible's factions copied in
+        for note in m.notes:
             print(f"[NOTE] {note}")
     return 0
 

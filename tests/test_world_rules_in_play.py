@@ -54,7 +54,7 @@ def test_the_brief_shows_the_rules_once(dcc_world, ops):
     wr.change(ops, "Patience", "faction:crawlers", by=-4)
     wr.change(ops, "Heat", "Carl", by=3)
     brief = _brief(dcc_world)
-    assert brief.count("YOUR WORLD'S RULES") == 1 and "SIGNATURE SYSTEMS" not in brief
+    assert brief.count("YOUR WORLD'S RULES") == 1
     section = _rules_section(brief)
     assert section.startswith("\n- Credits are gold pieces.\nBleed (counter 0–6, held by the player)")
     assert LONG in section                                            # never cut
@@ -128,8 +128,6 @@ def test_the_player_summary(dcc_world, ops):
     shown = subprocess.run(["bash", str(ROOT / "tools" / "gm-player.sh"), "show"],
                            capture_output=True, text=True, env=env)
     assert "| Bleed 3/6" in shown.stdout, shown.stdout + shown.stderr
-    assert "vital" not in subprocess.run(["bash", str(ROOT / "tools" / "gm-player.sh")],
-                                         capture_output=True, text=True, env=env).stdout
 
 
 def test_every_example_in_the_skill_is_a_rule_define_accepts(dcc_world):

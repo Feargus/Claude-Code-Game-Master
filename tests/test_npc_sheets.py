@@ -1,6 +1,5 @@
-"""NPCs on the new sheet: created with only what play needs, filled in
-later with `set`; how they regard the player is a fact they hold, not an
-attitude field; the brief's PEOPLE HERE block plays them from their sheet."""
+"""NPCs and their sheets: created with only what play needs, filled in later with `set`; how they
+regard the player is a fact they hold; the brief's scene plays them from their sheet."""
 
 import json
 import subprocess
@@ -199,9 +198,8 @@ def test_the_card_asks_for_what_the_lot_gave_and_shows_when_each_is_seen(world):
 
 
 def test_an_attitude_is_a_flagged_fact_and_the_newest_counts(world, capsys):
-    """An attitude was a fact worded "How X regards Y: ...", told apart from other
-    facts only by its wording. It is a fact flagged as an attitude, holding only
-    the adjectives; holder and about say whose attitude towards whom."""
+    """A fact flagged as an attitude, holding only the adjectives; its holder and `about` say whose
+    attitude it is, and towards whom."""
     from lib.note_manager import NoteManager, fact_text
     from lib.session_manager import SessionManager
     ws, camp = world

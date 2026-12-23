@@ -1,4 +1,4 @@
-"""Tests for threat-clocks-choice-beats: named segmented pressure clocks."""
+"""Threat clocks (lib/threat_clocks.py): named pressure in segments, filled by time or by hand."""
 
 import json
 from datetime import timedelta
@@ -18,14 +18,6 @@ def _active(dcc_world):
 
 def _full(m) -> list[str]:
     return [name for name, c in m.get_clocks().items() if c["current"] >= c["max"]]
-
-
-def test_filled_clock_is_a_pending_beat(dcc_world):
-    m = ThreatClockManager(dcc_world)
-    m.add_clock("Doom", 2, advance_on="event")
-    assert _full(m) == []
-    m.advance("Doom", 2)
-    assert "Doom" in _full(m)
 
 
 def test_add_advance_and_fill(dcc_world):
@@ -49,11 +41,6 @@ def test_remove_clock(dcc_world):
     m.add_clock("Doom", 6)
     assert m.remove_clock("Doom") == []           # nothing waited on it
     assert "Doom" not in m.get_clocks()
-
-
-def test_no_clocks_is_valid_tone_respecting(dcc_world):
-    # A campaign that wants no doom clock simply has none.
-    assert ThreatClockManager(dcc_world).get_clocks() == {}
 
 
 def test_clocks_surface_in_session_context(dcc_world):
@@ -112,17 +99,16 @@ def test_due_in_needs_a_game_time(dcc_world):
         ThreatClockManager(dcc_world).add_clock("Siege", segments=4, due_in_minutes=60)
 
 
-def test_an_old_clock_gets_one_day_per_empty_segment(dcc_world):
-    """Clocks from before the wall clock: 3 of 4 filled means full one day from now."""
+def test_a_clock_made_before_the_campaign_has_a_time_starts_with_it(dcc_world):
+    """Its due time comes when the time is first set: one day per segment, as always."""
     m = ThreatClockManager(dcc_world)
-    m.json_ops.save_json(m.clocks_file, {"Old": {"current": 3, "max": 4, "advance_on": "time"}})
-    now = parse_time("2187-10-26 04:30")
-    assert m.update_time_clocks(now) == {}
-    clock = m.get_clocks()["Old"]
+    m.add_clock("Siege", segments=4)
+    assert "due_at" not in m.get_clocks()["Siege"]
+    now = _start_time(dcc_world)
+    clock = m.get_clocks()["Siege"]
     assert (clock["current"], clock["starts_at"], clock["due_at"]) == (
-        3, "2187-10-23T04:30", "2187-10-27T04:30")
-    m.update_time_clocks(now + timedelta(days=1))
-    assert "Old" in _full(m)
+        0, "2187-10-26T10:00", "2187-10-30T10:00")
+    assert m.update_time_clocks(now + timedelta(days=1))["Siege"]["current"] == 1
 
 
 def test_clocks_never_empty_when_time_goes_back(dcc_world):
@@ -186,8 +172,7 @@ def test_clocks_are_listed_most_urgent_first():
 
 
 def test_adding_a_clock_twice_is_refused_and_keeps_its_progress(dcc_world):
-    """`gm-clock.sh add` with an existing name silently replaced the clock, so a
-    clock at 3/4 was back at 0/4. The name is compared without regard to case."""
+    """The name is compared without regard to case."""
     m = ThreatClockManager(dcc_world)
     m.add_clock("Hunt", 4, advance_on="event")
     m.advance("Hunt", 3)
@@ -235,8 +220,7 @@ def test_rewording_a_clock_keeps_its_name_and_its_progress(dcc_world):
 
 
 def test_an_event_clock_refuses_a_due_time(dcc_world):
-    """An event clock silently dropped --due/--due-in: the GM would
-    believe in a deadline that never comes."""
+    """Taken and dropped, the GM would believe in a deadline that never comes."""
     tcm = ThreatClockManager(dcc_world)
     with pytest.raises(ValueError, match="Only a time clock has a due time"):
         tcm.add_clock("Rumour", 3, advance_on="event", due_in_minutes=3 * 24 * 60)

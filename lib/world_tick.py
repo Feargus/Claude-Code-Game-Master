@@ -22,6 +22,7 @@ import facts as fact_file
 from consequence_manager import ConsequenceManager
 
 CAP = 3               # more than so many developments in a tick get a note: a few, small ones
+FIELDS = ("fact", "holders", "about", "at", "truth", "version_of", "plot", "clock", "consequence")
 
 
 class WorldTickError(ValueError):
@@ -44,14 +45,14 @@ class WorldTick:
         where = f"development {i + 1}"
         if not isinstance(d, dict):
             raise WorldTickError(f"{where} must be a JSON object")
-        if not str(d.get("fact") or d.get("text") or "").strip():
+        if not str(d.get("fact") or "").strip():
             raise WorldTickError(f"{where} needs a \"fact\": what happened off-screen")
-        if "category" in d:
-            raise WorldTickError(f"{where}: a fact has no category; leave "
-                                 f"\"category\" out.")
         if "plots" in d:
             raise WorldTickError(f"{where}: the field is \"plot\" (one name, or a list), "
                                  f"as on the command line (--plot).")
+        if extra := set(d) - set(FIELDS):
+            raise WorldTickError(f"{where}: unknown field(s) {', '.join(sorted(extra))} (it has "
+                                 f"{', '.join(FIELDS)})")
         con = d.get("consequence")
         if con is not None:
             if not isinstance(con, dict) or not str(con.get("text", "")).strip():
@@ -97,9 +98,8 @@ class WorldTick:
                 tcm.remove_clock(name)
         return True
 
-    def apply(self, developments: list[dict[str, Any]], cap: int = CAP,
-              enabled: bool = True) -> list[dict[str, Any]]:
-        """Record every development. enabled=False = no-op (tone).
+    def apply(self, developments: list[dict[str, Any]], cap: int = CAP) -> list[dict[str, Any]]:
+        """Record every development.
 
         Returns one entry per development: {"text", "fact", and "consequence" /
         "clock" when it set one up}. Raises WorldTickError and keeps nothing if
@@ -107,7 +107,7 @@ class WorldTick:
         anything past it is kept in `last_overflow` (the CLI names it).
         """
         self.last_overflow = []
-        if not enabled or not developments:
+        if not developments:
             return []
         applied, written = self.record(developments)
 
@@ -169,7 +169,7 @@ class WorldTick:
                     clock_names[i] = self._add_clock(i, d["clock"], as_list(d.get("plot")))
                     written["clocks"].append(clock_names[i])
             for i, d in enumerate(developments):
-                text = str(d.get("fact") or d.get("text")).strip()
+                text = str(d["fact"]).strip()
                 plots = as_list(d.get("plot"))
                 fid = notes.add_fact(text, check=False, about=as_list(d.get("about")),
                                      plots=plots,

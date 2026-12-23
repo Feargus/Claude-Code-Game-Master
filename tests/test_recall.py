@@ -93,7 +93,7 @@ def test_the_command(isolated_world_state, monkeypatch, tmp_path):
     assert "Ferry" not in run("gm-plot.sh", "list").stdout
 
 
-# ---------- step d: the cards and the brief rank by the scene ----------
+# ---------- the cards and the brief rank by the scene ----------
 
 def _here(dcc_world):
     import json
@@ -139,7 +139,7 @@ def test_without_vectors_the_place_and_its_people_come_first(dcc_world):
     assert order == [mine, newer]
 
 
-# ---------- step e: a new plot is offered the facts that look part of it ----------
+# ---------- a new plot is offered the facts that look part of it ----------
 
 def test_a_new_plot_is_offered_the_facts_closest_to_it(notes, dcc_world):
     from lib.plot_manager import PlotManager
@@ -151,7 +151,7 @@ def test_a_new_plot_is_offered_the_facts_closest_to_it(notes, dcc_world):
     assert ids["door"] not in found[:2]
 
 
-# ---------- step e: someone like this exists already ----------
+# ---------- someone like this exists already ----------
 
 def _open(dcc_world, opened=True):
     import json
@@ -414,9 +414,8 @@ def test_an_edit_is_not_checked_for_repeats_again(dcc_world, monkeypatch, capsys
 
 
 def test_a_fact_that_reads_like_a_waiting_consequence_names_it(dcc_world, monkeypatch, capsys):
-    """The man in the lobby: what a consequence was to bring was
-    played before its trigger, and would have happened twice. A resolved one is
-    no longer named."""
+    """What a consequence is to bring can happen in play before its trigger, and it shouldn't happen
+    a second time. A resolved one isn't named."""
     from lib.consequence_manager import ConsequenceManager
     monkeypatch.setenv("GM_EMBEDDER", "fake")
     cm = ConsequenceManager(dcc_world)
@@ -467,9 +466,8 @@ def test_what_a_full_clock_brings_needs_a_closer_fact(dcc_world, monkeypatch, ca
 
 
 def test_a_new_consequence_or_clock_that_reads_like_one_waiting_is_named(dcc_world):
-    """Thale's team summoned to Kettle Yard while the clock still brought it to the
-    flat: the same event, twice. A sign on its own clock is meant
-    to resemble the clock's outcome and is not named."""
+    """The same event would happen twice. A sign on its own clock is meant to resemble the clock's
+    outcome and is not named."""
     import os
     env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world), GM_EMBEDDER="fake")
 

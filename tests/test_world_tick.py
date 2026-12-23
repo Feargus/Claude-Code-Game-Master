@@ -74,6 +74,15 @@ def test_a_development_without_a_fact_is_refused(dcc_world):
         WorldTick(dcc_world).apply([{"consequence": {"text": "x", "triggers": []}}])
 
 
+def test_a_field_there_is_not_is_refused(dcc_world):
+    before = _fact_texts(dcc_world)
+    with pytest.raises(WorldTickError, match="unknown field.s. where, who .it has fact, holders, about"):
+        WorldTick(dcc_world).apply([{"fact": "It rained.", "who": ["street"], "where": "here"}])
+    with pytest.raises(WorldTickError, match='the field is "plot"'):
+        WorldTick(dcc_world).apply([{"fact": "It rained.", "plots": ["The Descent"]}])
+    assert _fact_texts(dcc_world) == before
+
+
 def test_a_refused_trigger_undoes_the_whole_tick(dcc_world):
     """Validation passes, but add_consequence refuses the trigger: earlier parts are undone."""
     before_facts = _fact_texts(dcc_world)
@@ -91,12 +100,6 @@ def test_cap_is_advisory(dcc_world):
     applied = wt.apply(devs, cap=3)
     assert len(applied) == 5
     assert [a["text"] for a in wt.last_overflow] == ["development 3", "development 4"]
-
-
-def test_disabled_is_a_noop(dcc_world):
-    before = _fact_texts(dcc_world)
-    assert WorldTick(dcc_world).apply(DEVS, enabled=False) == []
-    assert _fact_texts(dcc_world) == before
 
 
 def test_rollback_removes_facts_consequences_and_clocks(dcc_world):
@@ -137,6 +140,14 @@ def test_cli_apply_log_and_rollback(dcc_world):
     assert re.search(r": f\d+$", first) and text == "  a rumor spreads"
     r = _cli(dcc_world, "world-tick-rollback")
     assert r.stdout == "[SUCCESS] Rolled back the last world tick\n"
+
+
+def test_cli_says_what_it_made_in_one_line(dcc_world):
+    r = _cli(dcc_world, "world-tick", json.dumps([{"fact": f"Development number {n}."} for n in range(1, 5)]))
+    assert r.returncode == 0, r.stderr
+    lines = r.stdout.splitlines()
+    assert lines[0].startswith("[SUCCESS] Applied f") and lines[0].count("; ") == 3
+    assert lines[1].startswith("[NOTE] More than the cap of 3: f") and lines[1].endswith(" too")
 
 
 def test_cli_refusal_says_nothing_was_kept(dcc_world):

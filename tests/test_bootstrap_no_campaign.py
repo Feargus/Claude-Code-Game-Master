@@ -30,6 +30,14 @@ def test_a_command_that_needs_a_campaign_says_so(isolated_world_state, words):
     assert result.stderr.startswith("[ERROR] No ") and "gm-campaign.sh switch" in result.stderr
 
 
+def test_a_typo_reports_the_typo_not_the_campaign(isolated_world_state):
+    """The words are read first (help: tests/test_help.py)."""
+    result = _run("gm-session.sh", "contxt")
+    assert result.returncode == 1
+    assert "no command 'contxt'. It has: context, move, " in result.stderr
+    assert "No active campaign" not in result.stderr
+
+
 def test_wrappers_never_touch_the_live_world_state(isolated_world_state):
     """The live pointer is not read, moved or written; what the wrappers do lands under tmp_path."""
     live_active = PROJECT_ROOT / "world-state" / "active-campaign.txt"
@@ -55,7 +63,7 @@ def keeper(isolated_world_state):
 
 
 def test_deleting_never_leaves_the_campaigns_folder(keeper):
-    """An exact folder match used to be taken as it stood, and campaigns/../rag is a folder."""
+    """campaigns/../rag is a folder too, but no campaign."""
     for name in NOT_A_CAMPAIGN:
         result = _run("gm-campaign.sh", "delete", name, "--yes")
         assert result.returncode == 1 and "Nothing" not in result.stdout, name

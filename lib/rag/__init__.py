@@ -23,24 +23,7 @@ def get_missing_deps() -> list:
     return missing
 
 
-def check_rag_available() -> bool:
-    """The book search can embed (packages and model installed)."""
-    return not get_missing_deps()
-
-
-RAG_AVAILABLE = check_rag_available()
-
-
-def require_rag():
-    """Raise an error if the book search can't run."""
-    missing = get_missing_deps()
-    if missing:
-        raise ImportError(f"The book search needs {', '.join(missing)}: uv sync, "
-                          f"then bash tools/gm-recall.sh setup")
-
-
 from lib.rag.rag_extractor import RAGExtractor  # noqa: E402
 from lib.rag.vector_store import CampaignVectorStore  # noqa: E402
 
-__all__ = ["RAG_AVAILABLE", "check_rag_available", "get_missing_deps", "require_rag",
-           "RAGExtractor", "CampaignVectorStore"]
+__all__ = ["get_missing_deps", "RAGExtractor", "CampaignVectorStore"]

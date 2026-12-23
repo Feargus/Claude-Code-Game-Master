@@ -229,12 +229,6 @@ class CampaignVectorStore:
             os.replace(target / (name + ".tmp"), target / name)
         return True
 
-    def clear(self) -> None:
-        for name in (CHUNKS, VECTORS):
-            with contextlib.suppress(FileNotFoundError):
-                (self.vectors_dir / name).unlink()
-        self._cache = None
-
 
 def _write(path: Path, text: str) -> None:
     tmp = path.with_name(path.name + ".tmp")

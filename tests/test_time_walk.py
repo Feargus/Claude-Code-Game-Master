@@ -130,7 +130,7 @@ def test_the_first_of_everything(dcc_world, ops):
     assert moment == START + timedelta(hours=4) and due == ["clock Tracker", "rule Sky"]
 
 
-# ---------- step 2: the walk ----------
+# ---------- the walk ----------
 
 def _set_time(ops, moment):
     overview = ops.load_json("campaign-overview.json")
@@ -172,7 +172,7 @@ def test_the_output_gives_each_moment_its_time(dcc_world, ops):
     assert "\n[FIRED] c1 The market opens — " in out and "\nAt 07:00" not in out    # said once
 
 
-# ---------- step 3: the stops ----------
+# ---------- the stops ----------
 
 WEATHER = {"name": "Weather", "block": "bag", "held_by": "world", "summary": "The sky.",
            "when": "Drawn every 4 hours.", "tokens": {"clear": 3, "acid": 1, "hail": 1},

@@ -26,14 +26,13 @@ def test_add_with_structured_trigger(dcc_world, capsys):
     assert new["consequence"] == "Guards search the market"
 
 
-def test_free_text_alone_becomes_an_on_event_trigger(dcc_world):
+def test_free_text_alone_becomes_an_on_fact_trigger(dcc_world):
     """No word matching: a bare free-text trigger is the event the GM watches for."""
     cm = ConsequenceManager(dcc_world)
     cid = cm.add_consequence("plain consequence", "someday")
     data = json.loads(_consq_path(dcc_world).read_text(encoding="utf-8"))
     new = next(c for c in data["active"] if c["id"] == cid)
     assert new["triggers"] == [{"type": "on_fact", "match": "someday"}]
-    assert "trigger_type" not in new
 
 
 def test_on_time_refuses_a_date_and_points_to_a_clock(dcc_world, capsys):
@@ -52,9 +51,8 @@ def test_on_time_accepts_a_time_of_day_word(dcc_world):
 
 
 def test_on_time_fires_only_in_its_hours(dcc_world):
-    """on_time compares the word for the game time exactly: noon is 11:00-12:59.
-    Before, a substring match made 'noon' fire in the Afternoon and 'night' at
-    Midnight."""
+    """on_time compares the word for the game time exactly: noon is 11:00-12:59, not the
+    Afternoon, and night isn't Midnight."""
     cm = ConsequenceManager(dcc_world)
     noon = cm.add_consequence("The market opens", "x", trigger_type="on_time", match="noon")
     night = cm.add_consequence("The patrol passes", "x", trigger_type="on_time", match="night")
@@ -64,11 +62,8 @@ def test_on_time_fires_only_in_its_hours(dcc_world):
 
     assert fired(game_time="2187-10-26T11:30") == {noon}
     assert fired(game_time="2187-10-26T14:00") == set()           # Afternoon
-    assert fired(time="Afternoon") == set()
     assert fired(game_time="2187-10-26T21:15") == {night}
     assert fired(game_time="2187-10-26T23:30") == set()           # Midnight
-    # The game time decides, not a word stored elsewhere.
-    assert fired(game_time="2187-10-26T11:00", time="Night") == {noon}
     reason = next(c for c in cm.check_pending({"game_time": "2187-10-26T12:59"})
                   if c["id"] == noon)["match_reason"]
     assert reason == "it is Noon (11:00–12:59)"

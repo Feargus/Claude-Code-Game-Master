@@ -107,15 +107,12 @@ class ThreatClockManager(EntityManager):
 
     @staticmethod
     def _schedule(clock: dict[str, Any], now: datetime) -> None:
-        """Give a time clock its start and due time if it lacks them.
-
-        A clock added before the campaign had a game time, or before clocks ran on
-        the wall clock, gets one day per segment: it counts as started one day per
-        filled segment ago, and is due one day per empty segment from now.
-        """
-        cur, mx = int(clock.get("current", 0)), int(clock.get("max", 1))
-        clock.setdefault("starts_at", (now - timedelta(days=cur)).strftime(STORED_FORMAT))
-        clock.setdefault("due_at", (now + timedelta(days=mx - cur)).strftime(STORED_FORMAT))
+        """Give a time clock the start and due time it lacks: now, and one day per
+        segment from now. One made before the campaign has a game time gets them
+        when the time is first set."""
+        due_at = now + timedelta(days=int(clock.get("max", 1)))
+        clock.setdefault("starts_at", now.strftime(STORED_FORMAT))
+        clock.setdefault("due_at", due_at.strftime(STORED_FORMAT))
 
     def add_clock(self, name: str, segments: int, advance_on: str = "time",
                   consequence: str = None, plots=None,
@@ -160,7 +157,6 @@ class ThreatClockManager(EntityManager):
             if due_at is not None:
                 entry["due_at"] = due_at.strftime(STORED_FORMAT)
             if now is not None:
-                entry["starts_at"] = now.strftime(STORED_FORMAT)
                 self._schedule(entry, now)
         data[name] = entry
         self.json_ops.save_json(self.clocks_file, data)
@@ -199,8 +195,7 @@ class ThreatClockManager(EntityManager):
         mx = int(clock.get("max", 1))
         fired = []
         for segment in range(before + 1, int(clock.get("current", 0)) + 1):
-            # The id, and the bare form consequences stored before clocks had ids.
-            fired += cm.fire_event("on_clock", [f"clock:{name}:{segment}", f"{name}:{segment}"],
+            fired += cm.fire_event("on_clock", [f"clock:{name}:{segment}"],
                                    f"clock {name} at {segment}/{mx}")
         return fired
 

@@ -1,10 +1,6 @@
-"""Tests for import-longcontext-read: retention + segmentation + bible auto-draft.
+"""A book's text cut into its chapters (lib/book_bible.py): at its chapter headings, or into windows
+of a size where it has none."""
 
-The world-bible subagent read is orchestrated by /import (model call, not
-hermetic); these cover the deterministic core that the AC can verify.
-"""
-
-from pathlib import Path
 
 from lib import book_bible
 
@@ -26,10 +22,3 @@ def test_segmentation_falls_back_to_size_windows():
     big = "no markers here. " * 4000  # ~68k chars, no chapter marks
     chapters = book_bible.segment_into_chapters(big, max_chars=20000)
     assert len(chapters) >= 3 and all(len(c["text"]) <= 20000 for c in chapters)
-
-
-def test_extractor_no_longer_deletes_source_text():
-    src = Path(__file__).resolve().parent.parent / "lib" / "agent_extractor.py"
-    text = src.read_text(encoding="utf-8")
-    # current-document.txt must NOT be in the active cleanup list (retained now).
-    assert "'current-document.txt',  # Source text" not in text

@@ -4,8 +4,6 @@ character takes the NPC's facts as the player's, so nothing they knew stays with
 the NPC record."""
 
 import json
-import re
-from pathlib import Path
 
 import pytest
 
@@ -14,8 +12,6 @@ from lib.json_ops import JsonOperations
 from lib.new_character import CharacterCreator
 from lib.note_manager import NoteManager
 from lib.world_ids import WorldIds
-
-ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture
@@ -104,16 +100,6 @@ def test_a_new_character_after_a_death_starts_knowing_nothing(camp):
     assert CharacterCreator().create({"identity": {"name": "Vex"}}, replace=True)["success"]
     assert _facts(directory)[fact]["holders"] == ["npc:Lullaby"]
     assert _facts(directory)[fact]["about"] == ["npc:Lullaby"]
-
-
-def test_the_interview_example_saves(camp):
-    """The example in /create-character is the default character: it must save."""
-    text = (ROOT / ".claude" / "commands" / "create-character.md").read_text()
-    data = json.loads(re.search(r"gm-player.sh create <<'EOF'\n(\{.*\})\nEOF", text).group(1))
-    result = CharacterCreator().create(data)
-    assert result["success"], result
-    skills = result["character"]["stats"]["skills"]
-    assert "Brawling" not in skills and skills["Guard"] == 0 and skills["Piloting"] == 4
 
 
 def test_the_plots_follow_the_people(camp):

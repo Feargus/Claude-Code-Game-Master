@@ -192,7 +192,8 @@ def test_a_usual_place_after_nowhere(dcc_world):
     assert npc["places"]["usual"] == ["Bone Garden"]
 
 
-def test_untag_location_matches_old_tags_loosely(dcc_world, capsys):
+def test_untag_location_finds_a_place_however_it_is_written(dcc_world, capsys):
+    """Case, punctuation and a title aside."""
     from lib.npc_manager import NPCManager
     nm = NPCManager(dcc_world)
     assert _tags(dcc_world, "Mordecai") == ["Tutorial Guild Hall", "tutorial-guild-hall"]
@@ -205,9 +206,8 @@ def test_untag_location_matches_old_tags_loosely(dcc_world, capsys):
 # ---------- listeners: they hear the scene without being in it ----------
 
 def test_a_listener_learns_the_scenes_facts_without_being_here(dcc_world):
-    """Feyre's office reading Noor's messages: a listener is a default
-    holder of every fact recorded here, but has no card and is not present; a
-    message to someone away goes to them with --also, not with --holders."""
+    """A listener is a default holder of every fact recorded here, but has no card and is
+    not present; a message to someone away goes to them with --also, not with --holders."""
     from lib.note_manager import NoteManager
     from lib.world_ids import WorldIds
     sm = SceneManager(dcc_world)

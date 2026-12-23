@@ -1,7 +1,7 @@
 """on_fact: the GM matches recorded facts to awaited events by judgment.
 
-No script guesses whether a fact fulfils an event. Each recorded fact lists
-the consequences waiting on one; the GM fires a fitting one with
+No script guesses whether a fact fulfils an event. A recorded fact names the
+consequences it may trigger (test_recall.py); the GM fires a fitting one with
 `fire <id> --by <fact id>`.
 """
 
@@ -27,7 +27,7 @@ def test_on_fact_never_fires_on_the_scene_check(dcc_world):
     cm = ConsequenceManager(dcc_world)
     c = {"id": "x", "consequence": "c", "trigger": "t",
          "triggers": [{"type": "on_fact", "match": "alarm"}]}
-    assert cm._matches_now(c, {"location": "alarm", "events": ["alarm"]}) == ""
+    assert cm._matches_now(c, {"location": "alarm"}) == ""
 
 
 def test_fire_by_fact_links_the_fact(dcc_world):

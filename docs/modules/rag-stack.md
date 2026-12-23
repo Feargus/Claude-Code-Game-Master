@@ -30,16 +30,14 @@ same book copies it in seconds.
 
 Pieces are embedded as documents and questions as queries (the model's own prompts). A
 search compares the question with every piece directly: a few thousand take milliseconds,
-so there is no database (this replaced chromadb and sentence-transformers). Distances are
-cosine distances, 1 − similarity.
+so there is no database. Distances are cosine distances, 1 − similarity.
 
-The pieces were 3,000 characters before: the model reads at most 512 tokens per text, so a
-quarter of each was lost.
+The model reads at most 512 tokens per text: a longer piece would lose its end.
 
 ## The whole stack is optional, and its absence is quiet
 
-`lib/rag/__init__.py` checks whether semantic recall is installed (the `recall` extra and
-the model files) and sets `RAG_AVAILABLE`. Callers degrade rather than fail (see
+`get_missing_deps()` (`lib/rag/__init__.py`) says what semantic recall still needs: the
+packages, or the model files. Callers degrade rather than fail (see
 [scene context](scene-context.md)): a campaign with no book, semantic recall not installed,
 and a query that finds nothing look alike from outside. `gm-recall.sh status` tells them apart.
 
@@ -53,14 +51,6 @@ ponies sink" finds Chapter 7 (the pony in the Grimpen Mire) by meaning and Chapt
 keywords. Keywords (word overlap, no model) are the fallback when the campaign's book has
 no index or semantic recall isn't installed; a half-indexed book is refused. The brief says
 which ran (`found_by`).
-
-## Query templating is the anti-D&D lever
-
-`_template()` appends `"scene character atmosphere setting"` for literary content and
-`"stat block rules mechanics encounter"` for game modules. Without it, retrieval over a
-novel drifts toward stat-block vocabulary. The content type is a **parameter with a
-`"literary"` default** — nothing infers it from the campaign, so a module import gets
-literary templating unless the caller says otherwise.
 
 ## Related
 

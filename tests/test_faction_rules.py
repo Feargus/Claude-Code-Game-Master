@@ -19,7 +19,7 @@ CAMPAIGN = "dungeon-crawler-carl"
 def ops(dcc_world):
     ops = JsonOperations(str(Path(dcc_world) / "campaigns" / CAMPAIGN))
     FactionManager(ops).create("Meridian Group", "A security firm.", aliases=["Meridian"])
-    return ops                                    # the bible's four are copied in too
+    return ops                                    # beside the fixture's four
 
 
 def test_they_come_with_factions(dcc_world, ops):
@@ -101,8 +101,7 @@ def test_power_and_relations_are_on_the_faction_card_not_in_the_rules(ops, dcc_w
     assert "power (0–10, hidden from the player): Military 3, Economic 3, Political 3, Covert 3" in scene
     assert "relations (−5 war … +5 allies; why, as they see it): The System / Borant Corp -2" in scene
     assert "Power (0–10" in m.show("Meridian")
-    brief = SessionManager(dcc_world).get_full_context()
-    assert "Military (counter" not in brief and "Relation (counter" not in brief
+    assert "Military (" not in SessionManager(dcc_world).get_full_context()
 
 
 def test_a_tie_says_why(ops):

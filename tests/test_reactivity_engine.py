@@ -1,10 +1,5 @@
-"""Tests for reactivity-engine.
-
-check_pending(world_state) evaluates triggers against the scene and returns
-the consequences that MATCH (annotated with a match_reason, sorted),
-auto-archiving expired ones. Every match is returned; there is no fire limit.
-check_pending() with no args lists every active consequence.
-"""
+"""Which consequences match a scene (ConsequenceManager.check_pending): by place, time of day or who
+is present, all of them, each with its reason. Without a scene it lists everything that waits."""
 
 from pathlib import Path
 
@@ -42,12 +37,12 @@ def test_on_npc_fires(dcc_world):
 
 def test_nothing_fires_when_no_match(dcc_world):
     fired = ConsequenceManager(dcc_world).check_pending(
-        {"location": "Nowhere", "present_npcs": ["Bob"], "events": []})
+        {"location": "Nowhere", "present_npcs": ["Bob"]})
     assert fired == []
 
 
 def test_every_match_is_returned(dcc_world):
     cm = ConsequenceManager(dcc_world)
-    ws = {"location": "Floor 3 - The Over City", "game_time": "2187-10-26T22:00", "present_npcs": [], "events": []}
+    ws = {"location": "Floor 3 - The Over City", "game_time": "2187-10-26T22:00", "present_npcs": []}
     ids = {c["id"] for c in cm.check_pending(ws)}
     assert {"c3e61742", "a36a02f6"} <= ids  # Sheol + Nightstalker both match

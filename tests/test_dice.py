@@ -1,10 +1,5 @@
-"""Plain dice (lib/dice.py): a notation and what the results mean in, the sum out,
-and a line in the campaign's dice.log.
-
-The old script read only the start of a notation: "2d6+1d4" rolled 2d6+1, and
-anything after a readable start was ignored. It also printed colour codes and
-"CRITICAL HIT!" into the GM's context.
-"""
+"""Plain dice (lib/dice.py): a notation and what the results mean in, the sum out, and a line in the
+campaign's dice.log."""
 
 import random
 import subprocess

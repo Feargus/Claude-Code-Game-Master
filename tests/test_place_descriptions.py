@@ -124,12 +124,3 @@ def test_the_brief_shows_the_place_and_its_exits(dcc_world):
 def test_the_brief_asks_for_a_missing_description(dcc_world):
     brief = SessionManager(dcc_world).get_full_context()
     assert ': (no description yet: write one before narrating the place' in brief
-
-
-def test_gm_note_takes_an_optional_add(dcc_world):
-    result = _tool(dcc_world, "gm-note.sh", "add", "The Kettle smells of feet.",
-                   "--secret")
-    assert result.returncode == 0, result.stdout + result.stderr
-    facts = _load(dcc_world, "facts.json")
-    assert facts[-1]["fact"] == "The Kettle smells of feet."
-    assert all(f["fact"] != "add" for f in facts)

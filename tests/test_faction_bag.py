@@ -24,7 +24,7 @@ def ops(dcc_world):
     overview = ops.load_json("campaign-overview.json")
     overview["game_time"] = "2187-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
-    return ops                                            # 5 factions: the bible's 4 + Meridian
+    return ops                                            # 5 factions: the fixture's 4 + Meridian
 
 
 def _stored(ops):
@@ -98,10 +98,8 @@ def test_time_draws_the_bag_without_stopping(ops, dcc_world):
 def test_the_owed_turns_are_in_the_brief(ops, dcc_world):
     from lib.session_manager import SessionManager
     rule_bag.draw(ops, fr.BAG, "world", count=6, rng=random.Random(4))
-    brief = SessionManager(dcc_world).get_full_context()
-    if fr.owed(ops):
-        assert "FACTION TURNS OWED" in brief
-    assert "Faction turns (bag" not in brief               # the bag itself is the repo's
+    assert fr.owed(ops)
+    assert "FACTION TURNS OWED" in SessionManager(dcc_world).get_full_context()
 
 
 def test_a_new_faction_gets_its_full_share_at_once(ops):

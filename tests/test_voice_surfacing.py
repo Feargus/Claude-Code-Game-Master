@@ -1,19 +1,9 @@
-"""The world's authorial voice reaches the GM's scene context every beat.
-
-`get_full_context` must surface a `NARRATIVE VOICE` block (the narration's person and
-tense, the style, the sample passages) from `world-bible.json` so the GM narrates in
-the author's voice — and must NOT emit a stray block when no voice exists.
-"""
+"""The world's voice in the brief: a NARRATIVE VOICE block with the narration's person and tense,
+the style and the sample passages of world-bible.json, and no block without a voice."""
 
 import json
-import sys
-from pathlib import Path
 
-LIB = str(Path(__file__).resolve().parent.parent / "lib")
-if LIB not in sys.path:
-    sys.path.insert(0, LIB)
-
-from session_manager import SessionManager  # noqa: E402 (after lib/ is put on the path)
+from lib.session_manager import SessionManager
 
 
 def _campaign(tmp_path, voice=None):
@@ -32,13 +22,11 @@ def _campaign(tmp_path, voice=None):
 def test_voice_block_surfaces_style_and_passages(tmp_path):
     ws = _campaign(tmp_path, {
         "style": "terse, blood-dark Howard cadence",
-        "vocab": ["toll-sworn"],
         "sample_passages": ["The sea gave back its dead, and the dead remembered."]})
     out = SessionManager(world_state_dir=ws).get_full_context()
     assert "--- NARRATIVE VOICE" in out
     assert "Howard cadence" in out
     assert "gave back its dead" in out          # passage is an imitation target
-    assert "toll-sworn" in out                  # in-world vocab favored
     assert "NOT lore" in out                    # framed as prose target, not facts
 
 

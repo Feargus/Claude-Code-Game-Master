@@ -108,7 +108,6 @@ def test_advantage_affects_every_die_of_that_attribute():
 
 
 def test_mixed_die_sizes_are_all_rolled():
-    """The bug in dice.py: `1d14+1d14+1d12+4` lost two of its dice."""
     active = _side(("STR", "STR", "VIG"), skill_value=4)
     active["dice_sizes"] = {"STR": 14, "VIG": 12}
     result = resolve_contest(ScriptedDice(14, 14, 12), active, {"dc": 0}, [])
@@ -366,8 +365,7 @@ def test_enough_learnings_raise_the_skill_and_grant_xp(campaign):
 
 
 def test_an_alias_or_a_first_name_finds_the_player_and_npcs(campaign):
-    """Every other command resolves names through world_ids.py; the contest only
-    took the exact key, so "Ro" and "Dek" were unknown."""
+    """As in every other command (world_ids.py)."""
     path = campaign / "npcs.json"
     npcs = json.loads(path.read_text())
     npcs["Dekker"]["identity"]["aliases"] = ["Dek"]
@@ -414,8 +412,8 @@ def test_the_player_can_be_called_player(campaign):
 # --- The skill must exist, and its anchor must be rolled (skills.py) ---
 
 def test_a_name_that_is_no_skill_is_refused_and_teaches_nothing(campaign):
-    """"Lockpicking" (the skill is Larceny) used to roll as untrained without a
-    word; four close rolls later the sheet had Lockpicking 1 and 10 XP."""
+    """"Lockpicking" is Larceny here: rolled as untrained, it would put a skill on the sheet that no
+    other roll finds."""
     before = (campaign / "character.json").read_text()
     with pytest.raises(ContestError) as refused:
         run_contest(_args("--active", "Fearghas", "Lockpicking", "DFT", "DFT", "ITU",

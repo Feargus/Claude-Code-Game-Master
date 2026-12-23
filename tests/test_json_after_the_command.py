@@ -1,6 +1,5 @@
-"""The JSON of beat, opening, world-tick and create can follow the command
-(<<'EOF' ... EOF), where apostrophes need no escaping. In a '...' argument the
-GM couldn't write them and dropped them ("Dolph s stockroom")."""
+"""The JSON of beat, opening, world-tick and create can follow the command (<<'EOF' ... EOF), where
+apostrophes need no escaping, or be given as an argument."""
 
 import subprocess
 from pathlib import Path

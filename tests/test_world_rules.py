@@ -1,6 +1,5 @@
-"""The world's rules (lib/world_rules.py): rules defined once in
-ruleset.json, values per holder in rule-state.json. Step 1: counters, holders,
-known and hidden, the command."""
+"""The world's rules (lib/world_rules.py): rules defined once in ruleset.json, values per holder in
+rule-state.json. Here: counters, holders, known and hidden values, and the command."""
 
 import json
 import os

@@ -1,11 +1,6 @@
-"""Tests for presence-resolver-unification.
+"""Who is present: the party and the scene list, the same for the brief and for the triggers. An
+NPC's usual place doesn't make them present."""
 
-One who-is-here helper (party OR the scene list); one entity resolver.
-Scene presence must not go through location tags, which only say where an NPC is
-usually found.
-"""
-
-import ast
 import json
 import os
 import subprocess
@@ -18,7 +13,6 @@ from lib.entity_manager import npcs_present, npcs_usually_at
 from lib.session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
-LIB = ROOT / "lib"
 LOC = "The Inn"
 INNER = "The Inner Sanctum"
 
@@ -70,22 +64,9 @@ def _doors(world):
     session = set(npcs_present(npcs, LOC, sm._scene()))
     captured = {}
     cm = ConsequenceManager(world)
-    cm.tick = lambda world_state, limit=2: captured.update(present=world_state["present_npcs"]) or []
+    cm.tick = lambda world_state: captured.update(present=world_state["present_npcs"]) or []
     cm.tick_from_session()
     return session, set(captured["present"])
-
-
-def test_single_presence_and_resolution_implementations():
-    callers = ("cards.py", "consequence_manager.py")
-    for name in callers:
-        text = (LIB / name).read_text(encoding="utf-8")
-        assert "npcs_present(" in text, f"{name} must call npcs_present"
-        assert "loc_l in locs" not in text, f"{name} still has a copied presence loop"
-
-    tree = ast.parse((LIB / "entity_manager.py").read_text(encoding="utf-8"))
-    defs = [n.name for n in ast.walk(tree)
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == "npcs_present"]
-    assert defs == ["npcs_present"]
 
 
 def test_doors_agree_tagged_party_alias_and_substring_trap(presence_world):

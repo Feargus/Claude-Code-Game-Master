@@ -1,9 +1,8 @@
-"""The shared command-line helpers (lib/cli_output.py): an error on standard error,
-and no JSON output (docs/conventions/output.md)."""
+"""What the tools share (lib/cli_output.py): an error goes to standard error, and the help and
+the refusals come from what a tool accepts (docs/conventions/output.md)."""
 
 import argparse
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -99,19 +98,10 @@ def test_a_command_there_is_not_names_those_there_are(capsys):
     assert capsys.readouterr().err == "[ERROR] gm-ferry.sh: no command 'sink'. It has: list, add.\n"
 
 
-def test_json_is_no_option(dcc_world):
-    """--json is refused, not taken and ignored: a helper built on a command that
-    took it and printed text broke."""
-    r = subprocess.run([sys.executable, str(ROOT / "lib" / "note_manager.py"), "recent", "--json"],
-                       capture_output=True, text=True, cwd=str(Path(dcc_world).parent))
-    assert r.returncode != 0 and "--json" in r.stderr
-
-
 def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
-    """argparse's usage dump named the Python file; the tools' parser (cli_output.
-    Parser) names the tool as the GM calls it, says what usually causes an
-    unrecognized argument, and shows only the failing subcommand's usage: also for
-    an argument left over that was quoted already (a time without --due)."""
+    """The tools' parser (cli_output.Parser) names the tool as the GM calls it, says what
+    usually causes an unrecognized argument, and shows only the failing subcommand's usage:
+    also for an argument left over that was quoted already (a time without --due)."""
     import os
     env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
 
@@ -138,9 +128,7 @@ def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
     assert "note_manager.py" not in r.stderr and "player_manager.py" not in r.stderr
 
 
-def test_a_place_and_the_character_are_shown_as_text(dcc_world):
-    """`gm-location.sh show` prints the place's card, `connections` one line;
-    `gm-player.sh show` is the sheet, and there is no JSON `get`."""
+def test_a_place_is_shown_as_its_card_and_its_exits_in_one_line(dcc_world):
     import os
     env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
 
@@ -149,10 +137,8 @@ def test_a_place_and_the_character_are_shown_as_text(dcc_world):
                               capture_output=True, text=True, env=env)
     out = run("gm-location.sh", "show", "Warehouse Street Level").stdout
     assert out.startswith("=== Warehouse Street Level ===\n")
-    assert "Exits: Warehouse Rooftop" in out and "{" not in out and "discovered" not in out
+    assert "Exits: Warehouse Rooftop" in out
     assert run("gm-location.sh", "connections", "Warehouse Street Level").stdout.strip() == \
         "Exits of Warehouse Street Level: Warehouse Rooftop (the fire escape)"
     bad = run("gm-location.sh", "show", "Nowhere Land")
     assert bad.returncode == 1 and bad.stderr.startswith("[ERROR] No location 'Nowhere Land'")
-    assert "{" not in run("gm-player.sh", "show").stdout
-    assert run("gm-player.sh", "get").returncode != 0

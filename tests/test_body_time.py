@@ -125,6 +125,7 @@ def _wounded(dcc_world, **wounds):
 def test_time_passing_heals_and_says_so(dcc_world):
     from lib.time_manager import TimeManager
     ops = _wounded(dcc_world, left_arm=1, head=3)
+    (Path(ops.world_state_dir) / "factions.json").unlink()     # hundreds of turns would be drawn along
     manager = TimeManager(dcc_world)
     manager.advance(120 * 24 * 60, through_all=True, resting=True)      # four months in bed
     sheet = ops.load_json("character.json")

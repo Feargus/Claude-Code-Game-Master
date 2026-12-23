@@ -180,7 +180,6 @@ def test_cli(dcc_world):
 
 def test_a_secret_is_marked_wherever_its_text_shows(dcc_world):
     assert fact_text({"fact": "x", "holders": []}) == "[SECRET] x"
-    assert fact_text({"fact": "x"}) == "x"                        # old fact: not recorded
     assert fact_text({"fact": "x", "holders": ["player"]}) == "x"
     nm = NoteManager(dcc_world)
     nm.add_fact("The vault code is 0451.", secret=True)
@@ -208,6 +207,5 @@ def test_a_truth_printed_above_is_named_by_id(dcc_world):
 
 
 def test_nothing_to_report_is_no_line(dcc_world):
-    """No conditions, no party: no line saying so (docs/conventions/output.md)."""
-    ctx = SessionManager(dcc_world).get_full_context()
-    assert "Conditions:" not in ctx and "\n(none)" not in ctx
+    """No conditions: no line saying so (docs/conventions/output.md)."""
+    assert "Conditions:" not in SessionManager(dcc_world).get_full_context()

@@ -18,12 +18,9 @@ from pathlib import Path
 from typing import Any
 
 from lib.campaign_manager import CampaignManager
-from lib.json_ops import JsonOperations
 
 # RAG imports - required, no fallback
 from lib.rag import get_missing_deps
-
-ROOT = Path(__file__).resolve().parent.parent
 
 
 class AgentExtractor:
@@ -34,44 +31,13 @@ class AgentExtractor:
         self.campaign_name = campaign_name
         self.extraction_dir = self.world_state_dir / "campaigns" / self._sanitize_name(campaign_name)
 
-        # Initialize managers
-        self.json_ops = JsonOperations(world_state_dir)
         self.campaign_manager = CampaignManager(world_state_dir)
 
         # RAG extractor initialized lazily in prepare_for_agents
         self._rag_extractor = None
 
-        # Backup of existing campaign data (preserved before extraction)
-        self._existing_backup = {}
-
         # Ensure extraction directory exists
         self.extraction_dir.mkdir(parents=True, exist_ok=True)
-        (self.extraction_dir / "chunks").mkdir(exist_ok=True)
-        (self.extraction_dir / "extracted").mkdir(exist_ok=True)
-
-    def _backup_existing_data(self) -> dict[str, Any]:
-        """Backup existing campaign data before extraction.
-
-        This preserves NPCs, locations, facts, items, and plots that were
-        created manually or from previous imports so they aren't lost.
-        """
-        backup = {}
-        files_to_backup = ['npcs.json', 'locations.json', 'facts.json', 'plots.json', 'consequences.json']
-
-        for filename in files_to_backup:
-            filepath = self.extraction_dir / filename
-            if filepath.exists():
-                try:
-                    with open(filepath, encoding='utf-8') as f:
-                        data = json.load(f)
-                    # Only backup if there's actual content
-                    if data and (isinstance(data, dict) and len(data) > 0) or (isinstance(data, list) and len(data) > 0):
-                        backup[filename] = data
-                        print(f"  Backed up existing {filename} ({len(data) if isinstance(data, dict) else 'list'} entries)")
-                except (OSError, json.JSONDecodeError) as e:
-                    print(f"  Warning: Could not backup {filename}: {e}")
-
-        return backup
 
     def prepare_for_agents(self, filepath: str) -> dict[str, Any]:
         """
@@ -88,22 +54,13 @@ class AgentExtractor:
         print(f"Campaign folder: {self.extraction_dir}")
         sanitized_name = self._sanitize_name(self.campaign_name)
 
-        # BACKUP existing data BEFORE initializing (prevents data loss on re-import)
-        self._existing_backup = self._backup_existing_data()
-        if self._existing_backup:
-            print(f"  Preserved {len(self._existing_backup)} existing data files for merge")
-
-        # Initialize full campaign structure with preserve_existing=True
-        # This ensures we don't overwrite existing files
+        # The campaign's files, without overwriting those it has already
         display_name = sanitized_name.replace('-', ' ').title()
         self.campaign_manager.init_campaign_files(
             self.extraction_dir,
             f"{display_name} Campaign",
             preserve_existing=True
         )
-
-        # Clear previous extraction temp files (chunks, extracted) but not world state
-        self._clear_extraction_temp()
 
         # Initialize RAG extractor for this campaign
         self._rag_extractor = RAGExtractor(str(self.extraction_dir))
@@ -149,7 +106,8 @@ class AgentExtractor:
     def _write_chunk_files(self, chunks: list) -> dict:
         """Write chunks to files for extraction agents to read."""
         chunk_dir = self.extraction_dir / "chunks"
-        chunk_dir.mkdir(exist_ok=True)
+        shutil.rmtree(chunk_dir, ignore_errors=True)              # an earlier import's
+        chunk_dir.mkdir()
 
         chunk_files = []
         for idx, chunk_text in enumerate(chunks):
@@ -165,14 +123,6 @@ class AgentExtractor:
 
         print(f"  Wrote {len(chunk_files)} chunk files to {chunk_dir}")
         return {"chunk_files": chunk_files, "total_chunks": len(chunks)}
-
-    def _clear_extraction_temp(self):
-        """Clear the extraction temp directory (before extraction)"""
-        for subdir in ['chunks', 'extracted']:
-            dir_path = self.extraction_dir / subdir
-            if dir_path.exists():
-                shutil.rmtree(dir_path)
-            dir_path.mkdir(exist_ok=True)
 
     def _sanitize_name(self, name: str) -> str:
         """Sanitize a campaign name for use as a directory name.
@@ -206,13 +156,11 @@ def build_parser():
 
 
 def _prepare(name: str, campaign: str | None) -> int:
-    """A relative path is one from where the command was typed (CALLER_PWD, tools/common.sh),
-    or, as a tool prints it, from the project's folder."""
+    """A relative path is one from where the command was typed (CALLER_PWD, tools/common.sh)."""
     from cli_output import emit_error
-    places = list(dict.fromkeys(Path(base) / name for base in (os.environ.get("CALLER_PWD") or ".", ROOT)))
-    document = next((p for p in places if p.is_file()), None)
-    if document is None:
-        return emit_error("\n".join([f"File not found: {name}", *(f"  Looked in: {p}" for p in places)]))
+    document = Path(os.environ.get("CALLER_PWD") or ".") / name
+    if not document.is_file():
+        return emit_error(f"File not found: {document}")
     if missing := get_missing_deps():
         return emit_error(f"The book search needs semantic recall (missing: {', '.join(missing)}): uv sync, "
                           f"then bash tools/gm-recall.sh setup (the model, 217 MB).")

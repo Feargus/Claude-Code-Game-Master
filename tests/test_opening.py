@@ -120,7 +120,6 @@ def test_the_brief_carries_the_hook_and_horizon_on(world):
     assert "The Writ (main, Dekker): Dekker's crew walks into the market with a writ for a sleeve." in ctx
     assert "  goal: bring the sleeve back to Meridian" in ctx
     assert "  still sketches (named, not built): Dekker, Seraphine Halcyon-Vey" in ctx
-    assert "PRIMER" not in ctx
 
 
 def test_a_refused_part_keeps_nothing(world):
@@ -195,8 +194,6 @@ def test_cli(world):
 
 
 def test_the_plot_starts_with_its_hook_and_consequences_say_when(world):
-    """Two things play showed: the plot's first beat was the placeholder 'Thread
-    seeded', and the opening's consequences read 'triggers: off-screen development'."""
     ws, camp = world
     result = Opening(ws).apply(json.loads(json.dumps(SPEC)))
     assert _load(camp, "plots.json")["The Writ"]["stands"] == SPEC["plot"]["hook"]

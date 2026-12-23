@@ -77,7 +77,7 @@ def _voice_problems(voice: Any) -> list[str]:
     if not isinstance(voice, dict):
         return [f"voice is an object: {', '.join(VOICE)}"]
     found = [f"voice has no '{key}' (it has {', '.join(VOICE)})"
-             for key in voice if key not in (*VOICE, "vocab")]   # vocab: glossary.terms
+             for key in voice if key not in VOICE]
     if "narration" in voice and not _is_text(voice["narration"]):
         found.append('voice.narration is the person and tense the story is told in '
                      '("second person, present tense")')

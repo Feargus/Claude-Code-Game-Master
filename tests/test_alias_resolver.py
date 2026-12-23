@@ -1,4 +1,5 @@
-"""Tests for alias-runtime-resolver: alias-aware entity name resolution."""
+"""A person or place found by the name the GM gave (lib/entity_aliases.py): an alias, another case,
+without a title or what stands in brackets."""
 
 from lib.entity_aliases import normalize_entity_name, resolve_entity_name
 
@@ -16,14 +17,6 @@ def test_normalize_folds_diacritics():
 def test_diacritic_parenthetical_resolves():
     entities = {"Belit": {}}
     assert resolve_entity_name("Bêlit (long qualifier)", entities) == "Belit"
-
-
-def test_reuse_descriptive_phrasing_prefix():
-    from lib.entity_aliases import reuse_existing_key
-    entities = {"The Scarlet Citadel": {}}
-    assert reuse_existing_key(
-        "The Scarlet Citadel and the pits beneath it", entities
-    ) == "The Scarlet Citadel"
 
 
 def test_pure_title_normalizes_empty():
@@ -64,36 +57,3 @@ def test_pure_title_query_does_not_false_match():
 def test_unrelated_query_returns_none():
     entities = {"Donut": {}, "Carl": {}}
     assert resolve_entity_name("Hekla", entities) is None
-
-
-def test_accepts_iterable_of_keys():
-    # resolve works on a bare key list (no data map), used by import-time passes.
-    keys = ["Station 435 (End of the Line)", "Sirin Station 81"]
-    assert resolve_entity_name("station 435 (end of line)", keys) == "Station 435 (End of the Line)"
-
-
-def test_review_drift_set_resolution_rate():
-    # Representative slice of the review's broken cross-refs; require >=92% resolve.
-    npc_keys = {"Donut": {}, "Carl": {}, "Mordecai": {}, "Katia": {}, "King Rust": {}}
-    loc_keys = {
-        "Station 435 (End of the Line)": {},
-        "Desperado Club": {},
-        "Sirin Station 81": {},
-        "The Iron Tangle": {},
-    }
-    # Title / case / parenthetical drift — the resolver's scope. (Slash-vs-paren
-    # rewrites with differing trailing words are deferred to connection-key-normalize.)
-    drift = [
-        ("Princess Donut", npc_keys),
-        ("DONUT", npc_keys),
-        ("Mordecai", npc_keys),
-        ("King Rust", npc_keys),
-        ("Station 435 (end of line)", loc_keys),
-        ("Desperado Club (Station 131)", loc_keys),
-        ("the iron tangle", loc_keys),
-        ("Sirin Station 81", loc_keys),
-    ]
-    resolved = sum(1 for q, m in drift if resolve_entity_name(q, m) is not None)
-    assert resolved / len(drift) >= 0.92, f"only {resolved}/{len(drift)} resolved"
-
-

@@ -18,4 +18,3 @@ def test_firing_is_logged_with_its_reason(dcc_world):
     stored = json.loads(_path(dcc_world).read_text(encoding="utf-8"))
     sheol = next(c for c in stored["active"] if c["id"] == "c3e61742")
     assert sheol["fired"]["reason"] == rec["reason"]          # the consequence says so too
-    assert "_snapshot" not in stored                          # there is no rollback: git is the undo

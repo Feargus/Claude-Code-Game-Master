@@ -101,18 +101,3 @@ def test_rewording_a_clock_leaves_its_triggers_working(dcc_world):
     assert _stored(dcc_world, cid)["triggers"] == [{"type": "on_clock", "match": "clock:Tracker:1"}]
     tcm.set_text("Tracker", "The tracker has the scent")
     assert [c["id"] for c in tcm.advance("tracker")["fired"]] == [cid]
-
-
-def test_a_trigger_stored_before_clocks_had_ids_still_fires(dcc_world):
-    tcm = ThreatClockManager(dcc_world)
-    tcm.add_clock("Tracker", 2, advance_on="event")
-    cm = ConsequenceManager(dcc_world)
-    cid = cm.add_consequence("Footprints at the door", "halfway", trigger_type="on_clock",
-                             match="Tracker:1")
-    path = Path(dcc_world) / "campaigns" / "dungeon-crawler-carl" / "consequences.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    for c in data["active"]:
-        if c["id"] == cid:
-            c["triggers"][0]["match"] = "Tracker:1"
-    path.write_text(json.dumps(data), encoding="utf-8")
-    assert [c["id"] for c in tcm.advance("Tracker")["fired"]] == [cid]

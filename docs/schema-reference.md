@@ -31,7 +31,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── fallen/                  # sheets of characters whose story is over
 ├── embeddings.npz           # vectors for recall by meaning; rebuilt when missing
 ├── *.log                    # every roll, XP award, change of a rule and comparison by recall
-└── chunks/, vectors/, extracted/, loremaster-cache.json    # only from a book
+└── chunks/, vectors/, loremaster-cache.json    # only from a book
 ```
 
 Most files are made when they are first needed.

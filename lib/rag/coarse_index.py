@@ -7,9 +7,7 @@ loads in full. By meaning when it can: the book's indexed pieces
 (vector_store.py) closest to the question vote for the chapters they come from, so
 no extra index is needed and a chapter longer than the model reads is no problem.
 By keywords (word overlap, no model) when the campaign's book has no index or
-semantic recall isn't installed. Query templates branch by
-content type so a novel import stops dragging retrieval toward D&D stat-block
-vocabulary.
+semantic recall isn't installed.
 """
 
 import re
@@ -22,19 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from book_bible import segment_into_chapters
 
 
-def _template(query: str, content_type: str = "literary") -> str:
-    """Branch the query by content type (literary prose vs game-module mechanics)."""
-    if content_type == "game-module":
-        return f"{query} stat block rules mechanics encounter"
-    return f"{query} scene character atmosphere setting"
-
-
-def _keyword_score(query: str, text: str) -> float:
+def _keyword_score(query: str, text: str) -> int:
+    """How many of the question's words the text has."""
     q = set(re.findall(r"\w+", query.lower()))
-    t = set(re.findall(r"\w+", text.lower()))
-    if not q:
-        return 0.0
-    return len(q & t)
+    return len(q & set(re.findall(r"\w+", text.lower())))
 
 
 class CoarseIndex:
@@ -51,9 +40,6 @@ class CoarseIndex:
     def build(self, text: str) -> int:
         self.chapters = segment_into_chapters(text)
         return len(self.chapters)
-
-    def _score(self, query: str, text: str) -> float:
-        return _keyword_score(query, text)
 
     def _query_meaning(self, query: str, top_k: int) -> list[dict[str, Any]]:
         """Chapters by the pieces closest to the question: each of the PIECES best
@@ -74,7 +60,7 @@ class CoarseIndex:
         by_index = {c["index"]: c for c in self.chapters}
         return [{"index": i, "title": by_index[i]["title"], "score": round(s, 3)} for i, s in ranked]
 
-    def query(self, query: str, content_type: str = "literary", top_k: int = 3) -> list[dict[str, Any]]:
+    def query(self, query: str, top_k: int = 3) -> list[dict[str, Any]]:
         """Return ranked CHAPTER POINTERS {index, title, score} — not the text."""
         if self.embedder == "meaning" and self.store is not None:
             pointers = self._query_meaning(query, top_k)
@@ -82,8 +68,7 @@ class CoarseIndex:
                 self.method = "meaning"
                 return pointers
         self.method = "keyword"
-        templated = _template(query, content_type)
-        scored = [(self._score(templated, c["text"]), c) for c in self.chapters]
+        scored = [(_keyword_score(query, c["text"]), c) for c in self.chapters]
         scored.sort(key=lambda t: t[0], reverse=True)
         return [{"index": c["index"], "title": c["title"], "score": s}
                 for s, c in scored[:top_k] if s > 0]

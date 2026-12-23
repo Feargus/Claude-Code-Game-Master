@@ -1,8 +1,6 @@
-"""Facts recorded precisely: where they happened (`at`), several facts of one beat
-at once (`beat`, with "#2" pointing at an earlier one), and catching up a witness
-who got a name later (`witness`). Found in play: one fact mixing an open act, a
-hidden one and a deception, fixed by editing facts.json; Lord Thane created after
-the gallery scene, holding none of it."""
+"""Facts recorded precisely: where they happened (`at`), several facts of one beat at once (`beat`,
+with "#2" pointing at an earlier one), and catching up a witness who got a name later
+(`witness`)."""
 
 import json
 import subprocess

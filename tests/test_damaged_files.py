@@ -1,8 +1,5 @@
-"""A damaged campaign file stops the command; it is never read as empty.
-
-Reading a file that isn't valid JSON as {} let the next save write over it:
-recording one fact into a facts.json cut short left a file with that one fact.
-"""
+"""A damaged campaign file stops the command; it is never read as empty, since the next save would
+then write over what is left of it."""
 
 import os
 import subprocess

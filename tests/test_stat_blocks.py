@@ -1,6 +1,5 @@
-"""Stat blocks for NPCs and mobs (gm-npc.sh stats, gm-mob.sh), checked before they
-are saved, and enemies in a fight that read their wounds from them (--as). In play
-the GM wrote these into npcs.json and mobs.json by hand."""
+"""Stat blocks for NPCs and mobs (gm-npc.sh stats, gm-mob.sh), checked before they are saved, and
+enemies in a fight that read their wounds from them (--as)."""
 
 import json
 import os

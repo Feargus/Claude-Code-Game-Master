@@ -1,5 +1,4 @@
-"""Looking facts up: gm-note.sh show / find / recent. In play the GM wrote throwaway
-Python to read facts.json, since `get` only dumps all of it."""
+"""Looking facts up: gm-note.sh show / find / recent."""
 
 import json
 import subprocess

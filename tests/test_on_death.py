@@ -91,30 +91,14 @@ def test_on_death_is_not_fired_by_the_scene_check(dcc_world):
     assert cm._matches_now(c, {"location": npc, "present_npcs": [npc]}) == ""
 
 
-def _short(world, cid):
-    """The shortest prefix (at least 4 characters) no other active id shares."""
-    others = [c["id"] for c in _active(world) if c["id"] != cid]
-    n = 4
-    while any(o.startswith(cid[:n]) for o in others):
-        n += 1
-    return cid[:n]
-
-
-def test_fire_by_hand_with_a_short_id(dcc_world):
+def test_fire_by_hand(dcc_world):
     cm = ConsequenceManager(dcc_world)
     cid = cm.add_consequence("The Fork bargains", "someone is alone with the chip")
-    hit = cm.fire(_short(dcc_world, cid), reason="Old Iron kept the chip alone overnight")
+    hit = cm.fire(cid, reason="Old Iron kept the chip alone overnight")
     assert hit["id"] == cid
     assert hit["match_reason"] == "Old Iron kept the chip alone overnight"
     assert cid in {c["id"] for c in _active(dcc_world)}  # still active
     assert cm.fire("zzzz") == {}
-
-
-def test_resolve_accepts_a_short_id(dcc_world):
-    cm = ConsequenceManager(dcc_world)
-    cid = cm.add_consequence("x", "y")
-    assert cm.resolve(_short(dcc_world, cid))
-    assert cid not in {c["id"] for c in _active(dcc_world)}
 
 
 def test_player_death_fires_on_death_player(dcc_world):
@@ -124,7 +108,7 @@ def test_player_death_fires_on_death_player(dcc_world):
                              trigger_type="on_death", match="player")
     pm = PlayerManager(dcc_world)
     result = pm.kill_character(cause="fell")
-    assert result["success"]
+    assert result["success"] and _load(dcc_world, "character.json")["status"]["state"] == "dead"
     assert [c["id"] for c in result["fired"]] == [cid]
     again = pm.kill_character(cause="fell again")              # a death is recorded once
     assert again["success"] is False and "dead already (fell)" in again["error"]

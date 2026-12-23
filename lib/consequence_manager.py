@@ -758,7 +758,6 @@ class ConsequenceManager(EntityManager):
             "location": location,
             "game_time": overview.get("game_time", ""),
             "present_npcs": present,
-            "events": [],
         }
         return self.tick(world_state)
 

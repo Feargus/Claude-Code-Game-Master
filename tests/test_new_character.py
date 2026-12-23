@@ -4,6 +4,7 @@ canon NPCs)."""
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -98,6 +99,14 @@ def test_a_hand_over_moves_the_values_with_the_people(campaign):
     assert state["npc:Mara"]["Drift"]["value"] == 3 and "player" not in state
 
 
+def test_the_interviews_example_saves(campaign):
+    """The GM writes the sheet after the example in /create-character."""
+    text = (ROOT / ".claude" / "commands" / "create-character.md").read_text(encoding="utf-8")
+    data = json.loads(re.search(r"gm-player.sh create <<'EOF'\n(\{.*\})\nEOF", text).group(1))
+    skills = _ok(_create(data=data))["stats"]["skills"]
+    assert "Brawling" not in skills and skills["Guard"] == 0 and skills["Piloting"] == 4
+
+
 def test_given_values_are_kept_whatever_they_are(campaign):
     sheet = _ok(_create(data=_named(
         "Mara", identity={"race": "AI", "role": "anything at all"},
@@ -116,8 +125,8 @@ def test_given_values_are_kept_whatever_they_are(campaign):
 
 
 def test_common_skills_start_at_zero_unless_raised_or_left_out(campaign):
-    """The user's rule: everyday skills are on every sheet, at 0 or more;
-    the rest stays off it (untrained, −3). No negative value ever lands on the sheet."""
+    """Everyday skills are on every sheet, at 0 or more; the rest stays off it (untrained,
+    −3). No negative value ever lands on the sheet."""
     sheet = _ok(_create(data=dict(_named("Mara", stats={"skills": {"brawling": 4, "long guns": 2}}),
                                   untrained=["deception"])))
     skills = sheet["stats"]["skills"]
@@ -154,7 +163,6 @@ def test_left_out_attributes_are_named_in_the_human_output(campaign):
 
 @pytest.mark.parametrize("data, message", [
     ({}, "identity.name"),
-    ({"name": "Mara"}, "identity.name"),   # the old flat format
     (_named("Mara", stats={"attributes": {"DEX": 12}}), "Unknown attribute"),
     (_named("Mara", stats={"attributes": {"AGI": 1}}), "die size"),
     (_named("Mara", body={"cyberware": [{"name": "Tail", "zone": "tail"}]}), "Unknown zone"),
@@ -225,7 +233,6 @@ def test_creating_a_character_moves_nothing(isolated_world_state):
     assert CharacterCreator().create(_named("Conan", identity={"background": "a pirate"}))["success"]
     ov = json.loads((cdir / "campaign-overview.json").read_text())
     assert ov["player_position"] == {"current_location": "The Tigress"}
-    assert "opening_hook" not in ov
 
 
 # ---------- aliases: the shorter names the story uses ----------
@@ -236,8 +243,7 @@ def _npcs(campaign, **npcs):
 
 
 def test_a_name_of_several_words_needs_its_aliases(campaign):
-    """"Dogen" for Dogen Mabuchi was unknown to facts, triggers and rolls: the
-    player's aliases can only be given at creation, and nothing asked for them."""
+    """Facts, triggers and rolls find someone only by a name they know."""
     refused = CharacterCreator().create(_named("Dogen Mabuchi"))
     assert not refused["success"] and '"aliases"' in refused["error"] and '["Dogen"]' in refused["error"]
     assert not (campaign / "character.json").exists()

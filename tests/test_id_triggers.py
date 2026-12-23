@@ -1,6 +1,5 @@
-"""on_location, on_npc and on_death hold ids (world_ids.py), checked when added and
-compared exactly. Before, the match was any text, compared as a substring: "Ro"
-fired whenever Old Iron was present, "Yard" in the Junkyard Market."""
+"""on_location, on_npc and on_death hold ids (world_ids.py), checked when added and compared
+exactly: "Ro" doesn't fire when Old Iron is present, nor "Yard" in the Junkyard Market."""
 
 import json
 

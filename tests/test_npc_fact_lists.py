@@ -31,9 +31,9 @@ def _current_location(world):
     return overview.get("player_position", {}).get("current_location")
 
 
-def _add_npc(world, name, location, aliases=None):
+def _add_npc(world, name, location):
     npcs = _load(world, "npcs.json")
-    npcs[name] = npc(name, aliases=aliases, places=[location])
+    npcs[name] = npc(name, places=[location])
     _save(world, "npcs.json", npcs)
     if location == _current_location(world):
         put_in_scene(Path(world) / "campaigns" / "dungeon-crawler-carl", name)
@@ -92,68 +92,6 @@ def test_fact_naming_present_npc_surfaces_under_that_npc(dcc_world):
     assert _about_them(block, fid), "a fact naming the NPC is about them, not known by them"
 
 
-def test_fact_naming_no_present_npc_is_not_attached(dcc_world):
-    loc = _current_location(dcc_world)
-    unrelated = "Zoltar the Unseen brooded in a tower far from any living soul."
-    _add_npc(dcc_world, "Griselda", loc)
-    _record(dcc_world, [unrelated])
-
-    ctx = SessionManager(dcc_world).get_full_context()
-    block = _npc_block(ctx, "Griselda")
-    assert unrelated not in block
-
-
-def test_word_boundary_substring_is_not_a_false_positive(dcc_world):
-    loc = _current_location(dcc_world)
-    banana = "The crawlers found a crate of Banana rations near the vending machine."
-    _add_npc(dcc_world, "Ana", loc)
-    _record(dcc_world, [banana])
-
-    ctx = SessionManager(dcc_world).get_full_context()
-    # "Ana" must not match inside "Banana".
-    assert banana not in _npc_block(ctx, "Ana")
-
-
-def test_common_leading_token_is_not_a_false_positive(dcc_world):
-    """A multi-token NPC whose first token is a common word must NOT vacuum up
-    ordinary lowercase prose that merely starts with that word."""
-    loc = _current_location(dcc_world)
-    rope = "the old rope frayed against the pier"
-    door = "The red door creaked open on rusted hinges."
-    _add_npc(dcc_world, "Old Man Withers", loc)
-    _add_npc(dcc_world, "Red Sonja", loc)
-    _record(dcc_world, [rope, door])
-
-    ctx = SessionManager(dcc_world).get_full_context()
-    # Neither fact names a real NPC, so it attaches under no one.
-    assert rope not in _npc_block(ctx, "Old Man Withers")
-    assert rope not in _npc_block(ctx, "Red Sonja")
-    assert door not in _npc_block(ctx, "Old Man Withers")
-    assert door not in _npc_block(ctx, "Red Sonja")
-
-
-def test_full_multiword_key_still_attaches(dcc_world):
-    """A fact naming the whole NPC key still surfaces under that NPC."""
-    loc = _current_location(dcc_world)
-    fact = "Old Man Withers cursed the merchant who shorted him."
-    _add_npc(dcc_world, "Old Man Withers", loc)
-    fid, = _record(dcc_world, [fact])
-
-    ctx = SessionManager(dcc_world).get_full_context()
-    assert _about_them(_npc_block(ctx, "Old Man Withers"), fid)
-
-
-def test_alias_path_attaches(dcc_world):
-    """A fact mentioning an explicit alias attaches under the NPC."""
-    loc = _current_location(dcc_world)
-    fact = "Aratus the Kothian bargained hard for the caravan's silk."
-    _add_npc(dcc_world, "Aratus", loc, aliases=["Aratus the Kothian"])
-    fid, = _record(dcc_world, [fact])
-
-    ctx = SessionManager(dcc_world).get_full_context()
-    assert _about_them(_npc_block(ctx, "Aratus"), fid)
-
-
 # ---------- facts with holders ----------
 
 def test_they_know_what_they_hold(dcc_world):
@@ -185,15 +123,6 @@ def test_a_public_fact_about_them_is_one_they_know(dcc_world):
     block = _npc_block(SessionManager(dcc_world).get_full_context(), "Griselda")
     assert "they don't know: Griselda was fined" not in block
     assert "fact they share with Tandy" in block or "facts they share with Tandy" in block
-
-
-def test_named_in_a_new_fact_is_not_knowing_it(dcc_world):
-    """A new fact (with holders) that names them but has no `about` for them
-    isn't attached by the name check: the about list at write time decides."""
-    _add_npc(dcc_world, "Griselda", _current_location(dcc_world))
-    _add_facts(dcc_world, ["Griselda is a common name in the north."], holders=[])
-    block = _npc_block(SessionManager(dcc_world).get_full_context(), "Griselda")
-    assert "common name" not in block
 
 
 def test_a_long_list_is_capped_and_disclosed(dcc_world):

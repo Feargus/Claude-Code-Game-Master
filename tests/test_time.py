@@ -2,7 +2,6 @@
 
 import json
 import os
-import re
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -82,12 +81,11 @@ def test_advance_needs_a_time_to_start_from(dcc_world):
         TimeManager(dcc_world).advance(10)
 
 
-def test_only_the_game_time_is_stored_and_the_words_come_from_it(dcc_world):
+def test_the_words_for_the_time_come_from_the_stored_one(dcc_world):
     TimeManager(dcc_world).set_time(parse_time("2187-10-26 19:30"))
     overview = json.loads((Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
                            / "campaign-overview.json").read_text())
     assert overview["game_time"] == "2187-10-26T19:30"
-    assert "time_of_day" not in overview and "current_date" not in overview
     from lib.session_manager import SessionManager
     assert "| Time: 19:30 (Dusk), Friday, 26 October 2187\n" in SessionManager(dcc_world).get_full_context()
 
@@ -140,12 +138,6 @@ def test_command_sets_advances_and_shows(dcc_world):
     assert result.returncode == 0, result.stdout + result.stderr
     assert "06:00 (Dawn), Friday, 26 October 2187" in result.stdout
     assert "06:00 (Dawn)" in _gm_time(dcc_world).stdout
-
-
-def test_command_rejects_the_old_form(dcc_world):
-    result = _gm_time(dcc_world, "Dusk", "Day of Ash")
-    assert result.returncode == 1
-    assert "no command 'Dusk'. It has: show, advance, set." in result.stderr
 
 
 def test_command_explains_a_bad_duration(dcc_world):
@@ -203,26 +195,6 @@ def test_a_bad_travel_time_stops_the_move(dcc_world, bridge):
     assert result.returncode != 0
     assert "Can't read the duration" in result.stderr
     assert _overview(dcc_world)["player_position"]["current_location"] == before
-
-
-def test_the_game_time_is_read_in_one_place():
-    """Five scripts each loaded campaign-overview.json and took `game_time` by
-    themselves (growth.py with plain json, past the damaged-file check), and
-    threat_clocks.py imported the storage format inside seven functions because
-    it and time_manager.py import each other. lib/game_time.py is the one reader."""
-    lib = Path(__file__).resolve().parent.parent / "lib"
-    for module in lib.glob("*.py"):
-        text = module.read_text(encoding="utf-8")
-        if module.name != "game_time.py":
-            assert not re.search(r'campaign-overview\.json"\)[^\n]*\.get\("game_time"\)', text), module.name
-            assert "STORED_FORMAT =" not in text, module.name
-    clocks = (lib / "threat_clocks.py").read_text(encoding="utf-8")
-    assert "import STORED_FORMAT\n        " not in clocks and "    from time_manager import STORED_FORMAT" not in clocks
-    import lib.game_time as game_time
-    source = (lib / "game_time.py").read_text(encoding="utf-8")
-    assert not [ln for ln in source.splitlines()
-                if ln.startswith(("import ", "from ")) and "datetime" not in ln and "typing" not in ln]
-    assert game_time.STORED_FORMAT == "%Y-%m-%dT%H:%M"
 
 
 def test_reading_the_game_time(dcc_world):
