@@ -23,8 +23,7 @@ condition tables, XP thresholds, dungeon procedure, narration craft.
 - `CLAUDE.md` still has its load-bearing sections by name (Core Loop, Action Router,
   Movement, Output Format, Search Guide, Auto Memory Policy, `uv run python`);
 - every skill in `.claude/skills/` has matching `name:` frontmatter, and is named in
-  `CLAUDE.md` or in a command file, so that something says when to load it;
-- `gm-craft` still contains `"Yes, and"`.
+  `CLAUDE.md` or in a command file, so that something says when to load it.
 
 Nothing checks the length of `CLAUDE.md`: it is looked at by hand from time to time.
 

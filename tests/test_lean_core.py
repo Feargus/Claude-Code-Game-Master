@@ -70,11 +70,6 @@ def test_all_skills_exist_with_frontmatter():
         assert f"name: {name}" in p.read_text(encoding="utf-8")
 
 
-def test_craft_skill_preserves_the_soul():
-    text = (ROOT / ".claude" / "skills" / "gm-craft" / "SKILL.md").read_text(encoding="utf-8")
-    assert "Yes, and" in text
-
-
 def test_the_brief_has_no_kit_section(dcc_world):
     """The world's own rules have their own section; the campaign's name is the
     header's."""

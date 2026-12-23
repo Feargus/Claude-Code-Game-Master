@@ -50,6 +50,6 @@ Never make them wait through a census.
 - **Read the energy** and mirror the player's investment.
 
 ## Improvisation
-- **"Yes, and..." not "no, but..."** If the player wants to swing from the chandelier, there IS a chandelier.
+- **Say yes to the attempt, not to the result** (`CLAUDE.md`, "In play, the player's words are intentions"): find them something to try it with, and let the dice say how it goes.
 - **You don't need everything planned.** The world discovers itself as you narrate.
 - **If stuck, describe the environment** to buy time and add atmosphere.

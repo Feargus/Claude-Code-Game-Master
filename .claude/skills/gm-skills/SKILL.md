@@ -1,23 +1,13 @@
 ---
 name: gm-skills
-description: How every dice roll works. Load whenever the player attempts something uncertain or anything is rolled (attack, defense, resistance, any check): when to roll, choosing the skill and attributes, running the contest, narrating the quality, and failing forward.
+description: How every dice roll works. Load whenever the player attempts something uncertain or anything is rolled (attack, defense, resistance, any check): choosing the skill and attributes, running the contest, narrating the quality, and failing forward.
 ---
 
 # Attributes and skills
 
 Every roll for something someone *does* uses a skill. There are no checks on attributes alone. A skill is a way of using your attributes, so combat, defense, resistance (saving throws), tradecraft and knowledge are all skills.
 
-This file defines when to roll, what is rolled, and how to read the result.
-
-## When to roll
-
-- Uncertain outcome: it could go either way
-- Stakes matter: success or failure changes the story
-- Risk of harm: physical, social, or resource loss
-- Contested: someone opposes it
-- Time pressure
-
-**Don't roll for:** trivial tasks, impossible tasks, routine professional work, or anything with no meaningful consequence for failure.
+When to roll is in `CLAUDE.md`, "Dice". This file defines what is rolled, and how to read the result.
 
 ## Attributes
 

@@ -30,7 +30,7 @@ Level N needs 100 × N² XP in total. XP never raises the level by itself: it ma
 
 ## The level-up, at a quiet moment
 
-Never mention to the player that a level is due. Wait for a quiet moment: a rest, sleep, a meal, the character alone with their thoughts. Never mid-fight or mid-scene. When it comes:
+The header shows the player that a level is due; don't comment on it. Wait for a quiet moment: a rest, sleep, a meal, the character alone with their thoughts. Never mid-fight or mid-scene. When it comes:
 
 1. One sentence in the fiction about where the growth came from, then the question. For example: *"You learned a lot in the pit. The question is what you'll make of it."* No out-of-character comment: not "you levelled up".
 2. Present the options, without further comment, drawn from what happened recently in the story (what the character did, what hurt them, what they leaned on):

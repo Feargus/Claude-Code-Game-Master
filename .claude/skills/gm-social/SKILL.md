@@ -21,7 +21,7 @@ Only on real contact — do not pre-flesh NPCs the player never engages. Once se
 ## 2. Attitude
 Friendly (helpful, warm) · Neutral (professional, cautious) · Hostile (dismissive, cold). Read it from their recorded attitude towards the player (first on their card; `gm-npc.sh attitude "<name>"`), what else they hold about the player, and their personality.
 
-## 3. Social mechanics — when to roll
+## 3. Rolls against people
 Roll with `gm-skill-contest.sh` (see `gm-skills`) against the person, who resists with their own stats.
 
 | The player's skill | They resist with | Use |
