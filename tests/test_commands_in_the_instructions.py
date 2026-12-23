@@ -10,7 +10,7 @@ from tests.test_help import ROOT, TOOLS, parser_of
 CLAUDE = ROOT / ".claude"
 INSTRUCTIONS = sorted(p.relative_to(ROOT) for p in (
     ROOT / "CLAUDE.md", *CLAUDE.glob("skills/**/*.md"), *CLAUDE.glob("commands/*.md"),
-    *CLAUDE.glob("agents/*.md"), *CLAUDE.glob("workflows/*.md")))
+    *CLAUDE.glob("agents/*.md")))
 CODE = re.compile(r"```(.*?)```|`([^`\n]+)`", re.S)
 CALL = re.compile(r"(gm-[a-z-]+\.sh)((?:(?!gm-[a-z-]+\.sh|<<'EOF'|\n|&&|;|#).)*)")
 

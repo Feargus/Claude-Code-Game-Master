@@ -381,7 +381,7 @@ def summary(result: dict[str, Any]) -> str:
 
 def add_command(sub) -> None:
     from cli_output import JSON_AFTER
-    from schemas import PLOT_KINDS
+    from plot_manager import PLOT_KINDS
     p = sub.add_parser(
         "opening", help="a new campaign's first scene, set up in one go", description=(
             "A new campaign's first scene, set up in one go, once the character exists: the place and its "

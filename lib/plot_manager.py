@@ -7,7 +7,7 @@ clock's. A plot holds:
     goal          what it is after, one line: the owner's aim, or for a plot nobody
                   owns, what solving its problem means
     owner         whose goal it is (player, npc:<key>, faction:<id>); may be empty
-    kind          one of schemas.PLOT_KINDS (main, antagonist, mystery, ...)
+    kind          one of PLOT_KINDS (main, antagonist, mystery, ...)
     status        open, completed or failed
     stands        where it stands now, one line, replaced by each update
     stands_at     the game time of that update
@@ -34,13 +34,24 @@ sys.path.insert(0, str(Path(__file__).parent))
 import facts as fact_file
 from entity_manager import EntityManager, npcs_present
 from game_time import STORED_FORMAT, stored_time
-from schemas import PLOT_KIND_ORDER, PLOT_KINDS, PLOT_STATUSES
 
 PLOTS = "plots.json"
 OWNERS = ("player", "npc", "faction")              # whose goal a plot can be
 INVOLVED = ("npc", "location", "faction")          # who and what it can involve
 MAX_KEY_WORDS = 4
 MAX_KEY_CHARS = 30
+# The kinds of plot, in the order the brief and gm-plot.sh list sort them (the
+# last tie-breaker). Add a kind here, where it belongs; nowhere else lists them.
+PLOT_KINDS = {
+    "main": "the campaign's starting hook and what follows from it",
+    "antagonist": "someone interfering with the character, or out for blood",
+    "mystery": "an open question the story turns on",
+    "conspiracy": "people working together in secret towards something",
+    "side": "something someone the character knows asked of them: a small story of its own",
+    "background": "a faction's or the world's own business, going on beside the character",
+}
+PLOT_KIND_ORDER = {kind: i for i, kind in enumerate(PLOT_KINDS)}
+PLOT_STATUSES = ("open", "completed", "failed")
 
 
 class PlotError(ValueError):
@@ -142,7 +153,7 @@ def plot_order(json_ops, plots: dict[str, Any] | None = None) -> list[str]:
     2. it involves the current place or someone in the scene;
     3. the soonest due time of a time clock linked to it; then event clocks, fullest first;
     4. the game time of its newest linked fact or update (newer first);
-    5. its kind (schemas.PLOT_KINDS order).
+    5. its kind (PLOT_KINDS order).
     """
     plots = plots if plots is not None else (json_ops.load_json(PLOTS) or {})
     overview = json_ops.load_json("campaign-overview.json") or {}

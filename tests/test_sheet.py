@@ -3,6 +3,9 @@ sections one level deep, look in three prose
 fields, personality with the Big Five as signed numbers, items as gear (seen) and
 inventory (hidden); what a person knows, feels or hides is facts, not fields."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from lib import sheet as S  # noqa: N812 (a short name for many calls)
@@ -28,6 +31,13 @@ def test_the_kinds_share_one_set_of_sections():
 def test_check_names_the_problem(sheet, kind, why):
     with pytest.raises(S.SheetError, match=why):
         S.check(sheet, kind)
+
+
+def test_the_sheets_of_the_test_campaign_fit_the_format(dcc_world):
+    campaign = Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
+    S.check(json.loads((campaign / "character.json").read_text(encoding="utf-8")), "player")
+    for npc in json.loads((campaign / "npcs.json").read_text(encoding="utf-8")).values():
+        S.check(npc, "npc")
 
 
 def test_big_five_is_ocean_with_signed_numbers():

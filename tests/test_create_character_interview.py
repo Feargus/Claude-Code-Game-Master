@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from lib.schemas import validate_character
+from lib import sheet
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMAND = ROOT / ".claude" / "commands" / "create-character.md"
@@ -58,5 +58,4 @@ def test_a_sheet_without_race_or_class_saves_and_validates(tmp_path):
     r = _save(world, {"identity": {"name": "Nameless"},
                       "stats": {"attributes": {"STR": 14, "AGI": 11, "VIG": 13}}})
     assert r.returncode == 0, r.stdout + r.stderr
-    ok, errs = validate_character(_sheet(world))
-    assert ok, errs
+    sheet.check(_sheet(world), "player")
