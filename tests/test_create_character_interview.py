@@ -15,7 +15,7 @@ def _cmd():
     return COMMAND.read_text(encoding="utf-8")
 
 
-HYBORIAN_RULESET = {"name": "The Hyborian Age", "active_agents": []}
+HYBORIAN_RULESET = {"name": "The Hyborian Age"}
 
 
 def _make_world(tmp_path, slug, ruleset):

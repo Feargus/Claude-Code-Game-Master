@@ -143,8 +143,7 @@ later facts), ask the player out of character before narrating or noting it.
 - **A campaign made from a book:** search it before making a new face or place: `gm-search.sh "<name or question>"`, by meaning (`-n 8` for more passages). For a new or important scene, `gm-lore.sh "<location>" [--important]` gives a chapter brief from the book. `gm-enhance.sh query` takes an entity's name, not a question.
 
 ## Specialist agents (spawn proactively, invisibly)
-npc-builder, world-builder, site-architect (lays out a site before a run),
-plot-weaver (Async plot planning, above).
+site-architect (lays out a site before a run), plot-weaver (Async plot planning, above).
 
 ## Output Format
 - Wounds: the body picture from `gm-body.sh show` (filled symbols are hits).

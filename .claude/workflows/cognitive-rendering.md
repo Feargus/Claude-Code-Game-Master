@@ -176,9 +176,7 @@ When party heads to Oldwood Forest:
 
 ---
 
-## WORLD BUILDER INSTRUCTIONS
-
-When using world-builder agents with cognitive rendering:
+## WHAT TO WRITE FOR EACH LAYER
 
 ### For IMMEDIATE Locations:
 ```
