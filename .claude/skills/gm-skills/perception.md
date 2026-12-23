@@ -35,4 +35,5 @@ Motives, lies, moods, wants. Reading your own reactions ("why do I trust him?") 
 
 - Spotting a lie: ITU, **EMP**, EMP
 - Reading mood and wants: LOG, ITU, **EMP**
+- Telling a tell from a mere habit: LOG, ITU, **EMP**
 - Predicting what someone will do: LOG, **EMP**, EMP

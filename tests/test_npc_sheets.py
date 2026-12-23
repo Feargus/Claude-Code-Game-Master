@@ -154,6 +154,48 @@ def test_a_person_can_start_as_a_sketch(world):
     assert "only a sketch" not in manager.show("Ruth Okonedo")
 
 
+def _named(*habits) -> str:
+    """A name whose lot is exactly these habits."""
+    from lib.sheet import drawn
+    return next(n for n in (f"Tod{i}" for i in range(200)) if drawn(n) == list(habits))
+
+
+def test_who_has_a_mannerism_or_a_tell_is_drawn_by_lot():
+    """From the name, so it is the same at every look: both, one or neither, as often as
+    each other. Then a habit the player notices gives nothing away by itself."""
+    from collections import Counter
+
+    from lib.sheet import drawn
+    lots = Counter(tuple(drawn(f"Person {i}")) for i in range(1000))
+    assert set(lots) == {(), ("mannerisms",), ("tells",), ("mannerisms", "tells")}
+    assert all(200 < n < 300 for n in lots.values())
+    assert drawn("Ruth Okonedo") == drawn("Ruth Okonedo")
+
+
+def test_the_card_asks_for_what_the_lot_gave_and_shows_when_each_is_seen(world):
+    from lib.cards import Cards
+    ws, camp = world
+    manager = NPCManager(ws)
+
+    def card(name):
+        return "\n".join(Cards(manager.json_ops).npc_card(name))
+
+    both, neither, tell = _named("mannerisms", "tells"), _named(), _named("tells")
+    for name in (both, neither):
+        assert manager.create_npc(name, "a cook", nowhere=True)
+    assert "a want, a mannerism and a tell" in card(both)
+    assert '--mannerisms "..." --tells "..."' in card(both)
+    assert "a want (by lot no mannerism, no tell)" in card(neither) and "--tells" not in card(neither)
+    assert manager.create_npc(tell, "a guard", fields={"voice": "hoarse"}, nowhere=True)
+    assert f'by lot they also have a tell: bash tools/gm-npc.sh set "{tell}" --tells "..."' in card(tell)
+    manager.set_fields(tell, {"tells": "stops chewing", "mannerisms": "hums"})
+    assert "by lot" not in card(tell)
+    assert "  tells (only when they lie or hide something): stops chewing" in card(tell)
+    assert "  mannerisms (at any time): hums" in card(tell)
+    manager.set_fields(neither, {"voice": "soft"})
+    assert "by lot" not in card(neither)
+
+
 def test_an_attitude_is_a_flagged_fact_and_the_newest_counts(world, capsys):
     """An attitude was a fact worded "How X regards Y: ...", told apart from other
     facts only by its wording. It is a fact flagged as an attitude, holding only

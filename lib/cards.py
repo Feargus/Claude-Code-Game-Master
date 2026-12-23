@@ -309,7 +309,8 @@ class Cards:
         if look:
             lines.append(f"  look: {look}")
         for label, value in (("voice", personality.get("voice")),
-                             ("tells", personality.get("tells")),
+                             ("mannerisms (at any time)", personality.get("mannerisms")),
+                             ("tells (only when they lie or hide something)", personality.get("tells")),
                              ("wants", personality.get("want")),
                              ("goal", status.get("goal")),
                              ("fears", personality.get("fears"))):
@@ -320,8 +321,7 @@ class Cards:
                              ("affiliation", identity.get("affiliation"))):
             if value:
                 lines.append(f"  {label}: {value}")
-        if not look and not personality:
-            lines.append(f"  {sheet_mod.sketch_line(name)}")
+        lines += [f"  {line}" for line in sheet_mod.to_give(name, npc)]
         visible = sheet_mod.visible_items(npc)
         if visible:
             lines.append(f"  gear: {', '.join(visible)}")

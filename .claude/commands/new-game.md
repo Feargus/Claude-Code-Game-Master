@@ -317,8 +317,9 @@ and facts, and the place's card lists it.
 
 **Give every NPC on the stage a look and a personality** in the opening (the PC gets
 theirs at `/create-character`): `physique`, `style`, `presence`, `big_five` and `voice`
-(`CLAUDE.md`, "An NPC's or the player's sheet fields", says what goes into each); `tells`,
-`want` and `fears` too if you know them. Ground them in the bible.
+(`CLAUDE.md`, "An NPC's or the player's sheet fields", says what goes into each); `want` and
+`fears` too if you know them. Ground them in the bible. Leave out `mannerisms` and `tells`:
+they are drawn by lot, and the cards say who has which.
 Only the people on this stage: the rest get theirs when they walk on
 (`gm-npc.sh set "<NPC>" --physique "..." ...`).
 

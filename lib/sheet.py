@@ -8,7 +8,7 @@ they can rely on the structure.
 
     identity     name, aliases, race, role, background, affiliation, factions (memberships)
     look         physique, style, presence
-    personality  big_five, demeanor, voice, tells, want, need, values, fears
+    personality  big_five, demeanor, voice, mannerisms, tells, want, need, values, fears
     stats        attributes, skills, traits, perks, luck (the player only); the world's
                  own rules (Bleed and the like) are kept apart: world_rules.py
     body         the player: zones, armor, cyberware
@@ -36,6 +36,7 @@ The places a sheet lives: the player in character.json, NPCs in npcs.json and
 mobs in mobs.json (both keyed by name; identity.name is the same name).
 """
 
+import random
 import re
 import sys
 from pathlib import Path
@@ -56,8 +57,8 @@ SECTIONS: dict[str, dict[str, str]] = {
                  "background": TEXT, "affiliation": TEXT,
                  "factions": LIST},          # memberships: [{"id": "lull", "secret": true}] (factions.py)
     "look": {"physique": TEXT, "style": TEXT, "presence": TEXT},
-    "personality": {"big_five": TEXT, "demeanor": TEXT, "voice": TEXT, "tells": TEXT,
-                    "want": TEXT, "need": TEXT, "values": TEXT, "fears": TEXT},
+    "personality": {"big_five": TEXT, "demeanor": TEXT, "voice": TEXT, "mannerisms": TEXT,
+                    "tells": TEXT, "want": TEXT, "need": TEXT, "values": TEXT, "fears": TEXT},
     "stats": {"attributes": DICT, "skills": DICT, "traits": DICT, "perks": DICT,
               "luck": DICT},
     "body": {"zones": DICT, "wounds": INT, "armor": LIST, "cyberware": LIST},
@@ -232,11 +233,34 @@ def look_line(sheet: dict[str, Any]) -> str:
 ITEM_PLACES = ("gear", "inventory")
 
 
-def sketch_line(name: str) -> str:
-    """What the GM reads where someone without a look or a personality comes up."""
-    return (f'only a sketch: before the player deals with them, give them a look, a voice, a tell and a want '
-            f'(bash tools/gm-npc.sh set "{name}" --physique "..." --voice "..." --tells "..." --want "..."), '
-            f'and what they hide, a fact only they hold')
+# Who has a mannerism and who a tell is drawn by lot, so that a habit the player notices
+# can be either: given the fields to fill in, a GM gives everyone both.
+HABITS = {"mannerisms": "mannerism", "tells": "tell"}
+
+
+def drawn(name: str) -> list[str]:
+    """Which of HABITS someone has: both, one or neither, with equal odds. Drawn from the
+    name, so it is the same at every look and nothing has to be stored."""
+    lot = random.Random(name).randrange(4)
+    return [habit for n, habit in enumerate(HABITS) if lot >> n & 1]
+
+
+def to_give(name: str, npc: dict[str, Any]) -> list[str]:
+    """What the GM still has to give someone before playing them, a line with its command
+    ([] if nothing): a look, a voice and a want to a mere sketch, and to anyone the habits
+    drawn for them."""
+    personality = npc.get("personality") or {}
+    missing = [habit for habit in drawn(name) if not personality.get(habit)]
+    habits = [f"a {HABITS[habit]}" for habit in missing]
+    flags = "".join(f' --{habit} "..."' for habit in missing)
+    command = f'bash tools/gm-npc.sh set "{name}"'
+    if personality or npc.get("look"):
+        return [f"by lot they also have {' and '.join(habits)}: {command}{flags}"] if missing else []
+    *first, last = ["a look", "a voice", "a want", *habits]
+    none = ", ".join(f"no {word}" for habit, word in HABITS.items() if habit not in missing)
+    return [f'only a sketch: before the player deals with them, give them {", ".join(first)} and {last}'
+            f'{f" (by lot {none})" if none else ""}, and what they hide, a fact only they hold: '
+            f'{command} --physique "..." --voice "..." --want "..."{flags}']
 
 
 def item(value: Any) -> dict[str, Any]:
@@ -302,7 +326,8 @@ TEXT_FIELDS = {
     "physique": ("look", "physique"), "style": ("look", "style"),
     "presence": ("look", "presence"),
     "big-five": ("personality", "big_five"), "demeanor": ("personality", "demeanor"),
-    "voice": ("personality", "voice"), "tells": ("personality", "tells"),
+    "voice": ("personality", "voice"), "mannerisms": ("personality", "mannerisms"),
+    "tells": ("personality", "tells"),
     "want": ("personality", "want"), "need": ("personality", "need"),
     "values": ("personality", "values"), "fears": ("personality", "fears"),
     "goal": ("status", "goal"),
@@ -316,7 +341,9 @@ FIELD_HELP = {
     "style": "look: outfit, aesthetic, scent", "presence": "look: how they carry themselves",
     "big-five": 'personality: the Big Five in OCEAN order, each -3 to 3 ("O1 C-2 E3 A-1 N2")',
     "demeanor": "personality: how they are with others", "voice": "personality: how they talk",
-    "tells": "personality: what gives them away", "want": "personality: what they want",
+    "mannerisms": "personality: a habit that means nothing and shows at any time",
+    "tells": "personality: what gives them away when they lie or hide something",
+    "want": "personality: what they want",
     "need": "personality: what they need, known to them or not",
     "values": "personality: what they hold to", "fears": "personality: what they are afraid of",
     "goal": "what they are after now",
