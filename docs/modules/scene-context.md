@@ -14,8 +14,6 @@ commands that change the scene (`lib/cards.py`). It is ordered by plot, because 
 are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in order:
 
 - **header**: the world's name, the place and the game time.
-- the **play style** lines, only where they differ from
-  what `CLAUDE.md` says by default.
 - **PLOTS**, every open plot, most pressing first (`plot_manager.plot_order`): where it
   stands (its one sentence), whose goal it is, its sketches (named, not built), its clocks,
   its consequences waiting for a recorded fact (`on_fact`; the scripts fire the others

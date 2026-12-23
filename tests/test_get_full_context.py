@@ -26,34 +26,6 @@ def test_a_consequence_in_no_plot_is_listed_there(dcc_world):
     assert f"  {cid[:4]} waits for: Carl comes back.\n    Then: The bouncer remembers." in ctx
 
 
-def test_the_brief_states_only_play_styles_that_differ_from_the_default(dcc_world):
-    """Pacing, failure, book inspiration, the action menu and images were five
-    lines in every brief, almost always saying the default that CLAUDE.md states
-    already (and the menu rule a second time). Only a preference that differs
-    from the default is printed."""
-    sm = SessionManager(dcc_world)
-    assert sm.get_preferences().get("action_menu") is True
-    ctx = sm.get_full_context()
-    for line in ("action menu", "Pacing:", "Failure:", "Inspiration", "Scene images"):
-        assert line not in ctx, line
-    sm.set_preference("action_menu", False)
-    assert SessionManager(dcc_world).get_preferences().get("action_menu") is False
-    assert "action menu OFF" in SessionManager(dcc_world).get_full_context()
-
-
-def test_choices_on_confirmation_says_exactly_three(dcc_world, capsys, monkeypatch):
-    """The choices CLI confirmation must match the exactly-three rule."""
-    import sys
-
-    import lib.session_manager as sm_mod
-
-    monkeypatch.setattr(sys, "argv", ["session_manager.py", "choices", "on"])
-    monkeypatch.setattr(sm_mod, "SessionManager", lambda: SessionManager(dcc_world))
-    sm_mod.main()
-    out = capsys.readouterr().out
-    assert "exactly three numbered" in out
-
-
 def test_pending_consequences_render_real_text_not_unknown(dcc_world):
     """Regression guard for the consequence-display bug.
 

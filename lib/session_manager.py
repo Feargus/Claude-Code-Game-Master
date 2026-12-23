@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-The session (gm-session.sh): where the party is, the play-style preferences and the brief.
+The session (gm-session.sh): where the party is, and the brief.
 Its other commands are defined beside what they do: a trip (travel.py), the opening
 (opening.py), the world tick (world_tick.py).
 """
@@ -8,7 +8,6 @@ Its other commands are defined beside what they do: a trip (travel.py), the open
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 # Add lib directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
@@ -18,11 +17,6 @@ from entity_manager import EntityManager
 
 class SessionManager(EntityManager):
     """Manage session operations. Inherits from EntityManager for common functionality."""
-
-    # Per-campaign play-style defaults. `action_menu` controls whether the GM ends
-    # each beat with exactly three numbered choices (on) or with the narration (off). Stored
-    # under overview.preferences; surfaced in get_full_context so the GM honors it.
-    DEFAULT_PREFERENCES = {"action_menu": True}
 
     def __init__(self, world_state_dir: str = None):
         super().__init__(world_state_dir)
@@ -39,28 +33,6 @@ class SessionManager(EntityManager):
     def get_timestamp(self) -> str:
         """Get formatted timestamp"""
         return datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
-
-    # ==================== Play-Style Preferences ====================
-
-    def get_preferences(self) -> dict[str, Any]:
-        """Return play-style preferences, defaults merged with any saved overrides."""
-        campaign = self.json_ops.load_json(self.campaign_file) or {}
-        prefs = dict(self.DEFAULT_PREFERENCES)
-        saved = campaign.get("preferences")
-        if isinstance(saved, dict):
-            prefs.update(saved)
-        return prefs
-
-    def set_preference(self, key: str, value: Any) -> dict[str, Any]:
-        """Persist a single play-style preference; returns the full merged prefs."""
-        campaign = self.json_ops.load_json(self.campaign_file) or {}
-        prefs = campaign.get("preferences")
-        if not isinstance(prefs, dict):
-            prefs = {}
-        prefs[key] = value
-        campaign["preferences"] = prefs
-        self.json_ops.save_json(self.campaign_file, campaign)
-        return self.get_preferences()
 
     # ==================== Party Movement ====================
 
@@ -130,9 +102,6 @@ def build_parser():
     travel.add_command(sub)
     p = sub.add_parser('header', help="the header, a reply's last line in play, from the records")
     p.set_defaults(run=_header)
-    p = sub.add_parser('choices', help="the action menu, three numbered options after a beat: on, off, or shown")
-    p.add_argument('value', nargs='?', choices=['on', 'off', 'toggle'], help="without it: which it is now")
-    p.set_defaults(run=_choices)
     opening.add_command(sub)
     world_tick.add_commands(sub)
     return parser
@@ -150,19 +119,6 @@ def _context(_args) -> int:
 def _header(_args) -> int:
     import header
     print(header.line(SessionManager().json_ops))
-    return 0
-
-
-def _choices(args) -> int:
-    manager = SessionManager()
-    on = manager.get_preferences().get('action_menu', True)
-    if args.value is None:
-        print(f"Action menu is {'on' if on else 'off'}.")
-        return 0
-    on = not on if args.value == 'toggle' else args.value == 'on'
-    manager.set_preference('action_menu', on)
-    print("Action menu turned on. Beats will end with exactly three numbered choices." if on else
-          "Action menu turned off. Beats will end with the narration: no choices, no closing question.")
     return 0
 
 

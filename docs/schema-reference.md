@@ -53,7 +53,6 @@ in UTC.
                       "previous_location": "The Ledger Hall"},
   "scene": {"location": "The Saffron House#Ilaria's Room", "present": ["Jory Fenn"],
             "listening": ["faction:houses"]},
-  "preferences": {"action_menu": true},
   "opened": "1311-04-12T19:30"
 }
 ```

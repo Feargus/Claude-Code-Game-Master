@@ -7,7 +7,6 @@
 
 import sys
 from pathlib import Path
-from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -47,7 +46,7 @@ class Brief:
     # consequences waiting in it and what the character doesn't know of it; then
     # what belongs to no plot; the character; the world; the scene; then the
     # newest facts not shown above, so the cards don't repeat them.
-    SECTIONS = ("header", "play_style", "plots", "unplotted",
+    SECTIONS = ("header", "plots", "unplotted",
                 "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns",
                 "voice", "scene", "latest")
     SECRETS_PER_PLOT = 5     # what the character doesn't know, newest first
@@ -60,10 +59,6 @@ class Brief:
         self.campaign_file = session.campaign_file
         self.character_file = session.character_file
         self._wsd = session._wsd
-
-    # What the brief asks of the session (kept there: moves use them too).
-    def get_preferences(self) -> dict[str, Any]:
-        return self.session.get_preferences()
 
     def text(self) -> str:
         return self.get_full_context()
@@ -97,17 +92,6 @@ class Brief:
                      + (describe(now) if now else 'not set yet (gm-time.sh set "YYYY-MM-DD HH:MM")'))
         self.campaign = campaign
         self.location = location
-        return lines
-
-    def _section_play_style(self) -> list[str]:
-        lines = []
-        # --- Play style: only what differs from the defaults CLAUDE.md states ---
-        # (action menu on). A line that only repeated CLAUDE.md cost 300 tokens a brief and
-        # drifted from it.
-        if not self.get_preferences().get("action_menu", True):
-            lines.append("Play style: action menu OFF — no numbered choices and no closing "
-                         "question: the narration stops where the player could act. The player "
-                         "drives freely. (Toggle: /gm choices on|off)")
         return lines
 
     def _section_voice(self) -> list[str]:

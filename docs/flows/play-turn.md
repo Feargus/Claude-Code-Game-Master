@@ -17,15 +17,14 @@ the harness adds over "a model pretending to be a GM" lives in the first and fou
    Dice only ever come from `lib/dice.py`, one roll per command, never inlined.
 4. **PERSIST** — write every state change *before* narrating. See
    [persist before narrate](../conventions/persist-before-narrate.md).
-5. **NARRATE** — prose length matched to the beat, and the action menu on or off per the
-   player's stored preference.
+5. **NARRATE** — prose length matched to the beat; the narration stops where the player could
+   act, with no menu of options and no closing question.
 
 When the beat needs a face or place that is not in the journal yet,
 `gm-npc.sh create` or `gm-location.sh add` (in a campaign from a book, search it
-first), then narrate. Do not
-scrape ahead. The campaign file is a journal; `move` already creates a blank
-destination, and first visit already asks the book for a brief. See
-[the dream](../conventions/the-dream.md).
+first), then narrate. The world is written down as play reaches it, not ahead: `move` takes the
+party only to a place that is on record with a description, and on a first visit the output has
+what the book says of it, if there is a book. See [the dream](../conventions/the-dream.md).
 
 ## Three things fire without anyone asking
 

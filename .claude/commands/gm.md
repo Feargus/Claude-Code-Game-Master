@@ -8,7 +8,6 @@
 | `/gm cliffhanger` | STOPPING FOR NOW, ending on a cliffhanger |
 | `/gm world` | OFF-SCREEN DEVELOPMENTS (does not stop play) |
 | `/gm world cliffhanger`, `/gm cliffhanger world` | OFF-SCREEN DEVELOPMENTS first, then STOPPING FOR NOW on a cliffhanger |
-| `/gm choices [on\|off\|toggle]` | run `bash tools/gm-session.sh choices <arg>`, confirm the new play style, and go on with the scene in it |
 
 ---
 
@@ -106,8 +105,8 @@ During a fight, convey who is acting, each enemy's state (wounded, disabled part
 
 ## PLAY
 
-From here on, every turn follows `CLAUDE.md`: the core loop, the dice, persistence and
-the play style the brief reports.
+From here on, every turn follows `CLAUDE.md`: the core loop, the dice, persistence and the
+output format.
 
 ---
 
