@@ -66,9 +66,8 @@ def test_a_clashing_alias_refuses_the_npc(world, capsys):
 
 
 def test_a_common_word_is_no_alias(world, capsys):
-    """'the flat' would make 'Dessa's flat' read as the same place (the What Remains
-    opening); a short proper name, or a number, is fine. Added later, a common word
-    is refused; given when a record is made, it is left out with a note, so the
+    """'the flat' would make 'Dessa's flat' read as the same place; a short proper
+    name, or a number, is fine. Added later, a common word is refused; given when a record is made, it is left out with a note, so the
     record (a whole opening) isn't thrown away for it."""
     ws, camp = world
     ops = JsonOperations(str(camp))

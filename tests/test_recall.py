@@ -182,10 +182,9 @@ CELL = "Narrow, with one steel bunk behind a scratched polymer door."
 
 def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, monkeypatch,
                                                                        capsys):
-    """The rooms of one site share where they are and what they are like (Tithonus:
-    the Wardhouse's Hearing Room refused as its Inquiry Office, 0.72): a room needs
-    SAME_SITE_MEANING to read like another room of its site; places outside a site
-    SAME_MEANING, as before."""
+    """The rooms of one site share where they are and what they are like (a hearing
+    room and an inquiry office of one building: 0.72): a room needs SAME_SITE_MEANING
+    to read like another room of its site; places outside a site SAME_MEANING."""
     from lib.location_manager import LocationManager
     from lib.recall import SAME_MEANING, SAME_SITE_MEANING
     assert SAME_MEANING < 0.71 < 0.73 < SAME_SITE_MEANING
@@ -365,8 +364,7 @@ LATER = "Carl watches Tandy at the bay lockers, half into a hull suit, alone, wi
 ])
 def test_a_moment_of_the_same_scene_is_named_only_when_much_closer(
         dcc_world, monkeypatch, capsys, text, place, minutes, named):
-    """A scene's moments share people, place and things, so they read alike (Tithonus,
-    the engineering bay): an earlier fact at the same site within the hour is named
+    """A scene's moments share people, place and things, so they read alike: an earlier fact at the same site within the hour is named
     from SCENE_TWIN_NOTE, one from elsewhere or longer ago from TWIN_NOTE."""
     from datetime import datetime, timedelta
 
@@ -406,7 +404,7 @@ def test_an_edit_is_not_checked_for_repeats_again(dcc_world, monkeypatch, capsys
 
 
 def test_a_fact_that_reads_like_a_waiting_consequence_names_it(dcc_world, monkeypatch, capsys):
-    """The man in the lobby (What Remains): what a consequence was to bring was
+    """The man in the lobby: what a consequence was to bring was
     played before its trigger, and would have happened twice. A resolved one is
     no longer named."""
     from lib.consequence_manager import ConsequenceManager
@@ -430,7 +428,7 @@ def test_a_fact_that_reads_like_a_waiting_consequence_names_it(dcc_world, monkey
 
 
 def test_what_a_full_clock_brings_needs_a_closer_fact(dcc_world, monkeypatch, capsys):
-    """A faction's plan reads like what its clock brings when full (Tithonus): the
+    """A faction's plan reads like what its clock brings when full: the
     facts leading up to an outcome are named from OUTCOME_NOTE, a sign on the same
     clock from EVENT_NOTE."""
     from lib.consequence_manager import ConsequenceManager
@@ -460,7 +458,7 @@ def test_what_a_full_clock_brings_needs_a_closer_fact(dcc_world, monkeypatch, ca
 
 def test_a_new_consequence_or_clock_that_reads_like_one_waiting_is_named(dcc_world):
     """Thale's team summoned to Kettle Yard while the clock still brought it to the
-    flat (What Remains): the same event, twice. A sign on its own clock is meant
+    flat: the same event, twice. A sign on its own clock is meant
     to resemble the clock's outcome and is not named."""
     import os
     env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world), GM_EMBEDDER="fake")

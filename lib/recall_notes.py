@@ -40,7 +40,7 @@ the same clock are left out: a sign is meant to resemble the clock's outcome.
 
 A plot or a person from CONFIDENT up is not suggested but linked at once, and the
 output says so with the command to undo it: a wrong link costs less than a missing
-one. The thresholds are set from playtests (recall-check.log below). A
+one. The thresholds are set from what play showed (recall-check.log below). A
 consequence is only ever named: the GM fires it.
 
 Every comparison worth a look goes into `recall-check.log` in the campaign folder,
@@ -55,24 +55,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-TRIGGER_NOTE = 0.65         # the Long Hull playtest's nine wrong matches scored 0.51–0.62
+TRIGGER_NOTE = 0.65         # nine wrong matches in play scored 0.51–0.62
 PLOT_NOTE, PLOT_MARGIN = 0.45, 0.05
 ABOUT_NOTE = 0.55
-TWIN_NOTE = 0.80            # What Remains: a repeat 0.83, the next beat of the same scene
-                            # (no repeat) 0.70–0.77; the Long Hull's "X told Y …" facts
-                            # and their twins 0.66–0.81, which tell --from records now
-SCENE_TWIN_NOTE = 0.85      # Tithonus: moments of one scene (same site, within the hour)
+TWIN_NOTE = 0.80            # in play: a repeat 0.83, the next beat of the same scene (no
+                            # repeat) 0.70–0.77
+SCENE_TWIN_NOTE = 0.85      # in play: moments of one scene (same site, within the hour)
                             # 0.74–0.81 as each other's closest, a repeat from another
                             # scene 0.84; a first guess
 SCENE_TIME = 3600           # seconds of game time two facts of one scene lie apart at most
-EVENT_NOTE = 0.60           # What Remains: Dessa's report of the man in the lobby and the
-                            # consequence that was to bring him 0.63, any other fact and a
+EVENT_NOTE = 0.60           # in play: the report of a man in the lobby and the consequence
+                            # that was to bring him 0.63, any other fact and a
                             # waiting consequence at most 0.53; a consequence and the clock
                             # it overtook 0.69, any other pair at most 0.58
-OUTCOME_NOTE = 0.75         # Tithonus: what a full clock brings against the facts leading
+OUTCOME_NOTE = 0.75         # in play: what a full clock brings against the facts leading
                             # to it (a faction's plan, the hearing set, an offer to help)
                             # 0.59–0.71, none its event; a first guess above them
-CASE_NOTE = 0.50            # a first guess: Tithonus's facts against sample cases written
+CASE_NOTE = 0.50            # a first guess: a campaign's facts against sample cases written
                             # without the character's name, the right ones 0.43–0.54, the
                             # nearest wrong one 0.47; its cases from play matched 27 of the
                             # next 44 facts, up to 0.77 and none rightly

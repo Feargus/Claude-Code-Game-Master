@@ -4,7 +4,7 @@
 `facts.json` in a campaign's folder is a plain list; a fact's id ("f12") counts
 them up, so the list is in id order. Every script that reads or writes the facts
 goes through this module, which imports only json_ops.py, so each can import it
-at the top. A file that holds its facts by category is refused.
+at the top. A file that isn't such a list is refused.
 
 `removed-facts.json` holds the facts the GM removed (`gm-note.sh remove`), each
 with when it was removed. Nothing reads them in play; they keep their ids, so an
@@ -32,14 +32,13 @@ class FactsError(JsonFileError):
 
 def as_list(data: Any, where: str = FILE) -> list[dict[str, Any]]:
     """The content of a facts file as its list of facts. An empty file's content
-    ({} or nothing) is no facts; the old form, by category, raises FactsError."""
+    ({} or nothing) is no facts; anything else but a list raises FactsError."""
     if not data:
         return []
     if isinstance(data, list):
         return data
     raise FactsError(
-        f"{where} holds its facts by category, a form that no longer loads: start a new "
-        f"campaign (/gm).")
+        f"{where} is not a list of facts, so it can't be read.")
 
 
 def load(json_ops) -> list[dict[str, Any]]:

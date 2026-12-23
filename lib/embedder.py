@@ -2,7 +2,7 @@
 
 A vector (an embedding) stands for what a text means; texts that mean similar
 things get vectors that point the same way, so "the clown" finds "Pagliacci took
-off his makeup and wept". Chosen by a benchmark on a Raspberry Pi 4 (2026-11-15):
+off his makeup and wept". Measured on a Raspberry Pi 4:
 0.5 GB of RAM, about 6 s to load, about 0.8 s per text.
 
 Part of the game: recording a fact needs it (`require_embedder`).

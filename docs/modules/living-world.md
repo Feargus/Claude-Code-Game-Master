@@ -4,15 +4,15 @@
 
 Three systems claim to run without the player: consequences fire on triggers, threat
 clocks tick toward a beat, and a between-sessions world tick advances off-screen
-developments. **They are wired to very different degrees.** Verified 2026-08-13:
+developments. **They are wired to very different degrees:**
 
 | System | Automatic trigger | How it actually runs |
 |---|---|---|
 | Consequences | **Yes** | `gm-time.sh advance` checks them at each moment of its walk (below), `set` once, `gm-session.sh move` at each place it passes and at the destination (between them only the time can fire one) |
-| Threat clocks | **Time-clocks: yes** (since 2026-08-13) | `gm-time.sh advance <duration>` (or `set`) moves the campaign's `game_time`, and every `advance_on: "time"` clock is recomputed from it: it stores `starts_at` and `due_at`, and its filled share is the share of that span that has passed. A clock with no due time gets one day per segment. Event clocks stay manual: `gm-clock.sh advance "<name>" [--ticks N]`; a time clock is refused there, since a push by hand would only stall it until time caught up. A time clock is sped up or slowed down by moving its due time instead: `gm-clock.sh due "<name>" --earlier|--later <duration>` (or `--due-in`, `--due`). The start stays, and the clock is recomputed at once, so bringing it forward may fill segments and fire them on the spot; pushing it back never empties it. Filling one fires its consequence (below) |
-| World tick | **No** — GM-invoked by design (`/gm world`) | the developments are a model call; `gm-session.sh world-tick <<'EOF'` (the JSON, then `EOF`) records each as a fact, plus an optional consequence (with real triggers) and/or clock (since 2026-11-06; before, each was a consequence with no usable trigger), is all-or-nothing, warns (naming the overflow) when the count exceeds the advisory cap of 3, and stays logged / rollback-able. Before 2026-08-13 `WorldTick` had no caller at all |
+| Threat clocks | **Time-clocks: yes** | `gm-time.sh advance <duration>` (or `set`) moves the campaign's `game_time`, and every `advance_on: "time"` clock is recomputed from it: it stores `starts_at` and `due_at`, and its filled share is the share of that span that has passed. A clock with no due time gets one day per segment. Event clocks stay manual: `gm-clock.sh advance "<name>" [--ticks N]`; a time clock is refused there, since a push by hand would only stall it until time caught up. A time clock is sped up or slowed down by moving its due time instead: `gm-clock.sh due "<name>" --earlier|--later <duration>` (or `--due-in`, `--due`). The start stays, and the clock is recomputed at once, so bringing it forward may fill segments and fire them on the spot; pushing it back never empties it. Filling one fires its consequence (below) |
+| World tick | **No** — GM-invoked by design (`/gm world`) | the developments are a model call; `gm-session.sh world-tick <<'EOF'` (the JSON, then `EOF`) records each as a fact, plus an optional consequence (with real triggers) and/or clock, is all-or-nothing, warns (naming the overflow) when the count exceeds the advisory cap of 3, and stays logged / rollback-able. |
 
-**The walk, and where time stops (since 2026-11-18, `lib/time_walk.py`, `lib/time_stops.py`).**
+**The walk, and where time stops (`lib/time_walk.py`, `lib/time_stops.py`).**
 `advance` doesn't jump: every source of change says when it next changes (a time
 clock's next segment, each world rule's block `next_time`, the time-of-day words a
 waiting consequence is on), and the step goes from one such moment to the next,
@@ -78,7 +78,7 @@ session brief and the place brief, so `on_npc` fires only for NPCs the GM put in
 scene (`gm-scene.sh enter`, which also runs the tick at once). See
 [scene context](scene-context.md).
 
-## Async plot planning — the plot desk (since 2026-08-16)
+## Async plot planning — the plot desk
 
 Mid/long-game planning gained a live plot-creation path and an async worker. Two facts
 that span files:

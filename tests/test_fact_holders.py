@@ -209,7 +209,7 @@ def test_a_fact_someone_here_knows_happened_here(dcc_world):
 
 
 def test_a_fact_nobody_here_knows_happened_elsewhere(dcc_world, capsys):
-    """Teo's errand while Ish slept (What Remains, f38-f40) was put in Ish's flat:
+    """Teo's errand while Ish slept was put in Ish's flat:
     none of its holders was there. Such a fact gets no place, and the check line
     says how to give it one."""
     nm = NoteManager(dcc_world)
@@ -251,7 +251,7 @@ def test_where_a_fact_happened_can_be_changed(dcc_world):
 
 
 def test_a_holder_put_there_by_mistake_is_taken_off(dcc_world):
-    """Solt still in the scene list after she had left (Tithonus): the fact named
+    """Solt still in the scene list after she had left: the fact named
     her as a holder. `holders --remove` corrects it in one call, keeping the fact's
     id, and takes her out of its tellings; anyone who doesn't hold it, and nothing
     changes."""

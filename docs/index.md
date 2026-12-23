@@ -1,7 +1,5 @@
 # docs
 
-*Claude, 2026-11-19.*
-
 These pages are for people, not for the GM. The goal is to explain, in plain and short
 words, what each part of the game does: which systems there are, which of them run by
 themselves, and which levers you can pull by hand to change how the game plays.

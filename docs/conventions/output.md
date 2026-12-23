@@ -1,8 +1,7 @@
 # Output: what the commands print
 
-*Claude, 2026-11-22. A target, not a description: new output follows it, and older output
-moves over when its module is touched for another reason, as the error style did. No
-conversion pass. "Where we are" at the end lists what is still to move.*
+*A target, not a description: new output follows it, and older output moves over when its
+module is touched for another reason. "Where we are" at the end lists what is still to move.*
 
 ## Who reads it
 
@@ -23,7 +22,7 @@ skips the one that mattered.
 
 So output is short, readable text that says what happened and what to do next. There is
 no machine format: the tests call the Python functions, not the commands, and no script
-parses a command's output (there is no `--json`: removed 2026-11-22).
+parses a command's output (there is no `--json`).
 
 ## Streams and exit codes
 
@@ -118,7 +117,7 @@ Put before the text they mark, in square brackets, upper case.
 
 `SECRET` and `HIDDEN` mean one thing each: today both words also name a second thing (a
 membership, a rule's value). The character is part of the public but not of the street
-(decided 2026-11-22, for now: the street is not properly built yet), so a fact the street
+(for now: the street is not properly built yet), so a fact the street
 knows is still hidden from the character.
 
 ## Errors
@@ -158,7 +157,7 @@ files. A new idea gets its word here before it is used.
 | **the character** | The player's character, in text | the player, the PC |
 | **currency** | What amounts are shown in (the world bible's word) | credits (only the data's name) |
 
-## Where we are (2026-11-24)
+## Where we are
 
 - Markers still in the code that this retires: `FACTION TURNS OWED` (the brief) and
   `Do now:` (`[DO]`).

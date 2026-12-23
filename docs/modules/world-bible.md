@@ -1,7 +1,5 @@
 # The world bible
 
-*Claude, 2026-12-22.*
-
 `world-bible.json` is what a world is and how it is told: what makes playing Dune feel
 like Dune rather than fantasy in a desert. It is written when the world is made, and the
 GM reads it at the start of every session. The fields are in the

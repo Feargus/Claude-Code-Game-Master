@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The repo's own world rules for factions (design-notes.md → "Factions", "Faction
-turns and power"): every campaign with factions has them, the same everywhere.
+"""The repo's own world rules for factions: every campaign with factions has them, the same
+everywhere.
 
 - Power: four counters held by factions, 0 to 10: Military, Economic, Political,
   Covert. A faction acts with one of them, and a contest compares the same power on
@@ -8,7 +8,7 @@ turns and power"): every campaign with factions has them, the same everywhere.
 - Relation: one counter held by a pair of factions (`pair:hardtop+kin`), −5 to +5,
   the same both ways.
 - Faction turns: a bag held by the world that drives the factions as game time
-  passes (design-notes.md, "The faction bag"). Per faction it holds 3 tokens of its
+  passes. Per faction it holds 3 tokens of its
   own, 1 job token (`job:<id>`) and 2 blanks; the character's people have a
   faction's share too, 4 `people` tokens and 2 blanks; and there is a joker. One is
   drawn every 6 h + 25 h ÷ the number of factions, without replacement; with fewer

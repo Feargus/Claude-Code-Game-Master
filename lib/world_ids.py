@@ -297,8 +297,8 @@ class WorldIds:
         being made: an alias the name check already finds as `name` (case,
         punctuation, a leading 'the' or 'Saint') adds nothing, and a common word
         ("the flat") is no name (check_alias). A record is made without them rather
-        than refused: in the playtests one such alias ("the Underpass", "Ayo's",
-        "the flat") threw away a whole opening. Added later (change_aliases), a
+        than refused: one such alias ("the Underpass", "Ayo's", "the flat") would
+        throw away a whole opening. Added later (change_aliases), a
         common word is refused."""
         own = normalize_entity_name(name)
         kept, notes = [], []

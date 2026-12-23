@@ -155,7 +155,7 @@ def test_gm_time_persists_to_the_pinned_campaign_from_a_foreign_cwd(active_fixtu
     assert result.returncode == 0, result.stdout + result.stderr
 
     overview = json.loads((active_fixture_campaign / "campaign-overview.json").read_text())
-    assert overview["time_of_day"] == "Dusk"
+    assert overview["game_time"] == "2187-10-26T19:30"
     assert not (foreign_cwd / "world-state").exists()
 
 

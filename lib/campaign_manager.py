@@ -75,8 +75,8 @@ class CampaignManager:
         campaigns_dir. "../rag" and absolute paths are directories too, and a
         caller that joins the result back onto campaigns/ (`delete`) would then
         delete outside the campaign tree entirely.
-        _slugify used to make that impossible by stripping slashes and dots;
-        resolving real folder names has to refuse it explicitly.
+        _slugify strips slashes and dots, but the name of a real folder doesn't go
+        through it, so such a name is refused here.
 
         Matching runs against the real directory listing rather than is_dir():
         on a case-insensitive filesystem (macOS) is_dir() says yes to "Conan"
@@ -334,8 +334,6 @@ class CampaignManager:
         if not preserve_existing or not overview_path.exists():
             overview = {
                 "campaign_name": campaign_name,
-                "current_date": "",
-                "time_of_day": "",
                 "player_position": {
                     "current_location": None,
                     "previous_location": None

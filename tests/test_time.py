@@ -82,13 +82,19 @@ def test_advance_needs_a_time_to_start_from(dcc_world):
         TimeManager(dcc_world).advance(10)
 
 
-def test_set_writes_the_time_and_both_words(dcc_world):
+def test_only_the_game_time_is_stored_and_the_words_come_from_it(dcc_world):
     TimeManager(dcc_world).set_time(parse_time("2187-10-26 19:30"))
     overview = json.loads((Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
                            / "campaign-overview.json").read_text())
     assert overview["game_time"] == "2187-10-26T19:30"
-    assert overview["time_of_day"] == "Dusk"
-    assert overview["current_date"] == "Friday, 26 October 2187"
+    assert "time_of_day" not in overview and "current_date" not in overview
+    from lib.session_manager import SessionManager
+    assert "| Time: 19:30 (Dusk), Friday, 26 October 2187\n" in SessionManager(dcc_world).get_full_context()
+
+
+def test_the_brief_says_that_a_campaign_has_no_time_yet(dcc_world):
+    from lib.session_manager import SessionManager
+    assert "| Time: not set yet (gm-time.sh set" in SessionManager(dcc_world).get_full_context()
 
 
 def test_a_short_walk_leaves_a_four_day_clock_alone(dcc_world):

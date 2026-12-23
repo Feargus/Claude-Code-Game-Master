@@ -32,6 +32,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+
 FIELDS = ("axes", "start", "rates", "regions")
 HOLDS = True
 REGION_FIELDS = ("name", "where", "text", "effects", "when_off", "gm")
@@ -39,10 +41,6 @@ _COMPARE = re.compile(r"^\s*(?P<left>[^<>=]+?)\s*(?P<op><=|>=|==|<|>)\s*(?P<righ
 _RIGHT = re.compile(r"^(?P<axis>.+?)\s*(?P<sign>[+-])\s*(?P<num>\d+)$")
 OPS = {"<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b,
        ">=": lambda a, b: a >= b, "==": lambda a, b: a == b}
-
-
-def _is_int(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def parse(where: str, axes) -> list[tuple]:
@@ -86,13 +84,13 @@ def check(rule: dict[str, Any], problems: list[str]) -> None:
     import rule_time
     axes = rule.get("axes")
     if not (isinstance(axes, dict) and len(axes) == 2 and all(
-            isinstance(span, list) and len(span) == 2 and all(_is_int(v) for v in span)
+            isinstance(span, list) and len(span) == 2 and all(is_int(v) for v in span)
             and span[0] < span[1] for span in axes.values())):
         problems.append('\'axes\' are two: {"Chrome": [0, 10], "Anchor": [0, 10]}')
         return
     start = rule.setdefault("start", {a: span[0] for a, span in axes.items()})
     if not isinstance(start, dict) or set(start) != set(axes) or not all(
-            _is_int(start[a]) and axes[a][0] <= start[a] <= axes[a][1] for a in axes):
+            is_int(start[a]) and axes[a][0] <= start[a] <= axes[a][1] for a in axes):
         problems.append(f"'start' gives each axis a value in its range: {', '.join(axes)}")
     rates = rule.get("rates", {})
     if not isinstance(rates, dict) or set(rates) - set(axes):
@@ -201,7 +199,7 @@ def change_lines(json_ops, report: dict[str, Any], indent: str = "") -> list[str
     rule = world_rules.find_rule(json_ops, report["rule"])
     who = world_rules.holder_name(json_ops, report["holder"])
     at = ", ".join(f"{a} {v}" for a, v in report["point"].items())
-    mark = "" if report["known"] else f"  {world_rules.HIDDEN}"
+    mark = if_hidden(report["known"])
     lines = [f"{indent}{rule['name']} ({who}): {report['axis']} {report['before']} → "
              f"{report['after']} (now {at}){mark}"]
     by_name = {r["name"]: r for r in rule["regions"]}
@@ -221,9 +219,8 @@ def change_lines(json_ops, report: dict[str, Any], indent: str = "") -> list[str
 def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     import rule_time
     import world_rules
-    hidden = "" if rule.get("known", True) else f"; {world_rules.HIDDEN}"
     axes = " × ".join(f"{a} {lo}–{hi}" for a, (lo, hi) in rule["axes"].items())
-    lines = [f"{rule['name']} (plane: {axes}, held by {world_rules._kinds(rule)}{hidden}): "
+    lines = [f"{rule['name']} (plane: {axes}, held by {world_rules._kinds(rule)}{hidden_word(rule)}): "
              f"{rule['summary']}",
              f"  When: {rule['when']}"]
     if rule.get("notes"):
@@ -232,20 +229,19 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
         lines.append(f"  Rate of {axis}: {rule_time.describe(rate)}, by itself as game time passes.")
     for region in rule["regions"]:
         lines.append(f"  {region['name']} ({region['where']}): {region['text']}")
-    holder = "" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"'
+    holder = holder_word(rule)
     lines.append(f'  Command: gm-rule.sh change "{rule["name"]}"{holder} --axis '
                  f'<{"|".join(rule["axes"])}> +N|-N')
     state = world_rules.load_state(json_ops)
     if holders is None:
-        holders = [h for h in ("player", "world") if h in rule["held_by"]]
-        holders += [h for h, values in state.items() if rule["name"] in values and h not in holders]
+        holders = world_rules.holders_of(json_ops, rule, state)
     for holder in holders:
         stored = world_rules.entry(json_ops, rule, holder, state)
         at = ", ".join(f"{a} {v}" for a, v in stored["axes"].items())
         by_name = {r["name"]: r for r in rule["regions"]}
         on = "; ".join(f"{n}: {by_name[n]['text']}" for n in stored.get("on") or []
                        if n in by_name) or "no region"
-        mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+        mark = if_hidden(world_rules.is_known(rule, stored))
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {at} ({on}){mark}")
     return lines
 
@@ -255,7 +251,7 @@ def holder_line(rule: dict[str, Any], stored: dict[str, Any]) -> str:
     at = ", ".join(f"{a} {v}" for a, v in stored["axes"].items())
     by_name = {r["name"]: r for r in rule["regions"]}
     on = "; ".join(f"{n}: {by_name[n]['text']}" for n in stored.get("on") or [] if n in by_name)
-    mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+    mark = if_hidden(world_rules.is_known(rule, stored))
     return f"{rule['name']}: {at} (plane): {on or 'no region'}{mark}"
 
 
@@ -286,7 +282,7 @@ def start(json_ops, rule: dict[str, Any], value) -> dict[str, int]:
     for axis, number in value.items():
         axis = find_axis(rule, axis)
         low, high = rule["axes"][axis]
-        if not _is_int(number) or not low <= number <= high:
+        if not is_int(number) or not low <= number <= high:
             raise world_rules.RulesError(f"{rule['name']}'s {axis} goes from {low} to {high}, "
                                          f"not {number!r}.")
         point[axis] = number

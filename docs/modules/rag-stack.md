@@ -12,7 +12,7 @@ Two independent retrieval paths over the same book. They do not share an index.
 | Returns | passage text, with cosine distances | pointers `{index, title, score}` |
 | Feeds | `gm-search.sh`, what the book says of a person (`gm-npc.sh show`) or a place | [the Loremaster](campaign-memory.md) (`gm-lore.sh`, a first visit) |
 
-## Indexing (rebuilt 2026-11-16)
+## Indexing
 
 `gm-extract.sh prepare` (from `/import`) extracts the text, cuts it into pieces and stores
 them in seconds; a background job (`vector_store.index_job`: one at a time, a lock) embeds
@@ -46,7 +46,7 @@ and a query that finds nothing look alike from outside. `gm-recall.sh status` te
 ## The chapter index finds chapters by meaning, keywords as the fallback
 
 The Loremaster (`gm-lore.sh`) finds the chapter a place belongs to, then reads it whole. By
-meaning since 2026-11-16: the 12 indexed pieces closest to the question vote for the
+meaning: the 12 indexed pieces closest to the question vote for the
 chapters they lie in (their similarity added up), so it needs no index of its own, and a
 chapter longer than the model reads is no problem. On the test book, "the swamp where
 ponies sink" finds Chapter 7 (the pony in the Grimpen Mire) by meaning and Chapter 3 by

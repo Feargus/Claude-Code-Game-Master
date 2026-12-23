@@ -1,5 +1,4 @@
-"""Standing: how each faction regards the character (design-notes.md → "Factions",
-step 4a). A world rule with a fixed name, a counter held by factions. A faction can
+"""Standing: how each faction regards the character. A world rule with a fixed name, a counter held by factions. A faction can
 have its own resting point (`gm-rule.sh rate --toward`), a value changes at once
 (`gm-rule.sh change`), and a consequence can carry the same rule effects a rule's
 results have: change a value, a rate, or move the point.

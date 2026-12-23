@@ -83,20 +83,18 @@ class Brief:
         lines = []
 
         # --- Campaign header ---
+        from game_time import current_time
+        from time_manager import describe
         campaign = self.json_ops.load_json(self.campaign_file) or {}
         world = self.json_ops.load_json("world-bible.json") or {}
-        campaign_name = world.get('name') or campaign.get('name') or campaign.get('campaign_name') or 'Unknown Campaign'
+        campaign_name = world.get('name') or campaign.get('campaign_name') or 'Unknown Campaign'
         location = campaign.get('player_position', {}).get('current_location', 'Unknown')
-        time_of_day = campaign.get('time', {}).get('time_of_day', campaign.get('time_of_day', ''))
-        current_date = campaign.get('time', {}).get('current_date', campaign.get('current_date', ''))
-        game_time = campaign.get('game_time') or ''
-        if len(game_time) >= 16:
-            time_of_day = f"{time_of_day} ({game_time[11:16]})"
-        time_str = f"{time_of_day}, {current_date}" if time_of_day and current_date else time_of_day or current_date or 'Unknown'
+        now = current_time(self.json_ops)
 
         lines.append("=== SESSION CONTEXT ===")
         lines.append(f"Campaign: {campaign_name}")
-        lines.append(f"Location: {location} | Time: {time_str}")
+        lines.append(f"Location: {location} | Time: "
+                     + (describe(now) if now else 'not set yet (gm-time.sh set "YYYY-MM-DD HH:MM")'))
         self.campaign = campaign
         self.location = location
         return lines
@@ -270,11 +268,7 @@ class Brief:
         return sheet_mod.name(self.json_ops.load_json("character.json") or {}) or "The character"
 
     def _open_consequences(self) -> list[dict]:
-        store = self.json_ops.load_json("consequences.json") or {}
-        if isinstance(store, list):
-            return [c for c in store if isinstance(c, dict)]
-        return [c for section in ("active", "pending") for c in store.get(section) or []
-                if isinstance(c, dict)]
+        return (self.json_ops.load_json("consequences.json") or {}).get("active") or []
 
     def _section_wrong_beliefs(self) -> list[str]:
         lines = []

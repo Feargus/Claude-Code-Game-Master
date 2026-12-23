@@ -106,7 +106,7 @@ def test_scene_check_carries_out_effects(dcc_world):
     cm = ConsequenceManager(dcc_world)
     cm.add_consequence("Gangers spot you", "x", trigger_type="on_location",
                        match="Floor 2 Junction", effects=[HUNT])
-    fired = cm.tick({"location": "Floor 2 Junction", "time": "night", "date": "d1"})["fired"]
+    fired = cm.tick({"location": "Floor 2 Junction"})["fired"]
     assert any("started clock Vendetta" in line
                for c in fired for line in c.get("effects_done", []))
 

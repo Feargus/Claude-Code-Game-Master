@@ -35,8 +35,8 @@ class CombatManager(EntityManager):
 
     def start(self) -> dict[str, Any]:
         """A new, empty fight. Refused (ValueError) while one with enemies is
-        running: starting over used to wipe it without a word, and `end` then
-        paid no XP for those already taken out."""
+        running: starting over would wipe it, and `end` would pay no XP for those
+        already taken out."""
         running = [c['name'] for c in self._load().get('combatants') or []]
         if running:
             raise ValueError(

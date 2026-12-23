@@ -36,6 +36,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import hidden_word, holder_word, if_hidden  # noqa: E402
+
 FIELDS = ("start", "states")
 HOLDS = True
 STATE_FIELDS = ("text", "moves", "after", "effects", "when_off", "gm")
@@ -158,7 +160,7 @@ def move_lines(json_ops, report: dict[str, Any], indent: str = "") -> list[str]:
     import world_rules
     rule = world_rules.find_rule(json_ops, report["rule"])
     who = world_rules.holder_name(json_ops, report["holder"])
-    mark = "" if report["known"] else f"  {world_rules.HIDDEN}"
+    mark = if_hidden(report["known"])
     again = " (again: its time starts anew)" if report["before"] == report["after"] else ""
     lines = [f"{indent}{rule['name']} ({who}): {report['before']} → {report['after']}{again}{mark}",
              f"{indent}  now: {report['after']}: {rule['states'][report['after']]['text']}"]
@@ -178,8 +180,7 @@ def move_lines(json_ops, report: dict[str, Any], indent: str = "") -> list[str]:
 def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     """A states rule in full, with where it stands for `holders`."""
     import world_rules
-    hidden = "" if rule.get("known", True) else f"; {world_rules.HIDDEN}"
-    lines = [f"{rule['name']} (states, held by {world_rules._kinds(rule)}{hidden}): "
+    lines = [f"{rule['name']} (states, held by {world_rules._kinds(rule)}{hidden_word(rule)}): "
              f"{rule['summary']}",
              f"  When: {rule['when']}"]
     if rule.get("notes"):
@@ -192,16 +193,15 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
             after = f"; after {when}: → {target}"
         start = " (the start)" if name == rule["start"] else ""
         lines.append(f"  {name}{start}: {state['text']} Moves: {moves}{after}")
-    holder = "" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"'
+    holder = holder_word(rule)
     lines.append(f'  Command: gm-rule.sh move "{rule["name"]}"{holder} <state>')
     state = world_rules.load_state(json_ops)
     if holders is None:
-        holders = [h for h in ("player", "world") if h in rule["held_by"]]
-        holders += [h for h, values in state.items() if rule["name"] in values and h not in holders]
+        holders = world_rules.holders_of(json_ops, rule, state)
     for holder in holders:
         stored = world_rules.entry(json_ops, rule, holder, state)
         since = f" (since {stored['entered']})" if stored.get("entered") else ""
-        mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+        mark = if_hidden(world_rules.is_known(rule, stored))
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {stored['state']}{since}: "
                      f"{rule['states'][stored['state']]['text']}{mark}")
     return lines
@@ -214,8 +214,7 @@ def apply_time(json_ops, rule: dict[str, Any], before: datetime, after: datetime
     from game_time import STORED_FORMAT
     from time_manager import parse_duration
     state = world_rules.load_state(json_ops)
-    holders = [h for h in ("player", "world") if h in rule["held_by"]]
-    holders += [h for h, values in state.items() if rule["name"] in values and h not in holders]
+    holders = world_rules.holders_of(json_ops, rule, state)
     reports = []
     for holder in holders:
         for _ in range(len(rule["states"])):                  # at most once through each
@@ -252,7 +251,7 @@ def outcomes(rule: dict[str, Any]) -> list[tuple[str, dict]]:
 
 def holder_line(rule: dict[str, Any], stored: dict[str, Any]) -> str:
     import world_rules
-    mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+    mark = if_hidden(world_rules.is_known(rule, stored))
     return (f"{rule['name']}: {stored['state']} (states): "
             f"{rule['states'][stored['state']]['text']}{mark}")
 

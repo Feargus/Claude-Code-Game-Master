@@ -88,8 +88,7 @@ def test_wrapper_runs_from_foreign_cwd(active_fixture_campaign, foreign_cwd, arg
 def test_gm_time_persists_to_the_campaign_from_foreign_cwd(active_fixture_campaign, foreign_cwd):
     assert _run_from(foreign_cwd, "tools/gm-time.sh", "set", "2187-10-26 19:30").returncode == 0
     overview = json.loads((active_fixture_campaign / "campaign-overview.json").read_text())
-    assert overview["time_of_day"] == "Dusk"
-    assert overview["current_date"] == "Friday, 26 October 2187"
+    assert overview["game_time"] == "2187-10-26T19:30"
 
 
 @pytest.mark.skipif(

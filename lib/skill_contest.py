@@ -222,8 +222,8 @@ def build_side(campaign_dir: Path, spec: list[str], advantages: list[list[str]] 
 
     The skill must be one that exists (skills.py: canon, or improvised in this
     campaign), and its anchor must be among the three dice. A name that isn't a
-    skill used to roll as untrained without a word, so a slip of the pen cost
-    the character their skill value, and the wrong name was then learned."""
+    skill is refused: rolled as untrained, a slip of the pen would cost the
+    character their skill value, and the wrong name would then be learned."""
     name, skill, *attributes = spec
     attributes = [attribute.upper() for attribute in attributes]
 

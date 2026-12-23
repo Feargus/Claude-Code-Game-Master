@@ -36,7 +36,7 @@ Each pass exists because the pass after it would otherwise fail on work it could
 fixed. Running them out of order produces a strict-mode failure on references that were
 repairable.
 
-0. **`tag_unify`** (inside normalize, since 2026-08-13) — collapse extraction-side
+0. **`tag_unify`** (inside normalize) — collapse extraction-side
    `location_tags` into canonical `tags.locations`, so every pass below and the whole
    runtime read one field.
 1. **cap** — rank each type and mark everything below the top-N `"background": true`.

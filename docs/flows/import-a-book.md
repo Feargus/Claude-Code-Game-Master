@@ -76,4 +76,4 @@ wiki is incomplete. The new product says those names are not on stage yet.
 
 - [The dream](../conventions/the-dream.md)
 - [RAG stack](../modules/rag-stack.md) — what `prepare` builds
-- [Authoring a world](author-a-world.md) — same shelf, authored canon instead of a PDF
+- [Authoring a world](author-a-world.md) — a world of one's own

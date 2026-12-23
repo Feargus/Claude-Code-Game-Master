@@ -19,12 +19,12 @@ def test_a_consequence_fires_once(dcc_world):
     """Fired is a state: it matches no trigger, so it doesn't fire again when the
     time of day changes at the same place, nor is it reported at every time step."""
     cm = ConsequenceManager(dcc_world)
-    scene = {"location": "Floor 3 - The Over City", "time": "day", "present_npcs": [], "events": []}
+    scene = {"location": "Floor 3 - The Over City", "present_npcs": [], "events": []}
     first = cm.tick(scene)
     assert any(c["id"] == "c3e61742" for c in first["fired"])  # Sheol on_location, the Over City
     assert all("match_reason" in c for c in first["fired"])
     assert cm.tick(scene) == {"fired": []}                     # the same scene again: nothing
-    night = cm.tick({"location": "Floor 3 - The Over City", "time": "night", "present_npcs": []})
+    night = cm.tick({"location": "Floor 3 - The Over City", "game_time": "2187-10-26T22:00", "present_npcs": []})
     ids = {c["id"] for c in night["fired"]}
     assert "a36a02f6" in ids                                   # Nightstalker, on_time night
     assert "c3e61742" not in ids                               # Sheol has fired: not again
@@ -43,14 +43,14 @@ def test_one_of_several_triggers_fires_it_for_good(dcc_world):
     cid = cm.add_consequence("The fence loses patience", "x", triggers=[
         {"type": "on_location", "match": "Floor 3 - The Over City"},
         {"type": "on_clock", "match": "Patience"}])
-    cm.tick({"location": "Floor 3 - The Over City", "time": "day", "present_npcs": []})
+    cm.tick({"location": "Floor 3 - The Over City", "present_npcs": []})
     assert all(c["id"] != cid for c in tcm.advance("Patience")["fired"])
 
 
 def test_rearm_makes_a_fired_consequence_wait_again(dcc_world):
     """The GM's veto: the moment was wrong. It can then fire again."""
     cm = ConsequenceManager(dcc_world)
-    scene = {"location": "Floor 3 - The Over City", "time": "day", "present_npcs": []}
+    scene = {"location": "Floor 3 - The Over City", "present_npcs": []}
     cm.tick(scene)
     with pytest.raises(ValueError, match="No active consequence"):
         cm.rearm("c3e6")                                       # the id, not a prefix of it
@@ -76,7 +76,7 @@ def test_every_match_fires_with_its_effects(dcc_world):
     ids.append(cm.add_consequence(
         "the hunt begins", "here", trigger_type="on_location", match=place,
         effects=[{"type": "start_clock", "name": "The hunt", "segments": 2, "on": "event"}]))
-    result = cm.tick({"location": place, "time": "night", "present_npcs": []})
+    result = cm.tick({"location": place, "game_time": "2187-10-26T22:00", "present_npcs": []})
     assert set(ids) <= {c["id"] for c in result["fired"]}
     assert all("match_reason" in c for c in result["fired"])
     clocks = Path(dcc_world) / "campaigns" / "dungeon-crawler-carl" / "threat-clocks.json"

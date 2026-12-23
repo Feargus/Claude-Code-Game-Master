@@ -1,4 +1,4 @@
-"""Factions (lib/factions.py, design-notes.md → "Factions", step 1).
+"""Factions (lib/factions.py).
 
 factions.json, keyed by a short id: `faction:<id>` is a real id from then on, for
 what a fact is about, who holds it, who learns it, and world rules held by factions.

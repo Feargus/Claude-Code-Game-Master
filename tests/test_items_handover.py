@@ -118,7 +118,7 @@ def test_the_commands(dcc_world, ops):
 
 
 def test_an_item_whose_state_changes_is_renamed_where_it_is(ops):
-    """The new key went live (Tithonus): renamed, not removed and added again, so it
+    """The new key went live: renamed, not removed and added again, so it
     stays the one item where it was, hidden as it was, with its note."""
     give(ops, "Hunting Trap", "player", "Mordecai", concealed=True)
     assert rename(ops, "hunting trap", "Hunting Trap (sprung)") == \

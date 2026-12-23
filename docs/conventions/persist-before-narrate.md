@@ -14,12 +14,9 @@ watched happen.
 ## Enforcement is advisory. There is no guard.
 
 This convention is worth recording precisely because **nothing blocks a missed persist.**
-One hook is configured in `.claude/settings.json`, and it doesn't gate: `session-autosave.sh`
-(`Stop`) runs `gm-session.sh save autosave` when an active campaign exists, and always
-exits 0. It is a safety net for state *already written* to `character.json` and friends; it
-cannot recover a change that was narrated but never persisted. The discipline is on the
-author of the turn. (A `PostToolUse` hook that logged state-writing commands was removed on
-2026-11-07: nothing read its log.)
+The one hook in `.claude/settings.json` only sees to it that the tools' output is read whole.
+A change that was narrated but never persisted is lost: the discipline is on the author of
+the turn.
 
 ## Ordering inside a beat
 

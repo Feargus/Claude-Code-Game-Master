@@ -3,8 +3,8 @@
 
 Every roll names a skill, and so do the sheets. This module is the one place
 that knows which skills exist, so a name that isn't one is refused where it is
-typed: the dice script used to roll "Lockpicking" (the skill is Larceny) as an
-untrained skill without a word, and then teach it to the character.
+typed: "Lockpicking" (the skill is Larceny) would otherwise roll as an untrained
+skill, and then be taught to the character.
 
     canon        the index table at the end of .claude/skills/gm-skills/SKILL.md:
                  name, category, anchor, whether it is common, a line on what it is

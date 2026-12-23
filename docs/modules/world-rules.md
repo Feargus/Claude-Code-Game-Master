@@ -44,7 +44,7 @@ a note.
 ## Building blocks
 
 One module per block, each with the same names, which `world_rules.py` dispatches to
-through its table `BLOCKS` (2026-11-17): `FIELDS`, `HOLDS` (whether it keeps a value
+through its table `BLOCKS`: `FIELDS`, `HOLDS` (whether it keeps a value
 per holder; a roll doesn't), `check`, `default`, `outcomes` (what can carry effects),
 `rule_lines`, `holder_line`, `summary`, `start` and `set_start` (starting values),
 `on_redefine` (fit a holder's value to a redefined rule, or say why not),

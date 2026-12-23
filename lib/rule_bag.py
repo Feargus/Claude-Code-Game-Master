@@ -38,14 +38,12 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+
 FIELDS = ("tokens", "draw", "draw_every", "results", "when_empty", "top_up")
 HOLDS = True
 RESULT_FIELDS = ("text", "effects", "gm", "owed")
 DRAWS = ("keep out", "put back")
-
-
-def _is_int(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def check(rule: dict[str, Any], problems: list[str]) -> None:
@@ -53,7 +51,7 @@ def check(rule: dict[str, Any], problems: list[str]) -> None:
     from time_manager import TimeError, parse_duration
     tokens = rule.get("tokens")
     if not isinstance(tokens, dict) or not tokens or not all(
-            isinstance(k, str) and k.strip() and _is_int(n) and n >= 0 for k, n in tokens.items()):
+            isinstance(k, str) and k.strip() and is_int(n) and n >= 0 for k, n in tokens.items()):
         problems.append('\'tokens\' are kinds and how many of each: {"clean": 8, "trouble": 2}')
         return
     if rule.setdefault("draw", "keep out") not in DRAWS:
@@ -93,12 +91,12 @@ def _check_results(rule, tokens, problems) -> None:
 def _check_top_up(rule, tokens, problems) -> None:
     top = rule["top_up"]
     usage = '\'top_up\' is {"below": N, "add": {"<kind>": n}, "if_none": ["<kind>"]}'
-    if not isinstance(top, dict) or not _is_int(top.get("below")) or top["below"] < 1 \
+    if not isinstance(top, dict) or not is_int(top.get("below")) or top["below"] < 1 \
             or not isinstance(top.get("add", {}), dict) or not isinstance(top.get("if_none", []), list):
         problems.append(usage)
         return
     unknown = [k for k in list(top.get("add", {})) + list(top.get("if_none", [])) if k not in tokens]
-    if unknown or not all(_is_int(n) and n >= 0 for n in top.get("add", {}).values()):
+    if unknown or not all(is_int(n) and n >= 0 for n in top.get("add", {}).values()):
         problems.append(f"{usage}, with kinds of this bag ({', '.join(tokens)}) and counts of 0 or more")
 
 
@@ -181,7 +179,7 @@ def draw(json_ops, raw_rule, raw_holder=None, count: int = 1, rng=None,
     import world_rules
     rule = _rule(json_ops, raw_rule)
     holder = world_rules.resolve_holder(json_ops, rule, raw_holder)
-    if not _is_int(count) or count < 1:
+    if not is_int(count) or count < 1:
         raise world_rules.RulesError("Draw at least one token.")
     rng = rng if rng is not None else random
     top = chain is None
@@ -229,7 +227,7 @@ def draw(json_ops, raw_rule, raw_holder=None, count: int = 1, rng=None,
 def draw_lines(json_ops, report: dict[str, Any], indent: str = "") -> list[str]:
     import world_rules
     who = world_rules.holder_name(json_ops, report["holder"])
-    mark = "" if report["known"] else f"  {world_rules.HIDDEN}"
+    mark = if_hidden(report["known"])
     drew = ", ".join(d["kind"] for d in report["draws"]) or "nothing"
     lines = [f"{indent}{report['rule']} ({who}): drew {drew} (left: {contents(report['left'])}){mark}"]
     for one in report["draws"]:
@@ -279,7 +277,7 @@ def set_tokens(json_ops, raw_rule, raw_holder, given: dict, cause: str) -> dict:
     before = dict(stored["tokens"])
     tokens = dict(before)
     for raw, n in given.items():
-        if not _is_int(n) or n < 0:
+        if not is_int(n) or n < 0:
             raise world_rules.RulesError(f"{rule['name']}: {raw} must be a count, 0 or more.")
         tokens[_kind(rule, raw)] = n
     stored["tokens"] = tokens
@@ -310,9 +308,8 @@ def put_line(json_ops, report: dict) -> str:
 
 def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     import world_rules
-    hidden = "" if rule.get("known", True) else f"; {world_rules.HIDDEN}"
     lines = [f"{rule['name']} (bag: {contents(rule['tokens'])}, drawn {rule['draw']}, held by "
-             f"{world_rules._kinds(rule)}{hidden}): {rule['summary']}",
+             f"{world_rules._kinds(rule)}{hidden_word(rule)}): {rule['summary']}",
              f"  When: {rule['when']}"]
     if rule.get("notes"):
         lines.append(f"  Notes: {rule['notes']}")
@@ -322,17 +319,16 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
         lines.append(f"  {kind}: {result['text']}")
     if rule.get("when_empty"):
         lines.append(f"  Empty: {rule['when_empty']}")
-    holder = "" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"'
+    holder = holder_word(rule)
     lines.append(f'  Command: gm-rule.sh draw "{rule["name"]}"{holder} [N]; put|take '
                  f'"{rule["name"]}"{holder} <kind> N; refill "{rule["name"]}"{holder}')
     state = world_rules.load_state(json_ops)
     if holders is None:
-        holders = [h for h in ("player", "world") if h in rule["held_by"]]
-        holders += [h for h, values in state.items() if rule["name"] in values and h not in holders]
+        holders = world_rules.holders_of(json_ops, rule, state)
     for holder in holders:
         stored = world_rules.entry(json_ops, rule, holder, state)
         drawn = f"; drawn: {', '.join(stored['drawn'])}" if stored.get("drawn") else ""
-        mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+        mark = if_hidden(world_rules.is_known(rule, stored))
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: "
                      f"{contents(stored['tokens'])}{drawn}{mark}")
     return lines
@@ -340,7 +336,7 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
 
 def holder_line(rule: dict[str, Any], stored: dict[str, Any]) -> str:
     import world_rules
-    mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+    mark = if_hidden(world_rules.is_known(rule, stored))
     return f"{rule['name']}: {contents(stored['tokens'])} (bag){mark}"
 
 
@@ -356,8 +352,7 @@ def apply_time(json_ops, rule: dict[str, Any], before, after) -> list[dict]:
         return []
     every = timedelta(minutes=parse_duration(rule["draw_every"]))
     state = world_rules.load_state(json_ops)
-    holders = [h for h in ("player", "world") if h in rule["held_by"]]
-    holders += [h for h, values in state.items() if rule["name"] in values and h not in holders]
+    holders = world_rules.holders_of(json_ops, rule, state)
     reports = []
     for holder in holders:
         state = world_rules.load_state(json_ops)

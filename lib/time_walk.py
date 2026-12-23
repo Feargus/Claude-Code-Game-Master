@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The walk through a time step (design-notes.md → "Time stops at the first event").
+"""The walk through a time step.
 
 A time step is not one jump: every source of change says when it next changes, and
 the step goes from one such moment to the next, so that each clock, rule and
@@ -11,8 +11,8 @@ consequence sees the time at which it happens. The sources:
 - the time-of-day words that a waiting consequence is on (`on_time`): the next start
   of their hours (time_manager.next_time_of_day).
 
-`next_moment` is the earliest of them. (Step 1 of the design: the walk itself and
-the stops follow.)
+`next_moment` is the earliest of them. The walk itself is time_manager.py's, what stops
+it time_stops.py's.
 """
 
 import sys

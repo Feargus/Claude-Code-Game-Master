@@ -1,6 +1,6 @@
 """The hook that refuses a command cutting the output of `bash tools/gm-*`
-(.claude/hooks/read-output-whole.py). The commands are shapes the GM used in the
-What Remains playtest, where a third of the tools' calls were cut."""
+(.claude/hooks/read-output-whole.py). The commands are shapes the GM used in
+play."""
 
 import json
 import subprocess

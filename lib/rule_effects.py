@@ -44,6 +44,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import is_int  # noqa: E402
+
 KINDS = ("change", "rate_of", "state", "tokens", "clock", "condition", "credits")
 FIELDS = {"change": ("change", "axis", "by", "set", "of"),
           "rate_of": ("rate_of", "by", "toward", "shift", "of"),
@@ -53,10 +55,6 @@ FIELDS = {"change": ("change", "axis", "by", "set", "of"),
           "condition": ("condition", "add"),
           "credits": ("credits",)}
 MAX_STEPS = 10
-
-
-def _is_int(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def kind_of(effect: dict[str, Any]) -> str:
@@ -95,7 +93,7 @@ def _check_one(effect: Any) -> list[str]:
 
 def _check_change(effect) -> list[str]:
     given = [f for f in ("by", "set") if f in effect]
-    if len(given) != 1 or not _is_int(effect[given[0]]):
+    if len(given) != 1 or not is_int(effect[given[0]]):
         return ['a change effect has "by": N or "set": N (a whole number)']
     return []
 
@@ -103,7 +101,7 @@ def _check_change(effect) -> list[str]:
 def _check_clock(effect) -> list[str]:
     problems = []
     given = [f for f in ("start", "advance") if f in effect]
-    if len(given) != 1 or not _is_int(effect[given[0]]) or effect[given[0]] < 1:
+    if len(given) != 1 or not is_int(effect[given[0]]) or effect[given[0]] < 1:
         problems.append('a clock effect has "start": N segments or "advance": N (1 or more)')
     if "advance" in effect and set(effect) - {"clock", "advance"}:
         problems.append("an advance of a clock takes only its name and \"advance\"")
@@ -128,7 +126,7 @@ def _check_condition(effect) -> list[str]:
 
 
 def _check_credits(effect) -> list[str]:
-    if not _is_int(effect["credits"]) or effect["credits"] == 0:
+    if not is_int(effect["credits"]) or effect["credits"] == 0:
         return ['a credits effect is "credits": N, a whole number (negative spends)']
     return []
 
@@ -142,14 +140,14 @@ def _check_state(effect) -> list[str]:
 def _check_tokens(effect) -> list[str]:
     given = [f for f in ("add", "remove") if f in effect]
     if len(given) != 1 or not isinstance(effect[given[0]], dict) or not effect[given[0]] or not all(
-            _is_int(n) and n > 0 for n in effect[given[0]].values()):
+            is_int(n) and n > 0 for n in effect[given[0]].values()):
         return ['a tokens effect has "add" or "remove": {"<kind>": N}, N 1 or more']
     return []
 
 
 def _check_rate_of(effect) -> list[str]:
     given = [f for f in ("by", "toward", "shift") if f in effect]
-    if not given or not all(_is_int(effect[f]) for f in given) \
+    if not given or not all(is_int(effect[f]) for f in given) \
             or any(effect.get(f) == 0 for f in ("by", "shift")) \
             or {"toward", "shift"} <= set(given):
         return ['a rate_of effect has "by": N (steps added to the rate; negative slows it), '

@@ -158,8 +158,7 @@ def test_on_a_journey_a_job_or_an_ask_waits_for_the_arrival(ops):
 
 
 def test_a_turn_still_owed_comes_back_a_job_at_a_move(ops):
-    """In the What Remains playtest a job passed over once was forgotten for the rest
-    of the session. A faction's own turn comes back each time time passes; a job or
+    """A job passed over once must not be forgotten for the rest of the session. A faction's own turn comes back each time time passes; a job or
     an ask at a move, when a new scene may fit it."""
     from lib.time_stops import still_owed_lines
     before = _owe(ops, "meridian-group", "job:meridian-group")

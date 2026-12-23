@@ -54,14 +54,6 @@ def test_single_shorthand_and_list_combine(dcc_world):
         STORED[0], {"type": "on_time", "match": "night"}]
 
 
-def test_old_single_trigger_entries_still_fire(dcc_world):
-    cm = ConsequenceManager(dcc_world)
-    old = {"id": "old1", "consequence": "c", "trigger": "t",
-           "trigger_type": "on_location", "match": "location:Floor 2 Junction"}
-    assert cm.structured_triggers(old) == [STORED[0]]
-    assert cm._matches_now(old, {"location": "Floor 2 Junction"})
-
-
 def test_refuses_a_bad_trigger_in_the_list(dcc_world):
     cm = ConsequenceManager(dcc_world)
     assert cm.add_consequence("x", "y", triggers=[TWO[0], {"type": "on_time", "match": "2187-10-26"}]) == ""

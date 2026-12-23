@@ -25,9 +25,8 @@ BEAT_FIELDS = ("fact", "about", "not_about", "holders", "also", "secret", "truth
 def check_attitude(raw) -> tuple:
     """(attitude, '') or ('', why it was refused). An attitude is one or more
     adjectives, comma separated ("wary", "fond, exasperated"), never a sentence:
-    in the Tidewater playtest the GM wrote whole relationships into it ("a regular
-    at Seo's, polite; does not know Dogen beyond sight"), which hid plain facts
-    from the player. Empty is fine: not everyone has an attitude."""
+    a whole relationship written into it ("a regular at Seo's, polite; does not know
+    Dogen beyond sight") would hide plain facts from the player. Empty is fine: not everyone has an attitude."""
     words = [w.strip() for w in str(raw or "").strip().rstrip(".").split(",")]
     words = [w for w in words if w]
     if any(re.search(r"[.;:!?]", w) or len(w.split()) > 2 for w in words):
@@ -62,9 +61,7 @@ def fact_text(entry, player: str = "the character") -> str:
     a wrong or partial version is marked with the id of the truth. An attitude,
     stored as its adjectives only, is written out: "Mama Seo regards Dogen: fond"
     (`player` is the player character's name; "the character" if not given)."""
-    if not isinstance(entry, dict):
-        return str(entry)
-    text = str(entry.get('fact', entry.get('text', entry.get('event', ''))))
+    text = str(entry.get('fact', ''))
     if entry.get('attitude') and entry.get('holders') and entry.get('about'):
         text = (f"{_person(entry['holders'][0], player)} regards "
                 f"{_person(entry['about'][0], player)}: {text}")
@@ -229,7 +226,7 @@ class NoteManager:
 
         The ids given are checked; names found in the text are added, except those
         in `not_about`. That is the cross-check: the GM needn't remember who a
-        fact names (design-notes.md, "A fact's fields").
+        fact names.
         """
         from world_ids import WorldIds
         ids = WorldIds(self.json_ops)

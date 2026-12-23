@@ -7,7 +7,7 @@ the harness *pushes* the campaign at it. The start brief (`gm-session.sh context
 in `lib/brief.py`) at the start of a sitting; the cards (`lib/cards.py`) with every command
 that changes the scene.
 
-## What the start brief carries, and why (rebuilt 2026-11-15)
+## What the start brief carries, and why
 
 The brief is read once, at the start of a sitting; during play the cards come with the
 commands that change the scene (`lib/cards.py`). It is ordered by plot, because the plots
@@ -51,15 +51,12 @@ searches the book by meaning ([RAG stack](rag-stack.md)); without a book it is r
 
 Who is here is one helper, `npcs_present` (`lib/entity_manager.py`): party members
 always, plus the NPCs on the **scene list** (`campaign-overview.json` → `scene`), which
-`gm-scene.sh enter` / `leave` keep and every move resets to the party (since 2026-11-07).
+`gm-scene.sh enter` / `leave` keep and every move resets to the party.
 A list stored for another location counts as empty. Beside it, the scene's **listeners**
 (`gm-scene.sh listen`: a bug, a tapped comm, eyes in a public place) are default holders of
-every fact recorded there but never present, and every move resets them too. Location tags no longer decide
+every fact recorded there but never present, and every move resets them too. Location tags don't decide
 presence: they say where an NPC is usually found (`npcs_usually_at`, exact,
-case-insensitive), shown in the brief as "Usually found here, not in the scene". Before,
-presence was the tags, so an NPC was "here" whenever the player stood where they were
-tagged, and never anywhere else; in rust-chrome that meant nobody was ever present except
-in "Lanternside" itself.
+case-insensitive), shown in the brief as "Usually found here, not in the scene".
 The cards, the consequence tick and a fact's default holders call it. "The Inn" must
 not count as "The Inner Sanctum", and an untagged party member must still stand in the
 room.

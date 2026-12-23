@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 ABOUT_BONUS, AT_BONUS, PLOT_BONUS, RECENCY_BONUS, RECENCY_SPAN = 0.10, 0.05, 0.05, 0.05, 50
 EMBED_AT_ONCE = 10      # facts not embedded yet that a query embeds itself; the rest count as average
 NEAR_MISSES = 3
-# Measured on the Neon Sump playtest (2026-11-29), five questions: scores don't compare
+# Measured on a campaign's facts, five questions: scores don't compare
 # between questions (right facts at 0.38-0.44 for one, wrong ones at 0.51-0.57 for
 # another), but a clear match stands out from the rest of its own list (0.76, then 0.65;
 # 0.60, then 0.47). A role finds its person among the sheets ("has met a preacher
@@ -268,11 +268,10 @@ def suggest_for_plot(notes, plot_key: str, limit: int = 3) -> list[dict]:
 
 # ---------- a new person or place: someone like this exists already ----------
 
-SAME_MEANING = 0.70     # measured 2026-11-15: a person re-described scored 0.63-0.74
-                        # against the original; different people at most 0.65, typically 0.37.
-                        # Raised from 0.60 after the carnaval playtest (2026-11-20), where both
-                        # refusals were wrong (0.62, 0.67); watch for doubles that now get through.
-SAME_SITE_MEANING = 0.75  # Tithonus: the rooms of one site, plainly different, 0.62-0.72 against
+SAME_MEANING = 0.70     # measured: a person re-described scored 0.63-0.74 against the
+                        # original; different people at most 0.67, typically 0.37. Watch for
+                        # doubles that get through.
+SAME_SITE_MEANING = 0.75  # measured: the rooms of one site, plainly different, 0.62-0.72 against
                           # each other (they share where they are and what they are like); a
                           # first guess above them
 

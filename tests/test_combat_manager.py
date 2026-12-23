@@ -86,8 +86,7 @@ def test_start_refuses_while_a_fight_is_running(dcc_world):
 
 
 def test_each_command_says_what_it_did(dcc_world):
-    """A fight just begun said "(no active combat)" (the What Remains playtest): each
-    command's first line now says what it did, then the enemies, one line each."""
+    """Each command's first line says what it did, then come the enemies, one line each."""
     import os
     import subprocess
     from pathlib import Path

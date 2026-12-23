@@ -38,6 +38,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import one_holder  # noqa: E402
+
 MAX_PERIODS = 100_000
 
 
@@ -126,7 +128,7 @@ def heading_check(rule: dict[str, Any], rate: dict[str, Any], who: str = "") -> 
     if not words:
         return ""
     name = rule["name"]
-    single = rule["held_by"] in (["player"], ["world"])
+    single = one_holder(rule)
     holder = "" if single or not who else f' "{who}"'
     if not single and not who:                       # defined: every holder has it
         fix = "define it again with the rate turned round"
@@ -218,7 +220,7 @@ def set_rate(json_ops, raw_rule, raw_holder=None, by: int | None = None,
     _set_point(rule, old, new, toward, shift)
     ruleset = world_rules._ruleset(json_ops)
     own = next((r for r in ruleset.get("rules") or [] if r.get("name") == rule["name"]), None)
-    if own is not None and add is None and shift is None and rule["held_by"] in (["player"], ["world"]):
+    if own is not None and add is None and shift is None and one_holder(rule):
         own["rate"] = new                                     # its only holder: the rule's rate
         json_ops.save_json(world_rules.RULESET, ruleset)
         stored.pop("rate", None)

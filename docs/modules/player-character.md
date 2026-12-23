@@ -16,7 +16,7 @@ Stats other than the nine attributes (`skill_contest.ATTRIBUTES`, the same in ev
 campaign) are reported. Only `name` and `level` are required (level 0 counts) —
 `race`/`class` are optional flavor.
 
-## Growth: XP, levels, skills that learn (2026-11-11)
+## Growth: XP, levels, skills that learn
 
 One system for every campaign, in `lib/growth.py`; the GM's side is the `gm-growth`
 skill. The player's skills learn from close contests in the dice script, a skill

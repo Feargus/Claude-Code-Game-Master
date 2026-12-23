@@ -101,7 +101,7 @@ def test_a_command_there_is_not_names_those_there_are(capsys):
 
 def test_json_is_no_option(dcc_world):
     """--json is refused, not taken and ignored: a helper built on a command that
-    took it and printed text broke (the Long Hull)."""
+    took it and printed text broke."""
     r = subprocess.run([sys.executable, str(ROOT / "lib" / "note_manager.py"), "recent", "--json"],
                        capture_output=True, text=True, cwd=str(Path(dcc_world).parent))
     assert r.returncode != 0 and "--json" in r.stderr

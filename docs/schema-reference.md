@@ -1,6 +1,6 @@
 # World State JSON Schema Reference
 
-*Claude, 2026-11-19: kept in step with the code since 2026-11; the npcs.json section is known to be stale.*
+*Kept in step with the code, but for the npcs.json section, which is stale.*
 
 The on-disk shape of a campaign, which no single source file declares — the managers each
 write their own slice. **`lib/schemas.py` is the authority on every enum below**; where
@@ -48,8 +48,6 @@ Most of these are created lazily — a campaign that was never imported has no `
 ```json
 {
   "campaign_name": "string",
-  "current_date": "string (in-game date)",
-  "time_of_day": "dawn|morning|midday|afternoon|dusk|evening|night|midnight",
   "player_position": {
     "current_location": "string or null",
     "previous_location": "string or null"
@@ -73,8 +71,7 @@ free to add their own keys here (the shipped DCC fixture carries `viewer_stats`,
 
 **The opening leaves no record of its own** except `opened`: `gm-session.sh opening`
 (`lib/opening.py`) writes the first scene into the ordinary files (places, NPCs, the
-scene list, a plot, facts, clocks). It replaced the stored `play_pack` and
-`opening_hook` (2026-11-08), which went stale. See [the dream](conventions/the-dream.md).
+scene list, a plot, facts, clocks). See [the dream](conventions/the-dream.md).
 
 ---
 
@@ -115,7 +112,7 @@ A dictionary keyed by NPC name.
 
 Notes:
 
-- **`tags.locations` is the only location field** (since 2026-08-13). A campaign imported
+- **`tags.locations` is the only location field**. A campaign imported
   earlier may still carry a legacy `location_tags` — migrate with
   `gm-npc.sh unify-tags`. See the tag-split gotcha.
 - **`background: true` is the import's entity tier** (`extraction_cap`), present on
@@ -259,8 +256,7 @@ consequence that tells it, an NPC's death) can't be removed.
 - `about` (optional): ids of who or what the fact concerns (see below). `gm-note.sh` adds
   the ids given with `--about` and every name it finds in the text (whole names or NPC
   `aliases`, first letter a capital; `--not-about` drops one); an unknown id refuses the
-  fact. `gm-note.sh about <fact id> --add/--remove <id>` changes it later. Facts written
-  before 2026-11-06 have none yet.
+  fact. `gm-note.sh about <fact id> --add/--remove <id>` changes it later.
 - `holders`: ids of who knows the fact: `player`, `npc:<key>`, `street`, `public` (a place
   can't be one). `gm-note.sh` defaults to the player plus the NPCs present (the party and
   the scene list, `gm-scene.sh`; never the dead) and the scene's listeners
@@ -320,10 +316,9 @@ Tracks events that will trigger in the future.
     {
       "id": "c12",
       "consequence": "string (what will happen)",
-      "trigger": "string (free-text, when it triggers)",
       "created": "ISO timestamp",
 
-      "triggers": [   (OPTIONAL, structured; any one fires it)
+      "triggers": [   (what it waits for; any one fires it)
         {"type": "on_location | on_npc | on_time | on_death | on_clock | on_learn | on_fact",
          "match": "on_location: location:<key>; on_npc: npc:<key>; on_death: npc:<key> or player;
                    on_time: a time-of-day word (its hours); on_clock: <clock>:<segment>;
@@ -344,7 +339,6 @@ Tracks events that will trigger in the future.
     {
       "id": "c12",
       "consequence": "string",
-      "trigger": "string",
       "created": "ISO timestamp",
       "resolved": "ISO timestamp",
       "expired": "ISO timestamp (when aged out rather than resolved)"
@@ -400,11 +394,8 @@ A fired consequence carries `fired` (`reason`, `at`, `game_time`, and `fact` whe
 set it off) and stays in `active` until it is resolved; it matches no trigger any more.
 `gm-consequence.sh rearm` removes `fired`. See [the living world](modules/living-world.md).
 
-**Structured triggers** (`triggers`) are additive and
-optional. Entries written before 2026-11-06 store a single trigger as top-level
-`trigger_type` + `match` instead of a `triggers` list; they are read as a one-item list.
-Entries with only the free-text `trigger` are read as an `on_fact` trigger with that
-text, and `add` stores a bare free-text trigger that way. There is no word matching.
+**What it waits for** is its `triggers` list; `add` stores a trigger in free text as an
+`on_fact` trigger with that text. There is no word matching.
 
 ---
 

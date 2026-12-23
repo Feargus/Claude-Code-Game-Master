@@ -3,10 +3,9 @@
 In-game time: one real date and time, advanced by durations.
 
 `game_time` in campaign-overview.json is the single source of truth, e.g.
-"2187-10-26T04:30", on the real (Gregorian) calendar. The words the rest of the
-system reads, `time_of_day` and `current_date`, are derived from it on every
-change, so the GM never writes them by hand. The GM estimates how long something
-takes; this script does the arithmetic, the same way the dice script does.
+"2187-10-26T04:30", on the real (Gregorian) calendar. The date and the time of day in
+words are worked out from it wherever they are shown (`describe`). The GM estimates how
+long something takes; this script does the arithmetic, the same way the dice script does.
 
 Every change, `advance` or `set`, recomputes the time clocks from the new time
 (see threat_clocks.py).
@@ -163,8 +162,6 @@ class TimeManager:
     def _write(self, moment: datetime) -> None:
         data = self.json_ops.load_json("campaign-overview.json") or {}
         data["game_time"] = moment.strftime(STORED_FORMAT)
-        data["time_of_day"] = derive_time_of_day(moment)
-        data["current_date"] = derive_date(moment)
         if not self.json_ops.save_json("campaign-overview.json", data):
             raise TimeError("Failed to save the time.")
 

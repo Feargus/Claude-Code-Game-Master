@@ -81,16 +81,16 @@ def test_everything_but_the_text_is_given_by_name(dcc_world):
         NoteManager(dcc_world).add_fact("session_events", "The door was barred")
 
 
-def test_a_file_by_category_is_refused_with_the_reason(dcc_world):
-    """Facts kept by category don't load, and the command says so instead of
-    failing somewhere inside."""
+def test_a_file_that_is_no_list_of_facts_is_refused_with_the_reason(dcc_world):
+    """It doesn't load, is left as it was, and the command says so instead of failing
+    somewhere inside."""
     old = {"lore": [{"id": "f1", "fact": "The moon is a ship."}], "session_events": []}
     _save(dcc_world, "facts.json", old)
-    with pytest.raises(fact_file.FactsError, match="by category"):
+    with pytest.raises(fact_file.FactsError, match="not a list of facts"):
         NoteManager(dcc_world).add_fact("A new fact")
     assert _load(dcc_world, "facts.json") == old                 # left as it was
     result = subprocess.run(["bash", str(ROOT / "tools" / "gm-session.sh"), "context"],
                             capture_output=True, text=True,
                             env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
     assert result.returncode == 1 and "Traceback" not in result.stderr
-    assert "[ERROR]" in result.stderr and "start a new campaign" in result.stderr
+    assert "[ERROR]" in result.stderr and "not a list of facts" in result.stderr

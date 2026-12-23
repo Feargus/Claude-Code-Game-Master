@@ -1,8 +1,7 @@
 """A place is on disk before it is narrated.
 
-In the Tidewater playtest the Kettle was added with a position only, while Mama
-Seo described it in the story ("coffins they rent by the week, stacked eight
-high"): nothing of that was saved, so a later visit would reinvent it. Now a new
+A place added with a position only, but described in the story ("coffins they rent by
+the week, stacked eight high"), would be reinvented at the next visit. So a new
 place needs a description, a move refuses a place with none (before any travel
 time passes), and the brief shows the current place's description to narrate from.
 """

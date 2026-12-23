@@ -32,6 +32,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import holder_word, is_int  # noqa: E402
+
 FIELDS = ("dice", "with", "add", "results")
 HOLDS = False                      # a roll keeps nothing per holder
 RESULT_FIELDS = ("from", "text", "effects", "gm")
@@ -43,10 +45,6 @@ class _Lowest:
     @staticmethod
     def randint(a, b):
         return a
-
-
-def _is_int(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def label(result: dict[str, Any], results: list[dict[str, Any]]) -> str:
@@ -66,7 +64,7 @@ def check(rule: dict[str, Any], problems: list[str]) -> None:
     except DiceError as error:
         problems.append(f"'dice' must be dice to roll, e.g. \"1d20\" or \"2d6\": {error}")
     named = rule.setdefault("with", {})
-    if not isinstance(named, dict) or not all(isinstance(k, str) and k.strip() and _is_int(v)
+    if not isinstance(named, dict) or not all(isinstance(k, str) and k.strip() and is_int(v)
                                               for k, v in named.items()):
         problems.append('\'with\' must be named amounts: {"deep lease": -2, ...}')
     if "add" in rule and (not isinstance(rule["add"], str) or not rule["add"].strip()):
@@ -92,7 +90,7 @@ def _check_results(results, problems: list[str]) -> None:
                 problems.append(f"result {number}: no '{field}' ({why})")
         if "from" not in result:
             catch_all += 1
-        elif not _is_int(result["from"]):
+        elif not is_int(result["from"]):
             problems.append(f"result {number}: 'from' must be a whole number")
         elif result["from"] in seen:
             problems.append(f"two results are from {result['from']}: make them one")
@@ -197,7 +195,7 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     ranked = sorted(rule["results"], key=lambda r: r.get("from", float("-inf")), reverse=True)
     for result in ranked:
         lines.append(f"  {label(result, rule['results'])}: {result['text']}")
-    holder = "" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"'
+    holder = holder_word(rule)
     amounts = ' [--with "<amount>"]...' if rule["with"] else ""
     lines.append(f'  Command: gm-rule.sh roll "{rule["name"]}"{holder}{amounts}')
     return lines

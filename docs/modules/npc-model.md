@@ -12,7 +12,7 @@ design, so an NPC extracted from a book with nothing but a name still loads.
 all defaulted on read (`current_mood` → `'neutral'`). `current_mood` persists across
 sessions — an NPC you angered stays angry.
 
-There is no `secret` field any more (2026-11-07): what an NPC hides is a fact with the NPC
+What an NPC hides is a fact with the NPC
 as its only holder, shown under them in the brief and marked `[HIDDEN FROM PLAYER]`.
 
 ## Party members carry a second sheet, in a different shape
@@ -33,9 +33,9 @@ regardless of location tags (`lib/consequence_manager.py:263`).
 Extracted NPCs carry no game numbers. When an NPC needs to roll, the GM gives them
 `stats` (the nine attributes as die sizes), `skills` and `wounds` in `npcs.json`, scaled
 by `.claude/skills/gm-skills/mobs.json`. The skill contest refuses an NPC without stats
-and says so. (The old `npc_stats.py`, which assigned D&D HP/CR tiers, is gone.)
+and says so.
 
-## Location tags: one field, since 2026-08-13
+## Location tags: one field
 
 `tags.locations` is the only location field — the legacy `location_tags` split was
 unified (`lib/tag_unify.py`, run at import normalize). Campaigns imported before then

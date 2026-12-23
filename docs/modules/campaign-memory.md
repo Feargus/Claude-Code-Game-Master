@@ -2,16 +2,14 @@
 
 *Not rewritten yet: some details may be out of date (the code decides).*
 
-## Recall by meaning (since 2026-11-15)
+## Recall by meaning
 
 `gm-note.sh find --like "<question>"` ranks the facts by how close they are to the
-question: "have we met a clown?" finds "Pagliacci took off his makeup and wept". It
-replaced `gm-recall.sh recall` and `lib/campaign_memory.py` (keyword recall over plots and
-facts, and before that session summaries and arc entries).
+question: "have we met a clown?" finds "Pagliacci took off his makeup and wept".
 
 - **The model** (`lib/embedder.py`): EmbeddingGemma-300m, 4-bit, on ONNX Runtime; no
   PyTorch. Chosen by a benchmark on a Raspberry Pi 4: about 6 s to load, under a second per
-  text, 0.5 GB of RAM. Part of the game since 2026-11-22 (the packages come with `uv sync`,
+  text, 0.5 GB of RAM. Part of the game (the packages come with `uv sync`,
   the model with `gm-recall.sh setup`): recording a fact, `find --like`,
   `gm-plot.sh add` and, once play has begun, a new person or place are refused without it.
 - **The helper** (`lib/embed_helper.py`): a process that keeps the model loaded, reached
@@ -74,7 +72,7 @@ for new/important scenes, not something wired into every context load. It reads 
 the campaign directory; without it, every brief comes back with empty chapters.
 
 The gate is the point of the module: a cached location that is not flagged `important`
-returns immediately with no read. Two tiers of output (since 2026-08-13):
+returns immediately with no read. Two tiers of output:
 
 - **Default** — pointers + a bounded `grounded_excerpt` (`EXCERPT_CHARS`). This is what
   `gm-session.sh move` auto-runs on the **first visit** to a location when the campaign
@@ -83,9 +81,6 @@ returns immediately with no read. Two tiers of output (since 2026-08-13):
 - **`--full`** — the same brief plus `chapter_text`, the *entire* chapter span, for the
   long-context read when the GM actually narrates the place. The full text rides the
   return, never the cache — the book file is the storage.
-
-(Until 2026-08-13 the excerpt was 500 chars and nothing returned the full span, so the
-"long-context read" the module was built for had no way to happen.)
 
 ## Related
 

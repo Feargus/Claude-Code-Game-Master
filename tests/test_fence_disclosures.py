@@ -33,7 +33,7 @@ def test_tick_four_matches_fires_all_four(tmp_path):
         cm.add_consequence(
             f"payoff {i}", "at Town Square",
             trigger_type="on_location", match="Town Square")
-    result = cm.tick({"location": "Town Square", "time": "day", "present_npcs": []})
+    result = cm.tick({"location": "Town Square", "present_npcs": []})
     assert len({c["id"] for c in result["fired"]}) == 4
     assert all("match_reason" in c for c in result["fired"])
     data = json.loads((camp / "consequences.json").read_text(encoding="utf-8"))
@@ -87,7 +87,8 @@ def test_context_remainder_counts_on_every_truncated_section(tmp_path):
     bible = {"voice": {"style": "terse", "vocab": vocab,
                        "sample_passages": ["The sea remembered.", "The dead walked.",
                                            "Night kept the ledger.", "Dawn closed it."]}}
-    pending = {"active": [{"id": f"c{i:02d}", "consequence": f"event {i}", "trigger": "later"}
+    pending = {"active": [{"id": f"c{i:02d}", "consequence": f"event {i}",
+                            "triggers": [{"type": "on_fact", "match": "later"}]}
                           for i in range(12)]}
     ws, _ = _campaign(tmp_path, extra={"plots.json": plots, "facts.json": facts,
                                        "world-bible.json": bible, "consequences.json": pending})

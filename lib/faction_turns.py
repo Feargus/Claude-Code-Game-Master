@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A faction turn (design-notes.md → "Factions", "Faction turns and power").
+"""A faction turn.
 
 The GM plays the factions, the script referees. In `/gm world` the GM writes one
 action for each faction, mostly from its current plot, and gives them all at once:

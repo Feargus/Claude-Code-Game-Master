@@ -208,9 +208,8 @@ def test_the_plot_starts_with_its_hook_and_consequences_say_when(world):
 
 
 def test_a_consequence_may_wait_on_a_clock_given_later(world):
-    """Both playtest openings were refused because a consequence on
-    "<clock>:1" came before the development that makes the clock. The clocks
-    are made first now, whatever the order."""
+    """A consequence on "<clock>:1" may come before the development that makes the
+    clock: the clocks are made first, whatever the order."""
     from lib.world_tick import WorldTick
     ws, _ = world
     applied, written = WorldTick(ws).record([

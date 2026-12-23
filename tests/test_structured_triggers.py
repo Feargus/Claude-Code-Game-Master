@@ -1,9 +1,4 @@
-"""Tests for structured-trigger-schema.
-
-Consequences gain optional structured triggers (trigger_type/match) that
-the reactivity engine can fire and expire on, additively — legacy free-text
-consequences still load and round-trip unchanged.
-"""
+"""What a consequence waits for: its structured triggers, checked when it is added."""
 
 import json
 from pathlib import Path
@@ -39,27 +34,6 @@ def test_free_text_alone_becomes_an_on_event_trigger(dcc_world):
     new = next(c for c in data["active"] if c["id"] == cid)
     assert new["triggers"] == [{"type": "on_fact", "match": "someday"}]
     assert "trigger_type" not in new
-
-
-def test_old_free_text_entries_never_fire_on_shared_words(dcc_world):
-    cm = ConsequenceManager(dcc_world)
-    old = {"id": "o1", "consequence": "c", "trigger": "when the party returns to the market"}
-    assert cm.structured_triggers(old) == [
-        {"type": "on_fact", "match": "when the party returns to the market"}]
-    assert cm._matches_now(old, {"location": "the market", "time": "returns"}) == ""
-
-
-def test_fixture_exercises_all_trigger_types_and_a_legacy(dcc_world):
-    data = json.loads(_consq_path(dcc_world).read_text(encoding="utf-8"))
-    items = data.get("active", []) + data.get("pending", [])
-    types = {c.get("trigger_type") for c in items if c.get("trigger_type")}
-    assert {"on_location", "on_npc", "on_time", "on_fact"}.issubset(types)
-    assert any("trigger_type" not in c for c in items), "expected a legacy free-text consequence too"
-
-
-def test_existing_consequences_round_trip(dcc_world):
-    pending = ConsequenceManager(dcc_world).check_pending()
-    assert all("consequence" in c and "trigger" in c for c in pending)
 
 
 def test_on_time_refuses_a_date_and_points_to_a_clock(dcc_world, capsys):

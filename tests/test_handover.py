@@ -117,8 +117,8 @@ def test_the_interview_example_saves(camp):
 
 
 def test_the_plots_follow_the_people(camp):
-    """A takeover moved facts and consequences but left the plots on the old NPC, who
-    then showed among the plot's sketches (todo.md)."""
+    """A takeover moves the plots with the facts and consequences: left on the old NPC, they
+    would show among the plot's sketches."""
     ws, directory = camp
     assert CharacterCreator().create({"identity": {"name": "Lullaby"}})["success"]
     (directory / "plots.json").write_text(json.dumps({

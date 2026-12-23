@@ -40,17 +40,8 @@ ended. Every campaign starts with its main plot, the character's trouble from th
 interview made concrete; its hook is the plot's first beat, and the people and places it names without a record are its horizon, shown in
 STORY THREADS.
 
-## Growing the world at the table
-
-The campaign file is a **journal of where the table has been**, and it grows
-reactively, from play. When a long-game opportunity appears, seed it with the
-living-world tools and let it tick: a **threat clock** (`gm-clock.sh`), an **open
-thread** (`gm-session.sh end --open-thread`), a new **plot** beat (`plots.json`), or
-a **consequence** (`gm-consequence.sh add`) that fires on the right trigger. That is
-the campaign's mid- to long-term planning — authored as you run it, not before.
-
 ## Related
 
-- [Import a book](import-a-book.md) — the same shelf, a PDF instead of authored canon
+- [Import a book](import-a-book.md) — a world from a book
 - [Onboarding and death](onboarding-and-death.md) — the one question and the interview
 - [Play a turn](play-turn.md) — the core loop the stage opens into

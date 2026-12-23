@@ -126,8 +126,8 @@ def test_a_tie_says_why(ops):
 
 
 def test_a_relations_rate_says_it_drifts_and_takes_only_a_point(ops):
-    """It printed "held at its value (0 every 28d, toward 3)" while it drifted
-    (the Long Hull playtest); and --by or --every would have changed nothing."""
+    """Not "held at its value (0 every 28d, toward 3)", since it drifts; and --by or
+    --every, which would change nothing, are refused."""
     old, new = rule_time.set_rate(ops, "Relation", "meridian-group+system", toward=3)
     assert rule_time.describe(new, "Relation") == (
         "drifts toward +3 by itself (the distance halves in about 21 days)")

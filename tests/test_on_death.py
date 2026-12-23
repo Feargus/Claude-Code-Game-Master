@@ -154,8 +154,8 @@ def test_player_kill_records_the_death_as_a_fact(dcc_world):
 
 
 def test_a_death_elsewhere_and_earlier_is_recorded_as_such(dcc_world):
-    """Brother Hollis, in the Long Hull playtest, died three weeks before play, in
-    the Choir: the death fact said "here, now, everyone in the salon saw it"."""
+    """Someone died three weeks before play, elsewhere: the death fact must not say
+    "here, now, everyone in the salon saw it"."""
     from lib.note_manager import NoteManager
     from lib.scene_manager import SceneManager
     npc = _an_npc(dcc_world)

@@ -178,7 +178,7 @@ def test_about_them_but_not_known_to_them(dcc_world):
 
 
 def test_a_public_fact_about_them_is_one_they_know(dcc_world):
-    """Public is known to everyone, them too: shared, not "they don't know" (todo.md)."""
+    """Public is known to everyone, them too: shared, not "they don't know"."""
     _add_npc(dcc_world, "Griselda", _current_location(dcc_world))
     _add_facts(dcc_world, ["Griselda was fined by the Syndicate."],
                about=["npc:Griselda"], holders=["public"])

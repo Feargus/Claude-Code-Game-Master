@@ -139,8 +139,8 @@ def _set_time(ops, moment):
 
 
 def test_a_long_step_fires_a_time_of_day_on_the_way_and_a_clock_at_its_time(dcc_world, ops):
-    """todo.md: `advance 10h` from 03:53 never fired an on_time morning consequence,
-    and a clock due at 04:05 was only reported at 13:53."""
+    """`advance 10h` from 03:53 fires an on_time morning consequence, and a clock due at
+    04:05 at its time, not at 13:53."""
     from lib.time_manager import TimeManager
     _set_time(ops, datetime(2187, 10, 26, 3, 53))
     cm = ConsequenceManager(dcc_world)

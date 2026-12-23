@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""What stops time, and the timeline of the rest (design-notes.md → "Time stops at
-the first event", step 3).
+"""What stops time, and the timeline of the rest.
 
 A moment of the time walk (time_manager.TimeManager.advance) stops time when it holds
 something to play now:

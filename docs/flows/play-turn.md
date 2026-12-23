@@ -36,7 +36,6 @@ appears in the transcript:
 |---|---|---|
 | `gm-session.sh move` | from place to place: with `--takes`, time passes (clocks recomputed), then a consequence tick at each place on the way and at the destination; then a lore brief on *first* visit to a place with retained book text | `lib/travel.py`, `tools/gm-session.sh` |
 | `gm-time.sh advance` / `set` | time clocks recomputed from the new time (`update_time_clocks`), then consequence tick | `tools/gm-time.sh` |
-| every turn end | `session-autosave.sh` Stop hook → `gm-session.sh save autosave` | `.claude/settings.json` |
 
 So moving the party is never *only* moving the party — it can surface a consequence that
 changes the scene you were about to narrate. Check the tick output before writing the beat,

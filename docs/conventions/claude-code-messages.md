@@ -1,6 +1,6 @@
 # Claude Code's own messages
 
-*Claude, 2026-12-07. Read from Claude Code 2.1.337 and from the transcripts of game
+*Read from Claude Code 2.1.337 and from the transcripts of game
 sessions; an update can change any of it.*
 
 Besides the player's words and the tools' output, Claude Code adds messages of its own to

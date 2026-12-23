@@ -27,13 +27,11 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+
 FIELDS = ("range", "start", "results", "rate", "overflow", "streak")
 RESULT_FIELDS = ("from", "to", "off_at", "text", "effects", "when_off", "gm")
 HOLDS = True
-
-
-def _is_int(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 # ---------- checking ----------
@@ -46,13 +44,13 @@ def check(rule: dict, problems: list[str]) -> None:
 
 def _check_range_and_results(rule: dict, problems: list[str]) -> None:
     span = rule.get("range")
-    if not (isinstance(span, list) and len(span) == 2 and all(_is_int(v) for v in span)
+    if not (isinstance(span, list) and len(span) == 2 and all(is_int(v) for v in span)
             and span[0] < span[1]):
         problems.append("'range' must be [lowest, highest], two whole numbers, e.g. [0, 6]")
         return
     low, high = span
     start = rule.setdefault("start", low)
-    if not _is_int(start) or not low <= start <= high:
+    if not is_int(start) or not low <= start <= high:
         problems.append(f"'start' must be a whole number from {low} to {high}")
     results = rule.setdefault("results", [])
     if not isinstance(results, list):
@@ -77,12 +75,12 @@ def _check_result(result, number: int, low: int, high: int) -> list[str]:
         return [f'result {number} must be {{"from": N, "text": "..."}}']
     problems = []
     world_rules._unknown(result, RESULT_FIELDS, f" in result {number}", "a result", problems)
-    if not _is_int(result.get("from")) or not low <= result["from"] <= high:
+    if not is_int(result.get("from")) or not low <= result["from"] <= high:
         return problems + [f"result {number} needs 'from', a whole number from {low} to {high}"]
-    if "to" in result and (not _is_int(result["to"]) or not result["from"] <= result["to"] <= high):
+    if "to" in result and (not is_int(result["to"]) or not result["from"] <= result["to"] <= high):
         return problems + [f"result {number}: 'to' must be a whole number from "
                            f"{result['from']} to {high}"]
-    if "off_at" in result and ("to" in result or not _is_int(result["off_at"])
+    if "off_at" in result and ("to" in result or not is_int(result["off_at"])
                                or not low <= result["off_at"] < result["from"]):
         return problems + [f"result {number}: 'off_at' is where it goes off again, a whole "
                            f"number from {low} to {result['from'] - 1}, and not with 'to'"]
@@ -111,14 +109,14 @@ def _check_overflow(ov, low: int, high: int) -> list[str]:
         return ['\'overflow\' is {"at": N, "back_to": M, "marks": [...], "limit": K, "at_limit": "..."}']
     problems = [f"'overflow' has no '{k}'" for k in ov
                 if k not in ("at", "back_to", "marks", "limit", "at_limit")]
-    if not _is_int(ov.get("at")) or not low < ov["at"] <= high:
+    if not is_int(ov.get("at")) or not low < ov["at"] <= high:
         problems.append(f"'overflow': 'at' is a whole number from {low + 1} to {high}")
-    elif not _is_int(ov.setdefault("back_to", low)) or not low <= ov["back_to"] < ov["at"]:
+    elif not is_int(ov.setdefault("back_to", low)) or not low <= ov["back_to"] < ov["at"]:
         problems.append(f"'overflow': 'back_to' is a whole number from {low} to {ov['at'] - 1}")
     if not isinstance(ov.setdefault("marks", []), list) or \
             not all(isinstance(m, str) and m.strip() for m in ov["marks"]):
         problems.append("'overflow': 'marks' is a list of suggested marks")
-    if "limit" in ov and (not _is_int(ov["limit"]) or ov["limit"] < 1
+    if "limit" in ov and (not is_int(ov["limit"]) or ov["limit"] < 1
                           or not isinstance(ov.get("at_limit"), str) or not ov["at_limit"].strip()):
         problems.append("'overflow': 'limit' is a number of marks (1 or more), with "
                         "'at_limit', what happens then")
@@ -283,12 +281,12 @@ def change_lines(json_ops, report: dict[str, Any], indent: str = "") -> list[str
     path = f"{report['before']} → {ov['at']} → {report['after']}" if ov else \
         f"{report['before']} → {report['after']}"
     lines = [f"{indent}{rule['name']} ({who}): {path}{top}"
-             + ("" if report["known"] else f"  {world_rules.HIDDEN}")]
+             + if_hidden(report["known"])]
     if ov:
         offer = f" Suggested: {'; '.join(ov['suggested'])}; or write one." if ov["suggested"] else ""
         lines.append(f"{indent}  overflow at {ov['at']}, back to {ov['back_to']}: a lasting mark "
                      f"is due.{offer} Then: gm-rule.sh mark \"{rule['name']}\""
-                     + ("" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"')
+                     + holder_word(rule)
                      + ' "<the mark>"')
     for kind, labels in (("now on", report["on"]), ("now off", report["off"]),
                          ("still on", report["still"])):
@@ -311,8 +309,7 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None, brief: bool = False
     only what is next (what is on stands with the value), and how many more there are."""
     import world_rules
     low, high = rule["range"]
-    hidden = "" if rule.get("known", True) else f"; {world_rules.HIDDEN}"
-    lines = [f"{rule['name']} (counter {low}–{high}, held by {world_rules._kinds(rule)}{hidden}): "
+    lines = [f"{rule['name']} (counter {low}–{high}, held by {world_rules._kinds(rule)}{hidden_word(rule)}): "
              f"{rule['summary']}",
              f"  When: {rule['when']}"]
     if rule.get("notes"):
@@ -325,10 +322,10 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None, brief: bool = False
         {h: world_rules.entry(json_ops, rule, h, state) for h in holders}
     lines += _next_lines(rule, everyone, shown) if brief else \
         [f"  {_in_full(result)}" for result in rule.get("results") or []]
-    holder = "" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"'
+    holder = holder_word(rule)
     lines.append(f'  Command: gm-rule.sh change "{rule["name"]}"{holder} +N|-N')
     for holder, stored in shown.items():
-        mark_ = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+        mark_ = if_hidden(world_rules.is_known(rule, stored))
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {stored.get('value')} "
                      f"({_on_now(rule, stored)}){_extras(stored, rule)}{mark_}")
     return lines
@@ -398,7 +395,7 @@ def holder_line(rule: dict[str, Any], stored: dict[str, Any]) -> str:
     """The counter on a person's or a place's card, with the results on now in full."""
     import world_rules
     low, high = rule["range"]
-    mark_ = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+    mark_ = if_hidden(world_rules.is_known(rule, stored))
     return (f"{rule['name']} {stored.get('value')} (counter {low}–{high}): "
             + _on_now(rule, stored) + _extras(stored, rule) + mark_)
 
@@ -412,7 +409,7 @@ def summary(rule: dict[str, Any], stored: dict[str, Any]) -> str:
 def start(json_ops, rule: dict[str, Any], value) -> int:
     import world_rules
     low, high = rule["range"]
-    if not _is_int(value) or not low <= value <= high:
+    if not is_int(value) or not low <= value <= high:
         raise world_rules.RulesError(f"{rule['name']} goes from {low} to {high}; {value!r} is "
                                      f"not a whole number in it.")
     return value

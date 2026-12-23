@@ -168,8 +168,8 @@ def test_cli(world):
 
 
 def test_a_version_belongs_to_its_truths_plot(world):
-    """The fooled one's wrong version was offered the plot its truth already had
-    (todo.md): now it inherits it, in a beat, with --version-of and with `truth`."""
+    """The fooled one's wrong version inherits the plot its truth has: in a beat, with
+    --version-of and with `truth`."""
     ws, camp = world
     (camp / "plots.json").write_text(json.dumps({"The Ring": {"status": "open", "involves": []}}))
     notes = NoteManager(ws)

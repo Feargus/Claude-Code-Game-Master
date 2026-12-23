@@ -135,7 +135,7 @@ def test_a_rate_can_be_changed_for_one_holder(dcc_world, ops):
 
 
 def test_a_rate_set_for_the_only_holder_is_the_rules_own(dcc_world, ops):
-    """Seals (Tithonus): a rule held by the world alone has one value, so a rate the
+    """Seals: a rule held by the world alone has one value, so a rate the
     GM sets for it is the rule's rate, not a second one beside it. An effect's
     stays the holder's, on top of the rule's; a rule with many holders keeps
     theirs."""

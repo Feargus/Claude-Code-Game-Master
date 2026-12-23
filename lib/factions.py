@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Factions: a group of people with a shared goal, impulses and values
-(design-notes.md → "Factions"; ideas-for-systems.md §5).
+"""Factions: a group of people with a shared goal, impulses and values.
 
 factions.json, keyed by a short id ("lull"), which is how the rest of the world
 names the faction: `faction:lull` holds facts and world-rule values, is what a

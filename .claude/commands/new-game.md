@@ -270,8 +270,6 @@ play.
    added right after the opening, once its clock exists: `bash tools/gm-consequence.sh
    add "<the sign, as the fact it will be>" --trigger-type on_clock --match "<clock>:2"
    --fact` (who will know it: `--holders`; none given: whoever is there when it happens).
-6. Optional thin binder: a short `authored-canon.md` of *this street only*, then
-   `gm-extract.sh prepare` so RAG has something to pull. Do not author the continent.
 
 **Write the opening**, all of it in one call (the example shows the usual fields). It makes everything through the normal tools, and keeps nothing
 if any part is refused:
@@ -330,7 +328,7 @@ introduces them by it the first time their name comes up.
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 
-When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>" --exit "<place>" "<how one gets there>"` (with a binder, search it first: `gm-search.sh "<name>"`).
+When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>" --exit "<place>" "<how one gets there>"`.
 
 ---
 
@@ -373,16 +371,6 @@ cases, and write the ones they approve (Phase C step 1).
       the main plot from the character's trouble and its hook, the premise and secrets, the
       antagonist's clock, the start time)
 
-## Growing the world AT THE TABLE (the real "long-term planning")
-You do not pre-plan the campaign — you plan it as you run it. When you see a
-long-game opportunity, seed it with the living-world tools and let it tick:
-- **Threat clocks** (`gm-clock.sh`) — named pressure that advances on its own.
-- **Plots** (`gm-plot.sh`) — someone's goal or the problem the story turns on; what belongs to one says so (`--plot`), and its one sentence (`stands`) moves with it.
-- **Consequences** (`gm-consequence.sh add`) — a seed that fires on the right trigger.
-These are how the world develops mid- to long-term — reactively, from play, not
-from a gazetteer built before anyone sat down.
-
 ## ERROR RECOVERY
 - Campaign exists → switch / rename / recreate.
 - The bible lacks something → `gm-bible.sh write` with that field.
-- `prepare` finds no text → confirm the `authored-canon.md` binder is non-empty.

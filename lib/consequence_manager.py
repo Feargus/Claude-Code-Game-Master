@@ -532,20 +532,8 @@ class ConsequenceManager(EntityManager):
 
     @staticmethod
     def structured_triggers(consequence: dict[str, Any]) -> list[dict[str, str]]:
-        """The consequence's structured triggers as a list of {"type", "match"}.
-
-        New entries store a `triggers` list. Older entries are read the same way:
-        a single `trigger_type` + `match` as a one-item list, and a bare free-text
-        `trigger` as an on_fact trigger.
-        """
-        if isinstance(consequence.get('triggers'), list):
-            return [t for t in consequence['triggers']
-                    if isinstance(t, dict) and t.get('type') and t.get('match')]
-        if consequence.get('trigger_type') and consequence.get('match'):
-            return [{'type': consequence['trigger_type'], 'match': consequence['match']}]
-        if str(consequence.get('trigger', '')).strip():
-            return [{'type': 'on_fact', 'match': str(consequence['trigger']).strip()}]
-        return []
+        """What the consequence waits for: its triggers, each {"type", "match"}."""
+        return consequence.get('triggers') or []
 
     @staticmethod
     def _evaluate_one(ttype: str, raw_match: str, world_state: dict[str, Any]) -> str:
@@ -572,18 +560,12 @@ class ConsequenceManager(EntityManager):
 
     @staticmethod
     def _time_word(world_state: dict[str, Any]) -> str:
-        """The time-of-day word now: derived from the game time when there is one
-        (never from words written elsewhere), else the stored word."""
+        """The time-of-day word now, or '' in a campaign without a game time."""
         from datetime import datetime
 
         from time_manager import derive_time_of_day
         stored = world_state.get('game_time')
-        if stored:
-            try:
-                return derive_time_of_day(datetime.strptime(str(stored), STORED_FORMAT))
-            except ValueError:
-                pass
-        return str(world_state.get('time', '')).strip()
+        return derive_time_of_day(datetime.strptime(stored, STORED_FORMAT)) if stored else ""
 
     def _matches_now(self, consequence: dict[str, Any], world_state: dict[str, Any]) -> str:
         """Why a state trigger of this consequence matches now, or '' if none does.
@@ -774,9 +756,7 @@ class ConsequenceManager(EntityManager):
             present = list(npcs_present(npcs, "", overview.get("scene")).keys())
         world_state = {
             "location": location,
-            "time": overview.get("time_of_day", ""),
             "game_time": overview.get("game_time", ""),
-            "date": overview.get("current_date", ""),
             "present_npcs": present,
             "events": [],
         }

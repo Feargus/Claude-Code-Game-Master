@@ -1,11 +1,8 @@
 {
   "campaign_name": "Dungeon Crawler Carl Campaign",
-  "current_date": "Day 4, Floor 3",
-  "time_of_day": "Early Afternoon",
   "player_position": {
     "current_location": "Warehouse Street Level",
-    "previous_location": "Warehouse Rooftop",
-    "arrival_time": "2026-02-08 13:28:38 UTC"
+    "previous_location": "Warehouse Rooftop"
   },
   "current_character": "Tandy"
 }

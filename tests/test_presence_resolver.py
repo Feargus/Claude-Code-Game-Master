@@ -58,7 +58,6 @@ def presence_world(isolated_world_state):
         "name": "Presence Camp",
         "player_position": {"current_location": LOC},
         "scene": {"location": LOC, "present": ["Mara"]},
-        "time_of_day": "dusk",
     }))
     (camp / "consequences.json").write_text(json.dumps({"active": [], "resolved": []}))
     return str(isolated_world_state)

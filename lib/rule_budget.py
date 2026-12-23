@@ -25,19 +25,17 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+
 FIELDS = ("amount", "unit", "period", "parts")
 HOLDS = True
 PART_FIELDS = ("text", "per", "effects", "gm")
 
 
-def _is_int(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
 def check(rule: dict[str, Any], problems: list[str]) -> None:
     import rule_effects
     from time_manager import TimeError, parse_duration
-    if not _is_int(rule.get("amount")) or rule["amount"] < 1:
+    if not is_int(rule.get("amount")) or rule["amount"] < 1:
         problems.append("'amount' is how much there is to split, a whole number, 1 or more")
     if not isinstance(rule.setdefault("unit", "units"), str) or not rule["unit"].strip():
         problems.append("'unit' names what is split, e.g. \"days\" or \"soldiers\"")
@@ -63,7 +61,7 @@ def check(rule: dict[str, Any], problems: list[str]) -> None:
             problems.append(f"part '{name}' needs a 'text': what its units buy")
         else:
             part["text"] = " ".join(part["text"].split())
-        if not _is_int(part.setdefault("per", 1)) or part["per"] < 1:
+        if not is_int(part.setdefault("per", 1)) or part["per"] < 1:
             problems.append(f"part '{name}': 'per' is how many units buy it once, 1 or more")
         if "when_off" in part:
             problems.append(f"part '{name}': a part has no when_off")
@@ -138,7 +136,7 @@ def split_lines(json_ops, report: dict[str, Any]) -> list[str]:
     import world_rules
     rule = world_rules.find_rule(json_ops, report["rule"])
     who = world_rules.holder_name(json_ops, report["holder"])
-    mark = "" if report["known"] else f"  {world_rules.HIDDEN}"
+    mark = if_hidden(report["known"])
     used = ", ".join(f"{p} {n}" for p, n in report["split"].items() if n)
     lines = [f"{rule['name']} ({who}): {rule['amount']} {rule['unit']} split: {used}{mark}"]
     for one in report["parts"]:
@@ -182,35 +180,33 @@ def _now(rule, stored) -> str:
 
 def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     import world_rules
-    hidden = "" if rule.get("known", True) else f"; {world_rules.HIDDEN}"
     period = "refilled by hand" if rule["period"] == "by hand" else \
         f"refilled every {rule['period']['every']}"
     lines = [f"{rule['name']} (budget: {rule['amount']} {rule['unit']}, {period}, held by "
-             f"{world_rules._kinds(rule)}{hidden}): {rule['summary']}",
+             f"{world_rules._kinds(rule)}{hidden_word(rule)}): {rule['summary']}",
              f"  When: {rule['when']}"]
     if rule.get("notes"):
         lines.append(f"  Notes: {rule['notes']}")
     for name, part in rule["parts"].items():
         each = f"each {part['per']} {rule['unit']}" if part["per"] > 1 else f"each of the {rule['unit']}"
         lines.append(f"  {name} ({each}): {part['text']}")
-    holder = "" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"'
+    holder = holder_word(rule)
     example = " ".join(f"{p}=N" for p in rule["parts"])
     lines.append(f'  Command: gm-rule.sh split "{rule["name"]}"{holder} {example} '
                  f'(all {rule["amount"]}); refill "{rule["name"]}"{holder}')
     state = world_rules.load_state(json_ops)
     if holders is None:
-        holders = [h for h in ("player", "world") if h in rule["held_by"]]
-        holders += [h for h, values in state.items() if rule["name"] in values and h not in holders]
+        holders = world_rules.holders_of(json_ops, rule, state)
     for holder in holders:
         stored = world_rules.entry(json_ops, rule, holder, state)
-        mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+        mark = if_hidden(world_rules.is_known(rule, stored))
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {_now(rule, stored)}{mark}")
     return lines
 
 
 def holder_line(rule, stored) -> str:
     import world_rules
-    mark = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
+    mark = if_hidden(world_rules.is_known(rule, stored))
     return f"{rule['name']}: {_now(rule, stored)} (budget){mark}"
 
 
@@ -230,8 +226,7 @@ def apply_time(json_ops, rule: dict[str, Any], before, after) -> list[dict]:
         return []
     every = timedelta(minutes=parse_duration(rule["period"]["every"]))
     state = world_rules.load_state(json_ops)
-    holders = [h for h in ("player", "world") if h in rule["held_by"]]
-    holders += [h for h, values in state.items() if rule["name"] in values and h not in holders]
+    holders = world_rules.holders_of(json_ops, rule, state)
     reports = []
     for holder in holders:
         state = world_rules.load_state(json_ops)

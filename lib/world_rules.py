@@ -69,7 +69,7 @@ LOG = "rules.log"
 
 HOLDER_KINDS = ("player", "npc", "faction", "location", "world", "pair")   # pair: two factions
 STANDING = "Standing"    # how each faction regards the character: every campaign has it,
-                         # and scripts read it by this name (design-notes.md, "Factions")
+                         # and scripts read it by this name
 BLOCKS = {"counter": "rule_counter", "roll": "rule_roll", "states": "rule_states",
           "plane": "rule_plane", "bag": "rule_bag", "budget": "rule_budget"}
 COMMON_FIELDS = ("name", "block", "held_by", "known", "summary", "when", "notes", "cases")
@@ -79,7 +79,6 @@ CASE_FIELDS = ("case", "then", "status", "game_time")
 CASE_STATUSES = ("canon", "improvised", "banned")
 MAX_NAME_WORDS = 3
 MAX_NAME_CHARS = 30
-HIDDEN = "[HIDDEN: show only its signs]"
 # What the GM does with a rule of each block, for refusals that point the way.
 HOW = {"counter": 'gm-rule.sh change "{name}" [holder] +N|-N',
        "roll": 'gm-rule.sh roll "{name}"',
@@ -89,6 +88,7 @@ HOW = {"counter": 'gm-rule.sh change "{name}" [holder] +N|-N',
        "budget": 'gm-rule.sh split "{name}" [holder] <part>=N ...'}
 
 
+from rule_common import HIDDEN, one_holder  # noqa: E402, F401  (HIDDEN for who imports this module)
 from rule_errors import RulesError  # noqa: E402  (one class, however this module is imported)
 
 
@@ -199,10 +199,6 @@ def _check_cases(rule: dict, problems: list[str]) -> None:
             tidy.append({**texts, **({"status": status} if status != "canon" else {}),
                          **({"game_time": str(case["game_time"])} if case.get("game_time") else {})})
     rule["cases"] = tidy
-
-
-def _is_int(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def check_rule(raw: Any) -> dict[str, Any]:
@@ -384,7 +380,7 @@ def resolve_holder(json_ops, rule: dict[str, Any], raw=None) -> str:
     held = rule["held_by"]
     text = " ".join(str(raw or "").split())
     if not text:
-        if held in (["player"], ["world"]):
+        if one_holder(rule):
             return held[0]
         raise RulesError(f"Whose {rule['name']}? It is held by {_kinds(rule)}: name one, "
                          f"e.g. gm-rule.sh show \"{rule['name']}\" \"<name>\".")
@@ -897,7 +893,7 @@ def _case_from_play(ops, report: dict[str, Any], because: str, judged: str) -> l
     rule = find_rule(ops, report["rule"])
     if rule.get("repo"):
         return []
-    if rule["held_by"] not in (["player"], ["world"]):
+    if not one_holder(rule):
         judged = f"{judged} for {holder_name(ops, report['holder'])}"
     try:
         number = add_case(ops, rule["name"], because, judged)
