@@ -118,8 +118,7 @@ def test_rollback_without_a_tick_is_safe(dcc_world):
     assert WorldTick(dcc_world).rollback_last() is False
 
 
-def test_the_check_leaves_out_the_ticks_own_consequences(dcc_world, monkeypatch):
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
+def test_the_check_leaves_out_the_ticks_own_consequences(dcc_world):
     wt = WorldTick(dcc_world)
     applied = wt.apply([{"fact": "someone talks to the warden", "consequence": {
         "text": "own", "triggers": [{"type": "on_fact", "match": "someone talks to the warden"}]}}])

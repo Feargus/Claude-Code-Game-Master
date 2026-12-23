@@ -321,12 +321,9 @@ def check_events(campaign_dir, keys, embedder) -> list[str]:
 
 def event_lines(campaign_dir, keys) -> list[str]:
     """check_events for the commands that make a consequence (or a clock with its
-    outcome): the lines to print. None without the model (GM_EMBEDDER=off: tests without vectors)."""
+    outcome): the lines to print."""
     from embedder import get_embedder
-    embedder = get_embedder()
-    if embedder is None or not keys:
-        return []
-    return check_events(campaign_dir, keys, embedder)
+    return check_events(campaign_dir, keys, get_embedder()) if keys else []
 
 
 def _quoted(holder: str) -> str:

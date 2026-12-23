@@ -66,14 +66,10 @@ class NPCManager(EntityManager):
 
     def _like_another(self, name: str, sheet: dict) -> str:
         """Why a new person reads like one who exists, once play has begun ('' if
-        they don't), or why that can't be checked (no model)."""
-        from embedder import EmbedderError
+        they don't)."""
         from embedding_store import npc_text
         from recall import close_in_meaning, meaning_refusal
-        try:
-            hit = close_in_meaning(self.json_ops, "npc", npc_text(name, sheet))
-        except EmbedderError as error:
-            return str(error)
+        hit = close_in_meaning(self.json_ops, "npc", npc_text(name, sheet))
         return meaning_refusal("npc", name, hit) if hit else ""
 
     def create_npc(self, name: str, role: str = "", attitude: str | None = None,

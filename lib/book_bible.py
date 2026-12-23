@@ -2,8 +2,8 @@
 """An imported book's text: its chapters, and whether a passage is in it word for word.
 
 /import keeps the whole text (source/current-document.txt). Its chapters are what the
-coarse index and the loremaster read (rag/coarse_index.py, loremaster.py); the samples of
-its author's voice in the world bible must be in it word for word (world_bible.py).
+Loremaster finds (loremaster.py); the samples of its author's voice in the world bible must
+be in it word for word (world_bible.py).
 """
 
 import re

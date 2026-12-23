@@ -27,12 +27,9 @@ def passages(campaign_dir, question: str, count: int = 4) -> list[dict[str, Any]
     from embedder import get_embedder
     from rag.vector_store import CampaignVectorStore
     store = CampaignVectorStore(str(campaign_dir))
-    embedder = get_embedder() if CampaignVectorStore.is_available() else None
-    if embedder is None:
-        raise BookError("The book search is off: bash tools/gm-recall.sh status")
     if reason := store.not_ready():
         raise BookError(reason)
-    found = store.query_by_text(question, embedder, n_results=count)
+    found = store.query_by_text(question, get_embedder(), n_results=count)
     return [{"text": _clean(text), "distance": distance}
             for text, distance in zip(found["documents"], found["distances"], strict=True)]
 

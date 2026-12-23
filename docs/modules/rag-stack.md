@@ -1,58 +1,49 @@
 # Book search
 
-*Not rewritten yet: some details may be out of date (the code decides).*
+A campaign made from a book (`/import`) looks things up in it by meaning, with the model of the
+facts' [recall](campaign-memory.md). In a campaign without a book these commands are refused:
 
-Two independent retrieval paths over the same book. They do not share an index.
+| Command | What it gives |
+|---|---|
+| `gm-search.sh "<question>"` | the passages closest to a question |
+| `gm-lore.sh "<place>"` | the chapter that fits a place, and how it begins (`--full`: all of it) |
 
-| | **Pieces** | **Chapter index** |
-|---|---|---|
-| Unit | pieces of about 1,500 characters, cut at headings and paragraphs (`RAGExtractor.DEFAULT_CHUNK_SIZE`) | whole chapters |
-| Storage | the campaign's `vectors/`: `chunks.json` (the texts) and `book.npz` (the vectors, 16-bit) | rebuilt in memory per instance, never persisted |
-| Embeddings | EmbeddingGemma-300m, the facts' model (`lib/embedder.py`, through the helper process) | **none by default** (see below) |
-| Returns | passage text, with cosine distances | pointers `{index, title, score}` |
-| Feeds | `gm-search.sh`, what the book says of a person (`gm-npc.sh show`) or a place | [the Loremaster](campaign-memory.md) (`gm-lore.sh`, a first visit) |
+The book also speaks up by itself: at the end of a person's sheet (`gm-npc.sh show`), in the
+brief about the place the party is at, and on the first visit to a place, with its chapter.
 
-## Indexing
+## The pieces and their index
 
-`gm-extract.sh prepare` (from `/import`) extracts the text, cuts it into pieces and stores
-them in seconds; a background job (`vector_store.index_job`: one at a time, a lock) embeds
-them, saving every 10, so it resumes where it stopped. About 4 s per piece on a Raspberry
-Pi 4: 15 to 30 minutes for a novel (the test book, *The Hound of the Baskervilles*, 373,000
-characters, 303 pieces), longer for a big module.
+`gm-extract.sh prepare` takes the text out of the document, keeps it whole
+(`source/current-document.txt`), cuts it into pieces of about 1,500 characters at headings and
+paragraphs, and stores them in seconds (`vectors/chunks.json`). The model reads at most 512
+tokens per text, so a longer piece would lose its end. A background job
+(`vector_store.index_job`: one at a time, a lock) embeds the pieces into `vectors/book.npz`,
+saving every 10, so it resumes where it stopped. About 4 s per piece on a Raspberry Pi 4: 15 to
+30 minutes for a novel (the test book, *The Hound of the Baskervilles*, 373,000 characters, has
+303 pieces), longer for a big module.
 
-**Nothing that needs the index uses a half-done one.** `/import` waits for it
-(`gm-extract.sh wait`, up to 9 minutes a call, run again while it says so), and the readers
-refuse a half-indexed book with what to do: the search (`book_search.py`) and the Loremaster.
+- **Nothing uses a half-done index.** `/import` waits for it (`gm-extract.sh wait`, up to 9
+  minutes a call, run again while it says so), and whatever reads the book refuses it with what
+  to do (`CampaignVectorStore.not_ready`).
+- **A book is indexed once.** The finished index is kept in `world-state/book-index/<key>/` (the
+  key: the book's text and how it is cut; not in git), and a later campaign from the same book
+  copies it in seconds.
+- **There is no database.** A question is compared with every piece directly, a few thousand in
+  milliseconds. Pieces are embedded as documents and questions as queries, the model's own
+  prompts; distances are cosine distances, 1 − similarity.
 
-**A book is indexed once.** The finished index is kept in `world-state/book-index/<key>/`
-(the key: the book's text and how it is cut; not in git), and a later campaign from the
-same book copies it in seconds.
+## The chapter of a place
 
-Pieces are embedded as documents and questions as queries (the model's own prompts). A
-search compares the question with every piece directly: a few thousand take milliseconds,
-so there is no database. Distances are cosine distances, 1 − similarity.
+The Loremaster (`lib/loremaster.py`, `gm-lore.sh`) lets the 12 pieces closest to a place vote for
+the chapters they lie in, each with its similarity. So the chapters need no index of their own,
+and one longer than the model reads is no problem. On the test book, "the swamp where ponies sink"
+finds Chapter 7, with the pony in the Grimpen Mire.
 
-The model reads at most 512 tokens per text: a longer piece would lose its end.
-
-## The whole stack is optional, and its absence is quiet
-
-`get_missing_deps()` (`lib/rag/__init__.py`) says what semantic recall still needs: the
-packages, or the model files. Callers degrade rather than fail (see
-[scene context](scene-context.md)): a campaign with no book, semantic recall not installed,
-and a query that finds nothing look alike from outside. `gm-recall.sh status` tells them apart.
-
-## The chapter index finds chapters by meaning, keywords as the fallback
-
-The Loremaster (`gm-lore.sh`) finds the chapter a place belongs to, then reads it whole. By
-meaning: the 12 indexed pieces closest to the question vote for the
-chapters they lie in (their similarity added up), so it needs no index of its own, and a
-chapter longer than the model reads is no problem. On the test book, "the swamp where
-ponies sink" finds Chapter 7 (the pony in the Grimpen Mire) by meaning and Chapter 3 by
-keywords. Keywords (word overlap, no model) are the fallback when the campaign's book has
-no index or semantic recall isn't installed; a half-indexed book is refused. The brief says
-which ran (`found_by`).
+What was found is kept for each place, with the beginning of the chapter
+(`loremaster-cache.json`): a later visit costs nothing, and `--important` looks again. `--full`
+reads the whole chapter from the book's text.
 
 ## Related
 
-- [Importing a book](../flows/import-a-book.md) — where vectorization happens in the pipeline
-- [Scene context](scene-context.md) — how passages reach a beat
+- [Importing a book](../flows/import-a-book.md): what `/import` does before and after
+- [Scene context](scene-context.md): what else the GM is shown

@@ -315,7 +315,7 @@ class NoteManager:
         the clock command, unless it happened earlier (`when`). Afterwards semantic
         recall compares it with the waiting triggers, the plots and the people
         (recall_notes.py), unless `check` is False (a caller that records several
-        and checks them together). It needs the model: without it nothing is recorded.
+        and checks them together).
         `at` is where it happened: the place given, else the current location
         (with `auto_at`), or none with `nowhere`. `plots`: the plots it belongs to
         (with none, semantic recall suggests or links one: recall_notes.py). `when`: the game
@@ -326,12 +326,6 @@ class NoteManager:
         False when the caller prints the first line (a beat for all its facts, a
         death); the [CHECK] line then names the fact.
         """
-        from embedder import EmbedderError, require_embedder
-        try:
-            require_embedder()
-        except EmbedderError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            return ""
         about_ids, _, errors = self._about(fact, about, not_about)
         where, more = self._where(at, nowhere, auto_at)
         errors += more
@@ -835,12 +829,9 @@ class NoteManager:
         earlier fact they repeat (not with `twins` False: after an edit)
         (recall_notes.py); a plot or person it is confident of is linked at once.
         Returns the lines. `skip`: consequence ids not to name."""
-        from embedder import require_embedder
+        from embedder import get_embedder
         from recall_notes import check_facts
-        embedder = require_embedder()
-        if embedder is None:                       # GM_EMBEDDER=off: tests without vectors
-            return []
-        lines, links = check_facts(self.campaign_dir, fact_ids, embedder, skip, twins)
+        lines, links = check_facts(self.campaign_dir, fact_ids, get_embedder(), skip, twins)
         for kind, fact_id, target in links:
             if kind == "plot":
                 self.set_plots(fact_id, add=[target])
@@ -1272,8 +1263,6 @@ def main():
                                     by=args.by):
                 sys.exit(1)
         elif args.action == 'edit':
-            from embedder import require_embedder
-            require_embedder()
             done = manager.edit_fact(args.fact_id, args.text)
             print(f"[SUCCESS] Edited fact {args.fact_id}")
             print(f"  It said: {done['old']}")

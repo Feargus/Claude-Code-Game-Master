@@ -50,7 +50,7 @@ Facts are found and ranked by what they mean, not only by their words ("the clow
 "Pagliacci took off his makeup and wept"), and each new fact is compared at once with the
 consequences waiting for one, the plots and the people. It runs locally, without PyTorch:
 Google's EmbeddingGemma-300m in its 4-bit form on ONNX Runtime. It is part of the game:
-without the model, recording a fact is refused.
+without the model, no campaign can be played.
 
 ```bash
 uv sync                                # includes numpy, onnxruntime, tokenizers (about 150 MB)

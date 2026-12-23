@@ -6,17 +6,20 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("numpy")
-
-from lib.note_manager import NoteManager  # noqa: E402
-from lib.recall import find_like  # noqa: E402
+from lib.embedding_store import EmbeddingStore, job
+from lib.note_manager import NoteManager
+from lib.recall import find_like
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 
 
+def _embed(world):
+    """The background job has run: new people, places, plots and facts have their vectors."""
+    job(Path(world) / "campaigns" / "dungeon-crawler-carl")
+
+
 @pytest.fixture
-def notes(dcc_world, monkeypatch):
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
+def notes(dcc_world):
     n = NoteManager(dcc_world)
     ids = {
         "clown": n.add_fact("The sad clown juggled knives at the circus gate.",
@@ -53,28 +56,20 @@ def test_about_raises_the_rank_but_excludes_nothing(notes):
     assert boosted[ids["secret"]] == pytest.approx(plain[ids["secret"]] + 0.10)
 
 
-def test_a_fact_not_embedded_yet_is_embedded_by_the_query(notes, monkeypatch):
+def test_a_fact_not_embedded_yet_is_embedded_by_the_query(notes):
     """Recorded after the background job ran: the query embeds it itself."""
     n, ids = notes
-    monkeypatch.setenv("GM_EMBEDDER", "off")                     # no update this time
     late = n.add_fact("A juggler in greasepaint waits by the tent.",
                       holders=["player"])
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    store = EmbeddingStore(n.campaign_dir)
+    model, vectors = store.load()
+    del vectors[f"fact:{late}"]
+    store.save(model, vectors)
     result = find_like(n, "juggler greasepaint tent", limit=1)
     assert result["not_embedded"] == 0 and result["facts"][0]["id"] == late
 
 
-def test_without_the_model_a_question_is_refused(notes, monkeypatch):
-    import embedder
-    n, _ = notes
-    monkeypatch.setenv("GM_EMBEDDER", "")
-    monkeypatch.setattr(embedder, "files_missing", lambda: ["model_q4.onnx_data"])
-    with pytest.raises(embedder.EmbedderError, match="asking by meaning needs it.*gm-recall.sh setup"):
-        find_like(n, "stairwell door")
-
-
-def test_the_command(isolated_world_state, monkeypatch, tmp_path):
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
+def test_the_command(isolated_world_state):
 
     def run(*args):
         return subprocess.run(["bash", str(TOOLS / args[0]), *args[1:]], capture_output=True, text=True)
@@ -84,13 +79,6 @@ def test_the_command(isolated_world_state, monkeypatch, tmp_path):
     out = run("gm-note.sh", "find", "--like", "the ferry")
     assert out.returncode == 0, out.stderr
     assert out.stdout.startswith("Facts ranked by meaning") and "Charon" in out.stdout
-    monkeypatch.setenv("GM_EMBEDDER", "")                    # no model where it is looked for
-    monkeypatch.setenv("GM_MODELS_DIR", str(tmp_path))
-    out = run("gm-note.sh", "find", "--like", "the ferry")
-    assert out.returncode == 1 and "asking by meaning needs it" in out.stderr
-    out = run("gm-plot.sh", "add", "Ferry", "--goal", "cross the river")
-    assert out.returncode == 1 and "gm-recall.sh setup" in out.stderr and not out.stdout
-    assert "Ferry" not in run("gm-plot.sh", "list").stdout
 
 
 # ---------- the cards and the brief rank by the scene ----------
@@ -102,12 +90,11 @@ def _here(dcc_world):
     return overview["player_position"]["current_location"]
 
 
-def test_the_place_card_shows_what_fits_the_scene_not_only_the_place(dcc_world, monkeypatch):
+def test_the_place_card_shows_what_fits_the_scene_not_only_the_place(dcc_world):
     """A fact that matches the scene wins over newer ones that don't, though it
     wasn't recorded at the place; what the character doesn't know has its own list."""
     from lib.cards import Cards
     from lib.location_manager import LocationManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     place = _here(dcc_world)
     LocationManager(dcc_world).set_description(place, "Rusted cranes and stacked crates line the street.")
     n = NoteManager(dcc_world)
@@ -117,6 +104,7 @@ def test_the_place_card_shows_what_fits_the_scene_not_only_the_place(dcc_world, 
         n.add_fact(f"Donut ate {food}.", holders=["player"], nowhere=True)
     hidden = n.add_fact("The crates on the street hide stolen cranes parts.",
                         holders=["npc:Mordecai"], nowhere=True)
+    _embed(dcc_world)
     card = Cards(n.json_ops).location_card(place)
     known = [line for line in card if line.startswith("  fits here:")]
     assert known and known[0].startswith(f"  fits here: {old} ")
@@ -124,14 +112,16 @@ def test_the_place_card_shows_what_fits_the_scene_not_only_the_place(dcc_world, 
     assert unknown and unknown[0].split(": ", 1)[1].startswith(hidden)
 
 
-def test_without_vectors_the_place_and_its_people_come_first(dcc_world):
-    """GM_EMBEDDER=off (the default in tests): the bonuses and recency decide."""
+def test_before_anything_is_embedded_the_place_and_its_people_come_first(dcc_world):
+    """The bonuses and recency decide until the first background job is done."""
+    from lib.embedding_store import STORE
     from lib.recall import SceneRanker
     n = NoteManager(dcc_world)
     place = _here(dcc_world)
     mine = n.add_fact("The street floods every spring.", holders=["player"],
                       about=[f"location:{place}"], nowhere=True)
     newer = n.add_fact("Something happened far away.", holders=["player"], nowhere=True)
+    (Path(n.campaign_dir) / STORE).unlink()
     ranker = SceneRanker(n.json_ops, place)
     assert ranker.query is None                                  # no vectors: no meaning
     order = [f["id"] for f in ranker.rank([n._entry(n.json_ops.load_json("facts.json"), x)
@@ -161,9 +151,8 @@ def _open(dcc_world, opened=True):
     path.write_text(json.dumps(data))
 
 
-def test_a_person_like_an_existing_one_is_refused_in_play(dcc_world, monkeypatch, capsys):
+def test_a_person_like_an_existing_one_is_refused_in_play(dcc_world, capsys):
     from lib.npc_manager import NPCManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     npcs = NPCManager(dcc_world)
     assert npcs.create_npc("Vex Marrow", "a one-eyed fence who buys stolen crawler loot", nowhere=True)
     _open(dcc_world)
@@ -180,7 +169,7 @@ HEARING = "A bare white room on the command deck with a long table, a dais and b
 CELL = "Narrow, with one steel bunk behind a scratched polymer door."
 
 
-def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, monkeypatch,
+def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world,
                                                                        capsys):
     """The rooms of one site share where they are and what they are like (a hearing
     room and an inquiry office of one building: 0.72): a room needs SAME_SITE_MEANING
@@ -188,7 +177,6 @@ def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, 
     from lib.location_manager import LocationManager
     from lib.recall import SAME_MEANING, SAME_SITE_MEANING
     assert SAME_MEANING < 0.71 < 0.73 < SAME_SITE_MEANING
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     places = LocationManager(dcc_world)
     way = [("Bone Garden", "a cold stair")]
     assert places.add_location("Bone Hall", "under the stairs", "A hall of bone.", exits=way)
@@ -207,26 +195,9 @@ def test_a_room_reads_like_another_of_its_site_only_when_much_closer(dcc_world, 
     assert "reads like Bone Hall#Cell" in capsys.readouterr().err
 
 
-def test_in_play_without_the_model_a_new_person_or_place_is_refused(dcc_world, monkeypatch,
-                                                                    capsys):
-    import embedder
-    from lib.location_manager import LocationManager
+def test_before_the_opening_nothing_is_checked(dcc_world):
+    """Building a world makes many records at once."""
     from lib.npc_manager import NPCManager
-    monkeypatch.setenv("GM_EMBEDDER", "")
-    monkeypatch.setattr(embedder, "files_missing", lambda: ["model_q4.onnx_data"])
-    _open(dcc_world)
-    assert not NPCManager(dcc_world).create_npc("Pell", "a baker of glowing bread", nowhere=True)
-    assert "comparing a new person with those recorded needs it" in capsys.readouterr().err
-    assert not LocationManager(dcc_world).add_location("Pell's Bakery", "on the corner",
-                                                       description="Warm, and it glows.")
-    assert "comparing a new place with those recorded needs it" in capsys.readouterr().err
-    assert "Pell" not in NPCManager(dcc_world).list_npcs()
-
-
-def test_before_the_opening_nothing_is_checked(dcc_world, monkeypatch):
-    """Building a world makes many records at once; each check would load the model."""
-    from lib.npc_manager import NPCManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     _open(dcc_world, opened=False)
     npcs = NPCManager(dcc_world)
     assert npcs.create_npc("Vex Marrow", "a one-eyed fence who buys stolen crawler loot", nowhere=True)
@@ -239,12 +210,12 @@ def test_a_new_fact_names_the_plot_and_the_person_it_looks_like(dcc_world, monke
     import recall_notes
     from lib.npc_manager import NPCManager
     from lib.plot_manager import PlotManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     monkeypatch.setattr(recall_notes, "PLOT_LINK", 0.99)    # suggested, not linked
     monkeypatch.setattr(recall_notes, "ABOUT_LINK", 0.99)
     NPCManager(dcc_world).create_npc("Vex Marrow", "one-eyed fence buying stolen crawler loot",
                                      nowhere=True)
     PlotManager(dcc_world).add("Stolen Loot", "Who buys the stolen crawler loot, and for whom.")
+    _embed(dcc_world)
     capsys.readouterr()
     fid = NoteManager(dcc_world).add_fact("The one-eyed fence was buying stolen crawler loot again.",
                                           holders=["player"], nowhere=True)
@@ -254,12 +225,11 @@ def test_a_new_fact_names_the_plot_and_the_person_it_looks_like(dcc_world, monke
 
 
 def test_a_new_fact_names_the_consequence_it_may_trigger_and_the_log_keeps_it(
-        dcc_world, monkeypatch, capsys):
+        dcc_world, capsys):
     """Only the trigger is embedded (trigger:<id>), not what the consequence does;
     the GM fires it, never the check; firing by the fact is logged as the answer."""
     from lib.consequence_manager import ConsequenceManager
     from lib.embedding_store import EmbeddingStore
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     camp = Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
     cm = ConsequenceManager(dcc_world)
     cid = cm.add_consequence("The auditors open the books", "the factor bids",
@@ -281,9 +251,8 @@ def test_a_new_fact_names_the_consequence_it_may_trigger_and_the_log_keeps_it(
     assert f"fired {cid} by {fid}" in (camp / "recall-check.log").read_text(encoding="utf-8")
 
 
-def test_a_fact_far_from_every_trigger_names_none(dcc_world, monkeypatch, capsys):
+def test_a_fact_far_from_every_trigger_names_none(dcc_world, capsys):
     from lib.consequence_manager import ConsequenceManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     ConsequenceManager(dcc_world).add_consequence(
         "x", "y", trigger_type="on_fact", match="the factor bids for the contract at the hall")
     capsys.readouterr()
@@ -292,29 +261,18 @@ def test_a_fact_far_from_every_trigger_names_none(dcc_world, monkeypatch, capsys
     assert "may trigger" not in capsys.readouterr().out
 
 
-def test_without_the_model_a_fact_is_refused(dcc_world, monkeypatch, capsys):
-    import embedder
-    monkeypatch.setenv("GM_EMBEDDER", "")
-    monkeypatch.setattr(embedder, "files_missing", lambda: ["model_q4.onnx_data"])
-    n = NoteManager(dcc_world)
-    before = len(n._all())
-    assert n.add_fact("The fence came back at dawn.", holders=["player"], nowhere=True) == ""
-    assert "gm-recall.sh setup" in capsys.readouterr().err
-    assert len(n._all()) == before
-
-
 def test_a_confident_plot_and_person_are_linked_at_once_with_the_undo(dcc_world, monkeypatch, capsys):
     """From PLOT_LINK a plot, from ABOUT_LINK a person is linked, not suggested; each has
     its own threshold."""
     import recall_notes  # as note_manager imports it
     from lib.npc_manager import NPCManager
     from lib.plot_manager import PlotManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     monkeypatch.setattr(recall_notes, "PLOT_LINK", 0.30)    # the fake embedder's scores are low
     monkeypatch.setattr(recall_notes, "ABOUT_LINK", 0.30)
     NPCManager(dcc_world).create_npc("Vex Marrow", "one-eyed fence buying stolen crawler loot",
                                      nowhere=True)
     PlotManager(dcc_world).add("Stolen Loot", "Who buys the stolen crawler loot, and for whom.")
+    _embed(dcc_world)
     capsys.readouterr()
     n = NoteManager(dcc_world)
     fid = n.add_fact("The one-eyed fence was buying stolen crawler loot again.",
@@ -334,12 +292,11 @@ def test_a_confident_plot_and_person_are_linked_at_once_with_the_undo(dcc_world,
     assert f"{fid} reads like it is about npc:Vex Marrow" in printed
 
 
-def test_a_new_fact_that_repeats_an_earlier_one_is_named_with_the_fix(dcc_world, monkeypatch, capsys):
+def test_a_new_fact_that_repeats_an_earlier_one_is_named_with_the_fix(dcc_world, capsys):
     """"X told Y …" after the news is on record: tell the earlier fact, keep only
     what is new. When someone holds the new one and not the earlier, they may have
     worked out only part of it: the note says how to record it so. Versions of one
     truth are meant to resemble it: never named."""
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     nm = NoteManager(dcc_world)
     news = nm.add_fact("Seren is to marry Strake at the next feast of the Steward.",
                        holders=["npc:Mordecai"], nowhere=True)
@@ -373,7 +330,7 @@ LATER = "Carl watches Tandy at the bay lockers, half into a hull suit, alone, wi
     (LATER, "Bone Garden", 90, True),                                  # later
 ])
 def test_a_moment_of_the_same_scene_is_named_only_when_much_closer(
-        dcc_world, monkeypatch, capsys, text, place, minutes, named):
+        dcc_world, capsys, text, place, minutes, named):
     """A scene's moments share people, place and things, so they read alike: an earlier fact at the same site within the hour is named
     from SCENE_TWIN_NOTE, one from elsewhere or longer ago from TWIN_NOTE."""
     from datetime import datetime, timedelta
@@ -381,7 +338,6 @@ def test_a_moment_of_the_same_scene_is_named_only_when_much_closer(
     from lib.recall_notes import SCENE_TWIN_NOTE, TWIN_NOTE
     from lib.time_manager import TimeManager
     assert TWIN_NOTE < 0.83 < SCENE_TWIN_NOTE < 0.89
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     clock, start = TimeManager(dcc_world), datetime(2091, 11, 14, 7, 35)
     clock.set_time(start)
     nm = NoteManager(dcc_world)
@@ -392,11 +348,10 @@ def test_a_moment_of_the_same_scene_is_named_only_when_much_closer(
     assert (f"may repeat {first}" in capsys.readouterr().out) is named
 
 
-def test_an_edit_is_not_checked_for_repeats_again(dcc_world, monkeypatch, capsys):
+def test_an_edit_is_not_checked_for_repeats_again(dcc_world, capsys):
     """An edit is mostly the answer to the repeat note; naming the same pair again
     after it is noise. The rest of recall still runs on the new text."""
     import os
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     nm = NoteManager(dcc_world)
     news = nm.add_fact("Seren is to marry Strake at the next feast of the Steward.",
                        holders=["npc:Mordecai"], nowhere=True)
@@ -407,17 +362,16 @@ def test_an_edit_is_not_checked_for_repeats_again(dcc_world, monkeypatch, capsys
         ["bash", str(TOOLS / "gm-note.sh"), "edit", told,
          "Seren is to marry Strake at the next feast of the Steward, and she is glad."],
         capture_output=True, text=True,
-        env=dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world), GM_EMBEDDER="fake"))
+        env=dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world)))
     assert edited.returncode == 0, edited.stderr
     assert edited.stdout.startswith(f"[SUCCESS] Edited fact {told}")
     assert "may repeat" not in edited.stdout
 
 
-def test_a_fact_that_reads_like_a_waiting_consequence_names_it(dcc_world, monkeypatch, capsys):
+def test_a_fact_that_reads_like_a_waiting_consequence_names_it(dcc_world, capsys):
     """What a consequence is to bring can happen in play before its trigger, and it shouldn't happen
     a second time. A resolved one isn't named."""
     from lib.consequence_manager import ConsequenceManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     cm = ConsequenceManager(dcc_world)
     cid = cm.add_consequence("A grey courier asks the porter about the vault keys",
                              triggers=[{"type": "on_time", "match": "evening"}])
@@ -436,14 +390,13 @@ def test_a_fact_that_reads_like_a_waiting_consequence_names_it(dcc_world, monkey
     assert "waits to bring" not in capsys.readouterr().out
 
 
-def test_what_a_full_clock_brings_needs_a_closer_fact(dcc_world, monkeypatch, capsys):
+def test_what_a_full_clock_brings_needs_a_closer_fact(dcc_world, capsys):
     """A faction's plan reads like what its clock brings when full: the
     facts leading up to an outcome are named from OUTCOME_NOTE, a sign on the same
     clock from EVENT_NOTE."""
     from lib.consequence_manager import ConsequenceManager
     from lib.recall_notes import EVENT_NOTE, OUTCOME_NOTE
     from lib.threat_clocks import ThreatClockManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     raid = "The raiders empty the vault under the bridge"
     outcome = ThreatClockManager(dcc_world).add_clock("Vault Raid", 3, advance_on="event",
                                                       consequence=raid)["outcome"]
@@ -469,7 +422,7 @@ def test_a_new_consequence_or_clock_that_reads_like_one_waiting_is_named(dcc_wor
     """The same event would happen twice. A sign on its own clock is meant to resemble the clock's
     outcome and is not named."""
     import os
-    env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world), GM_EMBEDDER="fake")
+    env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world))
 
     def run(tool, *words):
         r = subprocess.run(["bash", str(TOOLS / tool), *words], capture_output=True,
@@ -498,10 +451,10 @@ def test_the_facts_of_a_beat_that_look_part_of_one_plot_get_one_command(
     import facts as fact_file
     import recall_notes
     from lib.plot_manager import PlotManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     monkeypatch.setattr(recall_notes, "PLOT_LINK", 0.99)    # suggested, not linked
     monkeypatch.setattr(recall_notes, "ABOUT_LINK", 0.99)
     PlotManager(dcc_world).add("Stolen Loot", "Who buys the stolen crawler loot, and for whom.")
+    _embed(dcc_world)
     nm = NoteManager(dcc_world)
     capsys.readouterr()
     ids = nm.beat([{"fact": "The fence was buying stolen crawler loot again.", "holders": ["player"]},

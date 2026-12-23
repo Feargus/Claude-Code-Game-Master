@@ -5,8 +5,8 @@ vector gets it in about a second instead of loading the model (about 6 s) itself
 Nobody starts or stops it by hand. The first command that needs the model (through
 `embedder.get_embedder()`) starts it in the background and waits until it is ready;
 after IDLE_SECONDS without a request it exits and frees its memory (about 0.5 GB).
-If it can't be reached or doesn't answer, the command loads the model itself, as
-before: the helper can only make things faster.
+If it can't be reached or doesn't answer, the command loads the model itself: the helper
+can only make things faster.
 
 It listens on a Unix socket (a file-like address only this user's processes on this
 machine can use; no network port), in a folder kept in RAM (/run/user/<uid>, else

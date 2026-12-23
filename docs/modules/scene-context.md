@@ -31,10 +31,10 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
 - **NARRATIVE VOICE**: the narration's person and tense, the style, the world's own words
   (the glossary's terms) and three sample passages, a prose target, not lore.
 - **THE SCENE**: the place's card and a card for each person present. Each list on a card
-  shows the facts that fit the scene best (`recall.SceneRanker`): by meaning when semantic
-  recall is installed, the query being the average of the place's, its last facts' and its
-  plots' vectors (no model is loaded); the place and the people present add bonuses. The
-  place card lists what the character knows that fits, then what they don't.
+  shows the facts that fit the scene best (`recall.SceneRanker`): by meaning, the query being
+  the average of the place's, its last facts' and its plots' vectors (no model is loaded); the
+  place and the people present add bonuses. The place card lists what the character knows that
+  fits, then what they don't.
 - **LATEST**: the five newest facts not printed above, for picking up where play stopped;
   newer ones printed above (often on the place's card) are named by id first.
 
@@ -44,7 +44,7 @@ A fact is printed once; later it is named by id ("also f12").
 
 What the world remembers: `gm-note.sh find --like "<question>"`, by meaning
 ([recall](campaign-memory.md)). In a campaign made from a book, `gm-search.sh "<question>"`
-searches the book by meaning ([RAG stack](rag-stack.md)); without a book it is refused.
+searches the book by meaning ([book search](rag-stack.md)); without a book it is refused.
 
 Who is here is one helper, `npcs_present` (`lib/entity_manager.py`): party members
 always, plus the NPCs on the **scene list** (`campaign-overview.json` → `scene`), which

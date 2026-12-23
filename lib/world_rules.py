@@ -690,12 +690,11 @@ def set_case_status(json_ops, raw_rule, number: int, status: str | None) -> dict
 
 def ranked_cases(json_ops, question: str, raw_rule=None) -> list[tuple[float, str, int, dict]]:
     """The cases of the campaign's rules (or of one), ranked by how close what happens
-    in each is to `question`: [(score, rule, number, case)], best first. Raises
-    EmbedderError without semantic recall."""
+    in each is to `question`: [(score, rule, number, case)], best first."""
     import recall
     chosen = [find_rule(json_ops, raw_rule)] if raw_rule else own_rules(json_ops)
     asked, _ = recall.without_character(json_ops, question)
-    embedder, stored, q = recall._prepared(json_ops.world_state_dir, asked, "ranking cases by meaning")
+    embedder, stored, q = recall._prepared(json_ops.world_state_dir, asked)
     ranked = []
     for rule in chosen:
         for n, case in enumerate(rule.get("cases") or [], 1):
@@ -1041,11 +1040,7 @@ def _cmd_remove(ops, args):
 
 def _cmd_cases(ops, args):
     if args.like:
-        from embedder import EmbedderError
-        try:
-            ranked = ranked_cases(ops, args.like, args.rule)
-        except EmbedderError as error:           # without semantic recall: refused
-            raise RulesError(str(error)) from error
+        ranked = ranked_cases(ops, args.like, args.rule)
         if not ranked:
             return {"cases": []}, "No rule here has cases yet."
         import recall

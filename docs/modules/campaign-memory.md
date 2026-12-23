@@ -1,17 +1,15 @@
-# Recall by meaning, and the Loremaster
+# Recall by meaning
 
 *Not rewritten yet: some details may be out of date (the code decides).*
-
-## Recall by meaning
 
 `gm-note.sh find --like "<question>"` ranks the facts by how close they are to the
 question: "have we met a clown?" finds "Pagliacci took off his makeup and wept".
 
 - **The model** (`lib/embedder.py`): EmbeddingGemma-300m, 4-bit, on ONNX Runtime; no
   PyTorch. Chosen by a benchmark on a Raspberry Pi 4: about 6 s to load, under a second per
-  text, 0.5 GB of RAM. Part of the game (the packages come with `uv sync`,
-  the model with `gm-recall.sh setup`): recording a fact, `find --like`,
-  `gm-plot.sh add` and, once play has begun, a new person or place are refused without it.
+  text, 0.5 GB of RAM. Part of the game: the packages come with `uv sync`, the model with
+  `gm-recall.sh setup`, and no command works on a campaign without it
+  (`cli_output.require_model`, checked where a command starts).
 - **The helper** (`lib/embed_helper.py`): a process that keeps the model loaded, reached
   through a Unix socket in a RAM folder. The first command that needs the model starts it;
   it exits after 30 minutes unused; a command that finds it outdated (other model files or
@@ -62,25 +60,6 @@ question: "have we met a clown?" finds "Pagliacci took off his makeup and wept".
   with each consequence the GM fired by a fact, to tune the thresholds.
 - **A fact not embedded yet** (the background job is still running) is embedded by the
   query itself, up to 10; beyond that it counts as average.
-
-## The Loremaster re-indexes the whole book per instance
-
-`Loremaster.__init__` loads the campaign's book text and calls `index.build(text)` every
-time it is constructed (`lib/loremaster.py:29-31`). There is no persisted index, so
-construction cost scales with book size — which is why `gm-lore.sh` is an on-demand call
-for new/important scenes, not something wired into every context load. It reads `source/current-document.txt` in
-the campaign directory; without it, every brief comes back with empty chapters.
-
-The gate is the point of the module: a cached location that is not flagged `important`
-returns immediately with no read. Two tiers of output:
-
-- **Default** — pointers + a bounded `grounded_excerpt` (`EXCERPT_CHARS`). This is what
-  `gm-session.sh move` auto-runs on the **first visit** to a location when the campaign
-  retains book text — the cache gates it, so revisits are silent and the deep read fires
-  once per place.
-- **`--full`** — the same brief plus `chapter_text`, the *entire* chapter span, for the
-  long-context read when the GM actually narrates the place. The full text rides the
-  return, never the cache — the book file is the storage.
 
 ## Related
 

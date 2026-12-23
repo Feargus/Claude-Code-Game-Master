@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""
-Loremaster — grounded scene briefs from long-context reading, cached + gated.
+"""The Loremaster: the chapter of the source book that fits a place (gm-lore.sh), in a campaign
+made from a book (/import).
 
-Instead of stapling nearest-neighbor chunks, the Loremaster uses the coarse index
-to FIND the relevant chapter (by meaning, from the book's indexed pieces, when the
-book is indexed and semantic recall installed; else by keywords), then reads a
-large span and returns a grounded brief. A half-indexed book is refused, as the
-book search refuses it (gm-extract.sh wait). Briefs are cached PER LOCATION and a deep read is gated to new/important
-scenes — routine revisits reuse the cache, so the expensive read never fires every
-turn. (The voice-grounded synthesis of the brief is the model's job in /gm; this
-module owns the find/cache/gate/observe machinery + the source excerpt.)
+A chapter is found by meaning: each of the book's indexed pieces closest to the place
+(rag/vector_store.py) votes for the chapter it comes from. So the chapters need no index of
+their own, and one longer than the model reads is no problem. What was found is kept for each
+place, and a later visit costs nothing. A book that isn't indexed yet is refused, as the book
+search refuses it (gm-extract.sh wait).
 """
 
 import json
@@ -19,99 +16,56 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from book_bible import segment_into_chapters
 from book_search import BookError, excerpt, has_book, passages
 from entity_manager import EntityManager
-from rag.coarse_index import CoarseIndex
 
 CACHE = "loremaster-cache.json"
+PIECES = 12                 # the closest pieces, which vote for their chapters
+BEGINNING = 1500            # characters of a chapter kept in the cache and shown at first
 
 
 class Loremaster(EntityManager):
-    def __init__(self, world_state_dir: str = None, book_text: str | None = None):
+    def __init__(self, world_state_dir: str = None):
+        """Raises BookError in a campaign without a book, or whose book isn't indexed yet."""
         super().__init__(world_state_dir)
-        self.cache_file = CACHE
-        self.index = CoarseIndex(**self._by_meaning())
-        text = book_text if book_text is not None else self._load_book_text()
-        if text:
-            self.index.build(text)
-
-    def _by_meaning(self) -> dict[str, Any]:
-        """CoarseIndex's settings: by meaning when the book is indexed and semantic
-        recall installed; keywords when the book has no index or recall is off.
-        Raises BookError for a book whose indexing isn't finished."""
-        if self.campaign_dir is None:
-            return {}
         from rag.vector_store import CampaignVectorStore
-        store = CampaignVectorStore(str(self.campaign_dir))
-        if not store.chunks() or not CampaignVectorStore.is_available():
-            return {}
-        if not store.complete():
-            raise BookError(store.not_ready())
-        return {"embedder": "meaning", "store": store}
+        self.store = CampaignVectorStore(str(self.campaign_dir))
+        if reason := self.store.not_ready():
+            raise BookError(reason)
+        book = self.campaign_dir / "source" / "current-document.txt"
+        self.chapters = segment_into_chapters(book.read_text(encoding="utf-8"))
 
-    def _load_book_text(self) -> str:
-        p = self.campaign_dir / "source" / "current-document.txt"
-        try:
-            return p.read_text(encoding="utf-8") if p.exists() else ""
-        except (OSError, ValueError):
-            return ""
+    def _closest(self, question: str, count: int = 3) -> list[dict[str, Any]]:
+        """The chapters that fit a question best, [{"index", "title", "score"}], best first:
+        each of the PIECES closest to it adds its similarity to the chapter it lies in."""
+        from embedder import get_embedder
+        found = self.store.query_by_text(question, get_embedder(), n_results=PIECES)
+        votes: dict[int, float] = {}
+        for text, distance in zip(found["documents"], found["distances"], strict=True):
+            head = text.strip()[:120]
+            chapter = next((c["index"] for c in self.chapters if head and head in c["text"]), None)
+            if chapter is not None:
+                votes[chapter] = votes.get(chapter, 0.0) + (1.0 - distance)
+        ranked = sorted(votes.items(), key=lambda kv: -kv[1])[:count]
+        return [{"index": i, "title": self.chapters[i]["title"], "score": round(s, 3)} for i, s in ranked]
 
-    def _cache(self) -> dict[str, Any]:
-        return self.json_ops.load_json(self.cache_file) or {}
+    def brief_for(self, location: str, important: bool = False, full: bool = False) -> dict[str, Any]:
+        """{"location", "chapters": those that fit it best, "beginning": how the first of them
+        begins} and, with `full`, "chapter_text": all of it, which is never kept. Looked up once
+        for a place, and again when it is `important`."""
+        cache = self.json_ops.load_json(CACHE)
+        brief = cache.get(location)
+        if brief is None or important:
+            chapters = self._closest(location)
+            brief = {"location": location, "chapters": chapters,
+                     "beginning": self._text(chapters)[:BEGINNING]}
+            self.json_ops.save_json(CACHE, {**cache, location: brief})
+        return dict(brief, chapter_text=self._text(brief["chapters"])) if full else brief
 
-    # Excerpt kept in the cache / default output. The FULL chapter span is
-    # returned only on request (full=True) so a routine move never floods the
-    # context with 20k chars.
-    EXCERPT_CHARS = 1500
-
-    def brief_for(self, location: str, important: bool = False,
-                  full: bool = False) -> dict[str, Any]:
-        """Grounded brief for a scene. Deep-reads only on a new or important scene.
-
-        full=True attaches the entire chapter span as `chapter_text` — the
-        long-context read the GM does when it actually narrates the place. The
-        full text is never cached (the cache holds pointers + excerpt; the book
-        file is the storage).
-        """
-        cache = self._cache()
-        in_cache = location in cache
-
-        # Routine revisit: reuse the cache, NO deep read (keeps per-turn cost flat).
-        if in_cache and not important:
-            cached = dict(cache[location])
-            cached["cache_hit"] = True
-            cached["deep_read"] = False
-            if full:
-                cached["chapter_text"] = self._chapter_text(cached.get("chapters", []))
-            return cached
-
-        # New or important scene: find the chapter, read a span, ground the brief.
-        pointers = self.index.query(location)
-        excerpt = ""
-        if pointers:
-            chapter = self.index.load_chapter(pointers[0]["index"])
-            excerpt = chapter.get("text", "")[:self.EXCERPT_CHARS]
-
-        brief = {
-            "location": location,
-            "found_by": self.index.method,
-            "chapters": pointers,
-            "grounded_excerpt": excerpt,
-            "deep_read": True,
-            "cache_hit": False,
-        }
-        cache[location] = brief
-        self.json_ops.save_json(self.cache_file, cache)
-        if full:
-            brief = dict(brief)
-            brief["chapter_text"] = self._chapter_text(pointers)
-        return brief
-
-    def _chapter_text(self, pointers) -> str:
-        """Resolve the top chapter pointer to its full span text ("" if none)."""
-        if not pointers:
-            return ""
-        return self.index.load_chapter(pointers[0].get("index", -1)).get("text", "")
+    def _text(self, chapters: list[dict[str, Any]]) -> str:
+        """The text of the first of these chapters."""
+        return self.chapters[chapters[0]["index"]]["text"] if chapters else ""
 
 
 def brief_lines(brief: dict[str, Any]) -> list[str]:
@@ -121,12 +75,11 @@ def brief_lines(brief: dict[str, Any]) -> list[str]:
     if not brief["chapters"]:
         return [f"The book has no chapter that fits {place}."]
     best, *others = (c["title"] for c in brief["chapters"])
-    how = "by meaning" if brief["found_by"] == "meaning" else "by its words"
-    lines = [f"The book's chapter on {place}, found {how}: {best}"
+    lines = [f"The book's chapter on {place}: {best}"
              + (f" (also close: {'; '.join(others)})" if others else "")]
     if "chapter_text" in brief:
         return [*lines, "", brief["chapter_text"]]
-    return [*lines, brief["grounded_excerpt"].strip(), f'The whole chapter: bash tools/gm-lore.sh "{place}" --full']
+    return [*lines, brief["beginning"].strip(), f'The whole chapter: bash tools/gm-lore.sh "{place}" --full']
 
 
 def _looked_up(campaign_dir, place: str) -> bool:

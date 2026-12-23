@@ -452,14 +452,11 @@ def build_parser():
 
 
 def main() -> int:
-    from embedder import EmbedderError, require_embedder
     args = build_parser().parse_args()
 
     try:
         m = PlotManager()
         if args.action == "add":
-            from recall import SUGGESTING
-            require_embedder(SUGGESTING)          # before anything is saved
             key = m.add(args.key, args.goal, args.owner, args.kind,
                         args.involves, args.follows, args.stands, args.another)
             print(f"[SUCCESS] Plot {key} ({args.kind})")
@@ -496,7 +493,7 @@ def main() -> int:
                 print(m.line(key))
             if not keys:
                 print(f"No {args.status} plots.")
-    except (PlotError, EmbedderError) as error:
+    except PlotError as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
     return 0

@@ -31,7 +31,7 @@ rewritten towards it; until then some details are out of date (the code decides)
 | [npc-model.md](modules/npc-model.md) | What an NPC carries. |
 | [player-character.md](modules/player-character.md) | The character: creation, harm, growth, death. |
 | [scene-context.md](modules/scene-context.md) | What the GM is shown at each step. |
-| [campaign-memory.md](modules/campaign-memory.md) | Finding facts by meaning, and the Loremaster's reading of the book. |
-| [rag-stack.md](modules/rag-stack.md) | Searching a campaign's source book. |
+| [campaign-memory.md](modules/campaign-memory.md) | Finding facts by meaning. |
+| [rag-stack.md](modules/rag-stack.md) | Searching a campaign's source book, and the chapter that fits a place. |
 | [entity-graph.md](modules/entity-graph.md) | Names and ids: how people, places and plots are found and linked. |
 | [world-bible.md](modules/world-bible.md) | The world bible: what a world is and how it is told. |

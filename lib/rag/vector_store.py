@@ -69,12 +69,6 @@ class CampaignVectorStore:
         self.vectors_dir = self.campaign_dir / "vectors"
         self._cache = None
 
-    @staticmethod
-    def is_available() -> bool:
-        """Semantic recall is installed (the packages and the model)."""
-        from embedder import files_missing, packages_missing
-        return not packages_missing() and not files_missing()
-
     # ---------- the pieces ----------
 
     def chunks(self) -> list[dict]:
@@ -180,7 +174,7 @@ class CampaignVectorStore:
         """'' when the book can be searched; else why not and what to do."""
         done, total = self.progress()
         if not total:
-            return "This campaign has no book indexed (gm-extract.sh prepare)."
+            return "This campaign has no book (a campaign made from one: /import)."
         if done < total:
             return (f"The book is still being indexed ({done} of {total} pieces). Wait for it: "
                     f"bash tools/gm-extract.sh wait")
@@ -204,10 +198,10 @@ class CampaignVectorStore:
         made with the current model. True when copied."""
         import shutil
 
-        from embedder import MODEL_NAME
+        from embedder import model_name
         source = CampaignVectorStore.__new__(CampaignVectorStore)
         source.campaign_dir, source.vectors_dir, source._cache = None, shared_dir(key), None
-        if not source.complete() or source._vectors()[0] != MODEL_NAME:
+        if not source.complete() or source._vectors()[0] != model_name():
             return False
         self.vectors_dir.mkdir(parents=True, exist_ok=True)
         for name in (CHUNKS, VECTORS):
@@ -244,8 +238,7 @@ def index_job(campaign_dir) -> int:
 
     from embedder import get_embedder
     store = CampaignVectorStore(campaign_dir)
-    embedder = get_embedder()
-    if embedder is None or not store.chunks():
+    if not store.chunks():
         return 0
     store.vectors_dir.mkdir(parents=True, exist_ok=True)
     with open(store.vectors_dir / LOCK, "w") as lock:
@@ -255,7 +248,7 @@ def index_job(campaign_dir) -> int:
             return 0
         start = time.time()
         try:
-            done = store.index(embedder)
+            done = store.index(get_embedder())
         except Exception as error:                 # noqa: BLE001 (a background job logs, it doesn't crash silently)
             _log(store, f"error: {type(error).__name__}: {error}")
             return 1
@@ -287,10 +280,6 @@ def wait(campaign_dir, minutes: float = 9.0) -> int:
     if not store.chunks():
         print("[ERROR] This campaign has no book to index (gm-extract.sh prepare).", file=sys.stderr)
         return 1
-    if not CampaignVectorStore.is_available():
-        print("[ERROR] The book can't be indexed: semantic recall isn't installed "
-              "(bash tools/gm-recall.sh status).", file=sys.stderr)
-        return 1
     deadline, start = time.time() + minutes * 60, store.count()
     began = time.time()
     while True:
@@ -310,17 +299,17 @@ def wait(campaign_dir, minutes: float = 9.0) -> int:
         time.sleep(10)
 
 
-def start_index_job(campaign_dir) -> bool:
-    """Start the job in the background; False when semantic recall isn't installed."""
-    if os.environ.get("GM_EMBEDDER") == "off" or not CampaignVectorStore.is_available():
-        return False
+def start_index_job(campaign_dir) -> None:
+    """Start the job in the background. Tests (GM_EMBEDDER=fake) do it at once, in this process."""
+    if os.environ.get("GM_EMBEDDER") == "fake":
+        index_job(campaign_dir)
+        return
     store = CampaignVectorStore(campaign_dir)
     store.vectors_dir.mkdir(parents=True, exist_ok=True)
     with open(store.vectors_dir / LOG, "a") as log:
         subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "index",
                           str(Path(campaign_dir).resolve())], stdin=subprocess.DEVNULL,
                          stdout=log, stderr=log, start_new_session=True, close_fds=True)
-    return True
 
 
 def _log(store: CampaignVectorStore, line: str) -> None:

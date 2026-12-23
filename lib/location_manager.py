@@ -129,16 +129,12 @@ class LocationManager(EntityManager):
         refusal = close_name_refusal(ids.close_names(name, "location"), "location", name)
         if refusal:
             return refusal
-        from embedder import EmbedderError
         from embedding_store import location_text
         from recall import SAME_MEANING, SAME_SITE_MEANING, close_in_meaning, meaning_refusal
         needed = SAME_SITE_MEANING if sites.in_site(name) else SAME_MEANING
-        try:
-            hit = close_in_meaning(self.json_ops, "location", location_text(
-                name, {"description": description, "position": position}),
-                among=lambda other: sites.comparable(other, name), needed=lambda other: needed)
-        except EmbedderError as error:
-            return str(error)
+        hit = close_in_meaning(self.json_ops, "location", location_text(
+            name, {"description": description, "position": position}),
+            among=lambda other: sites.comparable(other, name), needed=lambda other: needed)
         return meaning_refusal("location", name, hit) if hit else ""
 
     def _key(self, name: str) -> str | None:

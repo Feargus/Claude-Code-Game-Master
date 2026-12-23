@@ -11,7 +11,7 @@
 #   - Python 3.11+
 #   - uv (fast Python package manager)
 #   - All Python dependencies from pyproject.toml
-#   - Semantic recall's model (217 MB), which recording a fact needs
+#   - Semantic recall's model (217 MB), which every campaign needs
 #   - Claude Code (npm package) — if Node.js is available
 
 set -e
@@ -243,7 +243,7 @@ main() {
 
     if uv run python -c "import sys; sys.path.insert(0, 'lib'); import embedder; sys.exit(bool(embedder.files_missing()))"; then
         ok "The model is there"
-    elif confirm "Download it now (217 MB)? Recording a fact needs it."; then
+    elif confirm "Download it now (217 MB)? Every campaign needs it."; then
         bash tools/gm-recall.sh setup && ok "The model is ready" || warn "Later: bash tools/gm-recall.sh setup"
     else
         warn "Skipping the model. Before you play: bash tools/gm-recall.sh setup"
@@ -297,14 +297,14 @@ main() {
         FAIL=$((FAIL + 1))
     fi
 
-    # Semantic recall and the book search (if installed)
+    # Semantic recall and the book search
     if bash tools/gm-recall.sh status 2>/dev/null | grep -q "Semantic recall: ready"; then
         ok "Semantic recall ready (EmbeddingGemma on ONNX Runtime; also the book search)"
         PASS=$((PASS + 1))
     elif uv run python -c "import onnxruntime, tokenizers, numpy" 2>/dev/null; then
-        warn "Semantic recall: the packages are there, the model isn't yet, and recording a fact needs it: bash tools/gm-recall.sh setup"
+        warn "Semantic recall: the packages are there, the model isn't yet, and every campaign needs it: bash tools/gm-recall.sh setup"
     else
-        warn "Semantic recall not installed, and recording a fact needs it: uv sync, then bash tools/gm-recall.sh setup"
+        warn "Semantic recall not installed, and every campaign needs it: uv sync, then bash tools/gm-recall.sh setup"
     fi
 
     # Claude Code

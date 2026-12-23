@@ -5,14 +5,12 @@ things get vectors that point the same way, so "the clown" finds "Pagliacci took
 off his makeup and wept". Measured on a Raspberry Pi 4:
 0.5 GB of RAM, about 6 s to load, about 0.8 s per text.
 
-Part of the game: recording a fact needs it (`require_embedder`).
-It needs numpy, onnxruntime and tokenizers (installed by `uv sync`) and the model
-files (`gm-recall.sh setup`, 217 MB, into GM_MODELS_DIR, default `models/` beside
-`lib/`).
+Part of the game: no command works on a campaign without it (cli_output.require_model),
+so nothing else checks whether it is there. It needs numpy, onnxruntime and tokenizers
+(installed by `uv sync`) and the model files (`gm-recall.sh setup`, 217 MB, into
+GM_MODELS_DIR, default `models/` beside `lib/`).
 
-Tests set GM_EMBEDDER=fake: vectors from the words' hashes, the same every run,
-so the suite needs neither the packages nor the model; GM_EMBEDDER=off (the tests'
-default) leaves vectors out where a test doesn't need them.
+The tests set GM_EMBEDDER=fake: vectors from the words' hashes, the same every run.
 
 The commands (gm-recall.sh) are semantic_recall.py.
 """
@@ -39,7 +37,7 @@ MAX_TOKENS = 512
 
 
 class EmbedderError(RuntimeError):
-    """Semantic recall can't run as asked. The message says what to do."""
+    """The model can't be installed. The message says why."""
 
 
 def models_dir() -> Path:
@@ -58,6 +56,17 @@ def packages_missing() -> list[str]:
 def files_missing() -> list[str]:
     return [p for p, (size, _) in FILES.items()
             if not _local(p).exists() or _local(p).stat().st_size != size]
+
+
+def missing() -> str:
+    """'' when the model can run; else what is missing, and how to get it."""
+    if _fake():
+        return ""
+    packages, files = packages_missing(), files_missing()
+    steps = [f"uv sync (the packages: {', '.join(packages)})"] if packages else []
+    steps += ["bash tools/gm-recall.sh setup (the model files, 217 MB)"] if files else []
+    return (f"Semantic recall isn't installed, and every campaign needs it: {', then '.join(steps)}."
+            if steps else "")
 
 
 def _import_onnxruntime():
@@ -91,12 +100,6 @@ class Embedder:
     def _load(self):
         if self._session is not None:
             return
-        missing = packages_missing()
-        if missing:
-            raise EmbedderError(f"Semantic recall needs {', '.join(missing)}: "
-                                f"uv sync")
-        if files_missing():
-            raise EmbedderError("The model files are missing: bash tools/gm-recall.sh setup")
         ort = _import_onnxruntime()
         from tokenizers import Tokenizer
         ort.set_default_logger_severity(3)
@@ -146,41 +149,22 @@ class FakeEmbedder:
     query = document = _vector
 
 
+def _fake() -> bool:
+    return os.environ.get("GM_EMBEDDER") == "fake"
+
+
+def model_name() -> str:
+    """The name the vectors are kept under, a model's own; for those who only read them."""
+    return FakeEmbedder.name if _fake() else MODEL_NAME
+
+
 def get_embedder():
-    """The embedder to use, or None when semantic recall isn't installed. It asks
-    the helper process that keeps the model loaded (embed_helper.py), starting it
-    if need be, and loads the model itself only when the helper can't answer.
-    GM_EMBEDDER=fake (tests) or off chooses explicitly; GM_EMBED_HELPER=off skips
-    the helper."""
-    choice = os.environ.get("GM_EMBEDDER", "")
-    if choice == "off":
-        return None
-    if choice == "fake":
+    """The embedder. It asks the helper process that keeps the model loaded
+    (embed_helper.py), starting it if need be."""
+    if _fake():
         return FakeEmbedder()
-    if packages_missing() or files_missing():
-        return None
-    if os.environ.get("GM_EMBED_HELPER") == "off":
-        return Embedder()
     from embed_helper import HelperEmbedder
     return HelperEmbedder(MODEL_NAME)
-
-
-def require_embedder(needs: str = "recording a fact"):
-    """The embedder, which `needs` it (recording a fact, asking by meaning). None
-    only with GM_EMBEDDER=off (tests that need no vectors); raises EmbedderError,
-    saying how to install it, when it is missing."""
-    if os.environ.get("GM_EMBEDDER", "") == "off":
-        return None
-    embedder = get_embedder()
-    if embedder is None:
-        missing = packages_missing()
-        how = ("uv sync (the packages: " + ", ".join(missing) + "), then "
-               if missing else "")
-        raise EmbedderError(
-            f"Semantic recall isn't installed, and {needs} needs it: "
-            f"{how}bash tools/gm-recall.sh setup (the model files, 217 MB). "
-            "bash tools/gm-recall.sh status shows what is missing.")
-    return embedder
 
 
 # ---------- setup and status ----------
@@ -222,15 +206,12 @@ def setup() -> list[str]:
 
 
 def status() -> list[str]:
-    missing = packages_missing()
-    files = files_missing()
-    lines = [f"Model: {MODEL_NAME} ({REPO} at {REVISION[:8]})",
-             f"Folder: {models_dir()}",
-             "Packages: " + ("installed" if not missing else
-                             f"missing {', '.join(missing)} (uv sync)"),
-             "Files: " + ("all there" if not files else
-                          f"missing {', '.join(Path(f).name for f in files)} "
-                          f"(bash tools/gm-recall.sh setup)")]
-    lines.append("Semantic recall: " + ("ready" if not missing and not files else
-                                        "not installed: recording a fact is refused until it is"))
-    return lines
+    packages, files = packages_missing(), files_missing()
+    return [f"Model: {MODEL_NAME} ({REPO} at {REVISION[:8]})",
+            f"Folder: {models_dir()}",
+            "Packages: " + ("installed" if not packages else f"missing {', '.join(packages)} (uv sync)"),
+            "Files: " + ("all there" if not files else
+                         f"missing {', '.join(Path(f).name for f in files)} "
+                         f"(bash tools/gm-recall.sh setup)"),
+            "Semantic recall: " + ("not installed: no campaign can be played until it is"
+                                   if packages or files else "ready")]

@@ -24,7 +24,7 @@ classifiers = [
 ]
 
 # Core dependencies. numpy, onnxruntime and tokenizers are semantic recall
-# (EmbeddingGemma on ONNX Runtime, no PyTorch), which recording a fact needs; the
+# (EmbeddingGemma on ONNX Runtime, no PyTorch), which every campaign needs; the
 # model itself is downloaded by `bash tools/gm-recall.sh setup`. pdfplumber, pypdf and
 # python-docx read a book for import.
 dependencies = [

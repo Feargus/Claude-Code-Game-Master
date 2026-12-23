@@ -36,7 +36,7 @@ def _house(world):
 def _move(world, *args):
     return subprocess.run(["bash", str(ROOT / "tools" / "gm-session.sh"), "move", *args],
                           capture_output=True, text=True, cwd=ROOT,
-                          env={**os.environ, "GM_WORLD_STATE_BASE": str(world), "GM_EMBEDDER": "off"})
+                          env={**os.environ, "GM_WORLD_STATE_BASE": str(world)})
 
 
 def test_the_names():

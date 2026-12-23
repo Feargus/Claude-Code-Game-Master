@@ -2,7 +2,8 @@
 
 The DCC campaign under tests/fixtures/world-state is the read-only golden
 fixture. Each test gets a throwaway copy in a tmp dir so the managers (which can
-write) never touch the checked-in fixture or any live campaign.
+write) never touch the checked-in fixture or any live campaign. Semantic recall runs
+in every test, with a stand-in for the language model.
 """
 
 import shutil
@@ -14,10 +15,17 @@ FIXTURE_WORLD_STATE = Path(__file__).parent / "fixtures" / "world-state"
 
 
 @pytest.fixture(autouse=True)
-def no_embedding_jobs(monkeypatch):
-    """No background embedding jobs from tests (embedding_store.request); a test
-    that wants vectors sets GM_EMBEDDER=fake."""
-    monkeypatch.setenv("GM_EMBEDDER", "off")
+def stand_in_for_the_model(monkeypatch):
+    """Vectors from the words' hashes (embedder.FakeEmbedder), made at once: texts that
+    share words count as close."""
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+
+
+@pytest.fixture(autouse=True)
+def own_world_state(tmp_path, monkeypatch):
+    """Tools and managers that are told of no world-state use the test's own, never the
+    live one."""
+    monkeypatch.setenv("GM_WORLD_STATE_BASE", str(tmp_path / "world-state"))
 
 
 @pytest.fixture(autouse=True)
@@ -28,29 +36,32 @@ def no_claude_session(monkeypatch):
 
 
 @pytest.fixture
-def isolated_world_state(tmp_path, monkeypatch):
-    """An empty world-state tree under tmp_path, made the default for the test.
-
-    GM_WORLD_STATE_BASE is what tools/common.sh and the Python base-dir default
-    resolve to, so wrappers run via subprocess (which inherit the environment)
-    and managers constructed without a directory both land here. Tests that
-    exercise the real wrappers use this instead of mutating the live
-    world-state, so a killed or parallel run can't de-select the player's
-    campaign or leave fixture campaigns behind.
-    """
+def isolated_world_state(tmp_path):
+    """The test's own world-state (own_world_state), without any campaign yet."""
     base = tmp_path / "world-state"
     (base / "campaigns").mkdir(parents=True)
-    monkeypatch.setenv("GM_WORLD_STATE_BASE", str(base))
     return base
 
 
+@pytest.fixture(scope="session")
+def embedded_fixture(tmp_path_factory):
+    """The golden fixture with its texts embedded, once for all tests."""
+    from lib.embedder import FakeEmbedder
+    from lib.embedding_store import EmbeddingStore
+    world = tmp_path_factory.mktemp("fixture") / "world-state"
+    shutil.copytree(FIXTURE_WORLD_STATE, world)
+    for campaign in (world / "campaigns").iterdir():
+        EmbeddingStore(campaign).update(FakeEmbedder())
+    return world
+
+
 @pytest.fixture
-def dcc_world(tmp_path):
+def dcc_world(tmp_path, embedded_fixture):
     """Return a path to a hermetic, writable copy of the DCC world-state.
 
     Point managers at this via their `world_state_dir` arg. active-campaign.txt
     selects the dungeon-crawler-carl campaign inside it.
     """
     dest = tmp_path / "world-state"
-    shutil.copytree(FIXTURE_WORLD_STATE, dest)
+    shutil.copytree(embedded_fixture, dest)
     return str(dest)

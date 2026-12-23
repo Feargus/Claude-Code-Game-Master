@@ -38,6 +38,13 @@ def require_campaign() -> None:
                             "  Or start fresh:     /gm (new adventure), /new-game or /import"))
 
 
+def require_model() -> None:
+    """Stop, with what to do, when the language model of semantic recall isn't installed."""
+    from embedder import missing
+    if how := missing():
+        sys.exit(emit_error(how))
+
+
 FROM_STDIN = "-"
 
 
@@ -100,9 +107,9 @@ class Parser(argparse.ArgumentParser):
     `gm-x.sh help [<command>]` is `--help`, and so is a tool called with no words, unless it
     does something then (`default`: the command that stands for no words).
 
-    Once the words are understood, a command needs an active campaign and waits for its turn
-    (command_lock.py). A tool or one of its commands that doesn't says so: `needs_campaign`,
-    `takes_turns`."""
+    Once the words are understood, a command needs an active campaign and the language model,
+    and waits for its turn (command_lock.py). A tool or one of its commands that doesn't says
+    so: `needs_campaign`, `takes_turns`."""
 
     def __init__(self, prog, description="", notes="", default="", needs_campaign=True,
                  takes_turns=True, **kwargs):
@@ -132,6 +139,7 @@ class Parser(argparse.ArgumentParser):
         command = self._called(parsed)
         if self.needs_campaign and command.needs_campaign:
             require_campaign()
+            require_model()
         if self.takes_turns and command.takes_turns:
             from command_lock import take_turn
             if waited_in_vain := take_turn():

@@ -27,18 +27,15 @@ class RAGExtractor:
 
     DEFAULT_CHUNK_SIZE = 1500
 
-    def __init__(self, campaign_dir: str, chunk_size: int = None, embedder=None):
-        """`embedder`: one to index with at once (tests); without it, a background
-        job does the indexing (start_index_job)."""
+    def __init__(self, campaign_dir: str, chunk_size: int = None):
         self.campaign_dir = Path(campaign_dir)
         self.chunk_size = chunk_size or self.DEFAULT_CHUNK_SIZE
-        self.embedder = embedder
         self.vector_store = CampaignVectorStore(campaign_dir)
         self._document_name: str | None = None
 
     def extract_from_document(self, filepath: str, clear_existing: bool = False) -> dict[str, Any]:
         """Cut the document into pieces and store them; the vectors are made in the
-        background (or here, with the embedder given). Replaces an earlier book."""
+        background. Replaces an earlier book."""
         filepath = Path(filepath)
         self._document_name = filepath.stem
         print(f"Book indexing: {filepath.name}")
@@ -52,36 +49,22 @@ class RAGExtractor:
         print("Step 3: Storing the pieces...")
         from lib.rag.vector_store import book_key
         key = book_key(raw_text, self.chunk_size)
-        if self.embedder is None and self.vector_store.from_shared(key):
+        if self.vector_store.from_shared(key):
             self.vector_store.set_source(key, self._document_name)
             print("Step 4: already indexed for an earlier campaign: copied.")
-            indexing = "done (from an earlier campaign)"
         else:
             self.vector_store.set_chunks(
                 chunks, [{"chunk_index": i, "document": self._document_name} for i in range(len(chunks))],
                 [f"doc_{i:04d}" for i in range(len(chunks))])
             self.vector_store.set_source(key, self._document_name)
-            indexing = self._index(len(chunks))
+            print(f"Step 4: Embedding the pieces in the background, about {max(1, round(len(chunks) * 4 / 60))} "
+                  f"min. Nothing that searches the book runs before it is done: bash tools/gm-extract.sh wait")
+            start_index_job(self.campaign_dir)
         return {
             "source_file": str(filepath), "document_name": self._document_name,
             "extraction_date": datetime.now().isoformat(), "total_chars": len(raw_text),
-            "total_chunks": len(chunks), "chunk_size": self.chunk_size, "indexing": indexing,
+            "total_chunks": len(chunks), "chunk_size": self.chunk_size,
         }
-
-    def _index(self, pieces: int) -> str:
-        if self.embedder is not None:
-            print("Step 4: Embedding the pieces...")
-            self.vector_store.index(self.embedder)
-            self.vector_store.share()
-            return "done"
-        if start_index_job(self.campaign_dir):
-            minutes = max(1, round(pieces * 4 / 60))
-            print(f"Step 4: Embedding the pieces in the background, about {minutes} min. Nothing "
-                  f"that searches the book runs before it is done: bash tools/gm-extract.sh wait")
-            return "in the background"
-        print("Step 4: skipped: semantic recall isn't installed (bash tools/gm-recall.sh "
-              "status); the pieces are stored and will be embedded once it is")
-        return "waiting for semantic recall"
 
     def _extract_text(self, filepath: Path) -> str:
         """Extract text from a document file."""

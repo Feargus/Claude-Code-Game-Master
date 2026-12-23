@@ -106,10 +106,10 @@ def test_a_rule_defined_without_cases_is_a_check(dcc_world):
     assert len(checks) == 1 and checks[0].startswith("[CHECK] Seals has no cases")   # not Standing
 
 
-def _run(world, *words, given=None, embedder="off"):
+def _run(world, *words, given=None):
     return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words], input=given,
                           capture_output=True, text=True,
-                          env=dict(os.environ, GM_WORLD_STATE_BASE=world, GM_EMBEDDER=embedder))
+                          env=dict(os.environ, GM_WORLD_STATE_BASE=world))
 
 
 def test_a_case_from_play_and_the_players_word_on_it(dcc_world):
@@ -165,27 +165,22 @@ def test_a_change_for_what_happened_is_a_case_from_play(dcc_world):
 
 
 def test_the_cases_closest_to_what_happened(dcc_world):
-    """cases --like ranks every rule's cases by meaning; without semantic recall it is
-    refused."""
+    """cases --like ranks every rule's cases by meaning."""
     wr.define(_ops(dcc_world), [SEALS])
-    r = _run(dcc_world, "cases", "--like", "Noor reseals a cracked gland in the chase",
-             embedder="fake")
+    r = _run(dcc_world, "cases", "--like", "Noor reseals a cracked gland in the chase")
     assert r.returncode == 0, r.stderr
     lines = r.stdout.splitlines()
     assert lines[0].startswith("Cases ranked by meaning, best first")
     assert lines[1].endswith("Seals 1. Case: Noor reseals one cracked gland → no change: a symptom")
-    off = _run(dcc_world, "cases", "--like", "a gland")
-    assert off.returncode == 1 and "[ERROR]" in off.stderr
     from lib.embedding_store import texts
     assert texts(Path(dcc_world) / "campaigns" / CAMPAIGN)["case:Seals:2"] == CASES[1]["case"]
 
 
-def test_a_new_fact_that_reads_like_a_case_names_it(dcc_world, monkeypatch, capsys):
+def test_a_new_fact_that_reads_like_a_case_names_it(dcc_world, capsys):
     """Recall compares a new fact with the cases written for each rule (what happens in
     them) and names the closest from CASE_NOTE, with how it is judged and the command;
     the log keeps the best score, for tuning."""
     from lib.note_manager import NoteManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     wr.define(_ops(dcc_world), [SEALS])
     capsys.readouterr()
     notes = NoteManager(dcc_world)
@@ -202,13 +197,12 @@ def test_a_new_fact_that_reads_like_a_case_names_it(dcc_world, monkeypatch, caps
     assert "reads like a case" not in capsys.readouterr().out
 
 
-def test_a_case_from_play_is_not_named_after_a_fact(dcc_world, monkeypatch, capsys):
+def test_a_case_from_play_is_not_named_after_a_fact(dcc_world, capsys):
     """A case kept from play is one of the story's own events, and whatever happens around
     the same people and places reads like it: a new fact is compared only with the cases
     written for a rule, also once the player has confirmed the one from play. A question
     still finds it."""
     from lib.note_manager import NoteManager
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     ops = _ops(dcc_world)
     wr.define(ops, [{**SEALS, "cases": CASES + [PLAY]}])
     notes = NoteManager(dcc_world)
@@ -222,5 +216,5 @@ def test_a_case_from_play_is_not_named_after_a_fact(dcc_world, monkeypatch, caps
         assert "reads like a case" not in capsys.readouterr().out
     log = (Path(dcc_world) / "campaigns" / CAMPAIGN / "recall-check.log").read_text(encoding="utf-8")
     assert " case Seals:3 " not in log
-    asked = _run(dcc_world, "cases", "--like", "Noor cut the line to the pavilion", embedder="fake")
+    asked = _run(dcc_world, "cases", "--like", "Noor cut the line to the pavilion")
     assert "Seals 3. Case: Noor cut the line to the pavilion → no change" in asked.stdout, asked.stderr

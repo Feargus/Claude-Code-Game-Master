@@ -81,7 +81,7 @@ def test_remove_is_refused_while_something_points_at_the_fact(dcc_world):
 def test_cli_edit_and_remove(dcc_world):
     nm = _fresh(dcc_world)
     fid = nm.add_fact("The stairs are trapped, Mordecai says.")
-    env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world), GM_EMBEDDER="off")
+    env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world))
 
     def run(*args):
         return subprocess.run(["bash", "tools/gm-note.sh", *args], cwd=ROOT, env=env,

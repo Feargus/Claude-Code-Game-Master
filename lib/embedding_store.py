@@ -20,8 +20,7 @@ treated as average (ranking, later).
     gm-recall.sh embed       run the update now, in the foreground
     gm-recall.sh status      the model, and how much of this campaign is embedded
 
-Tests: GM_EMBEDDER=off (conftest) starts nothing; GM_EMBEDDER=fake updates at
-once, in the same process, with the fake embedder.
+Tests (GM_EMBEDDER=fake) start no background job; one that needs its result runs `job`.
 """
 
 import atexit
@@ -258,8 +257,6 @@ def job(campaign_dir) -> int:
     from embedder import get_embedder
     campaign_dir = Path(campaign_dir)
     embedder = get_embedder()
-    if embedder is None:
-        return 0
     store = EmbeddingStore(campaign_dir)
     total = 0
     with open(campaign_dir / LOCK, "w") as lock:
@@ -287,15 +284,10 @@ _requested: set = set()
 
 def request(campaign_dir) -> None:
     """Ask for an update when this command ends (once per command, however many
-    texts it wrote). Does nothing when semantic recall isn't installed."""
-    choice = os.environ.get("GM_EMBEDDER", "")
-    if choice == "off" or campaign_dir is None:
+    texts it wrote)."""
+    if campaign_dir is None or os.environ.get("GM_EMBEDDER") == "fake":     # tests: no job
         return
     campaign_dir = Path(campaign_dir).resolve()
-    if choice == "fake":                           # tests: at once, in this process
-        from embedder import FakeEmbedder
-        EmbeddingStore(campaign_dir).update(FakeEmbedder())
-        return
     if campaign_dir in _requested:
         return
     if not _requested:
@@ -304,9 +296,6 @@ def request(campaign_dir) -> None:
 
 
 def _start_jobs() -> None:
-    from embedder import files_missing, packages_missing
-    if packages_missing() or files_missing():
-        return
     for campaign_dir in _requested:
         with contextlib.suppress(OSError), open(campaign_dir / LOG, "a") as log:
             subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "job",

@@ -3,18 +3,16 @@ It serves the fake embedder here, on a socket of the test's own."""
 
 import time
 
+import numpy as np
 import pytest
 
-np = pytest.importorskip("numpy")
-
-from lib import embed_helper  # noqa: E402
-from lib.embedder import FakeEmbedder  # noqa: E402
+from lib import embed_helper
+from lib.embedder import FakeEmbedder
 
 
 @pytest.fixture
 def helper(tmp_path, monkeypatch):
     monkeypatch.setenv("GM_EMBED_SOCKET", str(tmp_path / "h.sock"))
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     monkeypatch.setenv("GM_EMBED_IDLE", "60")
     yield
     embed_helper.stop()
@@ -48,7 +46,6 @@ def test_an_outdated_helper_is_replaced(helper, monkeypatch):
 
 def test_without_a_helper_the_model_is_loaded_here(tmp_path, monkeypatch):
     monkeypatch.setenv("GM_EMBED_SOCKET", "/proc/no-such-place/h.sock")    # can't be made
-    monkeypatch.setenv("GM_EMBEDDER", "fake")
     client = embed_helper.HelperEmbedder("fake")
     assert np.allclose(client.document("x"), FakeEmbedder().document("x"))
     assert client._local is not None

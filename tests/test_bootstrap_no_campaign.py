@@ -30,6 +30,21 @@ def test_a_command_that_needs_a_campaign_says_so(isolated_world_state, words):
     assert result.stderr.startswith("[ERROR] No ") and "gm-campaign.sh switch" in result.stderr
 
 
+def test_without_the_language_model_no_campaign_is_played(dcc_world, monkeypatch, tmp_path):
+    """One check where a command starts says what is missing and how to get it, so nothing
+    after it has to think of that. What needs no campaign runs."""
+    monkeypatch.setenv("GM_EMBEDDER", "")
+    monkeypatch.setenv("GM_MODELS_DIR", str(tmp_path / "models"))
+    for words in (("gm-note.sh", "The ferry sank."), ("gm-player.sh", "show"),
+                  ("gm-extract.sh", "prepare", "book.txt")):
+        result = _run(*words)
+        assert (result.returncode, result.stdout) == (1, ""), words
+        assert result.stderr == ("[ERROR] Semantic recall isn't installed, and every campaign needs it: "
+                                 "bash tools/gm-recall.sh setup (the model files, 217 MB).\n")
+    assert "not installed: no campaign can be played until it is" in _run("gm-recall.sh", "status").stdout
+    assert _run("gm-campaign.sh", "list").returncode == 0
+
+
 def test_a_typo_reports_the_typo_not_the_campaign(isolated_world_state):
     """The words are read first (help: tests/test_help.py)."""
     result = _run("gm-session.sh", "contxt")

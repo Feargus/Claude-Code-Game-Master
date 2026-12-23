@@ -25,9 +25,6 @@ to nothing over the last 50). The numbers are first guesses, to tune in play.
 - **Attitudes are left out**: their text is only adjectives.
 - **The output shows each score**, which compares only within one question, and
   marks a clear drop after the top results.
-
-Without semantic recall installed (embedder.py), a question is refused, saying how
-to install it.
 """
 
 import re
@@ -58,14 +55,11 @@ _number = fact_file.number
 
 # ---------- similarity by meaning ----------
 
-def _prepared(campaign_dir, question: str, needs: str = "asking by meaning"):
-    """(embedder, stored vectors, the question's vector). Raises EmbedderError when
-    semantic recall isn't installed (or is off: GM_EMBEDDER=off)."""
-    from embedder import EmbedderError, require_embedder
+def _prepared(campaign_dir, question: str):
+    """(embedder, stored vectors, the question's vector)."""
+    from embedder import get_embedder
     from embedding_store import EmbeddingStore
-    embedder = require_embedder(needs)
-    if embedder is None:
-        raise EmbedderError(f"Semantic recall is off (GM_EMBEDDER=off), and {needs} needs it.")
+    embedder = get_embedder()
     return embedder, EmbeddingStore(campaign_dir).vectors(embedder.name), embedder.query(question)
 
 
@@ -156,8 +150,7 @@ def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, s
               hidden=False, truth=None, text=None, at=None, since=None,
               until=None, plot=None) -> dict:
     """{"facts": ranked facts (each with "score"), "near_misses": [(id, reason)],
-    "not_embedded": n, ...}. Raises ValueError for an unknown id, as find does, and
-    EmbedderError without semantic recall."""
+    "not_embedded": n, ...}. Raises ValueError for an unknown id, as find does."""
     hard = {"held_by": held_by, "secret": secret, "hidden": hidden, "truth": truth,
             "text": text, "since": since, "until": until}
     allowed = notes.find(**hard)              # resolves and checks the hard filters
@@ -240,24 +233,19 @@ def print_found(result: dict, fact_line) -> None:
 
 # ---------- a new plot: which recorded facts look part of it ----------
 
-SUGGESTING = "suggesting the facts of a new plot"
-
-
 def suggest_for_plot(notes, plot_key: str, limit: int = 3) -> list[dict]:
     """The facts not in the plot that are closest in meaning to what it is about,
     best first, for the GM to link: those that reach recall_notes.PLOT_NOTE (the
     score a recorded fact needs to be offered a plot), at most `limit`. Facts about
-    the people and places it involves get the --about bonus. Raises EmbedderError
-    without semantic recall; none with GM_EMBEDDER=off (tests without vectors)."""
-    from embedder import require_embedder
+    the people and places it involves get the --about bonus."""
     facts = [f for f in notes.find() if not f.get("attitude")
              and plot_key not in (f.get("plots") or [])]
-    if not facts or require_embedder(SUGGESTING) is None:
+    if not facts:
         return []
     plot = (notes.json_ops.load_json("plots.json") or {}).get(plot_key) or {}
     from embedding_store import plot_text
     text = plot_text(plot_key, plot)
-    scores, _ = similarities(text, facts, _prepared(notes.campaign_dir, text, SUGGESTING))
+    scores, _ = similarities(text, facts, _prepared(notes.campaign_dir, text))
     involved = set(plot.get("involves") or [])
 
     def score(f):
@@ -281,20 +269,15 @@ def close_in_meaning(json_ops, kind: str, text: str, among=None, needed=None):
     "location") closest in meaning to `text` that reaches `needed(name)`
     (SAME_MEANING if not given), among the names `among` keeps (all if not given);
     else None. Only once play has begun (the opening has run): building a world makes
-    many records at once, and each check loads the model (about 7 s). Raises
-    EmbedderError without semantic recall; with GM_EMBEDDER=off (tests without
-    vectors) nothing is checked."""
+    many records at once."""
     if not (json_ops.load_json("campaign-overview.json") or {}).get("opened"):
         return None
-    from embedder import require_embedder
+    from embedder import get_embedder
     from embedding_store import EmbeddingStore, location_text, npc_text
-    embedder = require_embedder(f"comparing a new {'person' if kind == 'npc' else 'place'} "
-                                f"with those recorded")
-    if embedder is None:
-        return None
     records = json_ops.load_json("npcs.json" if kind == "npc" else "locations.json") or {}
     if not records:
         return None
+    embedder = get_embedder()
     stored = EmbeddingStore(json_ops.world_state_dir).vectors(embedder.name)
     new = embedder.document(text)
     best, inline = None, 0
@@ -332,16 +315,13 @@ class SceneRanker:
     open plot that involves the place or someone in the scene (a site: the site or one
     of its locations, sites.py). The score adds the
     same bonuses as find --like, with "here" meaning the place and the people in
-    the scene. Without vectors (semantic recall off, or not embedded yet), the
-    bonuses and recency alone decide: the place's and the people's own facts first,
-    newest first among them."""
+    the scene. While nothing of these is embedded yet, the bonuses and recency alone
+    decide: the place's and the people's own facts first, newest first among them."""
 
     def __init__(self, json_ops, location: str, present=()):
-        from embedder import get_embedder
+        from embedder import model_name
         from embedding_store import EmbeddingStore
-        embedder = get_embedder()
-        self.vectors = (EmbeddingStore(json_ops.world_state_dir).vectors(embedder.name)
-                        if embedder else {})
+        self.vectors = EmbeddingStore(json_ops.world_state_dir).vectors(model_name())
         everything = [f for f in fact_file.load(json_ops) if f.get("id")]
         self.newest = max((_number(f) for f in everything), default=0)
         self.place = f"location:{location}" if location else ""

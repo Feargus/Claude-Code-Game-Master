@@ -60,12 +60,6 @@ def test_a_world_state_where_the_command_is_typed_is_not_the_one_read(elsewhere,
 
 # ---------- a path is the one the user typed ----------
 
-def _recall_missing() -> list:
-    from lib.rag import get_missing_deps
-    return get_missing_deps()
-
-
-@pytest.mark.skipif(bool(_recall_missing()), reason="an import needs semantic recall")
 def test_a_book_is_found_where_the_command_is_typed_and_its_text_is_kept(isolated_world_state, elsewhere):
     """The chapter lookup, the bible and the narration read the kept text."""
     book = "Chapter 1\n\nThe tavern is on fire.\n"

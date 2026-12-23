@@ -19,9 +19,6 @@ from typing import Any
 
 from lib.campaign_manager import CampaignManager
 
-# RAG imports - required, no fallback
-from lib.rag import get_missing_deps
-
 
 class AgentExtractor:
     """Coordinates concurrent agent extraction of story content"""
@@ -157,13 +154,11 @@ def build_parser():
 
 def _prepare(name: str, campaign: str | None) -> int:
     """A relative path is one from where the command was typed (CALLER_PWD, tools/common.sh)."""
-    from cli_output import emit_error
+    from cli_output import emit_error, require_model
+    require_model()
     document = Path(os.environ.get("CALLER_PWD") or ".") / name
     if not document.is_file():
         return emit_error(f"File not found: {document}")
-    if missing := get_missing_deps():
-        return emit_error(f"The book search needs semantic recall (missing: {', '.join(missing)}): uv sync, "
-                          f"then bash tools/gm-recall.sh setup (the model, 217 MB).")
     print(f"Preparing document for extraction: {document}")
     done = AgentExtractor(CampaignManager().world_state_dir, campaign or document.stem).prepare_for_agents(
         str(document))
@@ -173,10 +168,11 @@ def _prepare(name: str, campaign: str | None) -> int:
 
 
 def _wait(campaign: str | None) -> int:
-    from cli_output import emit_error, require_campaign
+    from cli_output import emit_error, require_campaign, require_model
     from lib.rag.vector_store import wait
     if campaign is None:
         require_campaign()
+    require_model()
     folder = CampaignManager().get_campaign_path(campaign)
     if folder is None:
         return emit_error(f"No campaign '{campaign}': bash tools/gm-campaign.sh list")

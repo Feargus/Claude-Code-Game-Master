@@ -33,18 +33,14 @@ def build_parser():
 def _status() -> int:
     import embed_helper
     from campaign_manager import CampaignManager
-    from embedder import get_embedder, status
+    from embedder import model_name, status
     from embedding_store import EmbeddingStore
     from rag.vector_store import status_line
     lines = [*status(), *embed_helper.status_lines()]
     campaign = CampaignManager().get_active_campaign_dir()
     if campaign is not None:
-        embedder = get_embedder()
-        if embedder is None:
-            lines.append("This campaign: not embedded (semantic recall is off)")
-        else:
-            have, waiting = EmbeddingStore(campaign).counts(embedder.name)
-            lines.append(f"This campaign: {have} texts embedded, {waiting} waiting")
+        have, waiting = EmbeddingStore(campaign).counts(model_name())
+        lines.append(f"This campaign: {have} texts embedded, {waiting} waiting")
         lines += filter(None, [status_line(campaign)])
     print("\n".join(lines))
     return 0
@@ -54,12 +50,9 @@ def _embed() -> int:
     from campaign_manager import CampaignManager
     from embedder import get_embedder
     from embedding_store import EmbeddingStore
-    embedder = get_embedder()
-    if embedder is None:
-        return emit_error("Semantic recall isn't installed: bash tools/gm-recall.sh status")
     start = time.time()
     done = EmbeddingStore(CampaignManager().get_active_campaign_dir()).update(
-        embedder, progress=lambda n, total: print(f"\r  {n}/{total}", end="", flush=True))
+        get_embedder(), progress=lambda n, total: print(f"\r  {n}/{total}", end="", flush=True))
     print(f"\n[SUCCESS] Embedded {done} texts in {time.time() - start:.0f} s." if done else
           "[SUCCESS] Everything is embedded already.")
     return 0

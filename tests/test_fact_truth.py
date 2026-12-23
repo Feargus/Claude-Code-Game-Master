@@ -101,6 +101,8 @@ def test_set_truth_later(dcc_world):
 def test_the_brief_marks_and_lists_wrong_beliefs(message):
     nm, true, wrong = message
     nm.add_fact("The guild pays in scrip.", holders=["player"], truth="partial")
+    for n in range(5):                  # secrets that fit the scene better: the truth isn't shown above
+        nm.add_fact(f"Crate {n} is rigged.", secret=True, about=["location:Warehouse Street Level"])
     ctx = SessionManager(nm.world_state_dir).get_full_context()
     assert ctx.count("The message names the drop: Pier 9 at midnight.") == 1       # printed once
     i = ctx.index("GETS WRONG")

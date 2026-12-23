@@ -47,7 +47,7 @@ def test_default_is_the_player_and_who_is_present(dcc_world, capsys):
 def test_npcs_in_the_scene_count_and_the_dead_do_not(dcc_world):
     from tests.scene_helpers import put_in_scene
     put_in_scene(_cdir(dcc_world), "Mordecai")
-    _edit_npcs(dcc_world, lambda npcs: npcs["Mongo"].update(status="dead"))
+    _edit_npcs(dcc_world, lambda npcs: npcs["Mongo"].update(status={"state": "dead"}))
     fid = NoteManager(dcc_world).add_fact("x")
     holders = _fact(dcc_world, fid)["holders"]
     assert "npc:Mordecai" in holders and "npc:Mongo" not in holders
@@ -233,10 +233,9 @@ def test_where_a_fact_happened_can_be_changed(dcc_world):
         nm.set_at(fid)
     with pytest.raises(ValueError, match="at: "):
         nm.set_at(fid, "Nowhere Known")
-    env = {"GM_WORLD_STATE_BASE": str(dcc_world), "PATH": "/usr/bin:/bin"}
     root = Path(__file__).resolve().parent.parent
     r = subprocess.run([sys.executable, str(root / "lib" / "note_manager.py"), "at", fid,
-                        "Bone Garden"], capture_output=True, text=True, env=env)
+                        "Bone Garden"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert r.stdout == f"[SUCCESS] {fid} happened at location:Bone Garden (was: nowhere)\n"
 
