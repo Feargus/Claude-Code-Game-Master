@@ -5,7 +5,7 @@ description: Sites — the targets of runs, jobs and dungeons (vaults, corp towe
 
 # Sites
 
-A site is the target of a run, a job or a dungeon: a place the player tries to get into, through or out of. A computer system is a site too; its locations are its layers (see the campaign's netrunning rules). Everyday places (a bar, a street, a flat) are not sites; narrate them as usual.
+A site is the target of a run, a job or a dungeon: a place the player tries to get into, through or out of. A computer system is a site too: its locations are its layers, each with the difficulty of getting through it (Netrunning) and the ICE that guards it. Everyday places (a bar, a street, a flat) are not sites; narrate them as usual.
 
 | Mode | Best for |
 |------|----------|
@@ -25,7 +25,7 @@ Enter → describe the entrance and the visible ways on → explore → fights a
 ## Mapped flow
 
 1. **Check the connection:** `bash tools/gm-location.sh connections "<Site>#<Location>"`. Does it exist? Is it locked, hidden, blocked or guarded?
-2. **Handle the obstacle:** a key, a code, or the roll named in the connection. A hidden connection must be found first, with the roll it names.
+2. **Handle the obstacle:** a key, a code, or the roll named in the connection. A hidden connection must be found first, with the roll it names; then `connect` gives it new words, without "hidden". A blocked one is cleared first, then `unblock`.
 3. **Move:** `bash tools/gm-session.sh move "<Site>#<Location>" --takes <time>` (its own name alone will do while it is the only one). Only ever to a connected location. Arriving from outside prints the site's card; a move within it prints only the location's description and connections.
 4. **Describe** in 2–4 sentences: what's there and the ways on the player can see. Never mention what is still hidden.
 

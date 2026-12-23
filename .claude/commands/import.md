@@ -6,8 +6,6 @@ Do not scrape Hyboria into a wiki first.
 The dream: a holodeck door and a 1983 D&D table. Someone they love is already in
 the room. The rest of the book stays on the GM's chair until play walks toward it.
 
-See `docs/conventions/the-dream.md`.
-
 ## Usage
 
 ```

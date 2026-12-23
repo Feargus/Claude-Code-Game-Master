@@ -39,9 +39,12 @@ Identity first. Extract last. Extract only the stage.
 ## What this forbids
 
 Do not scrape the book into NPCs / locations / items / plots "so they're ready."
-Do not stub names so a graph looks complete. An unresolved name means *not on stage
-yet*. `move` already creates a blank place when you walk; first visit already asks
-the book for a brief. That is the loop. Fill the journal from play.
+
+Someone or somewhere named but not met yet is a **sketch**: a name and a line, filled in
+when play gets there. `/new-game` makes the character's own people and places that way,
+`/import` a roster of the book's. A place is described before the party goes there (a
+`move` to one that isn't is refused), and its first visit asks the book for a brief.
+That is the loop: the journal is filled from play.
 
 ## Related
 

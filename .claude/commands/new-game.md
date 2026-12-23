@@ -7,8 +7,6 @@ see a long-game opportunity, materialize the next face or place when play walks
 toward it. Do not pre-build the universe: author tonight's one stage, then let the
 living-world tools grow it from the table.
 
-See `docs/conventions/the-dream.md`.
-
 Two ways, as the player chose in `/gm`:
 - **Together:** Phases A–E below, a conversation at each step.
 - **From one sentence:** QUICK WORLD at the end. The same phases and files, built by

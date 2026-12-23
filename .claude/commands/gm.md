@@ -2,7 +2,7 @@
 
 One command. Instant immersion. Holodeck door, 1983 table — they step in,
 someone they love is already in the room. The book stays on your chair. Do not
-open with a gazetteer. See `docs/conventions/the-dream.md`.
+open with a gazetteer.
 
 ---
 

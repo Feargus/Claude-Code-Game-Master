@@ -22,13 +22,13 @@ A run, a job or a dungeon: a place the player will try to get into, through or o
 
 ## Locations and connections
 
-A physical site has **locations**: rooms, halls, shafts, roofs, yards. A computer system is a site too: its locations are **layers**, as in the campaign's netrunning rules, each with its Security difficulty and its ICE.
+A physical site has **locations**: rooms, halls, shafts, roofs, yards. A computer system is a site too: its locations are its **layers**, each with the difficulty of getting through it ("Netrunning 25") and the ICE that guards it.
 
 Each **connection** between two locations is one of:
 - **open:** always passable
 - **locked:** passable with a key, a code, or a roll (give the skill and difficulty, e.g. "Larceny 20")
-- **hidden:** exists, but must be found first (e.g. "Awareness 25 to spot")
-- **blocked:** needs clearing or breaking (e.g. "Athletics 25, loud")
+- **hidden:** exists, but must be found first; its words begin with "hidden" (e.g. "hidden: a cable shaft, Awareness 25 to spot")
+- **blocked:** nobody gets through until it is cleared or broken: `connect` it, then `block` it, with what is in the way and what it takes (e.g. "a welded grating: Athletics 25, loud")
 - **guarded:** passable, but watched (name what watches it)
 
 Difficulties use the `gm-skills` scale: 15 easy, 20 normal, 25 hard, 30 very hard, 35+ extreme.
@@ -37,7 +37,7 @@ Make it believable, not fair:
 - One or two ways in, chosen by whoever built it. Service routes and maintenance access are realistic; an unguarded back door into a vault is not.
 - Dead ends exist. Not everything connects.
 - Security sits where the owner would put it: at the entrances and in front of what matters.
-- Enemies come from the campaign's `mobs.json` or `npcs.json`, by name. If a new kind is needed, say so in your report; the GM adds it.
+- Enemies are kinds on record (`bash tools/gm-mob.sh list`), or people with a name (`bash tools/gm-npc.sh list`). If a new kind is needed, say so in your report; the GM adds it.
 
 ## Contents of a location
 
@@ -51,6 +51,8 @@ First the site itself, if it isn't recorded yet: what it is, who built it and wh
 bash tools/gm-location.sh add "Vey Vault" "under the Vey tower, Lantern Row" "The Vey family's private vault: built by Kessler Security, held by the bank since the family fell. From the street, a loading bay and a tower lobby." --exit "Lantern Row" "the service street behind the tower"
 bash tools/gm-location.sh add "Vey Vault#Loading Dock" "street level, under the Vey tower" "Bare concrete, two shutters, a camera over each. Security: camera loop to the guard room. Enemies: 2 corp guard. HIDDEN: a maintenance hatch behind the compactor (Awareness 20)."
 bash tools/gm-location.sh connect "Vey Vault#Loading Dock" "Vey Vault#Freight Lift" "locked: freight lift, keycard or Tech 20"
+bash tools/gm-location.sh connect "Vey Vault#Freight Lift" "Vey Vault#Strongroom" "down the lift shaft"
+bash tools/gm-location.sh block "Vey Vault#Freight Lift" "Vey Vault#Strongroom" "a welded grating: Athletics 25, loud"
 ```
 
 The site's card (presence, who is usually found there, the facts that fit) is printed when the party arrives from elsewhere; on each move within the site the GM gets only that location's description and its connections, so put into each description what is there to meet. Save every location and every connection, including the hidden ones. The GM sees all of it; the player sees only what they find.
