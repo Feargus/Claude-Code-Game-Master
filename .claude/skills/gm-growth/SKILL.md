@@ -9,24 +9,19 @@ The character grows in two ways: skills improve with use, by themselves, and the
 
 ## Skills improve with use (automatic)
 
-After every skill contest the player's skill learns from the result: close contests teach, a walkover or a hopeless attempt teaches nothing. Enough learning raises the skill, and every skill point gained gives XP. The dice script does this silently. Don't narrate it, and don't roll anything for the sake of practice.
+After every skill contest the player's skill learns from the result: close contests teach, a walkover or a hopeless attempt teaches nothing. Don't narrate it, and don't roll anything for the sake of practice.
 
 ## Where XP comes from
 
-| Source | How | XP |
-|---|---|---|
-| Skills used | automatic, in `gm-skill-contest.sh` | 10 × the new skill value |
-| An enemy taken out in a tracked fight | automatic, in `gm-combat.sh end` | wounds² × 10 |
-| An achievement | `bash tools/gm-player.sh award --size small\|medium\|large --reason "..."` | 20 / 50 / 100 % of the current level |
+Skills that improve and enemies taken out in a tracked fight pay XP by themselves. An **achievement** is yours to award, as it happens, before narrating the payoff: `bash tools/gm-player.sh award --size small|medium|large --reason "..."`
 
-**Achievements** are the GM's call, awarded as they happen, before narrating the payoff:
 - **small:** an obstacle surmounted, a problem solved, an enemy driven off or escaped, a clever or daring move that paid off.
 - **medium:** a goal reached (a job step, a lead run down), a real ally or favour won, a powerful enemy outwitted.
 - **large:** a major goal achieved (a job done, a mystery solved, a plot thread resolved), power gained (a faction's backing, a rival brought down).
 
 One award per achievement; a fight's kills already pay for themselves. The reason goes into the campaign's `xp.log`. `gm-player.sh xp` is only for corrections.
 
-Level N needs 100 × N² XP in total. XP never raises the level by itself: it makes growth **due**, and the brief then shows "Growth due" under CHARACTER.
+XP never raises the level by itself: it makes growth **due**, and the brief then shows "Growth due" under CHARACTER.
 
 ## The level-up, at a quiet moment
 

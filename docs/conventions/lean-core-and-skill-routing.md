@@ -14,7 +14,9 @@ output format, the search guide, the memory policy, and stakes/death.
 These are needed *every* turn or needed to decide *which* skill to load.
 
 **Skills hold:** anything you need only in a specific moment — combat resolution,
-condition tables, XP thresholds, dungeon procedure, narration craft.
+condition tables, what earns XP, how a site is played. What every reply needs, such as how
+to narrate, belongs in `CLAUDE.md`: a skill meant for every reply isn't loaded for every
+reply.
 
 ## Enforcement point
 

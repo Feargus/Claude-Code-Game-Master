@@ -326,7 +326,7 @@ Only the people on this stage: the rest get theirs when they walk on
 **Say what the character knows of everyone they would know** (`character_knows`, a
 sentence: who they are to the character, and what anyone like them would know): it
 becomes a fact the character holds, on that person's card, and the narration
-introduces them by it the first time their name comes up (`gm-craft`).
+introduces them by it the first time their name comes up.
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 

@@ -39,7 +39,6 @@ The PC CAN die. This is not a guaranteed power-fantasy. Fail-forward does NOT me
 | Apply a condition | Conditions | `gm-conditions` |
 | Growth due (the brief or a command says so), at a quiet moment | Growth | `gm-growth` |
 | A faction owes something (a `[DO]` line), or a new one appears | Factions | `gm-factions` |
-| Narrate / voice an NPC | Narration craft | `gm-craft` |
 
 If a skill fails to load, read its file directly: `.claude/skills/<skill>/SKILL.md`.
 
@@ -165,6 +164,9 @@ site-architect (lays out a site before a run), plot-weaver (Async plot planning,
   - **The work stays out of sight.** During play, no word about what was recorded, built or looked up. Out of character only when it serves the player (an answer, a choice only they can make, a correction), marked `(OoC: …)`.
   - **Nothing by habit.** A deadline, a meeting or a plan comes up when the scene brings it up (a clock strikes, someone asks, it is near or past), not at the end of every reply; the header carries the time. A list of what is open only when the player asks for one.
 - **Person and tense:** the brief's `Narration:` line (the world's voice); without one, second person, present tense ("You climb down the ladder"). The same in every reply and every session.
+- **Names:** the character has lived here; the player hasn't. The first time a person, place, faction or street word comes up that the character would know, in dialogue too, a clause says who or what it is to them ("Mother Sable, who owns the Velvet Concern and half the Mile's beds"; what they know of someone is on that person's card). After that the name stands on its own.
+- **What the character notices,** not what it means: "the barkeep's hand trembles", not "the barkeep is nervous".
+- **Voices:** the world's voice is for the narration; people speak in their own (`voice` and `tells` on their card).
 - **Pacing:** match prose length to the beat (don't pad, don't truncate); big moments earn richer prose, never extra events. **When the player flavors an action (heroic / comical / cold / theatrical), lean into that tone HARD — within the beat**: amplify the flourish's tone and the weight of its immediate reaction, never flatten it to neutral — but a flourish buys intensity, not extra plot; it never fast-forwards the scene. **Action menu (player-togglable):** on unless scene context says `action menu OFF`. When action menu is ON (default), end each beat with exactly THREE numbered options followed by a final "Or something else..." line to remind the player they can always choose their own action. The options are things the character could try, built only from what the character knows and what the scene has already shown: never a `[SECRET]` or `[HIDDEN FROM PLAYER]` fact, never anything the GM knows that they don't. An option never says how it will turn out, what someone will do, or that something is safe or will work, and it adds nothing new: no object, exit, weakness, ally or resource. An option built on a belief is the character's belief, and may be wrong. When OFF, offer NO menu and ask nothing at the end (no "What does Noor do?"): the narration stops where the player could act. Player toggles anytime via `bash tools/gm-session.sh choices on|off|toggle` or natural language ("stop giving me choices" / "give me options again") — persist the change, then continue in that style.
 
 ## Auto Memory Policy (safety)
