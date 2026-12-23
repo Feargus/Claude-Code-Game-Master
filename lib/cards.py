@@ -357,8 +357,9 @@ class Cards:
     # ---------- the faction card ----------
 
     def _presence_line(self, location: str) -> list[str]:
-        """'Presence: The Kin 4, Red Fork Police 2; not here: Hardtop Holdings (0)'."""
-        from factions import known, presence
+        """'Presence: The Kin 4, Red Fork Police 2; not here: Hardtop Holdings (0)', and
+        a line for the factions with eyes here: they learn what happens only by a tell."""
+        from factions import eyes, known, presence
         here = presence(self.json_ops, location)
         if not here:
             return []
@@ -366,8 +367,13 @@ class Cards:
         name = lambda f: names.get(f, {}).get("name", f)    # noqa: E731
         there = [f"{name(f)} {n}" for f, n in here.items() if n > 0]
         absent = [name(f) for f, n in here.items() if n == 0]
-        return ["Presence (0–5): " + ", ".join(there or ["none written above 0"])
-                + (f"; not here: {', '.join(absent)}" if absent else "")]
+        lines = ["Presence (0–5): " + ", ".join(there or ["none written above 0"])
+                 + (f"; not here: {', '.join(absent)}" if absent else "")]
+        watching = [f for f, _ in eyes(self.json_ops, f"location:{location}")]
+        if watching:
+            lines.append(f"Eyes here: {', '.join(map(name, watching))}. What happens here, if they'd see it: "
+                         f"bash tools/gm-note.sh tell <fact id> " + " ".join(f"faction:{f}" for f in watching))
+        return lines
 
     def factions_here(self, location: str, present) -> list[tuple[str, str]]:
         """(faction id, why it is here) for each faction present at this place

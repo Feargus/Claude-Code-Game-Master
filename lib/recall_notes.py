@@ -38,9 +38,9 @@ same event, which would then happen twice (the story sped a clock up, and a
 consequence now brings what the clock's outcome still will). Two that wait on
 the same clock are left out: a sign is meant to resemble the clock's outcome.
 
-A plot or a person from CONFIDENT up is not suggested but linked at once, and the
-output says so with the command to undo it: a wrong link costs less than a missing
-one. The thresholds are set from what play showed (recall-check.log below). A
+A plot from PLOT_LINK up, or a person from ABOUT_LINK up, is not suggested but linked
+at once, and the output says so with the command to undo it: a wrong link costs less
+than a missing one. The thresholds are set from what play showed (recall-check.log below). A
 consequence is only ever named: the GM fires it.
 
 Every comparison worth a look goes into `recall-check.log` in the campaign folder,
@@ -57,7 +57,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 TRIGGER_NOTE = 0.65         # nine wrong matches in play scored 0.51–0.62
 PLOT_NOTE, PLOT_MARGIN = 0.45, 0.05
+PLOT_LINK = 0.60            # a plot linked by itself from here. In play 35 facts scored this much:
+                            # 25 ended up in that plot, none in another, and the 10 the GM had left
+                            # in none fit it; from 0.55 to 0.60 a few don't, none of them more than
+                            # 0.16 ahead of the next plot
 ABOUT_NOTE = 0.55
+ABOUT_LINK = 0.65           # a person linked by itself from here: a first guess, none has scored it
 TWIN_NOTE = 0.80            # in play: a repeat 0.83, the next beat of the same scene (no
                             # repeat) 0.70–0.77
 SCENE_TWIN_NOTE = 0.85      # in play: moments of one scene (same site, within the hour)
@@ -75,7 +80,6 @@ CASE_NOTE = 0.50            # a first guess: a campaign's facts against sample c
                             # without the character's name, the right ones 0.43–0.54, the
                             # nearest wrong one 0.47; its cases from play matched 27 of the
                             # next 44 facts, up to 0.77 and none rightly
-CONFIDENT = 0.65            # a plot or person linked by itself from here
 LOG_FLOOR = 0.40            # triggers logged from here, so the misses show too
 LOG = "recall-check.log"
 
@@ -157,7 +161,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
                 gap = ranked[0][0] - ranked[1][0] if len(ranked) > 1 else 1.0
                 log.append(f"{fid} plot \"{ranked[0][1]}\" {ranked[0][0]:.2f} (ahead by {gap:.2f})")
                 score, plot = ranked[0]
-                if score >= CONFIDENT and gap >= PLOT_MARGIN:
+                if score >= PLOT_LINK and gap >= PLOT_MARGIN:
                     links.append(("plot", fid, plot))
                     log[-1] += " linked"
                     out.append(f"  {fid} put in {plot} by recall ({score:.2f}); if wrong: "
@@ -171,7 +175,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
                    default=None)
         if best:
             log.append(f"{fid} about {best[1]} {best[0]:.2f} (linked best {floor:.2f})")
-            if best[0] >= CONFIDENT and best[0] > floor:
+            if best[0] >= ABOUT_LINK and best[0] > floor:
                 links.append(("about", fid, best[1]))
                 log[-1] += " linked"
                 out.append(f"  {fid} is about {best[1]} too, by recall ({best[0]:.2f}); if wrong: "

@@ -1,54 +1,23 @@
-# /gm - Your AI Game Master
+# /gm: choose a campaign and play
 
-One command. Instant immersion. Holodeck door, 1983 table — they step in,
-someone they love is already in the room. The book stays on your chair. Do not
-open with a gazetteer.
-
----
-
-## SUBCOMMAND ROUTING
-
-When user invokes `/gm <subcommand>`, route to the appropriate section:
-
-| Subcommand | Action |
-|------------|--------|
-| (none) | Continue to STEP 0: CAMPAIGN SELECTION below |
-| character | Jump to CHARACTER DISPLAY section |
-| end | Jump to STOPPING FOR NOW: record what is, invent nothing |
-| cliffhanger | Jump to STOPPING FOR NOW, ending on a cliffhanger |
-| world | Jump to OFF-SCREEN DEVELOPMENTS (does not stop play) |
-| world cliffhanger, cliffhanger world | OFF-SCREEN DEVELOPMENTS first, then STOPPING FOR NOW on a cliffhanger |
-| choices [on\|off\|toggle] | Run `bash tools/gm-session.sh choices <arg>`, confirm the new play style, and continue the current scene in it |
+| Typed | Go to |
+|---|---|
+| `/gm` | CAMPAIGN SELECTION |
+| `/gm character` | CHARACTER DISPLAY |
+| `/gm end` | STOPPING FOR NOW: record what is, invent nothing |
+| `/gm cliffhanger` | STOPPING FOR NOW, ending on a cliffhanger |
+| `/gm world` | OFF-SCREEN DEVELOPMENTS (does not stop play) |
+| `/gm world cliffhanger`, `/gm cliffhanger world` | OFF-SCREEN DEVELOPMENTS first, then STOPPING FOR NOW on a cliffhanger |
+| `/gm choices [on\|off\|toggle]` | run `bash tools/gm-session.sh choices <arg>`, confirm the new play style, and go on with the scene in it |
 
 ---
 
-## STEP 0: CAMPAIGN SELECTION
+## CAMPAIGN SELECTION
 
-**ALWAYS display the campaign selection menu first.**
+**Always show the campaign menu first,** made from `bash tools/gm-campaign.sh list`: the saved campaigns as a numbered list (campaign; character with race, role and level; where they are), the active one marked, and NEW ADVENTURE as the last number. No fenced boxes; phone-friendly. Wait for the player's number:
 
-```bash
-bash tools/gm-campaign.sh list
-```
-
-### Display Campaign Menu
-
-Show a numbered list of saved campaigns (name, character, race/role/level, last location: all in `gm-campaign.sh list`), mark the active one, and always end with NEW ADVENTURE. Wait for a number. No fenced boxes; phone-friendly.
-
-### Menu Logic
-
-1. **List all campaigns** with number indices starting at 1
-2. **Always include** `[N] NEW ADVENTURE` as the final option
-3. **Show for each campaign:**
-   - Campaign name
-   - Character name, race, role, level
-   - Last known location
-4. **Mark active campaign** with `*` or `►` indicator
-5. **Wait for user selection**
-
-### After Selection
-
-- **If user picks a campaign number** → `bash tools/gm-campaign.sh switch <name>` then go to CONTINUE CAMPAIGN
-- **If user picks N (new)** → Go to NEW CAMPAIGN
+- **a campaign:** `bash tools/gm-campaign.sh switch <name>`, then CONTINUE CAMPAIGN;
+- **NEW ADVENTURE:** NEW CAMPAIGN.
 
 ---
 
@@ -67,13 +36,10 @@ Every path ends the same way: the interview saves the character (`gm-player.sh c
 
 ---
 
-## ENTERING A WORLD (identity-first — the default)
+## ENTERING A WORLD
 
-A player arrives with an "I love this book" spike. They came to *talk to someone*.
-Spending that on ability scores — or on extracting every city in the book — wastes it.
-Entry costs **one question**: *"Who are you in this world — or who did you come to meet?"*
-
-Ask it in the world's tone. The answers: **someone of their own** (a one-line concept),
+For a world that has no character yet. Ask **one question**, in the world's tone: *"Who are you in this world,
+or who did you come to meet?"* The answers: **someone of their own** (a one-line concept),
 **a role from this world** (six roles from its factions and trades, never a named person,
 in a world made with `/new-game`), or **someone from the book** (a person the book has, in
 a world from `/import`). Then run the `/create-character` interview: their trouble, fast
@@ -82,7 +48,7 @@ a world from `/import`). Then run the `/create-character` interview: their troub
 player who wants to start playing.
 
 `create` refuses to overwrite a campaign that already has a PC (it names who is sitting
-there). That refusal is a signal you asked the question at the wrong moment — check before
+there). That refusal means you asked the question at the wrong moment: check before
 you offer. If the player really is handing the story to someone new, add `--replace`, which
 archives the outgoing sheet to `fallen/` first.
 
@@ -92,58 +58,45 @@ their own: a specific location, a particular scene, or a point in the timeline. 
 opening around **that** start and write it in one call: `bash tools/gm-session.sh opening <<'EOF'`, the JSON, a line `EOF`
 (the place, its exits, the people there and what the character knows of them, the main plot (the character's trouble) and its hook,
 the premise and secrets, the antagonist's clock, the start time; the fields and an example: `/new-game`, Phase E,
-in `.claude/commands/new-game.md`). Then narrate the first scene from what it prints.
+in `.claude/commands/new-game.md`). Then narrate the first scene from what it prints: open on the
+scene itself, not on an overview of the world.
 
 ---
 
 ## CONTINUE CAMPAIGN
 
-### Startup
+Complete steps 1 to 3 before presenting the scene.
 
-Complete Steps 1-3 before presenting the scene. Do not skip them.
-
-#### Step 1: Load Full Context (PRIMARY)
+### Step 1: The brief
 ```bash
 bash tools/gm-session.sh context
 ```
-This single command gives you: the plots (with their clocks, the consequences to play out or to recognise, and secrets), the character, the campaign's rules, the newest facts, the scene, location and time. Read and internalize ALL of it.
+It has the plots (with their clocks, the consequences to play out or to recognise, and secrets), the character, the world's rules, the newest facts, the scene, location and time. Read and internalize ALL of it.
 
 The brief's LATEST lists the newest facts not shown above it. For more, filter, usually by two things: `bash tools/gm-note.sh find --about "npc:<who>" --at "<where>"`, or `--plot "<plot>"`, `--held-by "<who>"`; `gm-note.sh show <id>` for one in full. Never read `facts.json` or the other campaign files yourself.
 
-**If there is no character yet** (no `character.json` / the context shows no active PC), don't
-narrate a scene into a void and don't launch the 9-step builder — go to ENTERING A WORLD
-below, ask the one question, then come back and finish the checklist.
+**If there is no character yet,** don't narrate a scene into a void: go to ENTERING A WORLD
+above, ask the one question, then come back and finish these steps.
 
-**Campaign Rules:** If the context output shows campaign-specific rules, enforce them throughout the session just like core rules. Each campaign is different.
-
-#### Step 2: Where the story stands
+### Step 2: Where the story stands
 The brief's location, time, plots and facts are the truth: every move, time step and fact
 is recorded as it happens. A plot's "stands" is one sentence the GM wrote when it last
 moved, so it can be older than the plot's latest facts: the brief's LATEST shows them. If something still doesn't add up, ask the player out of character before
 narrating (`CLAUDE.md` → Scene context).
 
-#### Step 3: Who is in the scene
+### Step 3: Who is in the scene
 The brief's THE SCENE shows the place and everyone in it as cards. The scene list (who is
 actually here) decides who learns what is said, and whose cards are shown. It starts empty
 after a move. If the cliffhanger has someone with the character, enter them:
 `bash tools/gm-scene.sh enter "<name>"...` (it prints their card).
 
-#### Step 4: Party context
+When a card isn't enough, `bash tools/gm-npc.sh show "<name>"` has the whole sheet.
 
-Pull full NPC detail when the summary isn't enough:
-```bash
-bash tools/gm-npc.sh show "[name]"
-```
+### In a campaign made from a book
 
----
+`gm-session.sh context` ends with the passages of the book closest to the place, and `move`, on the first visit to a place, with its chapter too. They are for **your eyes only**: ground the scene in their details, their tone and the way their people talk, in your own words. **Never paste a passage into the narration.**
 
-### Using Source Material (GM-Internal)
-
-In a campaign made from a book, `gm-session.sh context` ends with the passages of the book closest to the place, and `move`, on the first visit to a place, with its chapter too. They are for **your eyes only**: ground the scene in their details, their tone and the way their people talk, in your own words. **Never paste a passage into the narration.**
-
----
-
-### Present Scene
+### Present the scene
 
 Show where they are, who is present, and what is happening, and end with the header (`bash tools/gm-session.sh header`, as every reply in play). No fenced boxes; phone-friendly.
 
@@ -222,19 +175,7 @@ It applies all of them (warns if more than 3). If any part is invalid, nothing f
 
 **Invoked via:** `/gm character`
 
-### 1. Get Active Character
-```bash
-bash tools/gm-player.sh show
-bash tools/gm-body.sh show
-```
+Run `bash tools/gm-player.sh show` and `bash tools/gm-body.sh show`, and present the finished sheet clearly, phone-friendly: name, level, race, role, background, attributes (as die sizes), skills, luck, traits, perks, the world's own rules the character holds, the body picture with its notes, armor and cyberware, features, credits, and inventory. No fenced boxes.
 
-### 2. Display Character Sheet
-
-Present the finished sheet clearly, phone-friendly: name, level, race, role, background, attributes (as die sizes), skills, luck, traits, perks, the world's own rules the character holds, the body picture with its notes, armor and cyberware, features, credits, and inventory. No fenced boxes.
-
-If no active character: don't print a sheet — ask the one question (see ENTERING A WORLD)
+If there is no character yet, don't print a sheet: ask the one question (ENTERING A WORLD)
 and run the `/create-character` interview.
-
----
-
-That's it. One command. Infinite adventure.

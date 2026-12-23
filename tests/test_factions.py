@@ -417,6 +417,18 @@ def test_a_present_faction_gets_a_card_and_zero_means_not_here(borant, ops):
     assert "FACTION The System" not in scene
 
 
+def test_the_place_card_names_the_factions_with_eyes_there(borant, ops):
+    """From a presence of 4 a faction may see what happens here, but it learns it only
+    when it is told: the card names it, with the command."""
+    borant.set_presence(_here(ops), ["Meridian=4", "system=3"])
+    lines = [ln.strip() for ln in "\n".join(_cards(ops).scene()).splitlines()]
+    at = lines.index("Presence (0–5): Meridian Group 4, The System / Borant Corp 3")
+    assert lines[at + 1] == ("Eyes here: Meridian Group. What happens here, if they'd see it: "
+                             "bash tools/gm-note.sh tell <fact id> faction:meridian-group")
+    borant.set_presence(_here(ops), ["Meridian=3"])
+    assert "Eyes here" not in "\n".join(_cards(ops).scene())
+
+
 def test_the_presence_command(borant, ops, dcc_world):
     env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
 

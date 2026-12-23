@@ -240,7 +240,8 @@ def test_a_new_fact_names_the_plot_and_the_person_it_looks_like(dcc_world, monke
     from lib.npc_manager import NPCManager
     from lib.plot_manager import PlotManager
     monkeypatch.setenv("GM_EMBEDDER", "fake")
-    monkeypatch.setattr(recall_notes, "CONFIDENT", 0.99)    # suggested, not linked
+    monkeypatch.setattr(recall_notes, "PLOT_LINK", 0.99)    # suggested, not linked
+    monkeypatch.setattr(recall_notes, "ABOUT_LINK", 0.99)
     NPCManager(dcc_world).create_npc("Vex Marrow", "one-eyed fence buying stolen crawler loot",
                                      nowhere=True)
     PlotManager(dcc_world).add("Stolen Loot", "Who buys the stolen crawler loot, and for whom.")
@@ -303,12 +304,14 @@ def test_without_the_model_a_fact_is_refused(dcc_world, monkeypatch, capsys):
 
 
 def test_a_confident_plot_and_person_are_linked_at_once_with_the_undo(dcc_world, monkeypatch, capsys):
-    """From CONFIDENT a plot or a person is linked, not suggested."""
+    """From PLOT_LINK a plot, from ABOUT_LINK a person is linked, not suggested; each has
+    its own threshold."""
     import recall_notes  # as note_manager imports it
     from lib.npc_manager import NPCManager
     from lib.plot_manager import PlotManager
     monkeypatch.setenv("GM_EMBEDDER", "fake")
-    monkeypatch.setattr(recall_notes, "CONFIDENT", 0.30)    # the fake embedder's plot score is low
+    monkeypatch.setattr(recall_notes, "PLOT_LINK", 0.30)    # the fake embedder's scores are low
+    monkeypatch.setattr(recall_notes, "ABOUT_LINK", 0.30)
     NPCManager(dcc_world).create_npc("Vex Marrow", "one-eyed fence buying stolen crawler loot",
                                      nowhere=True)
     PlotManager(dcc_world).add("Stolen Loot", "Who buys the stolen crawler loot, and for whom.")
@@ -322,6 +325,13 @@ def test_a_confident_plot_and_person_are_linked_at_once_with_the_undo(dcc_world,
     assert f"{fid} is about npc:Vex Marrow too, by recall" in printed
     fact = next(f for f in n._all() if f["id"] == fid)
     assert fact["plots"] == ["Stolen Loot"] and "npc:Vex Marrow" in fact["about"]
+
+    monkeypatch.setattr(recall_notes, "ABOUT_LINK", 0.99)
+    fid = n.add_fact("Stolen crawler loot went to the one-eyed fence again last night.",
+                     holders=["player"], nowhere=True)
+    printed = capsys.readouterr().out
+    assert f"{fid} put in Stolen Loot by recall" in printed
+    assert f"{fid} reads like it is about npc:Vex Marrow" in printed
 
 
 def test_a_new_fact_that_repeats_an_earlier_one_is_named_with_the_fix(dcc_world, monkeypatch, capsys):
@@ -491,7 +501,8 @@ def test_the_facts_of_a_beat_that_look_part_of_one_plot_get_one_command(
     import recall_notes
     from lib.plot_manager import PlotManager
     monkeypatch.setenv("GM_EMBEDDER", "fake")
-    monkeypatch.setattr(recall_notes, "CONFIDENT", 0.99)    # suggested, not linked
+    monkeypatch.setattr(recall_notes, "PLOT_LINK", 0.99)    # suggested, not linked
+    monkeypatch.setattr(recall_notes, "ABOUT_LINK", 0.99)
     PlotManager(dcc_world).add("Stolen Loot", "Who buys the stolen crawler loot, and for whom.")
     nm = NoteManager(dcc_world)
     capsys.readouterr()

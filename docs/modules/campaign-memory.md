@@ -57,7 +57,7 @@ question: "have we met a clown?" finds "Pagliacci took off his makeup and wept".
   `gm-consequence.sh add`, `gm-clock.sh add` with an outcome and `/gm world` compare it
   with the consequences still waiting and the outcomes of the clocks not yet full (0.60,
   a sign on its own clock aside): the same event twice, with the commands to move or
-  remove the clock, or to keep one of the two. A plot or person from 0.65 (`CONFIDENT`) is linked at once, with the
+  remove the clock, or to keep one of the two. A plot from 0.60 (`PLOT_LINK`) or a person from 0.65 (`ABOUT_LINK`) is linked at once, with the
   command to undo it; a consequence is only ever named. Every comparison worth a look goes into `recall-check.log`,
   with each consequence the GM fired by a fact, to tune the thresholds.
 - **A fact not embedded yet** (the background job is still running) is embedded by the

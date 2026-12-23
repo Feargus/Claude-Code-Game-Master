@@ -114,7 +114,7 @@ def members(npcs: dict[str, Any], fid: str, living: bool = True) -> list[tuple[s
 # ---------- presence ----------
 
 PRESENCE = (0, 5)     # 0 not there (an enemy's headquarters), 1 a few, 3 a strong hand, 5 they run it
-EYES = 4              # from here, a fact recorded at the place gets the hint "they have eyes here"
+EYES = 4              # from here they have eyes at the place: its card names them, and so does a trip that passes
 
 
 def presence(json_ops, place: str) -> dict[str, int]:
