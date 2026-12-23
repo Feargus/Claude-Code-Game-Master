@@ -1,8 +1,4 @@
 {
-  "statusLine": {
-    "type": "command",
-    "command": "bash tools/gm-statusline.sh"
-  },
   "hooks": {
     "PreToolUse": [
       {

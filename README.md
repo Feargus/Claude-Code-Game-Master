@@ -30,7 +30,7 @@ Kept from upstream: the harness itself (Claude Code as the GM, scripts that save
 ## Requirements
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
-- Python 3.11 or newer, [uv](https://docs.astral.sh/uv/) and `jq` (the install script sets these up)
+- Python 3.11 or newer and [uv](https://docs.astral.sh/uv/) (the install script sets these up)
 - Developed on Linux; macOS should work, Windows is untested.
 
 ## Installation

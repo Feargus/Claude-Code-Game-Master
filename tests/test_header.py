@@ -1,7 +1,7 @@
 """The header (lib/header.py, gm-session.sh header): one line printed from the records,
-the last line of every reply in play. Every time the place, the date and the time,
-the world's own values the player may see and the credits; the worst wound still
-healing; a level-up due."""
+the last line of every reply in play. Every time the place, the date and the time, the
+values of the world's own rules that the player may see, and the credits; the worst wound
+still healing; a level-up due."""
 
 from pathlib import Path
 
@@ -41,15 +41,17 @@ def test_the_date_and_the_credits_every_time(dcc_world):
     assert header.line(ops) == "Bleach Alley · Saturday, 27 October 2187 · 09:15 · 3 credits"
 
 
-def test_the_worlds_values_the_player_may_see(dcc_world):
-    """The campaign's rules held by the world, in each kind's own summary, unless
-    hidden; nothing held by anyone else."""
+def test_the_values_the_player_may_see(dcc_world):
+    """The campaign's rules held by the world, then those held by the character, in each
+    kind's own summary, unless hidden; nothing held by anyone else."""
     from lib import world_rules
     ops = _ops(dcc_world)
 
     def rule(name, **more):
         return {"name": name, "summary": f"{name}.", "when": "When it happens.", **more}
     world_rules.define(ops, [
+        rule("Bleed", block="counter", held_by="player", range=[0, 6]),
+        rule("Cascade", block="counter", held_by=["player", "npc"], range=[0, 6], known=False),
         rule("Air", block="counter", held_by="world", range=[0, 5], start=4),
         rule("Rot", block="counter", held_by="world", range=[0, 5], known=False),
         rule("Curfew", block="states", held_by="world", start="off",
@@ -57,7 +59,10 @@ def test_the_worlds_values_the_player_may_see(dcc_world):
                      "on": {"text": "Streets shut.", "moves": {"off": "an order"}}}),
         rule("Grudge", block="counter", held_by="faction", range=[0, 5])])
     assert header.line(ops) == ("Bleach Alley · Friday, 26 October 2187 · 04:30 · Air 4/5 · "
-                                "Curfew: off · 28 credits")
+                                "Curfew: off · Bleed 0/6 · 28 credits")
+    world_rules.change(ops, "Bleed", by=2)
+    world_rules.set_known(ops, "Cascade", "player", known=True)
+    assert " · Curfew: off · Bleed 2/6 · Cascade 0/6 · 28 credits" in header.line(ops)
 
 
 def test_the_worst_wound_and_a_level_up(dcc_world):

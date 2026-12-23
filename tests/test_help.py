@@ -10,8 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-NOT_A_TOOL = {"gm-statusline.sh"}                 # Claude Code's status line, not a command
-TOOLS = sorted(p.name for p in (ROOT / "tools").glob("gm-*.sh") if p.name not in NOT_A_TOOL)
+TOOLS = sorted(p.name for p in (ROOT / "tools").glob("gm-*.sh"))
 WRAPPER = re.compile(r'source "\$\(dirname "\$0"\)/common\.sh"\nrun_tool (\w+)\.py "\$@"')
 
 

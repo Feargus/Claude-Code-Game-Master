@@ -62,7 +62,7 @@ What a session was sent is in its transcript, `~/.claude/projects/<folder>/<sess
 replaced by `-`), as lines of type `attachment`. Counting their kinds over all sessions:
 
 ```bash
-jq -r 'select(.type=="attachment") | .attachment.type' ~/.claude/projects/<folder>/*.jsonl | sort | uniq -c
+grep -ho '"attachment":{"type":"[^"]*"' ~/.claude/projects/<folder>/*.jsonl | sort | uniq -c
 ```
 
 After a Claude Code update, a kind not in this page is worth a look.

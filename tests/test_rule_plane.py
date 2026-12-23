@@ -2,8 +2,6 @@
 results by region; a change moves one axis; an axis can have a rate."""
 
 import os
-import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -131,7 +129,7 @@ def test_an_effect_on_a_plane_names_its_axis(dcc_world):
         wr.define(ops, [HUMANITY, wrong])
 
 
-def test_planes_in_the_brief_the_cards_the_summary_and_the_hud(dcc_world, ops):
+def test_planes_in_the_brief_the_cards_and_the_summary(dcc_world, ops):
     wr.change(ops, "Alignment", "Carl", to=2, axis="Law")
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Humanity")))
     assert text.startswith("Humanity (plane: Chrome 0–10 × Anchor 0–10, held by the player)")
@@ -144,14 +142,6 @@ def test_planes_in_the_brief_the_cards_the_summary_and_the_hud(dcc_world, ops):
         Cards(ops).npc_card("Carl")
     assert "Humanity: Steady" in wr.summary(ops)
     assert wr.check_values(ops, "player", {"Humanity": {"chrome": 3}}) == [("Humanity", {"Chrome": 3})]
-    wr.change(ops, "Humanity", to=1, axis="Chrome")           # stored: the HUD reads its regions
-    root = Path(dcc_world).parent / "repo"
-    (root / "tools").mkdir(parents=True)
-    shutil.copy(ROOT / "tools" / "gm-statusline.sh", root / "tools")
-    shutil.copytree(dcc_world, root / "world-state")
-    hud = subprocess.run(["bash", str(root / "tools" / "gm-statusline.sh")], input="{}",
-                         capture_output=True, text=True).stdout
-    assert "Humanity: Steady" in re.sub(r"\x1b\[[0-9;]*m", "", hud)
 
 
 def test_the_command(dcc_world, ops):

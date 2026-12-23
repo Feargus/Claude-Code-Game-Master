@@ -3,8 +3,6 @@ named parts, all of it at once; each part's effects run once per `per` units; sp
 until refilled, by hand or each period."""
 
 import os
-import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -97,7 +95,7 @@ def test_a_wrong_budget_is_refused(dcc_world, change, why):
         wr.define(ops, [{**DOWNTIME, **change}])
 
 
-def test_budgets_in_the_brief_the_cards_the_summary_and_the_hud(dcc_world, ops):
+def test_budgets_in_the_brief_the_cards_and_the_summary(dcc_world, ops):
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Downtime")))
     assert text.startswith("Downtime (budget: 7 days, refilled by hand, held by the player)")
     assert "  training (each 2 days): A practice of a skill." in text
@@ -110,13 +108,6 @@ def test_budgets_in_the_brief_the_cards_the_summary_and_the_hud(dcc_world, ops):
     assert "Now, The Crawlers: spent (turf 10)" in soldiers
     with pytest.raises(ValueError, match="no starting value"):
         wr.check_values(ops, "player", {"Downtime": 3})
-    root = Path(dcc_world).parent / "repo"
-    (root / "tools").mkdir(parents=True)
-    shutil.copy(ROOT / "tools" / "gm-statusline.sh", root / "tools")
-    shutil.copytree(dcc_world, root / "world-state")
-    hud = subprocess.run(["bash", str(root / "tools" / "gm-statusline.sh")], input="{}",
-                         capture_output=True, text=True).stdout
-    assert "Downtime: 7 days" in re.sub(r"\x1b\[[0-9;]*m", "", hud)
 
 
 def test_the_command(dcc_world, ops):

@@ -5,11 +5,12 @@ by hand (a line written by hand goes stale):
 
     Bleach Alley · Friday, 26 October 2187 · 04:30 · 28 credits
     Lake Bed · Sunday, 14 June 2189 · 18:40 · Air 4/5 · Spin 4/5 · Seals 3/5 · 20 scrip
+    Clinic Nine · Monday, 2 May 2187 · 23:10 · Bleed 2/6 · 11 credits
     The Back Lanes · Tuesday, 15 March 2089 · 16:55 · 3 credits · right arm critical · level-up due
 
 - the place (a location in a site by its own name), the date and the time;
-- the world's own values the player may see: the campaign's rules held by the
-  world, unless hidden (Air 4/5, Curfew: on);
+- the values of the campaign's own rules that the player may see: the world's (Air 4/5,
+  Curfew: on), then the character's (Bleed 2/6), unless hidden;
 - the credits, in the world's word for money;
 - the worst wound still healing (bruised, injured, critical), while there is one;
 - "level-up due" while growth is due.
@@ -41,20 +42,22 @@ def worst_wound(sheet: dict[str, Any]) -> str:
     return f"{', '.join(LABELS.get(z, z) for z, n in healing.items() if n == worst)} {WORDS[worst]}"
 
 
-def world_values(json_ops) -> list[str]:
-    """The world's own values the player may see, one part each ('Air 4/5', 'Curfew:
-    on', in each kind of rule's own summary): the campaign's rules held by the world,
-    unless hidden. Values held by anyone else (Standing, a faction's power) never are."""
+def known_values(json_ops) -> list[str]:
+    """The values of the campaign's own rules that the player may see, one part each ('Air
+    4/5', 'Curfew: on', in each kind of rule's own summary): the world's, then the
+    character's, unless hidden. Values held by anyone else (Standing, a faction's power)
+    never are."""
     import world_rules
     state = world_rules.load_state(json_ops)
     parts = []
-    for rule in world_rules.own_rules(json_ops):
-        kind = world_rules.block(rule)
-        if "world" not in (rule.get("held_by") or []) or not kind.HOLDS:
-            continue
-        stored = world_rules.entry(json_ops, rule, "world", state)
-        if world_rules.is_known(rule, stored):
-            parts.append(kind.summary(rule, stored))
+    for holder in ("world", "player"):
+        for rule in world_rules.own_rules(json_ops):
+            kind = world_rules.block(rule)
+            if holder not in (rule.get("held_by") or []) or not kind.HOLDS:
+                continue
+            stored = world_rules.entry(json_ops, rule, holder, state)
+            if world_rules.is_known(rule, stored):
+                parts.append(kind.summary(rule, stored))
     return [p for p in parts if p]
 
 
@@ -72,7 +75,7 @@ def line(json_ops) -> str:
     now = current_time(json_ops)
     if now is not None:
         parts += [derive_date(now), f"{now:%H:%M}"]
-    parts += world_values(json_ops)
+    parts += known_values(json_ops)
     money = (sheet.get("possessions") or {}).get("credits")
     if money is not None:
         parts.append(f"{money} {currency(json_ops)}")

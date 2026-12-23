@@ -35,8 +35,9 @@ FIELDS, HOLDS (whether it keeps a value per holder), check, default, outcomes,
 rule_lines, holder_line, summary, start, set_start, on_redefine, apply_time,
 next_time (when time next moves it: time_walk.py), report_lines.
 
-A value is known (the default: the HUD may show it, the narration make it plain) or
-hidden (the GM sees it, the player only its signs; every output marks it).
+A value is known (the default: the header shows it if the world or the character holds
+it, and the narration may make it plain) or hidden (the GM sees it, the player only its
+signs; every output marks it).
 
     gm-rule.sh list | show "<rule>" [holder]
     gm-rule.sh change "<rule>" [holder] +N|-N   ·   set "<rule>" [holder] N   (a plane: --axis)
@@ -996,7 +997,7 @@ def _cmd_rate(ops, args):
 def _cmd_known(ops, args):
     name, holder, _ = _rule_and_holder(args.words, False)
     rule, who = set_known(ops, name, holder, known=args.action == "reveal")
-    state = "known: the HUD may show it" if args.action == "reveal" else \
+    state = "known: the player may see it" if args.action == "reveal" else \
         "hidden: the player sees only its signs"
     return ({"rule": rule, "holder": who, "known": args.action == "reveal"},
             f"[SUCCESS] {rule} ({holder_name(ops, who)}) is {state}.")

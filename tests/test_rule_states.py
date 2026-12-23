@@ -148,7 +148,7 @@ def test_a_state_in_use_cant_be_dropped(ops):
         wr.define(ops, [fewer, {**NEED, "results": []}])
 
 
-def test_states_in_the_brief_the_cards_and_the_hud(dcc_world, ops):
+def test_states_in_the_brief_the_cards_and_the_summary(dcc_world, ops):
     rule_states.move(ops, "Addiction", "player", "user")
     rule_states.move(ops, "Addiction", "Carl", "user")
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Addiction")))
@@ -161,8 +161,6 @@ def test_states_in_the_brief_the_cards_and_the_hud(dcc_world, ops):
     from lib.cards import Cards
     assert "  rule: Addiction: user (states): A taste for it." in Cards(ops).npc_card("Carl")
     assert "Addiction: user" in wr.summary(ops)
-    hud = subprocess.run(["jq", "-r", "-s", "."], input="{}", capture_output=True, text=True)
-    assert hud.returncode == 0                                  # jq is there for the HUD
 
 
 def test_starting_values_and_the_command(dcc_world, ops):

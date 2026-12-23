@@ -1,6 +1,6 @@
 """The world's own rules in play: the brief shows them in full,
-the cards show a person's or a place's values, the HUD and `gm-player.sh show` the
-character's."""
+the cards show a person's or a place's values, `gm-player.sh show` the character's (the
+header's: test_header.py)."""
 
 import json
 import os
@@ -79,7 +79,7 @@ def test_the_cards_show_a_holders_values(dcc_world, ops):
     assert "rule:" not in "\n".join(cards.npc_card("Mordecai"))       # no value, no line
 
 
-def test_the_player_summary_and_the_hud(dcc_world, ops):
+def test_the_player_summary(dcc_world, ops):
     wr.change(ops, "Bleed", by=3)
     env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
     shown = subprocess.run(["bash", str(ROOT / "tools" / "gm-player.sh"), "show"],
@@ -87,30 +87,6 @@ def test_the_player_summary_and_the_hud(dcc_world, ops):
     assert "| Bleed 3/6" in shown.stdout, shown.stdout + shown.stderr
     assert "vital" not in subprocess.run(["bash", str(ROOT / "tools" / "gm-player.sh")],
                                          capture_output=True, text=True, env=env).stdout
-
-
-def test_the_hud_shows_known_values_only(tmp_path):
-    """gm-statusline.sh reads world-state under the repo root, so it runs on a copy."""
-    import shutil
-    root = tmp_path / "repo"
-    (root / "tools").mkdir(parents=True)
-    shutil.copy(ROOT / "tools" / "gm-statusline.sh", root / "tools")
-    camp = root / "world-state" / "campaigns" / "c"
-    camp.mkdir(parents=True)
-    (root / "world-state" / "active-campaign.txt").write_text("c")
-    (camp / "character.json").write_text(json.dumps({"identity": {"name": "Mara"}}))
-    (camp / "ruleset.json").write_text(json.dumps({"rules": [
-        {**RULES[0]}, {**RULES[0], "name": "Cascade", "known": False}]}))
-
-    def hud():
-        out = subprocess.run(["bash", str(root / "tools" / "gm-statusline.sh")], input="{}",
-                             capture_output=True, text=True).stdout
-        import re
-        return re.sub(r"\x1b\[[0-9;]*m", "", out)
-    assert "Bleed 0/6" in hud() and "Cascade" not in hud()             # its start; hidden
-    (camp / "rule-state.json").write_text(json.dumps(
-        {"player": {"Bleed": {"value": 5}, "Cascade": {"value": 2, "known": True}}}))
-    assert "Bleed 5/6  Cascade 2/6" in hud()
 
 
 def test_every_example_in_the_skill_is_a_rule_define_accepts(dcc_world):

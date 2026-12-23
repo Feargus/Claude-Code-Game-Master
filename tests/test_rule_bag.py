@@ -2,8 +2,6 @@
 added and taken; drawn by itself as time passes; a drawn token's result acts."""
 
 import os
-import re
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -144,7 +142,7 @@ def test_a_tokens_effect_names_a_bag_and_its_kinds(dcc_world):
             wr.define(ops, [JOB, SEA, wrong])
 
 
-def test_bags_in_the_brief_the_cards_the_summary_and_the_hud(dcc_world, ops):
+def test_bags_in_the_brief_the_cards_and_the_summary(dcc_world, ops):
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "The Melt")))
     assert text.startswith("The Melt (bag: 6 calm year, 3 warm year, 1 collapse, drawn put back, "
                            "held by the world; " + wr.HIDDEN)
@@ -158,13 +156,6 @@ def test_bags_in_the_brief_the_cards_the_summary_and_the_hud(dcc_world, ops):
     player_bag = {**JOB, "name": "Nerve", "held_by": "player"}
     wr.define(ops, [player_bag])
     assert "Nerve: 2 clean, 1 trouble" in wr.summary(ops)
-    root = Path(dcc_world).parent / "repo"
-    (root / "tools").mkdir(parents=True)
-    shutil.copy(ROOT / "tools" / "gm-statusline.sh", root / "tools")
-    shutil.copytree(dcc_world, root / "world-state")
-    hud = subprocess.run(["bash", str(root / "tools" / "gm-statusline.sh")], input="{}",
-                         capture_output=True, text=True).stdout
-    assert "Nerve: 2 clean 1 trouble" in re.sub(r"\x1b\[[0-9;]*m", "", hud)
 
 
 def test_the_command(dcc_world, ops):

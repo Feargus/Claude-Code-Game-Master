@@ -91,8 +91,9 @@ Every rule has these, whatever its block (the block's own fields follow below):
   `world`, or a list of them. Each holder has its own value: with `"faction"`, every
   faction (`gm-faction.sh list`) has its own Patience. `world` is one value for everything
   (the sea level).
-- **`known`**: `true` (the default) means the HUD shows it and the narration can make
-  it plain in the fiction, never with the number. `false` means the GM sees it and the
+- **`known`**: `true` (the default) means the header shows it, if the world or the
+  character holds it, and the narration can make it plain in the fiction, never with the
+  number. `false` means the GM sees it and the
   player only its signs; every output marks it `[HIDDEN: show only its signs]`.
 - **`summary`** (what it is about) and **`when`** (when the GM changes it) are
   required: without a `when`, a rule is forgotten in play. **`notes`** is for the rest.

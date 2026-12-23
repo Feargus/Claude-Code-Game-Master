@@ -10,7 +10,6 @@
 #   - Homebrew (macOS only)
 #   - Python 3.11+
 #   - uv (fast Python package manager)
-#   - jq (JSON processor, for the status line)
 #   - All Python dependencies from pyproject.toml
 #   - Claude Code (npm package) — if Node.js is available
 
@@ -93,13 +92,13 @@ main() {
     # ------------------------------------------------------------------
     # 1. Package manager (Homebrew on macOS)
     # ------------------------------------------------------------------
-    step "1/7  System package manager"
+    step "1/6  System package manager"
 
     if [ "$OS_TYPE" = "mac" ]; then
         if command -v brew >/dev/null 2>&1; then
             ok "Homebrew found at $(brew --prefix)"
         else
-            warn "Homebrew not found — it's needed to install Python, jq, etc."
+            warn "Homebrew not found — it's needed to install Python"
             if confirm "Install Homebrew now?"; then
                 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
                 # Add brew to PATH for this session (Apple Silicon vs Intel)
@@ -129,7 +128,7 @@ main() {
     # ------------------------------------------------------------------
     # 2. Python 3.11+
     # ------------------------------------------------------------------
-    step "2/7  Python 3.11+"
+    step "2/6  Python 3.11+"
 
     MIN_PY="3.11"
     PYTHON_OK=false
@@ -176,7 +175,7 @@ main() {
     # ------------------------------------------------------------------
     # 3. uv (Python package manager)
     # ------------------------------------------------------------------
-    step "3/7  uv package manager"
+    step "3/6  uv package manager"
 
     if command -v uv >/dev/null 2>&1; then
         ok "uv found ($(uv --version))"
@@ -203,37 +202,9 @@ main() {
     fi
 
     # ------------------------------------------------------------------
-    # 4. jq (the status line)
+    # 4. Python dependencies (via uv sync)
     # ------------------------------------------------------------------
-    step "4/7  jq (JSON processor)"
-
-    if command -v jq >/dev/null 2>&1; then
-        ok "jq found"
-    else
-        warn "jq not found — the status line needs it"
-        if [ "$OS_TYPE" = "mac" ]; then
-            if confirm "Install jq via Homebrew?"; then
-                brew install jq
-                ok "jq installed"
-            else
-                warn "Skipping jq — no status line without it"
-            fi
-        elif [ "$OS_TYPE" = "linux" ]; then
-            if command -v apt-get >/dev/null 2>&1; then
-                warn "Run:  sudo apt-get install -y jq"
-            elif command -v dnf >/dev/null 2>&1; then
-                warn "Run:  sudo dnf install -y jq"
-            elif command -v pacman >/dev/null 2>&1; then
-                warn "Run:  sudo pacman -S jq"
-            fi
-            warn "Skipping jq — install it manually and re-run if needed"
-        fi
-    fi
-
-    # ------------------------------------------------------------------
-    # 5. Python dependencies (via uv sync)
-    # ------------------------------------------------------------------
-    step "5/7  Python dependencies"
+    step "4/6  Python dependencies"
 
     # Let the user pick what to install
     EXTRAS_FLAG=""
@@ -265,9 +236,9 @@ main() {
     ok "Python dependencies installed"
 
     # ------------------------------------------------------------------
-    # 6. Project setup (permissions, world-state dirs)
+    # 5. Project setup (permissions, world-state dirs)
     # ------------------------------------------------------------------
-    step "6/7  Project configuration"
+    step "5/6  Project configuration"
 
     # World-state directories
     mkdir -p world-state/campaigns
@@ -278,9 +249,9 @@ main() {
     ok "Script permissions set"
 
     # ------------------------------------------------------------------
-    # 7. Verify installation
+    # 6. Verify installation
     # ------------------------------------------------------------------
-    step "7/7  Verification"
+    step "6/6  Verification"
 
     PASS=0
     FAIL=0
@@ -320,14 +291,6 @@ main() {
         warn "Semantic recall: the packages are there, the model isn't yet, and recording a fact needs it: bash tools/gm-recall.sh setup"
     else
         warn "Semantic recall not installed, and recording a fact needs it: uv sync, then bash tools/gm-recall.sh setup"
-    fi
-
-    # jq
-    if command -v jq >/dev/null 2>&1; then
-        ok "jq available"
-        PASS=$((PASS + 1))
-    else
-        warn "jq missing — no status line without it"
     fi
 
     # Claude Code

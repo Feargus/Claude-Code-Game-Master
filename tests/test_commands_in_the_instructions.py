@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from tests.test_help import NOT_A_TOOL, ROOT, TOOLS, parser_of
+from tests.test_help import ROOT, TOOLS, parser_of
 
 CLAUDE = ROOT / ".claude"
 INSTRUCTIONS = sorted(p.relative_to(ROOT) for p in (
@@ -25,7 +25,7 @@ def calls(text: str) -> list[tuple[str, str]]:
 
 def wrong_with(tool: str, words: str) -> str:
     """What the tool wouldn't understand of a call as written, or ''."""
-    if tool in NOT_A_TOOL or words.startswith("  "):              # a list: "gm-npc.sh    NPC sheets"
+    if words.startswith("  "):                                   # a list: "gm-npc.sh    NPC sheets"
         return ""
     if tool not in TOOLS:
         return "no such tool"
