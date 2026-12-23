@@ -328,8 +328,7 @@ class Cards:
             if value:
                 lines.append(f"  {label}: {value}")
         if not look and not personality:
-            lines.append("  only a sketch: give them a look and a voice before playing them "
-                         "(gm-npc.sh set ...)")
+            lines.append(f"  {sheet_mod.sketch_line(name)}")
         visible = sheet_mod.visible_items(npc)
         if visible:
             lines.append(f"  gear: {', '.join(visible)}")

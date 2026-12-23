@@ -33,4 +33,4 @@ When the site changes (a guard down, a door blown, an alarm raised), persist it:
 
 ## Reward a site win
 
-A breakthrough (getting past the security, finding the hidden way, a daring escape, crossing a punishing hazard) is an achievement: XP for an achievement (an obstacle surmounted, a goal reached, a problem solved, power gained): `gm-growth`.
+A breakthrough (getting past the security, finding the hidden way, a daring escape, crossing a punishing hazard) is an achievement: award it (`gm-growth`).

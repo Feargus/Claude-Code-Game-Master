@@ -34,10 +34,11 @@ def test_the_index_and_the_skill_files_name_the_same_anchors():
 
 
 def test_what_a_person_resists_a_social_skill_with_is_a_skill_too():
-    """gm-social pairs each skill used on a person with the one they resist it with, from
+    """gm-skills pairs each skill used on a person with the one they resist it with, from
     their own stats: both are skills the roll script knows."""
-    text = (skills.SKILLS_DIR.parent / "gm-social" / "SKILL.md").read_text(encoding="utf-8")
-    pairs = dict(re.findall(r"^\| (\w+) \| (\w+) \| [^|]+ \|$", text, re.M))
+    text = (skills.SKILLS_DIR / "SKILL.md").read_text(encoding="utf-8")
+    people = text.split("## Rolls against people\n", 1)[1].split("\n## ", 1)[0]
+    pairs = dict(re.findall(r"^\| (\w+) \| (\w+) \| [^|]+ \|$", people, re.M))
     assert pairs == {"Persuasion": "Composure", "Intimidation": "Composure",
                      "Deception": "Insight", "Insight": "Deception"}
     canon = skills.canon()

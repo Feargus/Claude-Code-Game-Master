@@ -43,7 +43,7 @@ Sorted by [advantage or modifier](../gm-skills/SKILL.md#advantage-or-modifier).
 
 ## Wounds
 
-A hit deals **1 + quality ÷ 5 wounds**, rounded down: quality 0–4 is 1 wound, 5–9 is 2, 10–14 is 3. Weapons don't change this. Persist the wounds before narrating them.
+A hit deals **1 + quality ÷ 5 wounds**, rounded down: quality 0–4 is 1 wound, 5–9 is 2, 10–14 is 3. Weapons don't change this.
 
 **The player:** the script applies armor and cyberware itself, and prints what happened.
 

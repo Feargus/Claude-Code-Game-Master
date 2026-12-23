@@ -232,6 +232,13 @@ def look_line(sheet: dict[str, Any]) -> str:
 ITEM_PLACES = ("gear", "inventory")
 
 
+def sketch_line(name: str) -> str:
+    """What the GM reads where someone without a look or a personality comes up."""
+    return (f'only a sketch: before the player deals with them, give them a look, a voice, a tell and a want '
+            f'(bash tools/gm-npc.sh set "{name}" --physique "..." --voice "..." --tells "..." --want "..."), '
+            f'and what they hide, a fact only they hold')
+
+
 def item(value: Any) -> dict[str, Any]:
     """An item as stored: {"name", "concealed"?, "note"?}. A plain string is a name."""
     if isinstance(value, str):

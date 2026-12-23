@@ -134,6 +134,7 @@ def test_player_set_and_item_commands(world):
 def test_a_person_can_start_as_a_sketch(world):
     """Someone named in the story (a dead examiner, a director nobody has met)
     is a record from the start: a name and any few fields, no usual place."""
+    from lib.cards import Cards
     from lib.note_manager import NoteManager
     ws, camp = world
     manager = NPCManager(ws)
@@ -143,7 +144,9 @@ def test_a_person_can_start_as_a_sketch(world):
     sheet = manager._npcs()["Ruth Okonedo"]
     assert "personality" not in sheet and "look" not in sheet
     assert sheet["status"] == {"goal": "pass the ones others would fail"}
-    assert "only a sketch" in manager.show("Ruth Okonedo")
+    todo = 'gm-npc.sh set "Ruth Okonedo" --physique "..." --voice'    # there and on her card
+    card = "\n".join(Cards(manager.json_ops).npc_card("Ruth Okonedo"))
+    assert "only a sketch" in card and todo in card and todo in manager.show("Ruth Okonedo")
     fid = NoteManager(ws).add_fact("Ruth died in booth 3.", nowhere=True)
     assert "npc:Ruth Okonedo" in NoteManager(ws)._entry(
         NoteManager(ws).json_ops.load_json("facts.json"), fid)["about"]

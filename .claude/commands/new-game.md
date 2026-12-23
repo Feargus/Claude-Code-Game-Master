@@ -316,10 +316,9 @@ the `path` there are enough). The exits are the ways the party can take from her
 and facts, and the place's card lists it.
 
 **Give every NPC on the stage a look and a personality** in the opening (the PC gets
-theirs at `/create-character`): `physique` (sex, age, ethnicity, build, distinguishing
-features), `style` (outfit, aesthetic, scent), `presence` (how they carry themselves),
-`big_five` (the Big Five in OCEAN order, each −3 to +3, 0 the average person) and
-`voice`; `tells`, `want` and `fears` too if you know them. Ground them in the bible.
+theirs at `/create-character`): `physique`, `style`, `presence`, `big_five` and `voice`
+(`CLAUDE.md`, "An NPC's or the player's sheet fields", says what goes into each); `tells`,
+`want` and `fears` too if you know them. Ground them in the bible.
 Only the people on this stage: the rest get theirs when they walk on
 (`gm-npc.sh set "<NPC>" --physique "..." ...`).
 

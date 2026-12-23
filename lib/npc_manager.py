@@ -377,8 +377,7 @@ class NPCManager(EntityManager):
         from factions import known
         lines += sheet_mod.describe(npc, {fid: f.get("name", fid) for fid, f in known(self.json_ops).items()})
         if not npc.get("look") and not npc.get("personality"):
-            lines.append("only a sketch: no look or personality yet; give them before playing "
-                         "this person (gm-npc.sh set ...)")
+            lines.append(sheet_mod.sketch_line(key))
         if is_party_member(npc):
             lines.append("party member")
         try:

@@ -1,6 +1,6 @@
 ---
 name: gm-skills
-description: How every dice roll works. Load whenever the player attempts something uncertain or anything is rolled (attack, defense, resistance, any check): choosing the skill and attributes, running the contest, narrating the quality, and failing forward.
+description: How every dice roll works. Load whenever the player attempts something uncertain or anything is rolled (persuading, threatening or lying to someone, attack, defense, resistance, any check): choosing the skill and attributes, running the contest, narrating the quality, and what a failure costs.
 ---
 
 # Attributes and skills
@@ -130,7 +130,7 @@ bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas 
 
 - **Names:** the player (by name, or just `player`), an NPC, or a mob (`gm-mob.sh list`). The player and NPCs are found by their aliases too, like everywhere else. Mobs have no personality, and their instances are interchangeable. Mobs you invent belong to the campaign.
 - **Skill and anchor:** the script refuses a skill that is neither in the index nor in the campaign's `improvised-skills.md` (it names the skills you may have meant), a banned one, and a roll whose three attributes don't include the skill's anchor. Fix the roll and run it again; a refused roll rolled nothing.
-- **Unknown name or no stats:** the script refuses. Give them stats, then roll again; never edit the JSON by hand. `gm-mob.sh list` shows the repo's example mobs: they are the scale.
+- **Unknown name or no stats:** the script refuses. Give them stats that fit who they are (the strong-willed have Composure, the shrewd Insight), then roll again; never edit the JSON by hand. Someone nameless (a clerk, a guard) is a mob. `gm-mob.sh list` shows the repo's example mobs: they are the scale.
   ```
   bash tools/gm-npc.sh stats "Rook" --attr STR=12 --attr AGI=11 --attr default=10 \
     --skill Handguns=4 --skill Guard=3 --wounds 3
@@ -148,6 +148,18 @@ The script prints one line, such as `quality: 7`. Quality 0 or more means the **
 
 `quality: 0 (lucky)` or `quality: -1 (lucky)` means the player's luck turned a narrow loss into a narrow win. Luck is automatic, belongs to the player alone, and is never a choice. When the scene allows it, let luck land as an improbable or comic turn: the win comes from somewhere it shouldn't, not from skill. He slips on the wet tiles and the punch meant for him lands on the man behind; the lock gives because he stumbles against the door. In a grave scene, keep it to a close call. Never in game terms.
 
+## Rolls against people
+
+| The player's skill | They resist with | Use |
+|---|---|---|
+| Persuasion | Composure | Change their mind |
+| Intimidation | Composure | Force compliance |
+| Deception | Insight | Hide truth |
+| Insight | Deception | Read what they hide |
+
+- **Modifiers for the player:** the person's attitude (first on their card), +2 friendly, −2 hostile; a lie that is mostly true +2, an outrageous one −2; an unreasonable request −5.
+- **No roll:** public information, commerce at listed prices, casual talk, giving things freely, reading what someone shows openly.
+
 ## Narrate by quality
 
 | Quality | Result |
@@ -161,7 +173,9 @@ The script prints one line, such as `quality: 7`. Quality 0 or more means the **
 
 **A success that surmounts an obstacle or reaches a goal is an achievement:** award it before narrating the payoff (`bash tools/gm-player.sh award --size small|medium|large --reason "<what>"`; the sizes are in `gm-growth`).
 
-**No failure is free.** A near miss costs less, never nothing. Name what was spent, never "you fail, nothing changes". Use these as a guide:
+## A failure costs something
+
+A failed roll never means that nothing happens. **The goal is denied, and the cost you decided before the roll lands in the same beat:** something different happens, and it is poorer, not equally good. A near miss costs less, never nothing. Name what was spent. A guide:
 
 | | −1 to −10 | −11 to −20 | Below −20 |
 |---|---|---|---|
@@ -169,26 +183,17 @@ The script prints one line, such as `quality: 7`. Quality 0 or more means the **
 | **Social** | Refused, and their attitude shifts or a bystander notices. Further down, attitude turns negative and a concrete price is paid: a favor burned, a term worsened, something taken. | They act against you. How that looks comes from the NPC's own goals and power, and sometimes it's ugly. | Hostile, and word spreads. |
 | **Information** | Partial and misleading in a way that matters. Further down, nothing usable, and the asking costs: time burned, a lead gone cold, an opportunity closed while you dug. | A wrong conclusion believed true. | It triggers a ward or alerts whoever owns the secret. |
 
-Whenever a failure creates ongoing fallout: `bash tools/gm-consequence.sh add "[what happens]" "[the fact it waits for]"`, or `--trigger-type ... --match ...` instead of the text. Persist the cost (mood, wounds, inventory, death) BEFORE narrating it.
-
-## Growth
-
-The player's skill learns from every contest by itself (see `gm-growth`); don't narrate it. XP for an achievement (an obstacle surmounted, a goal reached, a problem solved, power gained): `gm-growth`.
-
-## Fail forward (critical)
-
-A failed roll NEVER means "nothing happens". It means "something DIFFERENT happens".
 - Failed lockpick? The pick breaks inside. Now you need the key or a louder way.
 - Failed persuasion? The NPC keeps what they know, and word of who came asking travels.
 - Failed stealth? Not caught yet, but you knocked something over. Now you're on a timer.
 
-Framework: (1) What did they try? (2) What was the intent? (3) What goes sideways into a NEW situation? (4) What choice does that create?
+What goes wrong leaves a new situation, with a choice in it. What goes on from there is a consequence (`gm-consequence.sh add`).
+
+**The same try doesn't come again for free.** The roll reopens when the situation really changes: new leverage, new information, another approach, or a price paid. A softer ask is the same ask, and a door the fiction leaves open has its price.
+
+**A refusal spends what was on the table.** If the player was bargaining for lives, cargo, passage or mercy, this is where it is lost, not later. Record the person's new attitude, and a changed aim (`gm-npc.sh set "<name>" --goal "..."`), so that refusals add up as wins do.
 
 **A failed information roll misreads the world; it never changes it.** Investigation, Awareness, Insight, Tactics and every other roll that reads a situation work on what is already true. Failure means missing it, getting part of it, or believing something wrong about it, never a new fact that makes the world harder than it was. If something the roll could reveal isn't decided yet, decide it before rolling (with the stakes), and record it then: the truth as a fact (`--secret` if nobody knows it yet), the misreading as a version of it the character holds (`--holders player --truth wrong --version-of <id>`). Example of what not to do: a failed Tactics roll against a war-machine, after which the machine gains a hidden coolant reserve so that the plan fails.
-
-**Fail forward isn't free.** Decide what the roll COSTS before rolling. On a failure the stated goal does NOT happen, and that cost lands in the same beat. "Something different" means different and poorer, not different and equally good.
-
-**Don't hand the stake back for free.** A failed roll's goal is denied, and a failed ask is not an invitation to re-ask the same way. If the fiction leaves a door open, such as an NPC who could still be swayed or a lock that could still be forced, opening it should cost something new. The roll reopens when the situation MATERIALLY changes: new leverage, new information, a different approach, or a price paid.
 
 ## Index
 
