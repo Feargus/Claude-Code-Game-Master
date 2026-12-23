@@ -47,10 +47,9 @@ def camp(isolated_world_state):
 
 def _import(folder) -> CampaignVectorStore:
     """The book, as gm-extract.sh prepare leaves it in a campaign, but in small pieces."""
-    source = folder / "source" / "current-document.txt"
-    source.parent.mkdir()
-    source.write_text(BOOK)
-    RAGExtractor(str(folder), chunk_size=200).extract_from_document(source)
+    (folder / "source").mkdir()
+    (folder / "source" / "current-document.txt").write_text(BOOK)
+    RAGExtractor(str(folder), chunk_size=200).index_book("The Moor", BOOK)
     return CampaignVectorStore(str(folder))
 
 
@@ -82,6 +81,16 @@ def test_a_heading_stays_with_the_text_under_it(camp):
     assert not any(p.rstrip().endswith(("Chapter 2", "Chapter 3")) for p in pieces)
 
 
+def test_no_piece_is_longer_than_the_model_reads(camp):
+    """A PDF's page has lines but no empty ones between them, and a paragraph can be as long as
+    a chapter: they are cut between lines and sentences then. Nothing is lost."""
+    words = "The keeper lit the lamp. "
+    for text in ("\n\n".join([words * 4] * 40), "\n".join([words * 4] * 40), words * 160):
+        pieces = RAGExtractor(str(camp))._split_into_chunks(text)
+        assert len(pieces) > 1 and max(map(len, pieces)) <= RAGExtractor.DEFAULT_CHUNK_SIZE
+        assert " ".join(pieces).split() == text.split()
+
+
 def test_indexing_resumes_where_it_stopped(camp, unindexed):
     done, total = unindexed.progress()
     assert done == 0 and total >= 3
@@ -102,15 +111,13 @@ def test_indexing_resumes_where_it_stopped(camp, unindexed):
     assert CampaignVectorStore(str(camp)).progress() == (total, total)
 
 
-def test_a_second_campaign_from_the_same_book_copies_the_index(camp, monkeypatch, capsys):
+def test_a_second_campaign_from_the_same_book_copies_the_index(camp, monkeypatch):
     store = _import(camp)
     assert (vector_store.shared_dir(store.source_key()) / "book.npz").exists()
     second = camp.with_name("second")
     second.mkdir()
     monkeypatch.setattr(rag_extractor, "start_index_job", lambda campaign_dir: pytest.fail("indexed again"))
-    capsys.readouterr()
     assert _import(second).complete()
-    assert "already indexed for an earlier campaign: copied" in capsys.readouterr().out
 
 
 def test_wait_says_done_or_to_call_again(camp, unindexed, monkeypatch):

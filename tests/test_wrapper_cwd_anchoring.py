@@ -66,6 +66,7 @@ def test_a_book_is_found_where_the_command_is_typed_and_its_text_is_kept(isolate
     (elsewhere / "module.txt").write_text(book)
     result = _run_from(elsewhere, "gm-extract.sh", "prepare", "module.txt", "The Tavern")
     assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.startswith(f"[SUCCESS] module is in campaign the-tavern: {len(book)} characters, in 1 pieces\n")
     kept = isolated_world_state / "campaigns" / "the-tavern" / "source" / "current-document.txt"
     assert kept.read_text().strip() == book.strip()
 

@@ -3,7 +3,7 @@
 
 Kept in the campaign's `vectors/` folder (rebuilt from the book when missing):
 
-    chunks.json   the pieces of the book: [{"id", "text", "metadata"}], written at import
+    chunks.json   the pieces of the book: [{"id", "text"}], written at import
     book.npz      their vectors (16-bit), by id, and the name of the model that made them
 
 The vectors come from the same model as the facts' (embedder.py, EmbeddingGemma),
@@ -78,20 +78,15 @@ class CampaignVectorStore:
         except ValueError:
             return []
 
-    def set_chunks(self, chunks: list[str], metadatas: list[dict] | None = None,
-                   ids: list[str] | None = None) -> int:
+    def set_chunks(self, chunks: list[str]) -> None:
         """Store the book's pieces (texts only; the job embeds them). Replaces
         any earlier book and its vectors."""
         self.vectors_dir.mkdir(parents=True, exist_ok=True)
-        ids = ids or [f"doc_{i:04d}" for i in range(len(chunks))]
-        metadatas = metadatas or [{"chunk_index": i} for i in range(len(chunks))]
-        rows = [{"id": i, "text": t, "metadata": m}
-                for i, t, m in zip(ids, chunks, metadatas, strict=True)]
+        rows = [{"id": f"doc_{i:04d}", "text": text} for i, text in enumerate(chunks)]
         _write(self.vectors_dir / CHUNKS, json.dumps(rows, ensure_ascii=False))
         with contextlib.suppress(FileNotFoundError):
             (self.vectors_dir / VECTORS).unlink()
         self._cache = None
-        return len(rows)
 
     # ---------- the vectors ----------
 
@@ -143,17 +138,15 @@ class CampaignVectorStore:
     # ---------- searching ----------
 
     def query_by_text(self, query_text: str, embedder, n_results: int = 10) -> dict[str, Any]:
-        """The pieces closest in meaning to a question: {"ids", "documents", "metadatas",
-        "distances"}, closest first."""
+        """The pieces closest in meaning to a question: {"documents", "distances"}, closest
+        first."""
         import numpy as np
         _, vectors = self._vectors()
         q = np.asarray(embedder.query(query_text), dtype=np.float32)
         rows = [r for r in self.chunks() if r["id"] in vectors]
         scored = sorted(((1.0 - float(vectors[r["id"]] @ q), r) for r in rows),
                         key=lambda pair: pair[0])[:n_results]
-        return {"ids": [r["id"] for _, r in scored], "documents": [r["text"] for _, r in scored],
-                "metadatas": [r.get("metadata", {}) for _, r in scored],
-                "distances": [d for d, _ in scored]}
+        return {"documents": [r["text"] for _, r in scored], "distances": [d for d, _ in scored]}
 
     # ---------- counts ----------
 

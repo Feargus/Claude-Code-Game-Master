@@ -14,13 +14,17 @@ brief about the place the party is at, and on the first visit to a place, with i
 ## The pieces and their index
 
 `gm-extract.sh prepare` takes the text out of the document, keeps it whole
-(`source/current-document.txt`), cuts it into pieces of about 1,500 characters at headings and
-paragraphs, and stores them in seconds (`vectors/chunks.json`). The model reads at most 512
-tokens per text, so a longer piece would lose its end. A background job
+(`source/current-document.txt`), cuts it into pieces of at most 1,500 characters (at headings,
+else between paragraphs, lines or sentences), and stores them in seconds
+(`vectors/chunks.json`). The model reads at most 512 tokens per text, so the end of a longer
+piece would never be found. A background job
 (`vector_store.index_job`: one at a time, a lock) embeds the pieces into `vectors/book.npz`,
 saving every 10, so it resumes where it stopped. About 4 s per piece on a Raspberry Pi 4: 15 to
-30 minutes for a novel (the test book, *The Hound of the Baskervilles*, 373,000 characters, has
-303 pieces), longer for a big module.
+30 minutes for a novel (*The Hound of the Baskervilles*, 373,000 characters, has about 300
+pieces), longer for a big module.
+
+A file that gives no text is refused before anything is made: a damaged one, Word's old `.doc`,
+a scan without text, another kind of file (`lib/content_extractor.py`).
 
 - **Nothing uses a half-done index.** `/import` waits for it (`gm-extract.sh wait`, up to 9
   minutes a call, run again while it says so), and whatever reads the book refuses it with what
