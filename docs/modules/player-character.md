@@ -1,46 +1,39 @@
-# The player character sheet
+# The character
 
-*Not rewritten yet: some details may be out of date (the code decides).*
+The character is one sheet, `character.json`, in the format every sheet has
+([the campaign's files](../schema-reference.md)). `gm-player.sh` changes it, and takes no name: a
+campaign has one player character.
 
-## One sheet shape
+## Creation
 
-The sheet is one flat JSON object (`name`, `stats`, `skills`, `luck`, `body`, …) that the
-whole runtime reads. New sheets are written by `gm-player.sh create`
-(`lib/new_character.py`); `stats` holds the nine attributes as die sizes. The old
-two-shape converter (`character_schema.py`) is gone: nothing writes the other shape any
-more.
+An interview (`/create-character`) ends in `gm-player.sh create` (`lib/new_character.py`). It fills
+in what was left out: d12 for an attribute, 0 for the everyday skills, 7 luck, 20 credits. It checks
+only what the scripts rely on: attribute names, die sizes, body zones, short names for people and
+things. Balance is not checked.
 
-## One validator: `schemas.validate_character`
+## Harm
 
-Stats other than the nine attributes (`skill_contest.ATTRIBUTES`, the same in every
-campaign) are reported. Only `name` and `level` are required (level 0 counts) —
-`race`/`class` are optional flavor.
+There are no hit points. The body has seven zones with four wounds each, under armor and
+cyberware (`gm-body.sh`, `lib/body.py`). The fourth wound in the head, chest or groin kills. Wounds
+and spent luck come back as time passes, faster at rest and with care (`lib/body_time.py`).
 
 ## Growth: XP, levels, skills that learn
 
-One system for every campaign, in `lib/growth.py`; the GM's side is the `gm-growth`
-skill. The player's skills learn from close contests in the dice script, a skill
-point gained pays 10 × its value in XP, a defeated enemy wounds² × 10 (in
-`gm-combat.sh end`), an achievement 20/50/100 % of the current level
-(`gm-player.sh award --size`). Level N needs 100 × N² XP. XP only makes growth due
-(a `[DO] Growth due` after the award, and "Growth due" in the brief); `gm-player.sh grow` applies one level at
-a quiet moment and checks the choice (one attribute, two skills, one perk). Every award
-goes into the campaign's `xp.log`. The progression models (milestone, resource-axis) and
-the spectacle tiers are gone.
+One system for every campaign (`lib/growth.py`); the GM's side is the `gm-growth` skill. Skills
+learn from close contests in the dice script. A skill point gained pays 10 × its value in XP, a
+defeated enemy wounds² × 10 (in `gm-combat.sh end`), an achievement 20, 50 or 100 % of the current
+level (`gm-player.sh award --size`). Level N needs 100 × N² XP. XP only makes growth due (a `[DO]`
+line after the award, and in the brief); `gm-player.sh grow` applies one level at a quiet moment:
+one attribute, two skills, one perk. Every award goes into the campaign's `xp.log`.
 
-## Death is a state, not a deletion
+## Death
 
-`kill_character` sets `status: 'dead'` (and HP to 0 on a sheet that still has HP), and stamps `died_at` + cause. The sheet
-stays. `become(npc_name)` then copies a party member's sheet into `character.json` and
-archives the fallen PC to `fallen/<name>-<id>.json`, clearing `died_at` and the dead status
-on the new sheet. Nothing is destroyed, which is what lets the world keep referencing,
-mourning, and avenging the dead hero.
-
-The player's wounds, armor and cyberware are on the same sheet, changed only through
-`gm-body.sh`. There is no HP and no way back from death: `gm-player.sh hp` and `revive`
-were removed.
+`gm-player.sh kill` marks the sheet as dead, records the death as a fact and fires what waited for
+it. Nothing is deleted, and there is no way back: the story passes to someone else, and the dead
+character stays in the world as an NPC who can be mourned, looted and avenged. See
+[the first question, and what follows a death](../flows/onboarding-and-death.md).
 
 ## Related
 
-- [Onboarding and death hand-off](../flows/onboarding-and-death.md) — the flows that call these
-- [NPC model](npc-model.md) — party members carry a parallel `character_sheet`
+- [What an NPC carries](npc-model.md)
+- [The world's own rules](world-rules.md): values the character may hold, such as Bleed

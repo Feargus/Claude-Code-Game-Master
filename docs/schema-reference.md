@@ -1,45 +1,44 @@
-# World State JSON Schema Reference
+# The campaign's files
 
-*Kept in step with the code, but for the npcs.json section, which is stale.*
+What a campaign looks like on disk: which files there are and what is in each. Only the scripts
+write them; the GM uses the commands. Where this page and the code differ, the code is right, so
+each section names the module that owns the file.
 
-The on-disk shape of a campaign, which no single source file declares — the managers each
-write their own slice. **`lib/schemas.py` is the authority on every enum below**; where
-this document lists allowed values it is a convenience copy, and the copy has drifted
-before. Re-derive with `uv run python lib/schemas.py` (validates the active campaign) or by
-reading the `VALID_*` / `PLOT_TYPE*` sets at the top of that file.
+## The folder
 
----
-
-## Campaign Structure
-
-Each campaign lives in its own folder: `world-state/campaigns/<name>/`. The active campaign
-is named in `world-state/active-campaign.txt`.
+Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is played is in
+`world-state/active-campaign.txt`, and for each session of Claude Code in `world-state/sessions/`.
 
 ```
-<campaign-name>/
-├── campaign-overview.json   # Campaign settings, player position
-├── character.json           # Player character sheet (FLAT shape)
-├── npcs.json                # All NPCs
-├── locations.json           # All locations
-├── factions.json            # Factions, by id (factions.py, gm-faction.sh)
-├── facts.json               # World facts, one list
-├── removed-facts.json       # Facts the GM removed (gm-note.sh remove), with when
-├── plots.json               # Plots: goal, owner, where they stand
-├── consequences.json        # Pending/resolved events + firing provenance
-├── ruleset.json             # The world's own rules (gm-rule.sh define)
-├── rule-state.json          # Where the world's own rules stand, per holder (world_rules.py)
-├── rules.log                # Every change of those values
-├── world-bible.json         # What the world is and how it is told (premise, tone, voice, glossary)
-├── threat-clocks.json       # Named pressure clocks (optional)
-├── embeddings.npz           # Vectors for recall by meaning; derived (embedding_store.py)
-├── world-tick-log.json      # Between-session tick provenance
-├── loremaster-cache.json    # Per-location grounded briefs
-├── fallen/                  # Archived sheets of dead PCs
-├── chunks/ · vectors/       # the book's pieces (chunks.json) and their vectors (book.npz)
-└── extracted/               # Legacy census-import staging
+<campaign>/
+├── campaign-overview.json   # its name, the game time, where the party is, who is in the scene
+├── character.json           # the character's sheet
+├── npcs.json                # everyone else's sheet, by name
+├── mobs.json                # kinds of enemy, by name
+├── locations.json           # places, by name
+├── factions.json            # factions, by id
+├── plots.json               # plots, by name
+├── facts.json               # what happened or is true, and who knows it
+├── removed-facts.json       # facts the GM took back, with when
+├── consequences.json        # what waits to happen, and what has happened
+├── threat-clocks.json       # clocks, by name
+├── world-bible.json         # what the world is and how it is told
+├── ruleset.json             # the world's own rules
+├── rule-state.json          # where each of those stands, per holder
+├── combat_state.json        # the fight, only while there is one
+├── improvised-skills.md     # skills invented in play
+├── world-tick-log.json      # what /gm world added, so that it can be taken back
+├── fallen/                  # sheets of characters whose story is over
+├── embeddings.npz           # vectors for recall by meaning; rebuilt when missing
+├── *.log                    # every roll, XP award, change of a rule and comparison by recall
+└── chunks/, vectors/, extracted/, loremaster-cache.json    # only from a book
 ```
 
-Most of these are created lazily — a campaign that was never imported has no `vectors/`.
+Most files are made when they are first needed.
+
+**Times:** `game_time`, `starts_at`, `due_at`, `stands_at` and `ended_at` are times in the story
+(`1311-04-13T02:22`); `timestamp`, `created`, `resolved`, `died_at` and `fired_at` are real ones,
+in UTC.
 
 ---
 
@@ -47,177 +46,110 @@ Most of these are created lazily — a campaign that was never imported has no `
 
 ```json
 {
-  "campaign_name": "string",
-  "player_position": {
-    "current_location": "string or null",
-    "previous_location": "string or null"
-  },
-  "scene": {"location": "the location this list belongs to",
-            "present": ["NPC keys in the scene besides the party (gm-scene.sh)"],
-            "listening": ["npc:<key> or faction:<id>: listeners, default holders, never present"]},
-  "current_character": "string (character name)",
-  "session_count": 0,
-
-  "story_spine": {"arc": ["ordered plot names"], "through_line": "string"},
+  "campaign_name": "my-campaign",
+  "current_character": "Ilaria Vane",
+  "game_time": "1311-04-13T02:22",
+  "player_position": {"current_location": "The Saffron House#Ilaria's Room",
+                      "previous_location": "The Ledger Hall"},
+  "scene": {"location": "The Saffron House#Ilaria's Room", "present": ["Jory Fenn"],
+            "listening": ["faction:houses"]},
   "preferences": {"action_menu": true},
-  "scene": {"location": "string", "present": ["NPC keys in the scene"], "listening": ["holder ids"]},
-  "opened": "YYYY-MM-DDTHH:MM (when gm-session.sh opening set up the first scene)"
+  "opened": "1311-04-12T19:30"
 }
 ```
 
-The world's own rules are not here: they are `ruleset.json`'s (see below). Worlds are
-free to add their own keys here (the shipped DCC fixture carries `viewer_stats`, `pending_boxes`, and
-`pending_interview_topics`).
-
-**The opening leaves no record of its own** except `opened`: `gm-session.sh opening`
-(`lib/opening.py`) writes the first scene into the ordinary files (places, NPCs, the
-scene list, a plot, facts, clocks). See [the dream](conventions/the-dream.md).
+- `game_time` is the only time that is stored; the date, the weekday and the time of day are
+  worked out from it (`lib/game_time.py`).
+- `scene`: who is there besides the party (`gm-scene.sh`), and who hears it without being
+  there. A list that belongs to another place counts as empty.
+- `opened`: when `gm-session.sh opening` set up the first scene. The scene itself is in the
+  ordinary files (places, NPCs, a plot, facts, clocks).
 
 ---
 
-## npcs.json
+## The sheet: character.json, npcs.json, mobs.json
 
-A dictionary keyed by NPC name.
+One format for the character, NPCs and kinds of enemy (`lib/sheet.py`). `character.json` is one
+sheet; the other two hold many, by name. A sheet is a set of sections, and most fields are
+optional: they are filled in when play needs them.
+
+| Section | Fields |
+|---|---|
+| `identity` | `name`, `aliases`, `race`, `role`, `background`, `affiliation`, `factions` |
+| `look` | `physique`, `style`, `presence` |
+| `personality` | `big_five`, `demeanor`, `voice`, `mannerisms`, `tells`, `want`, `need`, `values`, `fears` |
+| `stats` | `attributes` (nine die sizes: STR, AGI, DFT, VIG, LOG, ITU, NRV, PRS, EMP), `skills`, `traits`, `perks`, and the character's `luck` |
+| `body` | the character: `zones` with their wounds; everyone else: `wounds`, how many take them out. Also `armor`, `cyberware` |
+| `items` | `gear` (worn or within reach), `inventory` (packed away) |
+| `possessions` | `credits`, `vehicles`, `lodging`, `stashes` |
+| `places` | `usual`: where an NPC is usually found |
+| `progress` | `level`, `xp`, `practice` |
+| `status` | `state` (alive or dead), `cause`, `died_at`, `died_game_time`, `conditions`, `goal`, `party_member`, `former_player_character` |
+
+A kind of enemy has only `identity`, `look`, `stats`, `body` and `items`.
 
 ```json
 {
-  "NPC_NAME": {
-    "description": "string (physical/personality description)",
-    "attitude": "ally|neutral|enemy|friendly|hostile|suspicious|helpful",
-    "created": "ISO timestamp",
-    "events": [
-      {"event": "string describing what happened", "timestamp": "ISO timestamp"}
-    ],
-    "tags": {
-      "locations": ["location name"],
-      "quests": ["quest name"]
-    },
-    "background": true,
-    "is_party_member": false,
-    "became_pc": false,
-    "character_sheet": null,
-
-    "aliases": ["name variants recorded by the integrity gate"],
-    "visual_appearance": {"sex": "", "age": "", "race": "", "species": "", "hair": "",
-                          "face": "", "eyes": "", "clothing": "", "gear": "",
-                          "demeanor": "", "size": ""},
-    "goal": "string", "current_mood": "neutral",
-    "voice": "string — how they SOUND",
-    "bonds": {},
-    "stats": {"ac": null, "hp": 45, "cr": 3, "difficulty": "minion|standard|boss",
-              "statless": false}
+  "Jory Fenn": {
+    "identity": {"name": "Jory Fenn", "aliases": ["Jory"], "role": "doorman",
+                 "factions": [{"id": "houses"}]},
+    "look": {"physique": "male, 50s, broad, a broken nose", "style": "a good coat, worn thin"},
+    "personality": {"big_five": "O-1 C2 E0 A1 N0", "voice": "slow and polite",
+                    "mannerisms": "turns his ring", "want": "a quiet door"},
+    "stats": {"attributes": {"STR": 14, "default": 11}, "skills": {"Brawling": 3}},
+    "body": {"wounds": 3},
+    "items": {"gear": [{"name": "cosh", "note": "lead-filled, his father's", "concealed": true}]},
+    "places": {"usual": ["The Saffron House"]}
   }
 }
 ```
 
-Notes:
+- **What someone knows, feels, remembers or hides is not on the sheet:** those are facts they
+  hold, and so is their attitude towards the character.
+- **An item** has a short name that stays. Its note says everything else: what it does, its
+  state, where it came from. Gear is seen by others unless it is `concealed`; the inventory is
+  hidden anyway.
+- **An NPC needs only a name.** Attributes come before their first roll, wounds before their
+  first fight; `default` is the die for every attribute not listed.
+- **The world's own rules** (Bleed, a sea level) are not on the sheet either: `rule-state.json`.
 
-- **`tags.locations` is the only location field**. A campaign imported
-  earlier may still carry a legacy `location_tags` — migrate with
-  `gm-npc.sh unify-tags`. See the tag-split gotcha.
-- **`background: true` is the import's entity tier** (`extraction_cap`), present on
-  npcs, locations, items and plots alike. It marks everything the importance ranking
-  put below the top-N — a real entity the book named, kept whole on disk, just not part
-  of the playable core. Absent means active; the key is omitted rather than set false.
-  It changes two things: `gm-npc.sh promote` clears the flag, because a party member is active by
-  definition; and a background **plot** is left out of the scene context's STORY THREADS
-  and of `gm-plot.sh threads`, which discloses how many it held back. It does **not**
-  gate an NPC's presence in a scene — that is decided by `tags.locations` against the
-  party's location, for background and active NPCs alike.
-
-### Party Member Character Sheet
-
-When `is_party_member: true`, the `character_sheet` contains:
-
-```json
-{
-  "character_sheet": {
-    "race": "Human",
-    "class": "Fighter",
-    "level": 2,
-    "hp": {
-      "current": 18,
-      "max": 22
-    },
-    "ac": 14,
-    "stats": {"str": 14, "dex": 12, "con": 13, "int": 10, "wis": 11, "cha": 10},
-    "saves": {"str": 4, "dex": 1, "con": 3, "int": 0, "wis": 0, "cha": 0},
-    "skills": {},
-    "attack_bonus": 4,
-    "damage": "1d8+2",
-    "equipment": ["Longsword", "Shield", "Chain Shirt"],
-    "features": ["Second Wind", "Fighting Style (Defense)"],
-    "conditions": [],
-    "xp": 0
-  }
-}
-```
-
-**HP Tracking:** Party members use `hp.current` and `hp.max`. Update with:
-```bash
-bash tools/gm-npc.sh hp "Name" -5   # Damage
-bash tools/gm-npc.sh hp "Name" +3   # Heal
-```
-
-### Field Descriptions
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| description | Yes | Character description |
-| attitude | Yes | One of the supported attitude values |
-| created | Yes | ISO timestamp when created |
-| tags | No | Object with `locations` and `quests` arrays |
-| events | No | Array of event objects |
-| is_party_member | No | True if NPC is a party member |
-| character_sheet | No | Full character sheet if party member (see above)
+More: [what an NPC carries](modules/npc-model.md), [the character](modules/player-character.md).
 
 ---
 
 ## locations.json
 
-A dictionary keyed by location name (a site, or `<site>#<location>`: below).
+Places by name: a site, or `<site>#<location>` (below).
 
 ```json
 {
-  "LOCATION_NAME": {
-    "position": "string (relative position, e.g. 'north of town')",
-    "description": "string (what the place looks like)",
+  "The Ledger Hall": {
+    "position": "across the canal from the Saffron House",
+    "description": "what it is like",
+    "aliases": ["the Hall"],
     "connections": [
-      {"to": "Other Location", "path": "rocky trail"},
-      {"to": "Third Location", "path": "a rope bridge", "blocked": "the ropes are cut"},
-      {"to": "Fourth Location", "path": "hidden: a crawlway behind the pumps"}
+      {"to": "The Saffron House", "path": "the footbridge"},
+      {"to": "The Dry Quay", "path": "a rope bridge", "blocked": "the ropes are cut"},
+      {"to": "The Vault", "path": "hidden: a crawlway behind the pumps"}
     ],
-    "discovered": "ISO timestamp",
-    "presence": {"<faction id>": 4, "<another>": 0},
-    "items": [{"name": "burner kit", "note": "in the dry box by the gate"},
-              {"name": "data chip", "concealed": true, "note": "behind the mirror"}],
-    "notes": "optional string",
-    "source": "optional string",
-    "background": true,
-    "low_confidence": true
+    "presence": {"houses": 4, "kin": 0},
+    "items": [{"name": "burner kit", "where": "in the dry box by the gate"},
+              {"name": "data chip", "note": "encrypted", "concealed": true, "where": "behind the mirror"}],
+    "discovered": "ISO timestamp"
   }
 }
 ```
 
-Notes:
-
-- **`presence`**: how much each faction is around here, 0 (known not to be there: an
-  enemy's headquarters) to 5 (they run it); a faction not listed was never written
-  (`gm-location.sh presence`, `lib/factions.py`). Only a site has it, for all its
-  locations. A faction present (1 or more) gets a card in the scene; at 4 or 5 it has
-  eyes here: what happens here, it learns only by `gm-note.sh tell`, never automatically.
-- **`items`**: what the story left, hid, dropped or stashed here, never all that is
-  there (`lib/items.py`): `concealed` is hidden, `note` says where in the place. The
-  place's card lists them. They come and go with `gm-item.sh give` (from or to the
-  player, an NPC or another place) and `gm-location.sh item add|remove`; who knows an
-  item is there is a fact.
-- **`low_confidence: true` marks a reconcile stub** (`location_reconcile`): the source
-  referenced this place from a plot, an NPC tag, or a connection, but no extractor
-  produced a node for it, so the import created one and wired it to the most-connected
-  hub. The flag says the name is the book's and everything else is a guess — flesh it
-  out in play. These nodes also carry `source: "auto-stub"` and a `notes` line saying so.
-- **`background: true`** on a location is the same entity tier described under
-  [npcs.json](#npcsjson).
+- **`connections`** are its exits. A trip takes the shortest way over them; it stops before a
+  `blocked` one, and takes none that is `hidden` (`lib/ways.py`, `lib/travel.py`).
+- **`presence`**: how much each faction is around here, 0 (known not to be there: an enemy's
+  headquarters) to 5 (they run it); a faction not listed was never written
+  (`gm-location.sh presence`). Only a site has it, for all its locations. From 1 a faction gets a
+  card in the scene. From 4 it has eyes here, and the place's card says so; it still learns
+  what happens only when it is told (`gm-note.sh tell`).
+- **`items`**: what the story left, hid, dropped or stashed here, never all that is there
+  (`lib/items.py`). `where` says where in the place, until someone takes it; the note goes
+  along. The place's card lists them. Who knows that a hidden one is there is a fact.
 
 ### Sites and their locations
 
@@ -233,25 +165,29 @@ while a move between sites connects the two sites.
 
 ## facts.json
 
-One list of fact **objects**, in the order they were recorded (`lib/facts.py`: every
-script reads and writes the file through it). `gm-note.sh edit` gives a fact a new text;
-`gm-note.sh remove` moves one to `removed-facts.json`, with a `removed` timestamp, so its
-id is never given again; a fact something still points at (a version of it, a waiting
-consequence that tells it, an NPC's death) can't be removed.
+One list of facts, in the order they were recorded (`lib/facts.py`: every script reads and
+writes the file through it). `gm-note.sh edit` gives a fact a new text; `gm-note.sh remove`
+moves one to `removed-facts.json`, with a `removed` timestamp, so its id is never given again. A
+fact something still points at (a version of it, a waiting consequence that tells it, an NPC's
+death) can't be removed.
 
 ```json
 [
-  {"id": "f1", "fact": "The kingdom has been at peace for 100 years",
-   "game_time": "2187-10-23T04:30", "timestamp": "2026-01-28T21:50:30Z"},
-  {"id": "f2", "fact": "The party met the king on day 1", "about": ["npc:King Harald"],
-   "holders": ["player", "npc:King Harald"], "timestamp": "..."}
+  {"id": "f43", "fact": "The message names the drop: Pier 9 at midnight.",
+   "about": ["player", "location:Pier 9"], "holders": ["player"],
+   "truth": "wrong", "version_of": "f42",
+   "at": "location:The Lantern", "plots": ["The Drop"],
+   "game_time": "2187-10-26T05:35", "timestamp": "2026-11-07T21:50:30Z"}
 ]
 ```
 
 - `id`: `f1`, `f2`, … counted up, so other records can point to a fact and the list is in
   id order.
-- `game_time`: the in-game time when the fact was recorded, copied from
-  `campaign-overview.json`. Missing on facts from before it existed.
+- `game_time`: when it happened, in the story: the moment it was recorded, or `--when`.
+- `at` (optional): where it happened, set by itself to the current place when someone here
+  knows it. `plots` (optional): the plots it belongs to.
+- `attitude` (only on such a fact): its text is how one person regards another, adjectives
+  only. The newest one counts.
 - `timestamp`: the real-world time it was recorded.
 - `about` (optional): ids of who or what the fact concerns (see below). `gm-note.sh` adds
   the ids given with `--about` and every name it finds in the text (whole names or NPC
@@ -279,36 +215,18 @@ consequence that tells it, an NPC's death) can't be removed.
   `gm-note.sh … --truth --version-of` sets them at recording, `gm-note.sh truth <id>
   wrong|partial|true [--version-of <id> | --no-version]` later.
 
-**Ids for what a fact is about or held by** (`lib/world_ids.py`, for `about` and the coming
-`holders`): `player`, `npc:<key>`, `location:<key>`, `faction:<id>`, and the rungs `street` and
-`public`. The stored id is the exact key (`npc:Auntie Ro`, `faction:lull`); input may differ in case,
-punctuation, titles or use an alias (a faction is also found by its name), and the player character's name resolves to `player`.
-Unknown ids are refused with close matches. Item ids come with items that have ids.
-`python lib/world_ids.py list` prints every id; `check <id>…` tests some.
-
-Managers write the object form.
-
-Categories are provisional; nothing depends on their names any more (KEY FACTS and the
-keyword recall that read them are gone). Recall by meaning: [recall](modules/campaign-memory.md).
-
-### Common Categories
-
-- `world_building` - Established world facts
-- `session_events` - What happened this session
-- `plot_local` - Local storyline facts
-- `plot_regional` - Broader mystery/conspiracy facts
-- `plot_world` - World-shaking revelations
-- `player_choices` - Key decisions made
-- `npc_relations` - How NPCs feel about the party
-- `dropped_references` - Import provenance: place references `location_reconcile` could
-  not turn into a node (a connection's routing rule, or a blank). Written by the import,
-  not by play — it exists so a discarded name is recoverable instead of stdout-only.
+**Ids** for what a fact is about or held by (`lib/world_ids.py`): `player`, `npc:<key>`,
+`location:<key>`, `faction:<id>`, and the rungs `street` and `public`. The stored id is the exact
+key (`npc:Auntie Ro`, `faction:lull`); input may differ in case, punctuation or titles, or use an
+alias, and the character's name means `player`. An unknown id is refused, with the close ones named.
+`uv run python lib/world_ids.py list` prints every id; `check <id>…` tests some.
 
 ---
 
 ## consequences.json
 
-Tracks events that will trigger in the future.
+What waits to happen (`lib/consequence_manager.py`, `gm-consequence.sh`). How it runs:
+[the living world](modules/living-world.md).
 
 ```json
 {
@@ -319,11 +237,15 @@ Tracks events that will trigger in the future.
       "created": "ISO timestamp",
 
       "triggers": [   (what it waits for; any one fires it)
-        {"type": "on_location | on_npc | on_time | on_death | on_clock | on_learn | on_fact",
+        {"type": "on_location | on_npc | on_time | on_death | on_clock | on_learn | on_rule | on_fact",
          "match": "on_location: location:<key>; on_npc: npc:<key>; on_death: npc:<key> or player;
                    on_time: a time-of-day word (its hours); on_clock: <clock>:<segment>;
-                   on_learn: <who> learns <fact id> | <who> learns about:<id>; on_fact: the fact it waits for, in words"}
+                   on_learn: <who> learns <fact id> | <who> learns about:<id>;
+                   on_rule: <rule>:<value>, with @<holder>; on_fact: the fact it waits for, in words"}
       ],
+      "plots": ["the plots it belongs to"],
+      "offscreen": true,   (OPTIONAL: it happens where the character isn't, so time doesn't stop)
+      "fired": {"reason": "…", "at": "ISO timestamp", "game_time": "…"},   (once it has fired)
       "effects": [   (OPTIONAL, carried out by the script each time it fires)
         {"type": "fact", "holders": ["street"], "secret": false, "truth": "wrong | partial",
          "version_of": "f4", "about": ["npc:Wren"], "at": "location:<key>"
@@ -331,18 +253,12 @@ Tracks events that will trigger in the future.
         {"type": "start_clock", "name": "clock name", "segments": 3, "on": "time | event",
          "due_in": "3d (counted from the firing)  | or due: YYYY-MM-DD HH:MM",
          "consequence": "the started clock's outcome (optional): a consequence on its last segment"},
-        {"type": "tell", "fact": "f42", "holders": ["npc:Wren", "street"]}
+        {"type": "tell", "fact": "f42", "holders": ["npc:Wren", "street"]},
+        {"type": "rule", "change": "Standing", "of": "faction:police", "by": -3}
       ]
     }
   ],
-  "resolved": [
-    {
-      "id": "c12",
-      "consequence": "string",
-      "created": "ISO timestamp",
-      "resolved": "ISO timestamp",
-      "expired": "ISO timestamp (when aged out rather than resolved)"
-    }
+  "resolved": [   (played out: as above, with "resolved": "ISO timestamp")
   ],
 
   "removed": [   (waiting consequences removed with their clock: gm-clock.sh remove)
@@ -362,8 +278,8 @@ when the consequence is added) or `player`, and it fires only inside `gm-npc.sh 
 `gm-player.sh kill`, never on the scene check. `gm-consequence.sh fire <id>` fires any
 consequence by hand; `--by <fact id>` records the fact that fulfilled it (`fact` in its
 provenance entry). `on_fact` is an event trigger too, matched by the GM: its `match` is
-the awaited event in words, and every fact recorded with `gm-note.sh` lists the
-consequences waiting on one. `on_clock` is an event trigger whose `match` is
+the awaited event in words; a new fact is compared with it by meaning, and named when it may be
+the one. `on_rule` fires when a world rule reaches a value or enters a state. `on_clock` is an event trigger whose `match` is
 `"<clock name>:<segment>"` (a bare clock name is stored as its last segment, i.e. full); the
 clock must exist. It fires inside `gm-clock.sh advance` and the time update that moves the
 clock, once for each segment the clock reaches. It may also name a clock that a waiting
@@ -373,9 +289,7 @@ consequence's `start_clock` effect will create.
 `"<who> learns about:<id>"` (stored canonical; input may say `about <id>` and use loose
 names). `<who>` is a holder id (`player`, `npc:<key>`, `street`, `public`) or `anyone`. It
 fires inside every command that adds a holder to a fact: `gm-note.sh` recording a fact (its
-first holders learn it), `gm-note.sh tell`, and world-tick developments with holders. A
-consequence fires once per learning however many of its triggers fit; it can fire again on
-a later learning until it is resolved.
+first holders learn it), `gm-note.sh tell`, and world-tick developments with holders.
 
 A `start_clock` effect runs however the consequence fires (scene check, event, or by hand),
 after `consequences.json` is saved; a clock of that name that already exists is left as it
@@ -387,8 +301,8 @@ A `tell` effect (`--tells <fact id> --to <holder>`, checked when added; one per 
 the fact through `gm-note.sh tell`'s own path, so their `on_learn` consequences fire too
 and are listed in `effects_done`. Someone who already knows learns nothing, which is what
 ends a chain.
-Both `kill` commands also record the death as a fact. A dead NPC carries `status: "dead"`, `cause`, `died_at` and
-`died_game_time`.
+Both `kill` commands also record the death as a fact; on the sheet it is `status.state`, with
+`cause`, `died_at` and `died_game_time`.
 
 A fired consequence carries `fired` (`reason`, `at`, `game_time`, and `fact` when a fact
 set it off) and stays in `active` until it is resolved; it matches no trigger any more.
@@ -396,6 +310,24 @@ set it off) and stays in `active` until it is resolved; it matches no trigger an
 
 **What it waits for** is its `triggers` list; `add` stores a trigger in free text as an
 `on_fact` trigger with that text. There is no word matching.
+
+---
+
+## threat-clocks.json
+
+Clocks by name, one to three words that never change (`lib/threat_clocks.py`, `gm-clock.sh`).
+
+```json
+{
+  "Crackdown": {"text": "The police close the Mile", "current": 1, "max": 4,
+                "advance_on": "time", "starts_at": "2187-10-25T08:00", "due_at": "2187-10-28T08:00",
+                "plots": ["Mile Takeover"]}
+}
+```
+
+- `advance_on`: `time` (it fills by itself between `starts_at` and `due_at`) or `event` (the GM
+  moves it by hand; no times).
+- A clock only counts. What it brings are consequences waiting on its segments (`on_clock`).
 
 ---
 
@@ -432,71 +364,7 @@ changes (`lib/plot_manager.py`, whose docstring is the reference).
 
 ---
 
-## character.json
 
-The player character sheet, in the **flat** canonical shape. `stats` is an open,
-kit-defined dict — the six abilities below are a D&D example, not a requirement. A legacy
-open-schema file (`identity`/`vitals`/`attributes`) is migrated to flat on first read.
-See [the player character sheet](modules/player-character.md).
-
-```json
-{
-  "name": "string",
-  "race": "string",
-  "class": "string",
-  "level": 1,
-  "background": "string",
-
-  "stats": {
-    "str": 10,
-    "dex": 10,
-    "con": 10,
-    "int": 10,
-    "wis": 10,
-    "cha": 10
-  },
-
-  "hp": {"current": 10, "max": 10},
-
-  "ac": 10,
-  "skills": {},
-  "saves": {"str": 0, "dex": 0, "con": 0, "int": 0, "wis": 0, "cha": 0},
-
-  "equipment": ["item", "names"],
-  "features": ["class", "features"],
-  "background": "string",
-  "alignment": "string",
-  "bonds": "string",
-  "flaws": "string",
-  "ideals": "string",
-  "traits": "string",
-  "notes": [],
-  "credits": 20,
-  "xp": {"current": 0, "next_level": 300},
-
-  "conditions": [],
-  "status": "alive | dying | dead",
-  "died_at": "ISO timestamp (set by gm-player.sh kill)",
-  "cause": "string",
-  "visual_appearance": {"…11 fixed fields — see lib/visual_appearance.py"},
-  "current_location": "string",
-  "id": "string"
-}
-```
-
-`xp` accepts a bare integer and is normalized to `{current, next_level}` on load. The
-world's own rules (Bleed, a sea level) are not on the sheet: their values are in
-`rule-state.json`.
-
----
-
-## Validation Notes
-
-- All timestamps use ISO 8601 format with timezone
-- Entity names serve as dictionary keys (case-sensitive)
-- Empty arrays `[]` are preferred over `null` for list fields
-- Boolean fields default to `false` if omitted
-- The `created` field is auto-set by managers when entities are created
 
 ## ruleset.json
 
@@ -601,6 +469,5 @@ else finding out is a fact).
 
 ## Related
 
-- [The entity graph](modules/entity-graph.md) — why these files cross-reference by name
-- Extraction schema is not the runtime schema
-- [Importing a book](flows/import-a-book.md) — how these files get populated
+- [Names and ids](modules/entity-graph.md): how these files point at each other
+- [Importing a book](flows/import-a-book.md): how they are filled from one

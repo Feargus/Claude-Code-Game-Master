@@ -78,33 +78,20 @@ session brief and the place brief, so `on_npc` fires only for NPCs the GM put in
 scene (`gm-scene.sh enter`, which also runs the tick at once). See
 [scene context](scene-context.md).
 
-## Async plot planning — the plot desk
+## Plots: what it all is for
 
-Mid/long-game planning gained a live plot-creation path and an async worker. Two facts
-that span files:
+A plot is someone's goal with progress, or the problem the story turns on (`gm-plot.sh`,
+`lib/plot_manager.py`). It never moves by itself: a clock, a consequence or a faction's turn moves
+it, and `gm-plot.sh add --owner` says so when nothing does. Facts, clocks and consequences name the
+plots they belong to, so the brief can show each plot with what pushes it and what is still
+secret, and recall can suggest where a new fact belongs. A plot ends `completed` or `failed`, and
+the plot that replaces it can name it (`--next`).
 
-- **`gm-plot.sh add` is the only run-time way to CREATE a plot** (`plot_manager.add_plot`).
-  Before it, `plots.json` was populated solely by the `/import` extractor; the GM could
-  only `update`/`complete`/`fail` existing rows. A seeded thread defaults to
-  `status: dormant`, so it stays OUT of active STORY THREADS. Advancing it wakes it:
-  `update_plot` flips `dormant`/`available` -> `active` (a not-yet-active thread that gets
-  progress is now in play). `add` refuses to clobber an existing name — extend that one
-  instead.
-- **Dormant threads resurface on their own via READY THREADS.** `SessionManager._ready_threads`
-  surfaces a dormant plot when one of its linked `npcs` is present (same `npcs_present`
-  predicate as everything else), its linked `location` is current, or a clock whose
-  `linked_plot` names it is at least half full — rendered as `--- READY THREADS ---` in the
-  brief. It only *nudges*; the GM wakes the thread with `gm-plot.sh update`. The plot's
-  `npcs`/`locations` are therefore load-bearing metadata, not decoration.
-
-The **`plot-weaver`** agent (`.claude/agents/plot-weaver.md`) is the async front door:
-spawned in the background from a one-line seed, it grounds the idea in RAG, weaves it onto
-existing entities/edges/clocks (via the WORLD INDEX), and persists ONE dormant thread —
-`add` + a `--plot` clock + an `on_npc` surfacing consequence — then returns one line.
-It fits "plan as you go,
-never pre-build": one small dormant thread, not a gazetteer.
+The agent `plot-weaver` can develop one plot in the background while play goes on: from a one-line
+idea it writes the plot, a clock and a consequence that brings it into the story, tied to people
+and places that exist already.
 
 ## Related
 
-- [Scene context](scene-context.md) — where clocks, pending consequences, and READY THREADS surface
+- [Scene context](scene-context.md) — where clocks and waiting consequences show up
 - [Importing a book](../flows/import-a-book.md) — where clocks and consequences get seeded

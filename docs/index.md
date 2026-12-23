@@ -4,7 +4,7 @@ These pages are for people, not for the GM. The goal is to explain, in plain and
 words, what each part of the game does: which systems there are, which of them run by
 themselves, and which levers you can pull by hand to change how the game plays.
 
-Most pages are older than that goal, and say so at the top. They will be condensed and
+Many pages are older than that goal, and say so at the top. They will be condensed and
 rewritten towards it; until then some details are out of date (the code decides).
 
 ## Contents
@@ -24,14 +24,14 @@ rewritten towards it; until then some details are out of date (the code decides)
 | [play-turn.md](flows/play-turn.md) | One turn of play, and what happens without being asked. |
 | [author-a-world.md](flows/author-a-world.md) | `/new-game`: an original world. |
 | [import-a-book.md](flows/import-a-book.md) | `/import`: a world from a book. |
-| [onboarding-and-death.md](flows/onboarding-and-death.md) | The first question of a new game, and how play goes on after the character dies. |
+| [onboarding-and-death.md](flows/onboarding-and-death.md) | The first question of a new game, and what follows when the character dies. |
 | **Modules** | |
 | [world-rules.md](modules/world-rules.md) | A campaign's own mechanics, built from a few building blocks. |
 | [living-world.md](modules/living-world.md) | Consequences, clocks and the time walk: the world moving on its own. |
 | [npc-model.md](modules/npc-model.md) | What an NPC carries. |
-| [player-character.md](modules/player-character.md) | The character sheet: experience, growth, death. |
+| [player-character.md](modules/player-character.md) | The character: creation, harm, growth, death. |
 | [scene-context.md](modules/scene-context.md) | What the GM is shown at each step. |
 | [campaign-memory.md](modules/campaign-memory.md) | Finding facts by meaning, and the Loremaster's reading of the book. |
 | [rag-stack.md](modules/rag-stack.md) | Searching a campaign's source book. |
-| [entity-graph.md](modules/entity-graph.md) | How names and aliases link people, places and plots. |
+| [entity-graph.md](modules/entity-graph.md) | Names and ids: how people, places and plots are found and linked. |
 | [world-bible.md](modules/world-bible.md) | The world bible: what a world is and how it is told. |

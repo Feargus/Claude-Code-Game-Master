@@ -37,8 +37,8 @@ The opening is written after the character exists and the player has said where
 and when to start, so it fits them: `gm-session.sh opening` (`lib/opening.py`) makes
 the stage through the normal tools, all or nothing, and refuses once a session has
 ended. Every campaign starts with its main plot, the character's trouble from the
-interview made concrete; its hook is the plot's first beat, and the people and places it names without a record are its horizon, shown in
-STORY THREADS.
+interview made concrete; its hook is the plot's first beat, and the people and places it names without a record are its horizon, shown with
+the plot in the brief.
 
 ## Related
 

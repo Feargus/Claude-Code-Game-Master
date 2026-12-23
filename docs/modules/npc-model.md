@@ -1,48 +1,43 @@
-# The NPC model
+# What an NPC carries
 
-*Not rewritten yet: some details may be out of date (the code decides).*
+An NPC is a sheet in `npcs.json`, in the same format as the character's
+([the campaign's files](../schema-reference.md)). It begins as a sketch, a name and one more
+word, and is filled in when play needs more.
 
-An NPC in `npcs.json` is four things stacked on one key: a description, an **inner life**,
-a **voice**, and — if promoted — a full **character sheet**. The stacking is additive by
-design, so an NPC extracted from a book with nothing but a name still loads.
+## The sheet: who they are and how to play them
 
-## Inner life defaults
+- **Look and personality:** what others see, the Big Five, a voice, what they want, fear and
+  value. A mere sketch says on its card what it still needs before the character deals with them.
+- **Mannerisms and tells:** a mannerism is a habit that means nothing and shows at any time; a
+  tell gives someone away, and shows only when they lie or hide something. Who has which is drawn
+  by lot (`drawn` in `lib/sheet.py`), so a habit the player notices can be either.
+- **Attributes, skills, wounds:** written before their first roll or fight, on the scale of the
+  examples in `gm-skills` (`mobs.json`). A roll with someone who has none is refused, and says so.
+- **Items:** in their gear (seen, unless concealed) or packed away.
+- **Factions:** their memberships, some of them secret.
 
-`INNER_LIFE_FIELDS = ('goal', 'current_mood', 'voice', 'bonds')`, all optional,
-all defaulted on read (`current_mood` → `'neutral'`). `current_mood` persists across
-sessions — an NPC you angered stays angry.
+## Facts: what they know, feel and hide
 
-What an NPC hides is a fact with the NPC
-as its only holder, shown under them in the brief and marked `[HIDDEN FROM PLAYER]`.
+None of that is on the sheet. What someone knows is the facts they hold, and those their
+factions hold. What they hide is a fact only they hold. How they regard the character is a fact
+too, in adjectives, and the newest one counts. A person's card, printed when they enter the scene
+(`lib/cards.py`), puts it together: how to play them, what they know that the character doesn't,
+what they believe wrongly, and which of the lies they told or have seen through.
 
-## Party members carry a second sheet, in a different shape
+## Where they are
 
-Promote copies existing combat stats into the party sheet when the NPC has them
-(written by the GM); defaults apply only to a
-genuinely statless NPC, and the output says which. Note what this is **not**: it is a
-nested sheet on the NPC record, not the flat top-level shape the PC uses
-(see [player character](player-character.md)). The two never converge except in
-`gm-player.sh become`, which copies a party sheet into `character.json` and flattens it.
+`places.usual` says where someone is usually found. Whether they are *here* is decided only by the
+scene list (`gm-scene.sh enter` and `leave`), and that list decides whose card is shown, who
+learns what is said, and which consequences fire. Party members (`gm-npc.sh promote`) are always
+where the character is.
 
-`demote_from_party_member` keeps the `character_sheet` — history is preserved, only the
-flag flips. Party membership is also what makes an NPC count as *present* everywhere,
-regardless of location tags (`lib/consequence_manager.py:263`).
+## Kinds of enemy
 
-## Combat stats are written by the GM
-
-Extracted NPCs carry no game numbers. When an NPC needs to roll, the GM gives them
-`stats` (the nine attributes as die sizes), `skills` and `wounds` in `npcs.json`, scaled
-by `.claude/skills/gm-skills/mobs.json`. The skill contest refuses an NPC without stats
-and says so.
-
-## Location tags: one field
-
-`tags.locations` is the only location field — the legacy `location_tags` split was
-unified (`lib/tag_unify.py`, run at import normalize). Campaigns imported before then
-need the one-time `gm-npc.sh unify-tags`; see
-the tag-split gotcha.
+Thugs, guards and drones are interchangeable: a kind of enemy is one sheet without a personality
+in `mobs.json` (`gm-mob.sh`), and each of them in a fight has a line of its own (`gm-combat.sh`).
 
 ## Related
 
-- [Entity graph](entity-graph.md) — how NPC names resolve despite drift
-- [Book search](rag-stack.md) — what the book says of someone, at the end of `gm-npc.sh show`
+- [Names and ids](entity-graph.md): how an NPC is found by any of their names
+- [What the GM is shown](scene-context.md): the brief and the cards
+- [Book search](rag-stack.md): what a book says of someone, at the end of `gm-npc.sh show`

@@ -1,104 +1,43 @@
-# The entity graph and name resolution
+# Names and ids
 
-*Not rewritten yet: some details may be out of date (the code decides).*
+A campaign's files point at each other by name: a fact is about `npc:Auntie Ro`, a plot involves
+`location:The Dry Quay`, an exit leads to `The Ledger Hall`. That keeps the files readable, but a
+name written a little differently would point at nothing. So every command finds people and places
+loosely, stores the exact name, and refuses what it can't find.
 
-Campaign state is a graph held together by **names, not IDs**: `plots.npcs`,
-`plots.locations`, `npc.tags.locations`, `location.connections[].to`. That choice makes
-extracted JSON readable and hand-editable, and it makes every naming wobble a broken
-edge — a plot referencing "Princess Donut" when the NPC key is "Donut" resolves to
-nothing at runtime.
+## Finding someone by a name
 
-Two mechanisms absorb the wobble: **loose resolution at runtime**, and
-**canonicalization at import time**. They share one resolver, which is why they cannot
-disagree.
+`resolve_entity_name` (`lib/entity_aliases.py`) tries, in this order: the exact name; the same in
+another case; an alias; the name without accents, punctuation, brackets and a title in front (`the`,
+`lady`, `captain`, …); and for a location in a site, its own name, if no other site has one like it.
+`lib/world_ids.py` puts ids on top of that (`player`, `npc:`, `location:`, `faction:`, `street`,
+`public`). What it doesn't know is refused, with the close names in the message, so a typo never
+becomes a new, empty person.
 
-## One resolution order, four steps of increasing looseness
+A name that is only a title finds nobody.
 
-`resolve_entity_name` (`lib/entity_aliases.py`): exact → case-insensitive → explicit
-`aliases` on the target → normalized equality. Normalization lowercases, folds
-diacritics, strips parentheticals and punctuation, and drops **leading title tokens**
-from a fixed set (`lord`, `captain`, `the`, `saint`, …).
+## Names in the text of a fact
 
-Two consequences worth knowing before you rely on it:
+A new fact's text is searched for the names and aliases on record, and whoever it names is added
+to what the fact is `about`. So the GM needn't remember to list them. That works only with the
+names the story uses: a name of several words needs a short one as an alias ("Ishbel" for Ishbel
+Rue), and an alias must not be a common word or a family name that others share.
 
-- **Titles are stripped only from the front.** "Donut the Princess" does not normalize
-  to "Donut"; "Princess Donut" does.
-- **A query that is nothing but titles normalizes to `""` and never matches.** That is a
-  guard, not an accident — otherwise every empty-ish reference would match the first
-  entity whose name also normalized to empty.
+## One person, one record
 
-`EntityManager._get_entity` routes manager lookups through it, so NPC/location/plot
-managers inherit alias tolerance for free. One resolution path; do not add a second.
+Two records for one person split what is known about them. So a new person or place is refused
+when its name is close to an existing one ("Ilse Varga" beside "Director Ilse Varga"), and, once
+play has begun, when its description reads like an existing one's (`close_in_meaning` in
+`lib/recall.py`). If it is the same one, the new name becomes an alias; if it really is someone
+else, `--another` says so.
 
-## Import repairs run in a fixed order, and the order is the design
+## Names that never change
 
-Each pass exists because the pass after it would otherwise fail on work it could have
-fixed. Running them out of order produces a strict-mode failure on references that were
-repairable.
-
-0. **`tag_unify`** (inside normalize) — collapse extraction-side
-   `location_tags` into canonical `tags.locations`, so every pass below and the whole
-   runtime read one field.
-1. **cap** — rank each type and mark everything below the top-N `"background": true`.
-   Nothing leaves the file, so **no edge is broken here**. See
-   [importing a book](../flows/import-a-book.md).
-2. **`connection_normalize`** — canonicalize resolvable `connections[].to`, and move
-   rule-phrases that are not places at all ("Any line", "Transfer stations ending in 1")
-   into the location's `notes` so reconcile doesn't silently delete them.
-3. **`location_reconcile`** — attach a location reference to an existing node when
-   the normalizer can, recording the phrasing as an `aliases` entry rather than
-   stubbing a near-dupe. Otherwise **stub** it: a lightweight node wired bidirectionally
-   to the most-connected hub and flagged `low_confidence: true`. Only a connection
-   target that states a routing rule rather than a destination is dropped — the same
-   reference arriving from a plot or a tag names a place and is always stubbed. Dropped
-   names are written to `facts.json` under `dropped_references` rather than printed
-   and lost.
-4. **`minor_stubs`** — the same repair for `plot.npcs`: a reference that attaches to
-   no NPC at all gets a minimal stub; a spelling that normalizes onto an existing
-   record is aliased there and the plot ref rewritten to that key. Because the cap
-   tiers rather than deletes, stubs fire only for characters the book's plots name
-   and extraction never produced.
-5. **`integrity_gate`** — resolve every remaining cross-reference to a canonical key,
-   rewrite the reference in place, and record the variant as an `aliases` entry on the
-   target. Strict mode exits non-zero on anything unresolved **or on near-duplicate
-   keys** (two existing keys that normalize equal, e.g. Belit vs Bêlit).
-
-A background entity is a **valid resolution target**: it sits in the same file under the
-same key, so `plot.npcs: ["Walkon41"]` resolves whether or not Walkon41 is in the
-playable core. Tiering therefore costs the gate nothing.
-
-Step 5's alias recording is what makes the repair permanent: the drifted spelling that
-was rewritten is remembered on the target, so a later reference using the old spelling
-resolves at runtime through step 3 of the resolver.
-
-The unresolved count cannot see duplicate keys. `Belit` and `Bêlit` each resolve to
-themselves, so a gate that only counted dangling refs reported a clean import over two
-nodes for one person. Near-duplicate keys are findings for that reason; stub and
-reconcile refuse to mint the second node.
-
-`run_gate(campaign_dir, strict=False)` (or `--no-strict`) reports without failing — the
-right call when diagnosing an import, never the right call inside one.
-
-## Background entities do not leak into scenes
-
-For **NPCs, presence is decided by the scene list, not by tiering**. `npcs_present`
-(`lib/entity_manager.py`) is the one who-is-here test: party member, or on the scene
-list kept by `gm-scene.sh` (location tags only say where an NPC is usually found). Session context, the place brief, and consequence tick all call it — they
-used to disagree (substring search dropped untagged party members from the place
-brief). A `background` flag neither widens nor narrows. A background NPC surfaces
-exactly when the book put them in the room the party is standing in, which is the
-correct answer, and never as an undifferentiated dump of the cast. CLI tag search
-(`search_npcs_by_tag`) is discovery, not this test.
-
-**Plots are filtered, because nothing else bounds them.** A thread has no location tag to
-gate it, so `SessionManager._active_plot_threads` skips `background: true` plots and the
-scene's STORY THREADS block stays the live arc rather than the book's every hook.
-`PlotManager.get_active_threads` applies the same filter and `format_threads` prints
-`(+N background plots …)`, so the held-back ones are disclosed rather than disappeared —
-tiering that the GM cannot see reads as data loss.
+Plots, clocks and the world's own rules are called by a short name that is also their id, so it
+stays. Factions have a short id beside their name; facts and consequences have a letter and a
+number (`f43`, `c12`).
 
 ## Related
 
-- [Importing a book](../flows/import-a-book.md) — the full pipeline these passes sit in
-- [NPC model](npc-model.md) — the location-tag field these passes read
-- The NPC location tag split
+- [The campaign's files](../schema-reference.md): what points at what
+- [What an NPC carries](npc-model.md)

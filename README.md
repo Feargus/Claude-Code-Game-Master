@@ -21,6 +21,9 @@ The game keeps its state on disk (character, NPCs, places, threads, clocks, cons
 | **Rolls** | Every roll is a skill contest: nine attributes as die sizes (d6 to d20), 31 skills, advantage and disadvantage per attribute, labeled modifiers, automatic luck. One script, `tools/gm-skill-contest.sh`. |
 | **Harm** | No HP. Seven body zones with four wounds each; armor and cyberware absorb hits. `tools/gm-body.sh`. |
 | **Time** | A real in-game clock. Moves take time, and threat clocks fill as time passes. |
+| **Who knows what** | Every fact is kept together with who knows it: your character, an NPC, a faction, the street, everyone. So people can lie, keep secrets and find things out, and your character can be wrong about something. |
+| **Factions** | Gangs, corps and churches with goals of their own. They act as time passes, against each other too, remember what they think of you, and come to you with jobs. |
+| **A world's own rules** | Every world can have some: air that runs out, a debt that grows, a rising sea. They are built from a few kinds of parts, and judged by examples you agree on when the world is made. |
 | **Runs** | Targets of a job (a vault, a corp tower, a computer system) are laid out before you arrive, so exits can't appear just because you need one. |
 | **Characters** | Created in a short interview: the GM proposes everything from a one-line concept, you change what you like. Leveling raises attributes and skills, plus improvised perks. |
 

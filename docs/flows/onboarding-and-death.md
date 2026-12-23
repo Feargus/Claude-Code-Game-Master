@@ -1,11 +1,7 @@
-# Onboarding and the death hand-off
+# The first question, and what follows a death
 
-*Not rewritten yet: some details may be out of date (the code decides).*
-
-Two flows, one shared conviction: **the mechanics are not the point, and the player should
-never be made to do bookkeeping to keep playing.** Entering a world is the holodeck
-door — one question, then the room. Dying costs one choice. The book stays on the
-chair; do not make them wait through a census to talk to someone they came for.
+Two flows with one idea: **the mechanics are not the point, and the player should never have to
+do bookkeeping to keep playing.** Entering a world costs one question, dying costs one choice.
 
 ## Entry: one question, then the interview
 
@@ -15,7 +11,7 @@ concept), a role from this world (six offered, never a named person: in a world 
 imported book). The interview asks the character's trouble too, which becomes the main
 plot. Then the GM runs the `/create-character` interview, the fast way by default: it proposes a complete character
 and the player changes what they like. It is not a rules engine: the GM suggests values
-(d12 attributes, luck 3, a few skills), the player may choose anything.
+(d12 attributes, luck 7, a few skills), the player may choose anything.
 
 The interview is a command, not an agent: an agent runs once and can't ask the player
 anything.
@@ -23,17 +19,14 @@ anything.
 The finished interview is saved with **`bash tools/gm-player.sh create [--canon "<NPC>"] [--replace] <<'EOF'`**,
 the JSON, then a line `EOF` (`lib/new_character.py`). It fills everything left out
 with defaults, checks only what scripts rely on (attribute names and die sizes, zone
-names), and wires the new PC in the same places [`become()`](#become-is-the-only-path-that-moves-a-sheet)
-does:
+names, short names), and puts the new character in their place:
 
 - it **refuses to overwrite a sitting PC**; `--replace` is the explicit hand-off, and it
   archives the outgoing sheet to `fallen/` before writing
-- it sets `current_character` on `campaign-overview.json`, which is what session start,
-  status, and world stats read
+- it sets `current_character` in `campaign-overview.json`
 - it moves nothing: in a new campaign the opening comes after it (`gm-session.sh opening`)
-- `--canon` resolves the NPC alias-aware (`_find_entity_name`), uses the canonical key as
-  the PC's name, and marks the NPC `is_player_character` (plus `is_party_member: false` /
-  `became_pc: true`) so scene context stops voicing the PC as an NPC standing nearby
+- with `--canon`, the character is someone the world has already: their sheet is the base, it
+  moves out of `npcs.json`, and what they knew is now known to the player (below)
 
 ## Death: persist, narrate, then offer the hand-off
 
@@ -41,44 +34,33 @@ Order matters and is stated in `CLAUDE.md`: persist first, narrate second, menu 
 Offering the menu before the death has landed narratively is the failure mode this
 ordering exists to prevent.
 
-1. `gm-player.sh kill --cause "<how>"` — sets `status: dead`, HP 0, stamps
-   `died_at`. Log it as a fact; record any consequence it triggers.
+1. `gm-player.sh kill --cause "<how>"` marks the character dead, records the death as a fact and
+   fires the consequences that waited for it.
 2. Narrate the death with weight. **No menu yet.**
-3. Offer three continuations: take over a **party member**, roll a **new character**, or
-   step in as a **canon figure**. (Solo with no party and no fitting canon figure: options
-   2 and 3 only.) Rolling a new character spawns `create-character`, which
-   has no 5e wizard builder any more. `CLAUDE.md` SWAP is the runtime instruction.
-4. Swap, bridge the fiction, resume.
+3. Offer three ways on: take over a **party member**, make a **new character**, or step in as
+   **someone this world has already**. All three run the `/create-character` interview and end in
+   `gm-player.sh create --replace`, the first and the last with `--canon "<NPC>"`.
+4. Say in the story how it passes to them, and play on.
 
-That hand-off is the only way on — death moves the story to someone else and is not
-undone. (There used to be a `revive` command; it was removed with HP.) See
-[the player character sheet](../modules/player-character.md).
+That hand-off is the only way on: death moves the story to someone else and is not undone. The
+GM's instructions for it are the skill `gm-death`. See [the character](../modules/player-character.md).
 
-## `become()` is the only path that moves a sheet
+## What each of them knows moves with them
 
-`gm-player.sh become "<name>"` (`lib/player_manager.py:542`) does five things in one call:
-resolves the name **alias-aware** (so "Princess Donut" finds "Donut"), flattens the party
-member's `character_sheet` into `character.json`, archives the fallen PC to
-`fallen/<name>-<id>.json`, updates `current_character` on the overview, and **demotes the
-promoted NPC from the party** (`is_party_member: false`, `became_pc: true`) so they aren't
-tracked twice. The NPC record itself stays — the world still knows who they were.
+Facts and consequences name people by id, and whoever is played is `player`. So when the story
+passes on, the ids follow the people, not the seat (`lib/handover.py`):
 
-Its two hard preconditions are worth knowing before the moment arrives, because both fail
-loudly mid-hand-off:
+- **The character before** becomes an NPC with their sheet and everything they knew; what was
+  known about `player`, and what waited for `player`, is now about and waits for them. Their old
+  sheet is also kept in `fallen/`.
+- **Someone the world had already** (`--canon`) turns from `npc:<name>` into `player`: what they
+  knew, the player's character knows now.
+- **A new character** knows only what they are told or were there for (`gm-note.sh tell`,
+  `witness`).
 
-- the target must already be `is_party_member` — promote first (`gm-npc.sh promote`)
-- the target must have a `character_sheet`
-
-The new sheet gets `status: alive` and has `died_at` / `cause` stripped, so a sheet that
-was previously killed can be taken over cleanly.
-
-## Nothing is deleted
-
-The fallen PC's sheet is archived, not removed; the dead status is a field, not an absence.
-That is what lets the world keep referencing, mourning, looting, and avenging a dead hero —
-the "the show goes on" framing in `CLAUDE.md` is backed by state that still exists.
+Nothing is deleted, so the world can go on speaking of the dead, mourning, looting and avenging them.
 
 ## Related
 
-- [The player character sheet](../modules/player-character.md)
-- [NPC model](../modules/npc-model.md) — where party sheets live before the swap
+- [The character](../modules/player-character.md)
+- [What an NPC carries](../modules/npc-model.md)
