@@ -51,9 +51,10 @@ compared, fired and resolved like any other consequence, and the brief shows it 
 clock as "When full". Each fires when the clock reaches its segment (`_fire_on_clock`,
 after the clocks file is saved), with the reason "clock <name> at 3/3", and only once,
 since a fired consequence matches nothing and clocks never empty. A clock with no outcome
-fires nothing when it fills. `gm-clock.sh remove` takes the consequences still waiting
-only on the clock with it; one that also waits on something else keeps its other
-triggers, and what has fired stays.
+fires nothing when it fills. A full clock leaves the brief once what it set off is resolved
+(`played_out`); `gm-clock.sh list` keeps it. `gm-clock.sh remove` takes the consequences
+still waiting only on the clock with it; one that also waits on something else keeps its
+other triggers, and what has fired stays.
 
 ## Waiting, fired, resolved
 

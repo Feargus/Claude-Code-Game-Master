@@ -597,25 +597,32 @@ def _fired_lines(fired, indent: str) -> list[str]:
     return [line for c in fired or [] for line in fired_lines(c, indent)]
 
 
-def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
+def rule_lines(json_ops, rule: dict[str, Any], holders=None, brief: bool = False) -> list[str]:
     """A rule in full: what it is, its words and its cases (under its When), its
     outcomes, its command, and where it stands for `holders` (default: every holder
-    with a value, plus the player or the world when they hold it)."""
-    lines = block(rule).rule_lines(json_ops, rule, holders)
+    with a value, plus the player or the world when they hold it). `brief`: of the
+    cases from play the newest, of a counter's results those that matter now, each
+    with the command that shows the rest."""
+    short = {"brief": True} if brief and rule["block"] == "counter" else {}
+    lines = block(rule).rule_lines(json_ops, rule, holders, **short)
     at = next((i + 1 for i, line in enumerate(lines) if line.startswith("  When: ")), 1)
-    lines[at:at] = case_lines(rule)
+    lines[at:at] = case_lines(rule, newest=NEWEST_FROM_PLAY if brief else 0)
     return lines
 
 
+NEWEST_FROM_PLAY = 3        # how many of a rule's cases from play the brief shows
 CASE_LABELS = {"canon": "Case", "improvised": "Case from play", "banned": "Banned (never judge so)"}
 
 
-def case_lines(rule: dict[str, Any], numbered: bool = False) -> list[str]:
+def case_lines(rule: dict[str, Any], numbered: bool = False, newest: int = 0) -> list[str]:
     """How a rule is judged, a line per case: "  Case: <what happens> → <judgment>"; the
     GM's from play with their game date, the banned ones marked; `numbered` as
-    gm-rule.sh case takes them ("  2. Case: …")."""
-    return [f"  {f'{n}. ' if numbered else ''}{case_line(case)}"
-            for n, case in enumerate(rule.get("cases") or [], 1)]
+    gm-rule.sh case takes them ("  2. Case: …"); `newest`: of those from play only so many."""
+    cases = list(enumerate(rule.get("cases") or [], 1))
+    older = [n for n, case in cases if case.get("status") == "improvised"][:-newest] if newest else []
+    lines = [f"  {f'{n}. ' if numbered else ''}{case_line(case)}"
+             for n, case in cases if n not in older]
+    return lines + ([f'  + {len(older)} more from play: gm-rule.sh cases "{rule["name"]}"'] if older else [])
 
 
 def case_line(case: dict[str, Any]) -> str:
@@ -716,7 +723,7 @@ def has_effect(stored: dict[str, Any]) -> bool:
 
 
 def brief_lines(json_ops) -> list[str]:
-    """YOUR WORLD'S RULES in the brief: the plain lines, then each rule in full with
+    """YOUR WORLD'S RULES in the brief: the plain lines, then each rule (rule_lines) with
     where it stands for the character, the world and the factions, those whose value
     does something (has_effect; gm-rule.sh show has them all). NPCs' and places'
     values are on their cards."""
@@ -726,13 +733,13 @@ def brief_lines(json_ops) -> list[str]:
         if rule.get("repo"):                  # power and Relation: on the faction cards
             continue
         if not block(rule).HOLDS:
-            lines += rule_lines(json_ops, rule)
+            lines += rule_lines(json_ops, rule, brief=True)
             continue
         holders = [h for h in ("player", "world") if h in rule["held_by"]]
         holders += sorted(h for h, values in state.items()
                           if h.startswith("faction:") and rule["name"] in values)
         holders = [h for h in holders if has_effect(entry(json_ops, rule, h, state))]
-        lines += rule_lines(json_ops, rule, holders)
+        lines += rule_lines(json_ops, rule, holders, brief=True)
         if {"npc", "location"} & set(rule["held_by"]):
             lines.append(f"  The values of people and places are on their cards "
                          f"(all: gm-rule.sh show \"{rule['name']}\").")

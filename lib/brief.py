@@ -21,11 +21,14 @@ from threat_clocks import ThreatClockManager
 def _clock_lines(clocks: dict, store: dict) -> list[str]:
     """Clocks, most urgent first: how far and when due, and what happens when one
     fills: the consequences waiting on its last segment (`store`, consequences.json).
-    What a clock is about is its plot's; a full one has fired already."""
-    from threat_clocks import outcomes
-    full_at = outcomes(store, clocks)
+    What a clock is about is its plot's; a full one has fired already, and once that
+    has played out it is left out."""
+    from threat_clocks import outcomes, played_out
+    full_at, over = outcomes(store, clocks), played_out(store, clocks)
     lines = []
     for name, c in ThreatClockManager.by_urgency(clocks):
+        if name in over:
+            continue
         cur, mx = int(c.get('current', 0)), int(c.get('max', 1))
         if cur >= mx:
             lines.append(f"  clock {name} at {cur}/{mx}: full")
@@ -360,8 +363,8 @@ class Brief:
                 + lines)
 
     def _section_world_rules(self) -> list[str]:
-        """The campaign's own rules in full (world_rules.py), never cut: the GM is
-        told to follow them exactly, so it must see them whole."""
+        """The campaign's own rules (world_rules.py), their texts never cut: the GM is
+        told to follow them exactly."""
         import world_rules
         rules = world_rules.brief_lines(self.json_ops)
         if not rules:

@@ -12,7 +12,7 @@ Bleed in a city that leases its sleepers' minds; the sea level in a drowning cit
 how much more a gang will put up with.
 
 You make them **with the world**, while the player describes it and their
-character. In play the brief shows each rule in full (YOUR WORLD'S RULES), and
+character. In play the brief shows each rule and where it stands (YOUR WORLD'S RULES), and
 `gm-rule.sh` changes them and prints what follows; this skill isn't needed again.
 
 ## 1. Listening for rules

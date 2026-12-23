@@ -23,9 +23,11 @@ written to `rule-state.json` once it is set or changes. Holders use the facts' i
 ## What reads them
 
 - **The brief**, YOUR WORLD'S RULES (`world_rules.brief_lines`): the plain lines, then
-  each rule in full (summary, when, its cases, notes, results, its command) with the
-  character's, the world's and the factions' values, each with what it means now (the
-  results on, in words). Never cut.
+  each rule (summary, when, its cases, notes, its command) with the character's, the
+  world's and the factions' values, each with what it means now (the results on, in
+  words). Texts are never cut. Two lists are kept short, each with the command that shows
+  the rest: of a counter's other results the next one each way (`results_next`), and of the
+  cases from play the newest three.
 - **The cards**: a person's or a place's values, with the results on now
   (`holder_lines`).
 - **The header** (`gm-session.sh header`, `lib/header.py`): the world's and the

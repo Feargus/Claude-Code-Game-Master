@@ -58,6 +58,17 @@ def outcomes(store, clocks) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+def played_out(store, clocks) -> set[str]:
+    """The full clocks of `clocks` with nothing left to play: what waited on them has
+    fired and is resolved. One that nothing ever waited on isn't among them."""
+    lower = {str(k).lower(): k for k in (clocks or {})}
+    waited_on = {section: {lower.get(clock_of(t)[0].lower())
+                           for c in (store or {}).get(section) or [] for t in c.get("triggers") or []}
+                 for section in ("active", "resolved")}
+    return {name for name in waited_on["resolved"] - waited_on["active"] - {None}
+            if clocks[name].get("current", 0) >= clocks[name].get("max", 1)}
+
+
 def check_name(raw) -> str:
     """A new clock's short name, tidied (single spaces), or ValueError."""
     name = " ".join(str(raw or "").split())

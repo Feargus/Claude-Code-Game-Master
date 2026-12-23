@@ -11,6 +11,7 @@ import pytest
 
 from lib import world_rules as wr
 from lib.json_ops import JsonOperations
+from lib.session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGN = "dungeon-crawler-carl"
@@ -46,6 +47,26 @@ def test_cases_are_tidied_and_shown_under_the_when(dcc_world):
         "  Case: Noor reseals one cracked gland → no change: a symptom",
         "  Case: A crew replaces the valve bank feeding the Crown's doors → +1"]
     assert "  Now, the world: 3 (from 0 to 3: Sticky: doors seal on their own.)" in lines
+
+
+def test_of_the_cases_from_play_the_brief_shows_the_newest_three(dcc_world):
+    """The player's cases and the banned ones are all there; of the GM's own the newest
+    three, and the command that shows the rest."""
+    ops = _ops(dcc_world)
+    wr.define(ops, [{**SEALS, "cases": CASES + [BANNED]}])
+    for n in range(1, 4):
+        wr.add_case(ops, "Seals", f"Repair {n}", "+1")
+    brief = SessionManager(dcc_world).get_full_context()
+    assert all(c["case"] in brief for c in CASES + [BANNED])
+    assert "Repair 1 → +1" in brief and "more from play" not in brief
+    for n in range(4, 6):
+        wr.add_case(ops, "Seals", f"Repair {n}", "+1")
+    brief = SessionManager(dcc_world).get_full_context()
+    assert [n for n in range(1, 6) if f"Repair {n} → +1" in brief] == [3, 4, 5]
+    assert '\n  + 2 more from play: gm-rule.sh cases "Seals"\n' in brief
+    assert all(c["case"] in brief for c in CASES + [BANNED])
+    shown = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Seals")))
+    assert "Repair 1 → +1" in shown and "more from play" not in shown
 
 
 @pytest.mark.parametrize("cases, why", [

@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from lib.consequence_manager import ConsequenceManager
+from lib.session_manager import SessionManager
 from lib.threat_clocks import ThreatClockManager
 from lib.time_manager import TimeManager
 
@@ -47,6 +48,21 @@ def test_filling_the_clock_fires_its_outcome_once(dcc_world):
     m.update_time_clocks(datetime(2200, 1, 1))
     [outcome] = _doom(dcc_world)
     assert outcome["fired"]
+
+
+def test_a_full_clock_leaves_the_brief_once_it_has_played_out(dcc_world):
+    """While what it set off is open, the brief says that it is full; resolved, it is
+    history. One that set off nothing stays, until the GM removes it."""
+    m = ThreatClockManager(dcc_world)
+    m.add_clock("Floor Collapse", 2, advance_on="event", consequence=DOOM)
+    m.add_clock("Quiet", 1, advance_on="event")
+    m.advance("Floor Collapse", 2)
+    m.advance("Quiet", 1)
+    assert "clock Floor Collapse at 2/2: full" in SessionManager(dcc_world).get_full_context()
+    [outcome] = _doom(dcc_world)
+    ConsequenceManager(dcc_world).resolve(outcome["id"])
+    brief = SessionManager(dcc_world).get_full_context()
+    assert "clock Floor Collapse" not in brief and "clock Quiet at 1/1: full" in brief
 
 
 def test_time_passing_fires_the_clock_it_fills(dcc_world):

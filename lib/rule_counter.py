@@ -154,6 +154,19 @@ def outcomes(rule: dict[str, Any]) -> list[tuple[str, dict]]:
     return [(result_label(r), r) for r in rule.get("results") or []]
 
 
+def results_next(rule: dict[str, Any], standing) -> set[str]:
+    """The labels of the results next to where a holder stands, for each of `standing`
+    (holders' entries): the first that a higher value brings and the first that a lower
+    one does."""
+    low, high = rule["range"]
+    found: set[str] = set()
+    for stored in standing:
+        value, on = stored["value"], set(stored.get("on") or [])
+        for way in (range(value + 1, high + 1), range(value - 1, low - 1, -1)):
+            found |= next((new for v in way if (new := set(results_on(rule, v)) - on)), set())
+    return found
+
+
 def _result(rule, name) -> dict[str, Any]:
     return next(r for r in rule.get("results") or [] if result_label(r) == name)
 
@@ -293,8 +306,9 @@ def change_lines(json_ops, report: dict[str, Any], indent: str = "") -> list[str
 report_lines = change_lines
 
 
-def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
-    """The counter in full, with where it stands for `holders`."""
+def rule_lines(json_ops, rule: dict[str, Any], holders=None, brief: bool = False) -> list[str]:
+    """The counter in full, with where it stands for `holders`. `brief`: of its results
+    only what is next (what is on stands with the value), and how many more there are."""
     import world_rules
     low, high = rule["range"]
     hidden = "" if rule.get("known", True) else f"; {world_rules.HIDDEN}"
@@ -304,19 +318,48 @@ def rule_lines(json_ops, rule: dict[str, Any], holders=None) -> list[str]:
     if rule.get("notes"):
         lines.append(f"  Notes: {rule['notes']}")
     lines += _option_lines(rule)
-    for result in rule.get("results") or []:
-        off = f" (off only at {result['off_at']})" if "off_at" in result else ""
-        lines.append(f"  {result_label(result)}{off}: {result['text']}")
+    state = world_rules.load_state(json_ops)
+    everyone = {h: world_rules.entry(json_ops, rule, h, state)
+                for h in world_rules.holders_of(json_ops, rule, state)}
+    shown = everyone if holders is None else \
+        {h: world_rules.entry(json_ops, rule, h, state) for h in holders}
+    lines += _next_lines(rule, everyone, shown) if brief else \
+        [f"  {_in_full(result)}" for result in rule.get("results") or []]
     holder = "" if rule["held_by"] in (["player"], ["world"]) else ' "<holder>"'
     lines.append(f'  Command: gm-rule.sh change "{rule["name"]}"{holder} +N|-N')
-    state = world_rules.load_state(json_ops)
-    for holder in world_rules.holders_of(json_ops, rule, state) if holders is None else holders:
-        stored = world_rules.entry(json_ops, rule, holder, state)
-        on = "; ".join(f"{label}: {_result(rule, label)['text']}"
-                       for label in stored.get("on") or []) or "no result"
+    for holder, stored in shown.items():
         mark_ = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
         lines.append(f"  Now, {world_rules.holder_name(json_ops, holder)}: {stored.get('value')} "
-                     f"({on}){_extras(stored, rule)}{mark_}")
+                     f"({_on_now(rule, stored)}){_extras(stored, rule)}{mark_}")
+    return lines
+
+
+def _in_full(result: dict[str, Any]) -> str:
+    off = f" (off only at {result['off_at']})" if "off_at" in result else ""
+    return f"{result_label(result)}{off}: {result['text']}"
+
+
+def _on_now(rule: dict[str, Any], stored: dict[str, Any]) -> str:
+    """What is on for a holder: 'from 2: Intrusions.; from 6, off only at 2: Panicking.'"""
+    on = [_result(rule, label) for label in stored.get("on") or []]
+    return "; ".join(result_label(r) + (f", off only at {r['off_at']}" if "off_at" in r else "")
+                     + f": {r['text']}" for r in on) or "no result"
+
+
+def _next_lines(rule: dict[str, Any], everyone: dict, shown: dict) -> list[str]:
+    """The results next to where `everyone` stands, and how many more there are, but for
+    those on for a holder that is `shown`. Factions, people and places without a value
+    yet begin at the start."""
+    standing = list(everyone.values())
+    if set(rule["held_by"]) - {"player", "world"}:
+        standing.append(default(rule))
+    on = {label for stored in shown.values() for label in stored.get("on") or []}
+    rest = [r for r in rule.get("results") or [] if result_label(r) not in on]
+    next_ = results_next(rule, standing)
+    near = [r for r in rest if result_label(r) in next_]
+    lines = [f"  Next, {_in_full(r)}" for r in near]
+    if len(rest) > len(near):
+        lines.append(f'  + {len(rest) - len(near)} more: gm-rule.sh show "{rule["name"]}"')
     return lines
 
 
@@ -355,10 +398,9 @@ def holder_line(rule: dict[str, Any], stored: dict[str, Any]) -> str:
     """The counter on a person's or a place's card, with the results on now in full."""
     import world_rules
     low, high = rule["range"]
-    on = [f"{label}: {_result(rule, label)['text']}" for label in stored.get("on") or []]
     mark_ = "" if world_rules.is_known(rule, stored) else f" {world_rules.HIDDEN}"
     return (f"{rule['name']} {stored.get('value')} (counter {low}–{high}): "
-            + ("; ".join(on) or "no result") + _extras(stored, rule) + mark_)
+            + _on_now(rule, stored) + _extras(stored, rule) + mark_)
 
 
 def summary(rule: dict[str, Any], stored: dict[str, Any]) -> str:

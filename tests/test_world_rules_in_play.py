@@ -1,4 +1,4 @@
-"""The world's own rules in play: the brief shows them in full,
+"""The world's own rules in play: the brief shows them where they stand,
 the cards show a person's or a place's values, `gm-player.sh show` the character's (the
 header's: test_header.py)."""
 
@@ -49,7 +49,7 @@ def _rules_section(brief: str) -> str:
     return rest.split("\n--- ", 1)[0]
 
 
-def test_the_brief_shows_the_rules_in_full_once(dcc_world, ops):
+def test_the_brief_shows_the_rules_once(dcc_world, ops):
     wr.change(ops, "Bleed", by=4)
     wr.change(ops, "Patience", "faction:crawlers", by=-4)
     wr.change(ops, "Heat", "Carl", by=3)
@@ -65,6 +65,49 @@ def test_the_brief_shows_the_rules_in_full_once(dcc_world, ops):
     assert "Now, the world" not in section                  # 2 does nothing: no line (has_effect)
     assert "Carl" not in section                                       # people: on their cards
     assert 'values of people and places are on their cards (all: gm-rule.sh show "Heat")' in section
+
+
+AIR = {"name": "Air", "block": "counter", "held_by": "world", "range": [0, 5], "start": 4,
+       "summary": "The station's air.", "when": "A repair or a fire.",
+       "results": [{"from": 4, "text": "Sound."}, {"from": 0, "to": 3, "text": "Stale."},
+                   {"from": 0, "to": 2, "text": "Thin."}, {"from": 0, "to": 1, "text": "Choking."},
+                   {"from": 0, "to": 0, "text": "Failing."}]}
+
+
+def test_of_a_counters_results_the_brief_shows_what_is_on_and_what_is_next(dcc_world, ops):
+    """What is on stands with the value; then the next result each way, and the command
+    that shows the rest (gm-rule.sh show has them all)."""
+    wr.define(ops, [AIR])
+    air = _rules_section(_brief(dcc_world)).split("\nAir (", 1)[1]
+    assert "\n  Next, from 0 to 3: Stale.\n  + 3 more: gm-rule.sh show \"Air\"\n  Command:" in air
+    assert "Now, the world: 4 (from 4: Sound.)" in air and air.count("Sound.") == 1
+    assert "Thin." not in air
+    wr.change(ops, "Air", to=1)
+    air = _rules_section(_brief(dcc_world)).split("\nAir (", 1)[1]
+    assert "\n  Next, from 4: Sound.\n  Next, at 0: Failing.\n  Command:" in air    # all shown
+    assert "(from 0 to 3: Stale.; from 0 to 2: Thin.; from 0 to 1: Choking.)" in air
+    assert "\n  from 0 to 2: Thin.\n" in "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Air")))
+
+
+def test_what_is_next_is_worked_out_for_every_holder(dcc_world, ops):
+    """A faction, a person or a place that has no value yet begins at the start; a result
+    that is on for someone shown isn't said twice."""
+    assert "\n  Next, from 3: Patrols pass by more often.\n" in _rules_section(_brief(dcc_world))
+    assert "\n  Next, from 0 to 1: Warnings.\n" in _rules_section(_brief(dcc_world))
+    wr.change(ops, "Patience", "faction:crawlers", by=-4)
+    section = _rules_section(_brief(dcc_world))
+    assert "Now, The Crawlers: 1 (from 0 to 1: Warnings.)" in section
+    assert section.count("Warnings.") == 1
+
+
+def test_a_result_that_stays_on_says_when_it_goes_off(dcc_world, ops):
+    wr.define(ops, [{"name": "Panic", "block": "counter", "held_by": "player", "range": [0, 10],
+                     "summary": "Fear.", "when": "A fright.",
+                     "results": [{"from": 6, "off_at": 2, "text": "Panicking."}]}])
+    assert "Next, from 6 (off only at 2): Panicking." in _rules_section(_brief(dcc_world))
+    wr.change(ops, "Panic", to=6)
+    wr.change(ops, "Panic", to=4)
+    assert "Now, Tandy: 4 (from 6, off only at 2: Panicking.)" in _rules_section(_brief(dcc_world))
 
 
 def test_the_cards_show_a_holders_values(dcc_world, ops):
