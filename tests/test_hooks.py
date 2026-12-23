@@ -1,6 +1,6 @@
-"""The Claude Code settings: the one hook is the check before a shell command that the
-tools' output is read whole (test_read_output_whole.py). Nothing runs after a turn: recall reads the facts
-directly, so nothing needs refreshing."""
+"""The Claude Code settings: long output reaches the GM whole, and the one hook is the check
+before a shell command that the tools' output is read whole (test_read_output_whole.py).
+Nothing runs after a turn: recall reads the facts directly, so nothing needs refreshing."""
 
 import json
 from pathlib import Path
@@ -8,8 +8,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def settings() -> dict:
+    return json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+
+
+def test_a_long_brief_reaches_the_gm_whole():
+    """By default Claude Code hands over 30,000 characters of an output; of a longer one
+    the GM would see the first 2,000 (docs/conventions/output.md)."""
+    assert settings()["bashOutputMaxChars"] >= 100_000
+
+
 def test_settings_have_one_hook():
-    s = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    s = settings()
     assert list(s["hooks"]) == ["PreToolUse"]
     [entry] = s["hooks"]["PreToolUse"]
     assert entry["matcher"] == "Bash"

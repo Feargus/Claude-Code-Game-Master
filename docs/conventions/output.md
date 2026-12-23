@@ -9,7 +9,10 @@ conversion pass. "Where we are" at the end lists what is still to move.*
 The GM: a language model reading the output in its context. It reads all of it: `CLAUDE.md`
 tells it never to cut or silence the tools' output, and a hook
 (`.claude/hooks/read-output-whole.py`) refuses a command that pipes it into `head` or
-`tail` or sends it to `/dev/null`, before it runs.
+`tail` or sends it to `/dev/null`, before it runs. Claude Code cuts too: of an output longer
+than 30,000 characters the GM would get the first 2,000 and the name of a file. The brief of
+a longer campaign is over that, so `.claude/settings.json` raises the limit to 100,000
+(`bashOutputMaxChars`).
 
 That is fair only while **every line is useful to the GM**. A line is useful when it says
 what happened, something the GM doesn't know yet, or what to do next. Everything else is
