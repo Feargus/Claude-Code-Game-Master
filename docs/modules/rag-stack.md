@@ -10,7 +10,7 @@ Two independent retrieval paths over the same book. They do not share an index.
 | Storage | the campaign's `vectors/`: `chunks.json` (the texts) and `book.npz` (the vectors, 16-bit) | rebuilt in memory per instance, never persisted |
 | Embeddings | EmbeddingGemma-300m, the facts' model (`lib/embedder.py`, through the helper process) | **none by default** (see below) |
 | Returns | passage text, with cosine distances | pointers `{index, title, score}` |
-| Feeds | `/enhance`, `gm-search.sh` | [the Loremaster](campaign-memory.md) |
+| Feeds | `gm-search.sh`, what the book says of a person (`gm-npc.sh show`) or a place | [the Loremaster](campaign-memory.md) (`gm-lore.sh`, a first visit) |
 
 ## Indexing (rebuilt 2026-11-16)
 
@@ -22,8 +22,7 @@ characters, 303 pieces), longer for a big module.
 
 **Nothing that needs the index uses a half-done one.** `/import` waits for it
 (`gm-extract.sh wait`, up to 9 minutes a call, run again while it says so), and the readers
-refuse a half-indexed book with what to do: the search (`entity_enhancer.py`), the scene
-passages and the Loremaster.
+refuse a half-indexed book with what to do: the search (`book_search.py`) and the Loremaster.
 
 **A book is indexed once.** The finished index is kept in `world-state/book-index/<key>/`
 (the key: the book's text and how it is cut; not in git), and a later campaign from the
@@ -32,7 +31,7 @@ same book copies it in seconds.
 Pieces are embedded as documents and questions as queries (the model's own prompts). A
 search compares the question with every piece directly: a few thousand take milliseconds,
 so there is no database (this replaced chromadb and sentence-transformers). Distances are
-cosine distances, 1 − similarity, as before, so `entity_enhancer.py`'s thresholds stand.
+cosine distances, 1 − similarity.
 
 The pieces were 3,000 characters before: the model reads at most 512 tokens per text, so a
 quarter of each was lost.
@@ -62,14 +61,6 @@ which ran (`found_by`).
 novel drifts toward stat-block vocabulary. The content type is a **parameter with a
 `"literary"` default** — nothing infers it from the campaign, so a module import gets
 literary templating unless the caller says otherwise.
-
-## Enhancement drops rather than pads
-
-Wrong neighbours are worse than a thin sheet. An entity whose retrieved passages never
-name it gets **nothing attached** — reported as low-relevance, not written as enhanced.
-When that share of a batch is at or above `LOW_RELEVANCE_WARN_FRACTION` (0.25 of total),
-the summary prints a WARNING banner, lists the 0-name-bearing names, and the process
-exits non-zero. Retrieval queries with the entity's type, not the name alone.
 
 ## Related
 

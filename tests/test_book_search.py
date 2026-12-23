@@ -49,6 +49,12 @@ def test_a_book_is_cut_embedded_and_searched(book):
     assert 0 <= found["distances"][0] < found["distances"][1] <= 2     # cosine distances
 
 
+def test_a_heading_stays_with_the_text_under_it(tmp_path):
+    pieces = RAGExtractor(str(tmp_path), chunk_size=200, embedder=FakeEmbedder())._split_into_chunks(BOOK)
+    assert [p.split("\n")[0] for p in pieces] == ["Chapter 1", "Chapter 2", "Chapter 3"]
+    assert not any(p.rstrip().endswith(("Chapter 2", "Chapter 3")) for p in pieces)
+
+
 def test_indexing_resumes_where_it_stopped(book, monkeypatch):
     path, camp = book
     monkeypatch.setenv("GM_EMBEDDER", "off")               # no background job
@@ -84,25 +90,58 @@ def test_a_search_before_indexing_finishes_uses_what_is_done(book, monkeypatch):
     assert found["ids"] == [rows[0]["id"]]
 
 
-def test_the_enhancer_searches_the_book(book, monkeypatch, tmp_path):
-    """search_raw, which gm-search.sh uses."""
+def _campaign_with(path, tmp_path, embedder=None):
+    """A world whose active campaign was made from the book: (the world, the campaign)."""
     import json
-
-    from lib.entity_enhancer import EntityEnhancer
-    path, _ = book
     ws = tmp_path / "ws"
     camp = ws / "campaigns" / "c"
     camp.mkdir(parents=True)
     (ws / "active-campaign.txt").write_text("c")
-    for name in ("npcs.json", "locations.json", "facts.json"):
+    for name in ("npcs.json", "locations.json", "facts.json", "campaign-overview.json"):
         (camp / name).write_text(json.dumps({}))
-    RAGExtractor(str(camp), chunk_size=200, embedder=FakeEmbedder()).extract_from_document(path)
+    RAGExtractor(str(camp), chunk_size=200, embedder=embedder).extract_from_document(path)
+    (camp / "source").mkdir()
+    (camp / "source" / "current-document.txt").write_text(BOOK)
+    return ws, camp
+
+
+@pytest.fixture
+def installed(monkeypatch):
+    """As if the model's files were there; the fake embedder answers."""
+    import importlib
     monkeypatch.setenv("GM_EMBEDDER", "fake")
-    monkeypatch.setattr("lib.rag.vector_store.CampaignVectorStore.is_available",
-                        staticmethod(lambda: True))
-    passages = EntityEnhancer(str(ws)).search_raw("bread from the baker", n_results=1)
-    assert passages and "baker" in passages[0]["text"]
-    assert Path(camp, "vectors", "chunks.json").exists()
+    for module in ("lib.rag.vector_store", "rag.vector_store"):
+        monkeypatch.setattr(importlib.import_module(module).CampaignVectorStore, "is_available",
+                            staticmethod(lambda: True))
+
+
+def test_passages_come_clean_and_closest_first(book, tmp_path, installed):
+    from lib.book_search import _clean, excerpt, passages
+    _, camp = _campaign_with(book[0], tmp_path, FakeEmbedder())
+    [first] = passages(camp, "bread from the baker", 1)
+    assert "baker" in first["text"]
+    assert _clean("--- Page 12 ---\nThe sea.\n\n\n\nOceanofPDF.com The end.") == "The sea.\n\nThe end."
+    assert excerpt("one\ntwo  three", 7) == "one two..." and excerpt("short") == "short"
+
+
+def test_what_the_book_says_of_a_person_and_a_place(book, tmp_path, installed, monkeypatch):
+    """At the end of a person's sheet; of a place, in the brief the passages closest to it,
+    and on the first visit its chapter too."""
+    from lib.loremaster import scene_lines
+    from lib.npc_manager import NPCManager, book_lines
+    ws, camp = _campaign_with(book[0], tmp_path, FakeEmbedder())
+    manager = NPCManager(str(ws))
+    said = book_lines(manager, "the baker of the village")
+    assert said[1] == "What the book says of them:" and any("baker" in line for line in said[2:])
+    monkeypatch.setenv("GM_WORLD_STATE_BASE", str(ws))
+    first = "\n".join(scene_lines(camp, "The village bakery", arriving=True))
+    assert "The book's chapter on The village bakery, found by" in first
+    assert 'The whole chapter: bash tools/gm-lore.sh "The village bakery" --full' in first
+    assert "The book on The village bakery:" in first
+    assert scene_lines(camp, "The village bakery", arriving=True) == []           # a later visit
+    brief = "\n".join(scene_lines(camp, "The village bakery"))
+    assert "chapter on" not in brief and "The book on The village bakery:" in brief
+    assert scene_lines(tmp_path, "The village bakery") == []             # no book
 
 
 def _search(world, *words):
@@ -124,15 +163,7 @@ def test_the_command_searches_only_a_book(dcc_world):
 
 @pytest.mark.skipif(not CampaignVectorStore.is_available(), reason="needs the model files")
 def test_the_command_finds_a_passage_in_the_book(book, tmp_path):
-    import json
-    path, _ = book
-    ws = tmp_path / "ws"
-    camp = ws / "campaigns" / "c"
-    camp.mkdir(parents=True)
-    (ws / "active-campaign.txt").write_text("c")
-    for name in ("npcs.json", "locations.json", "facts.json"):
-        (camp / name).write_text(json.dumps({}))
-    RAGExtractor(str(camp), chunk_size=200, embedder=FakeEmbedder()).extract_from_document(path)
+    ws, _ = _campaign_with(book[0], tmp_path, FakeEmbedder())
     r = _search(ws, "bread from the baker", "-n", "1")
     assert r.returncode == 0, r.stderr
     assert "baker" in r.stdout
@@ -194,21 +225,14 @@ def test_the_loremaster_finds_the_chapter_by_meaning(book, monkeypatch):
     assert index.query("baker bread") and index.method == "keyword"
 
 
-def test_the_loremaster_refuses_a_half_indexed_book(book, monkeypatch, tmp_path):
-    import json
-
-    from lib.loremaster import Loremaster, LoremasterError
-    from lib.rag import vector_store
-    path, _ = book
-    ws = tmp_path / "ws"
-    camp = ws / "campaigns" / "c"
-    camp.mkdir(parents=True)
-    (ws / "active-campaign.txt").write_text("c")
-    (camp / "campaign-overview.json").write_text(json.dumps({}))
-    monkeypatch.setenv("GM_EMBEDDER", "off")
-    RAGExtractor(str(camp), chunk_size=200).extract_from_document(path)
-    import importlib  # the Loremaster imports it as rag.vector_store
-    for module in (vector_store, importlib.import_module("rag.vector_store")):
-        monkeypatch.setattr(module.CampaignVectorStore, "is_available", staticmethod(lambda: True))
-    with pytest.raises(LoremasterError, match="gm-extract.sh wait"):
+def test_a_half_indexed_book_is_refused_everywhere(book, tmp_path, installed, monkeypatch):
+    from lib.loremaster import Loremaster, scene_lines
+    from lib.npc_manager import NPCManager, book_lines
+    monkeypatch.setenv("GM_EMBEDDER", "off")                          # nothing gets indexed
+    ws, camp = _campaign_with(book[0], tmp_path)
+    monkeypatch.setenv("GM_EMBEDDER", "fake")
+    monkeypatch.setenv("GM_WORLD_STATE_BASE", str(ws))
+    with pytest.raises(ValueError, match="gm-extract.sh wait"):
         Loremaster(str(ws), book_text=BOOK)
+    for lines in (scene_lines(camp, "The moor", arriving=True), book_lines(NPCManager(str(ws)), "the keeper")):
+        assert "can't be looked up: The book is still being indexed" in lines[1]

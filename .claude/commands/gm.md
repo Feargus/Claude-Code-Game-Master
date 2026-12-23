@@ -139,16 +139,7 @@ bash tools/gm-npc.sh show "[name]"
 
 ### Using Source Material (GM-Internal)
 
-When `gm-session.sh context` or `move` runs in a campaign made from a book, it queries the book for the current location. The context appears as `[GM Context: ...]` in the tool output - this is for **your eyes only**, not the player's.
-
-**How to use GM Context:**
-- Read the context hints internally to understand the scene
-- Ground descriptions in source material tone and details
-- Reference specific sensory details from the original
-- Match NPC dialogue to their canonical voice
-- Capture the author's writing style and atmosphere
-
-**CRITICAL: Do NOT paste raw passages into narrative.** Synthesize them into natural scene descriptions.
+In a campaign made from a book, `gm-session.sh context` ends with the passages of the book closest to the place, and `move`, on the first visit to a place, with its chapter too. They are for **your eyes only**: ground the scene in their details, their tone and the way their people talk, in your own words. **Never paste a passage into the narration.**
 
 ---
 

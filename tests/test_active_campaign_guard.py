@@ -16,7 +16,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 # One state-reading verb per guarded wrapper.
 STATE_VERBS = [
     ("tools/gm-session.sh", "context"),
-    ("tools/gm-enhance.sh", "find", "Anyone"),
+    ("tools/gm-search.sh", "Anyone"),
 ]
 
 

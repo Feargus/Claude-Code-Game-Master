@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Preparing a book for play (gm-extract.sh): the campaign folder, the
-document's text kept in source/, the RAG index (vectors/) that gm-search.sh and
-gm-enhance.sh read, and chunk files the extractor agents read for the World
+document's text kept in source/, the index (vectors/) that gm-search.sh and gm-lore.sh
+read, and chunk files the extractor agents read for the World
 Index (/import, Step 5.5).
 
 No records are made from the book here: they are made when play walks toward
@@ -75,7 +75,7 @@ class AgentExtractor:
 
     def prepare_for_agents(self, filepath: str) -> dict[str, Any]:
         """
-        Extract text and vectorize document for agent extraction and /enhance.
+        Extract the text and index it, and write the chunk files the extractor agents read.
 
         Returns dict with:
         - document_name: Source document
@@ -131,8 +131,7 @@ class AgentExtractor:
             "extraction_method": "rag",
             "total_chunks": rag_metadata.get("total_chunks", 0),
             "total_chars": rag_metadata.get("total_chars", 0),
-            "chunk_size": rag_metadata.get("chunk_size", 3000),
-            "rag_stats": self._rag_extractor.get_stats()
+            "chunk_size": rag_metadata.get("chunk_size", 3000)
         }
 
         # Save metadata

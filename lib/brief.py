@@ -104,15 +104,9 @@ class Brief:
     def _section_play_style(self) -> list[str]:
         lines = []
         # --- Play style: only what differs from the defaults CLAUDE.md states ---
-        # (action menu on, no book inspiration). A line
-        # that only repeated CLAUDE.md cost 300 tokens a brief and drifted from it.
-        prefs = self.get_preferences()
-        if prefs.get("rag_inspiration", False):
-            lines.append("Inspiration: every beat (or every other beat), run "
-                         "`gm-search.sh \"<what's happening now>\"` and mine the "
-                         "returned passages for a concrete image, phrase, or sensory detail "
-                         "from the source. Synthesize — never paste raw passages.")
-        if not prefs.get("action_menu", True):
+        # (action menu on). A line that only repeated CLAUDE.md cost 300 tokens a brief and
+        # drifted from it.
+        if not self.get_preferences().get("action_menu", True):
             lines.append("Play style: action menu OFF — no numbered choices and no closing "
                          "question: the narration stops where the player could act. The player "
                          "drives freely. (Toggle: /gm choices on|off)")

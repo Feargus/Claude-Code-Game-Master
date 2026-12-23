@@ -554,12 +554,14 @@ def build_parser():
 
 def book_lines(manager: "NPCManager", name: str) -> list[str]:
     """What the source book says of someone, in a campaign made from one (/import)."""
-    if not (Path(manager.campaign_dir) / "vectors").is_dir():
+    import book_search
+    if not book_search.has_book(manager.campaign_dir):
         return []
-    from entity_enhancer import EntityEnhancer
-    passages = EntityEnhancer().search_raw(f"{name} personality dialogue background", 4)
-    return ["", "What the book says of them:",
-            *(f"  | {' '.join(p['text'][:250].split())}" for p in passages)] if passages else []
+    try:
+        found = book_search.passages(manager.campaign_dir, f"{name} personality dialogue background")
+    except book_search.BookError as error:
+        return ["", f"What the book says of them can't be looked up: {error}"]
+    return ["", "What the book says of them:", *(f"  | {book_search.excerpt(p['text'])}" for p in found)]
 
 
 def main():

@@ -35,7 +35,6 @@ class RAGExtractor:
         self.embedder = embedder
         self.vector_store = CampaignVectorStore(campaign_dir)
         self._document_name: str | None = None
-        self._extraction_metadata: dict = {}
 
     def extract_from_document(self, filepath: str, clear_existing: bool = False) -> dict[str, Any]:
         """Cut the document into pieces and store them; the vectors are made in the
@@ -63,12 +62,11 @@ class RAGExtractor:
                 [f"doc_{i:04d}" for i in range(len(chunks))])
             self.vector_store.set_source(key, self._document_name)
             indexing = self._index(len(chunks))
-        self._extraction_metadata = {
+        return {
             "source_file": str(filepath), "document_name": self._document_name,
             "extraction_date": datetime.now().isoformat(), "total_chars": len(raw_text),
             "total_chunks": len(chunks), "chunk_size": self.chunk_size, "indexing": indexing,
         }
-        return self._extraction_metadata
 
     def _index(self, pieces: int) -> str:
         if self.embedder is not None:
@@ -85,47 +83,6 @@ class RAGExtractor:
               "status); the pieces are stored and will be embedded once it is")
         return "waiting for semantic recall"
 
-    def query(
-        self,
-        query_text: str,
-        n_results: int = 20
-    ) -> list[dict]:
-        """
-        Query the vector store by semantic similarity.
-
-        Args:
-            query_text: Text to search for
-            n_results: Maximum number of results
-
-        Returns:
-            List of chunk dicts with 'text', 'metadata', 'distance'
-        """
-        from embedder import get_embedder
-        results = self.vector_store.query_by_text(
-            query_text,
-            self.embedder or get_embedder(),
-            n_results=n_results
-        )
-
-        # Format results
-        formatted = []
-        for i in range(len(results["documents"])):
-            formatted.append({
-                "text": results["documents"][i],
-                "metadata": results["metadatas"][i],
-                "distance": results["distances"][i] if results["distances"] else 0.0
-            })
-
-        return formatted
-
-    def get_stats(self) -> dict:
-        """Get current statistics."""
-        return {
-            "campaign_dir": str(self.campaign_dir),
-            "vector_store": self.vector_store.get_stats(),
-            "extraction": self._extraction_metadata,
-        }
-
     def _extract_text(self, filepath: Path) -> str:
         """Extract text from a document file."""
         from lib.content_extractor import ContentExtractor
@@ -139,7 +96,7 @@ class RAGExtractor:
 
         # Try to split by headers first (markdown or common patterns)
         header_pattern = r'^(?:#{1,3}\s+.+|[A-Z][A-Z\s]+:|Chapter \d+|PART [IVX]+)'
-        sections = re.split(f'({header_pattern})', text, flags=re.MULTILINE)
+        sections = re.split(f'(?={header_pattern})', text, flags=re.MULTILINE)   # each with its heading
 
         current_chunk = ""
 
@@ -190,32 +147,3 @@ class RAGExtractor:
 
         return chunks
 
-
-def main():
-    """CLI for RAG extraction."""
-    import json
-    import sys
-    import tempfile
-
-    if len(sys.argv) < 2:
-        print("Usage: rag_extractor.py <filepath> [campaign_dir]")
-        print("\nVectorizes a document for semantic search with /enhance.")
-        sys.exit(1)
-
-    filepath = sys.argv[1]
-    campaign_dir = sys.argv[2] if len(sys.argv) > 2 else tempfile.mkdtemp()
-
-    print(f"Document: {filepath}")
-    print(f"Campaign: {campaign_dir}")
-    print()
-
-    extractor = RAGExtractor(campaign_dir)
-    extractor.extract_from_document(filepath)
-
-    print("\n" + "=" * 50)
-    print("Stats:")
-    print(json.dumps(extractor.get_stats(), indent=2, default=str))
-
-
-if __name__ == "__main__":
-    main()

@@ -246,16 +246,11 @@ EOF
 When play walks toward a new name: `gm-search.sh "<name>"` for what the book
 says, then `gm-npc.sh create` or `gm-location.sh add`.
 
-Enhance **only** the people in this room (so they speak in the book's words):
+So that the people in this room speak as they do in the book, read what it says of each
+before writing their `voice`: `gm-npc.sh show "<Name>"` ends with it.
 
-```bash
-bash tools/gm-enhance.sh query "<Name>"
-bash tools/gm-enhance.sh apply "<Name>"
-```
-
-Do **not** run `gm-enhance.sh batch`. The one use of the `index-extractor` agent
-is the light roster below — sketches, not a gazetteer. A name with only a sketch
-means not on stage yet.
+The one use of the `index-extractor` agent is the light roster below: sketches, not a
+gazetteer. A name with only a sketch means not on stage yet.
 
 ---
 

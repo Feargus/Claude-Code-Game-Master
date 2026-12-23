@@ -18,7 +18,7 @@ A run, a job or a dungeon: a place the player will try to get into, through or o
 - **Site name** and what it is: who built it, who holds it now, why it matters.
 - **Size:** small (3–5 locations), medium (6–10), large (11–15).
 - **Must include:** locations the story already requires (the vault, the server core, the way in).
-- **Source passages**, if the campaign has a book. Query first: `bash tools/gm-enhance.sh query "<Site>" --type location -n 15`. Use the source's names and details exactly; improvise only the gaps.
+- **Source passages**, if the campaign has a book. Query first: `bash tools/gm-search.sh "<Site>" -n 15`. Use the source's names and details exactly; improvise only the gaps.
 
 ## Locations and connections
 

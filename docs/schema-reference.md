@@ -61,7 +61,7 @@ Most of these are created lazily — a campaign that was never imported has no `
   "session_count": 0,
 
   "story_spine": {"arc": ["ordered plot names"], "through_line": "string"},
-  "preferences": {"action_menu": true, "rag_inspiration": false},
+  "preferences": {"action_menu": true},
   "scene": {"location": "string", "present": ["NPC keys in the scene"], "listening": ["holder ids"]},
   "opened": "YYYY-MM-DDTHH:MM (when gm-session.sh opening set up the first scene)"
 }
@@ -95,9 +95,6 @@ A dictionary keyed by NPC name.
       "locations": ["location name"],
       "quests": ["quest name"]
     },
-    "context": ["canonical voice lines — verbatim source dialogue"],
-    "enhanced": false,
-    "enhanced_at": "ISO timestamp",
     "background": true,
     "is_party_member": false,
     "became_pc": false,
@@ -108,7 +105,7 @@ A dictionary keyed by NPC name.
                           "face": "", "eyes": "", "clothing": "", "gear": "",
                           "demeanor": "", "size": ""},
     "goal": "string", "current_mood": "neutral",
-    "voice": "string — how they SOUND (not their lines; those are `context`)",
+    "voice": "string — how they SOUND",
     "bonds": {},
     "stats": {"ac": null, "hp": 45, "cr": 3, "difficulty": "minion|standard|boss",
               "statless": false}
@@ -118,8 +115,6 @@ A dictionary keyed by NPC name.
 
 Notes:
 
-- **`context` vs `voice`** are routinely confused — `context` holds quotable lines;
-  `voice` describes the sound. See [NPC model](modules/npc-model.md).
 - **`tags.locations` is the only location field** (since 2026-08-13). A campaign imported
   earlier may still carry a legacy `location_tags` — migrate with
   `gm-npc.sh unify-tags`. See the tag-split gotcha.
@@ -127,8 +122,7 @@ Notes:
   npcs, locations, items and plots alike. It marks everything the importance ranking
   put below the top-N — a real entity the book named, kept whole on disk, just not part
   of the playable core. Absent means active; the key is omitted rather than set false.
-  It changes three things: `gm-enhance.sh batch` skips these entities (a RAG round-trip
-  each); `gm-npc.sh promote` clears the flag, because a party member is active by
+  It changes two things: `gm-npc.sh promote` clears the flag, because a party member is active by
   definition; and a background **plot** is left out of the scene context's STORY THREADS
   and of `gm-plot.sh threads`, which discloses how many it held back. It does **not**
   gate an NPC's presence in a scene — that is decided by `tags.locations` against the
@@ -177,9 +171,6 @@ bash tools/gm-npc.sh hp "Name" +3   # Heal
 | created | Yes | ISO timestamp when created |
 | tags | No | Object with `locations` and `quests` arrays |
 | events | No | Array of event objects |
-| context | No | Source passages for RAG enhancements |
-| enhanced | No | Flag when RAG enhancements applied |
-| enhanced_at | No | ISO timestamp when enhanced |
 | is_party_member | No | True if NPC is a party member |
 | character_sheet | No | Full character sheet if party member (see above)
 

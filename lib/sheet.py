@@ -18,8 +18,6 @@ they can rely on the structure.
     possessions  the player: credits, vehicles, lodging, stashes
     places       NPCs: usual (where they are usually found)
     progress     the player: level, xp, practice
-    source       NPCs from a book: passages (what the book says about them, for their
-                 voice), document, enhanced_at (gm-enhance.sh apply)
     status       state (alive or dead), cause, died_at, died_game_time, conditions,
                  goal (what they're after right now), party_member,
                  former_player_character
@@ -65,7 +63,6 @@ SECTIONS: dict[str, dict[str, str]] = {
     "items": {"gear": LIST, "inventory": LIST},
     "possessions": {"credits": INT, "vehicles": LIST, "lodging": LIST, "stashes": LIST},
     "places": {"usual": LIST},
-    "source": {"passages": LIST, "document": TEXT, "enhanced_at": TEXT},
     "progress": {"level": INT, "xp": INT, "practice": DICT},
     "status": {"state": TEXT, "cause": TEXT, "died_at": TEXT, "died_game_time": TEXT,
                "conditions": LIST, "goal": TEXT, "party_member": BOOL,
@@ -77,7 +74,7 @@ ALLOWED = {
     "player": ("identity", "look", "personality", "stats", "body", "items", "possessions",
                "progress", "status"),
     "npc": ("identity", "look", "personality", "stats", "body", "items", "possessions",
-            "places", "progress", "status", "source"),
+            "places", "progress", "status"),
     "mob": ("identity", "look", "stats", "body", "items"),
 }
 REQUIRED = {

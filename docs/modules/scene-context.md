@@ -48,7 +48,6 @@ KEY FACTS by category, and no session summary (the session log is gone).
 What the world remembers: `gm-note.sh find --like "<question>"`, by meaning
 ([recall](campaign-memory.md)). In a campaign made from a book, `gm-search.sh "<question>"`
 searches the book by meaning ([RAG stack](rag-stack.md)); without a book it is refused.
-`gm-enhance.sh query` is **not** a search — it takes an entity *name*.
 
 Who is here is one helper, `npcs_present` (`lib/entity_manager.py`): party members
 always, plus the NPCs on the **scene list** (`campaign-overview.json` → `scene`), which

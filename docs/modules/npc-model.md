@@ -6,23 +6,6 @@ An NPC in `npcs.json` is four things stacked on one key: a description, an **inn
 a **voice**, and — if promoted — a full **character sheet**. The stacking is additive by
 design, so an NPC extracted from a book with nothing but a name still loads.
 
-## `voice` and `context` are not the same field
-
-This trips people every time:
-
-| Field | Holds | Read by |
-|---|---|---|
-| `context` | **canonical voice lines** — verbatim dialogue from the source | `get_voice()` (`lib/npc_manager.py:274`) |
-| `voice` | a free-text *description* of how they speak | `get_inner_life()` |
-
-So "set the NPC's voice" is ambiguous: `set-inner` writes the description, while the
-quotable lines live in `context`, which the RAG enhancement pass populates.
-The session brief prints lines from `context` under the heading "NPC VOICES", so an NPC
-with a rich `voice` description but an empty `context` speaks no lines at all.
-
-`get_voice` is explicitly read-only and never mutates `context` — enhancement writes it,
-play only reads it.
-
 ## Inner life defaults
 
 `INNER_LIFE_FIELDS = ('goal', 'current_mood', 'voice', 'bonds')`, all optional,
@@ -62,4 +45,4 @@ the tag-split gotcha.
 ## Related
 
 - [Entity graph](entity-graph.md) — how NPC names resolve despite drift
-- [Book search](rag-stack.md) — what fills `context` with real dialogue
+- [Book search](rag-stack.md) — what the book says of someone, at the end of `gm-npc.sh show`

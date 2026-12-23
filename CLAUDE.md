@@ -150,7 +150,7 @@ later facts), ask the player out of character before narrating or noting it.
 
 ## Search Guide (which tool)
 - **Naming a new thing? Look for an existing record first.** The world's people, places, kinds of enemy and words are records, many of them sketches named but not yet met: `gm-npc.sh list`, `gm-location.sh list`, `gm-mob.sh list`, `gm-glossary.sh list`. A new one that matters later needs a way back into the story: a usual place, or a clock or consequence it is part of.
-- **A campaign made from a book:** search it before making a new face or place: `gm-search.sh "<name or question>"`, by meaning (`-n 8` for more passages). For a new or important scene, `gm-lore.sh "<location>" [--important]` gives a chapter brief from the book. `gm-enhance.sh query` takes an entity's name, not a question.
+- **A campaign made from a book:** search it before making a new face or place: `gm-search.sh "<name or question>"`, by meaning (`-n 8` for more passages). For a new or important scene, `gm-lore.sh "<location>" [--important]` gives the book's chapter that fits it.
 
 ## Specialist agents (spawn proactively, invisibly)
 site-architect (lays out a site before a run), plot-weaver (Async plot planning, above).

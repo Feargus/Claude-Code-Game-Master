@@ -21,8 +21,7 @@ the campaign file is a journal; the book is the world.
    approves it before anything is built on it.
 4. **The stage.** The `/create-character` interview (`gm-player.sh create`), then one
    room, the exits you can see, the people in it, and a plot whose hook will not
-   wait, written with `gm-session.sh opening`. Enhance only the people in this room.
-   Still not a fake session.
+   wait, written with `gm-session.sh opening`. Still not a fake session.
 5. **Play.** When someone new walks on, search the book for them, then
    `gm-npc.sh create`, then narrate. `move` already creates a blank destination; first visit
    already fires a lore brief.

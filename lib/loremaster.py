@@ -12,24 +12,24 @@ turn. (The voice-grounded synthesis of the brief is the model's job in /gm; this
 module owns the find/cache/gate/observe machinery + the source excerpt.)
 """
 
+import json
 import sys
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from book_search import BookError, excerpt, has_book, passages
 from entity_manager import EntityManager
 from rag.coarse_index import CoarseIndex
 
-
-class LoremasterError(RuntimeError):
-    """The brief can't be made yet. The message says what to do."""
+CACHE = "loremaster-cache.json"
 
 
 class Loremaster(EntityManager):
     def __init__(self, world_state_dir: str = None, book_text: str | None = None):
         super().__init__(world_state_dir)
-        self.cache_file = "loremaster-cache.json"
+        self.cache_file = CACHE
         self.index = CoarseIndex(**self._by_meaning())
         text = book_text if book_text is not None else self._load_book_text()
         if text:
@@ -38,7 +38,7 @@ class Loremaster(EntityManager):
     def _by_meaning(self) -> dict[str, Any]:
         """CoarseIndex's settings: by meaning when the book is indexed and semantic
         recall installed; keywords when the book has no index or recall is off.
-        Raises LoremasterError for a book whose indexing isn't finished."""
+        Raises BookError for a book whose indexing isn't finished."""
         if self.campaign_dir is None:
             return {}
         from rag.vector_store import CampaignVectorStore
@@ -46,7 +46,7 @@ class Loremaster(EntityManager):
         if not store.chunks() or not CampaignVectorStore.is_available():
             return {}
         if not store.complete():
-            raise LoremasterError(store.not_ready())
+            raise BookError(store.not_ready())
         return {"embedder": "meaning", "store": store}
 
     def _load_book_text(self) -> str:
@@ -114,57 +114,64 @@ class Loremaster(EntityManager):
         return self.index.load_chapter(pointers[0].get("index", -1)).get("text", "")
 
 
+def brief_lines(brief: dict[str, Any]) -> list[str]:
+    """A brief as the GM reads it: the chapter that fits a place best, and how it begins or,
+    with `chapter_text`, all of it."""
+    place = brief["location"]
+    if not brief["chapters"]:
+        return [f"The book has no chapter that fits {place}."]
+    best, *others = (c["title"] for c in brief["chapters"])
+    how = "by meaning" if brief["found_by"] == "meaning" else "by its words"
+    lines = [f"The book's chapter on {place}, found {how}: {best}"
+             + (f" (also close: {'; '.join(others)})" if others else "")]
+    if "chapter_text" in brief:
+        return [*lines, "", brief["chapter_text"]]
+    return [*lines, brief["grounded_excerpt"].strip(), f'The whole chapter: bash tools/gm-lore.sh "{place}" --full']
+
+
+def _looked_up(campaign_dir, place: str) -> bool:
+    """Whether the place has a brief already, without cutting the book into chapters."""
+    path = Path(campaign_dir) / CACHE
+    return path.exists() and place in json.loads(path.read_text(encoding="utf-8") or "{}")
+
+
 def scene_lines(campaign_dir, place: str, arriving: bool = False) -> list[str]:
-    """What the source book says of the place the party is at: passages close to it, and,
-    `arriving` there for the first time, its chapter. [] in a campaign made without a book."""
-    import json
-    folder = Path(campaign_dir)
+    """What the source book says of the place the party is at: the passages closest to it
+    and, when the party is `arriving`, its chapter; then only on the first visit, since the
+    GM has read them after that. [] in a campaign made without a book."""
+    if not place or not has_book(campaign_dir) or (arriving and _looked_up(campaign_dir, place)):
+        return []
     lines: list[str] = []
-    if arriving and (folder / "source" / "current-document.txt").exists():
-        cache = folder / "loremaster-cache.json"
-        if not cache.exists() or place not in json.loads(cache.read_text(encoding="utf-8") or "{}"):
-            try:
-                brief = Loremaster().brief_for(place)
-                lines += ["", f"The first visit, from the book (the whole chapter: bash tools/gm-lore.sh "
-                              f"\"{place}\" --full):", json.dumps(brief, indent=2)]
-            except LoremasterError:              # not indexed yet: the passages below say so
-                pass
-    if place and (folder / "vectors").is_dir():
-        from entity_enhancer import EntityEnhancer
-        passages = EntityEnhancer().scene_lines(place)
-        lines += ["", *passages] if passages else []
-    return lines
+    try:
+        if arriving:
+            lines += ["", *brief_lines(Loremaster().brief_for(place))]
+        found = passages(campaign_dir, f"{place.replace('#', ', ')} atmosphere inhabitants features", 3)
+    except BookError as error:
+        return [*lines, "", f"What the book says of {place} can't be looked up: {error}"]
+    return [*lines, "", f"The book on {place}:", *(f"  | {excerpt(p['text'])}" for p in found)]
 
 
 def build_parser():
     from cli_output import Parser
     parser = Parser(
-        "gm-lore.sh", "What the source book says of a place: its chapter, and an excerpt. For a campaign "
-                      "made from a book (/import). Kept for each place, so asking again costs nothing.")
+        "gm-lore.sh", "What the source book says of a place: the chapter that fits it, and how it begins. For "
+                      "a campaign made from a book (/import). Kept for each place, so asking again costs nothing.")
     parser.add_argument("location", nargs="+", metavar="place", help="a place, or what to look for")
-    parser.add_argument("--full", action="store_true", help="the whole chapter as well")
+    parser.add_argument("--full", action="store_true", help="the whole chapter")
     parser.add_argument("--important", action="store_true", help="read afresh, for a big moment")
     return parser
 
 
-def main():
-    import json
+def main() -> int:
+    from cli_output import emit_error
     args = build_parser().parse_args()
-
     try:
-        brief = Loremaster().brief_for(" ".join(args.location),
-                                       important=args.important, full=args.full)
-    except LoremasterError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        sys.exit(1)
-    if args.full and brief.get("chapter_text"):
-        meta = {k: v for k, v in brief.items() if k != "chapter_text"}
-        print(json.dumps(meta, indent=2))
-        print("\n--- FULL CHAPTER SPAN (ground the scene in this) ---")
-        print(brief["chapter_text"])
-    else:
-        print(json.dumps(brief, indent=2))
+        brief = Loremaster().brief_for(" ".join(args.location), important=args.important, full=args.full)
+    except BookError as error:
+        return emit_error(error)
+    print("\n".join(brief_lines(brief)))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

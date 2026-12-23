@@ -14,7 +14,7 @@ embedded so far, and says how far it is.
 
 A search compares the question with every piece directly; a few thousand pieces
 take milliseconds, so no database is needed. Distances are cosine distances
-(1 - similarity), the scale the thresholds that read them use (entity_enhancer.py).
+(1 - similarity).
 
     vector_store.py index <campaign folder>     the background job
     vector_store.py wait <campaign folder>      wait (up to 9 minutes) until it is done
@@ -61,13 +61,12 @@ def shared_dir(key: str) -> Path:
 class CampaignVectorStore:
     """The book's pieces and vectors for one campaign."""
 
-    def __init__(self, campaign_dir: str, collection_name: str = "document_chunks"):
+    def __init__(self, campaign_dir: str):
         # Guard the str(None) trap: a caller with no active campaign passes "None".
         if campaign_dir is None or str(campaign_dir) in ("", "None"):
             raise ValueError("CampaignVectorStore requires a real campaign dir (no active campaign?)")
         self.campaign_dir = Path(campaign_dir)
         self.vectors_dir = self.campaign_dir / "vectors"
-        self.collection_name = collection_name
         self._cache = None
 
     @staticmethod
@@ -149,27 +148,18 @@ class CampaignVectorStore:
 
     # ---------- searching ----------
 
-    def query_similar(self, query_embedding, n_results: int = 10, where: dict | None = None,
-                      where_document: dict | None = None) -> dict[str, Any]:
-        """The pieces closest to the query vector: {"ids", "documents", "metadatas",
-        "distances"}, closest first. `where`: metadata values that must match."""
+    def query_by_text(self, query_text: str, embedder, n_results: int = 10) -> dict[str, Any]:
+        """The pieces closest in meaning to a question: {"ids", "documents", "metadatas",
+        "distances"}, closest first."""
         import numpy as np
         _, vectors = self._vectors()
-        q = np.asarray(query_embedding, dtype=np.float32)
-        rows = [r for r in self.chunks() if r["id"] in vectors and all(
-            r.get("metadata", {}).get(k) == v for k, v in (where or {}).items())]
-        if where_document and "$contains" in where_document:
-            rows = [r for r in rows if where_document["$contains"] in r["text"]]
+        q = np.asarray(embedder.query(query_text), dtype=np.float32)
+        rows = [r for r in self.chunks() if r["id"] in vectors]
         scored = sorted(((1.0 - float(vectors[r["id"]] @ q), r) for r in rows),
                         key=lambda pair: pair[0])[:n_results]
         return {"ids": [r["id"] for _, r in scored], "documents": [r["text"] for _, r in scored],
                 "metadatas": [r.get("metadata", {}) for _, r in scored],
                 "distances": [d for d, _ in scored]}
-
-    def query_by_text(self, query_text: str, embedder, n_results: int = 10,
-                      where: dict | None = None) -> dict[str, Any]:
-        """As query_similar, the question embedded as a query."""
-        return self.query_similar(embedder.query(query_text), n_results=n_results, where=where)
 
     # ---------- counts ----------
 
@@ -177,13 +167,6 @@ class CampaignVectorStore:
         """Pieces that can be found (embedded)."""
         _, vectors = self._vectors()
         return sum(1 for r in self.chunks() if r["id"] in vectors)
-
-    def count_by_category(self) -> dict[str, int]:
-        counts = {}
-        for r in self.chunks():
-            cat = r.get("metadata", {}).get("category", "uncategorized")
-            counts[cat] = counts.get(cat, 0) + 1
-        return counts
 
     def progress(self) -> tuple[int, int]:
         """(pieces embedded, pieces in all)."""
@@ -224,7 +207,6 @@ class CampaignVectorStore:
         from embedder import MODEL_NAME
         source = CampaignVectorStore.__new__(CampaignVectorStore)
         source.campaign_dir, source.vectors_dir, source._cache = None, shared_dir(key), None
-        source.collection_name = self.collection_name
         if not source.complete() or source._vectors()[0] != MODEL_NAME:
             return False
         self.vectors_dir.mkdir(parents=True, exist_ok=True)
@@ -252,13 +234,6 @@ class CampaignVectorStore:
             with contextlib.suppress(FileNotFoundError):
                 (self.vectors_dir / name).unlink()
         self._cache = None
-
-    def get_stats(self) -> dict[str, Any]:
-        model, _ = self._vectors()
-        done, total = self.progress()
-        return {"collection_name": self.collection_name, "total_chunks": total,
-                "embedded_chunks": done, "model": model, "vectors_dir": str(self.vectors_dir),
-                "categories": self.count_by_category()}
 
 
 def _write(path: Path, text: str) -> None:
