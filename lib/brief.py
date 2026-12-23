@@ -271,15 +271,19 @@ class Brief:
         return (self.json_ops.load_json("consequences.json") or {}).get("active") or []
 
     def _section_wrong_beliefs(self) -> list[str]:
+        """What the character holds that is wrong or partial; apart from it, what they have
+        seen through since. That stays listed: a version can be wrong in something its
+        truth doesn't mention."""
         lines = []
-        wrong = self._wrong_beliefs()
-        if wrong:
-            name = ((self.json_ops.load_json("character.json") or {}).get("identity") or {}).get(
-                "name") or "The player character"
-            lines.append("")
-            lines.append(f"--- WHAT {name.upper()} GETS WRONG (narrate from the belief; "
-                         f"the truth is for you) ---")
-            lines += [f"- {w}" for w in wrong]
+        name = ((self.json_ops.load_json("character.json") or {}).get("identity") or {}).get(
+            "name") or "The player character"
+        still, seen_through = self._wrong_beliefs()
+        for head, rows in ((f"WHAT {name.upper()} GETS WRONG (narrate from the belief; the truth is for you)",
+                            still),
+                           (f"WHAT {name.upper()} HAS SEEN THROUGH (knows the truth by now: only what it "
+                            f"leaves open can still mislead)", seen_through)):
+            if rows:
+                lines += ["", f"--- {head} ---", *(f"- {row}" for row in rows)]
         return lines
 
     def _section_character(self) -> list[str]:
@@ -368,17 +372,18 @@ class Brief:
     # ==================== Private Helpers ====================
 
     def _wrong_beliefs(self):
-        """Lines for what the player character holds that is wrong or partial,
-        each with the truth beside it, so the GM narrates from the belief; a truth
-        printed above is named by its id."""
+        """(what the player character holds that is wrong or partial, what of it they have
+        seen through since), each line with the truth beside it, so the GM narrates from
+        the belief; a truth printed above is named by its id."""
         entries = fact_file.load(self.json_ops)
         by_id = {f.get('id'): f for f in entries}
-        out = []
+        out, known_better = [], []
         for f in entries:
             if 'player' not in (f.get('holders') or []) or f.get('truth') not in ('wrong', 'partial'):
                 continue
-            kind = "believes" if f['truth'] == 'wrong' else "knows only part"
-            line = f"{f.get('id')} ({kind}): {f.get('fact', '')}"
+            better = fact_file.seen_through(f, entries, ["player"])
+            kind = "" if better else " (believes)" if f['truth'] == 'wrong' else " (knows only part)"
+            line = f"{f.get('id')}{kind}: {f.get('fact', '')}"
             true = by_id.get(f.get('version_of'))
             shown = getattr(self, "shown_ids", set())
             if true and true.get('id') in shown:
@@ -388,6 +393,6 @@ class Brief:
                 shown.add(true.get('id'))
             shown.add(f.get('id'))
             self.shown_ids = shown
-            out.append(line)
+            (known_better if better else out).append(line)
             self.shown_texts = getattr(self, "shown_texts", []) + [f.get('fact', '')]
-        return out
+        return out, known_better

@@ -71,12 +71,14 @@ def test_set_items_party_and_show(world, capsys):
     manager = NPCManager(ws)
     manager.create_npc("Tod", "a mechanic", nowhere=True)
     assert manager.set_fields("tod", {"tells": "wipes his hands when he lies", "goal": "get out"})
-    assert manager.item("Tod", "add", "gear", "torque wrench")
+    assert manager.item("Tod", "add", "gear", "torque wrench: on loan from Ruth")
     assert manager.item("Tod", "add", "inventory", "a chip", concealed=False)
     assert manager.set_party("Tod", True)
     sheet = _npcs(camp)["Tod"]
     assert sheet["status"] == {"goal": "get out", "party_member": True}
-    assert sheet["items"] == {"gear": [{"name": "torque wrench"}], "inventory": [{"name": "a chip"}]}
+    assert sheet["items"] == {"gear": [{"name": "torque wrench", "note": "on loan from Ruth"}],
+                              "inventory": [{"name": "a chip"}]}
+    assert not manager.item("Tod", "add", "gear", "torque wrench (on loan from Ruth)")
     NoteManager(ws).add_fact("Tod trusts Lullaby now.", holders=["npc:Tod"],
                              about=["npc:Tod", "player"])
     capsys.readouterr()

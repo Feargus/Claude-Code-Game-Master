@@ -25,8 +25,8 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
   per plot: the plot's sentence says it, and LATEST shows what just happened. The secrets
   are what the GM must not forget, and can't search for without knowing they exist.
 - **IN NO PLOT**: the same three lists for what belongs to no open plot.
-- **CHARACTER** and **PARTY MEMBERS**; **WHAT <NAME> GETS WRONG** (the character's wrong
-  or partial beliefs, each with its truth).
+- **CHARACTER** and **PARTY MEMBERS**; **WHAT <NAME> GETS WRONG** (the character's wrong or
+  partial beliefs, each with its truth), and apart from it what they **HAVE SEEN THROUGH** since.
 - **THE WORLD**: what the player approved when it was made: the premise, the genre bend, the
   tone and the themes ([the world bible](world-bible.md)).
 - **YOUR WORLD'S RULES**, never cut.
@@ -40,8 +40,7 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
 - **LATEST**: the five newest facts not printed above, for picking up where play stopped;
   newer ones printed above (often on the place's card) are named by id first.
 
-A fact is printed once; later it is named by id ("also f12"). There is no `--full`, no
-KEY FACTS by category, and no session summary (the session log is gone).
+A fact is printed once; later it is named by id ("also f12").
 
 ## Which search tool
 

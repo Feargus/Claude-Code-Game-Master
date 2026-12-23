@@ -41,6 +41,13 @@ def as_list(data: Any, where: str = FILE) -> list[dict[str, Any]]:
         f"{where} is not a list of facts, so it can't be read.")
 
 
+def seen_through(version: dict[str, Any], facts: list[dict[str, Any]], who) -> bool:
+    """A wrong or partial version whose truth one of `who` (ids) holds too: they told it,
+    or have learned better since."""
+    truth = by_id(facts, version.get("version_of") or "") or {}
+    return bool({*who, "public"} & set(truth.get("holders") or []))
+
+
 def load(json_ops) -> list[dict[str, Any]]:
     """Every fact, oldest first. `json_ops` is a JsonOperations on the campaign's folder."""
     return as_list(json_ops.load_json(FILE, default=[]), str(json_ops.world_state_dir / FILE))

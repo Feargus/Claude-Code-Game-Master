@@ -133,13 +133,14 @@ def test_armor_cyberware_and_items(campaign):
         body={"armor": [{"name": "Long coat", "zones": {"chest": 1, "left_arm": 1}},
                         {"name": "Vest", "zones": {"chest": 2}}],
               "cyberware": [{"name": "Cybereye", "zone": "head", "effect": "zoom"}]},
-        items={"gear": ["pistol", {"name": "holdout", "concealed": True}],
+        items={"gear": ["pistol: her uncle's, pulls left", {"name": "holdout", "concealed": True}],
                "inventory": ["lockpicks"]})))
     armor = sheet["body"]["armor"]
     assert [a["name"] for a in armor] == ["Long coat", "Vest"]   # outermost first
     assert armor[1]["zones"]["chest"] == {"boxes": 2, "damage": 0}
     assert sheet["body"]["cyberware"][0]["boxes"] == 1
-    assert sheet["items"]["gear"] == [{"name": "pistol"}, {"name": "holdout", "concealed": True}]
+    assert sheet["items"]["gear"] == [{"name": "pistol", "note": "her uncle's, pulls left"},
+                                      {"name": "holdout", "concealed": True}]
     assert sheet["items"]["inventory"] == [{"name": "lockpicks"}]
 
 

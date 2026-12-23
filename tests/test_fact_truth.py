@@ -110,6 +110,33 @@ def test_the_brief_marks_and_lists_wrong_beliefs(message):
     assert "(knows only part): The guild pays in scrip." in section
 
 
+def test_what_the_character_has_seen_through_stands_apart(message):
+    """Once they hold the truth too, the belief isn't narrated from any more; it stays listed,
+    since a version can be wrong in something its truth doesn't mention."""
+    nm, true, wrong = message
+    still = nm.add_fact("The guild pays in scrip.", holders=["player"], truth="partial")
+    nm.tell(true, ["player"])
+    ctx = SessionManager(nm.world_state_dir).get_full_context()
+    i, j = ctx.index("GETS WRONG"), ctx.index("HAS SEEN THROUGH")
+    assert f"{still} (knows only part)" in ctx[i:j] and wrong not in ctx[i:j]
+    seen = ctx[j:ctx.index("\n---", j)]
+    assert "knows the truth by now" in seen
+    assert f"- {wrong}: The message names the drop: Pier 9 at midnight.  → truth" in seen
+
+
+def test_someone_who_told_the_lie_does_not_believe_it(message):
+    from tests.scene_helpers import put_in_scene
+    nm, true, wrong = message
+    put_in_scene(Path(nm.world_state_dir) / "campaigns" / CAMPAIGN, "Mordecai")
+    nm.tell(wrong, ["Mordecai"])
+    nm.tell(true, ["Mordecai"])
+    ctx = SessionManager(nm.world_state_dir).get_full_context()
+    scene = ctx[ctx.index("--- THE SCENE"):]
+    mordecai = scene[scene.index("\nMordecai"):]
+    assert "believes, wrongly or in part" not in mordecai
+    assert f"knows better (told it, or has seen through it): also {wrong} (above)" in mordecai
+
+
 def test_a_present_npc_who_believes_it_wrongly(message):
     from tests.scene_helpers import put_in_scene
     nm, true, wrong = message

@@ -21,7 +21,8 @@ installed, else by the place, the people present and recency):
     NPC card        the sheet: who they are and how to play them; their
                     attitudes (towards the player first); what they know that
                     the player doesn't; what they believe that is wrong or only
-                    part of the truth; what is true about them that they don't
+                    part of the truth, and what of that kind they know better (a lie
+                    of their own); what is true about them that they don't
                     know; and only a count of the other facts they share with the
                     player, who was told them already
 
@@ -260,14 +261,15 @@ class Cards:
         lines += [f"  rule: {line}" for line in world_rules.holder_lines(self.json_ops, nid)]
         from factions import knowers
         mine = knowers(nid, self.npcs)            # they know what their factions know
-        knows, wrong, about, shared = [], [], [], 0
+        knows, wrong, better, about, shared = [], [], [], [], 0
         for f in self.facts:
             if f.get("attitude"):
                 continue
             holders = f.get("holders") or []
             if mine & set(holders) or "public" in holders:  # public: known to everyone, them too
                 if f.get("truth") in ("wrong", "partial"):
-                    wrong.append(f)                   # play them from the belief
+                    (better if fact_file.seen_through(f, self.facts, mine)
+                     else wrong).append(f)            # play them from what they believe
                 elif {"player", "public"} & set(holders):
                     shared += 1
                 else:
@@ -278,6 +280,8 @@ class Cards:
                                  f"gm-note.sh find --held-by \"{nid}\" --hidden",
                                  hidden_is_given=True)
         lines += self._fact_list("believes, wrongly or in part", wrong,
+                                 f"gm-note.sh find --held-by \"{nid}\" --truth wrong")
+        lines += self._fact_list("knows better (told it, or has seen through it)", better,
                                  f"gm-note.sh find --held-by \"{nid}\" --truth wrong")
         lines += self._fact_list(
             "about them, they don't know", about, f"gm-note.sh find --about \"{nid}\"")

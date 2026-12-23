@@ -2,7 +2,8 @@
 another, moved whole so each exists once. A person gets it in the inventory unless
 --into gear or --concealed (on them, hidden); a place keeps it in sight unless
 --concealed. A place holds only what the story left or hid there, and its card
-lists it."""
+lists it. Its name is short and stays; its note says the rest, and goes where it
+goes; where in a place it lies is the place's, and ends when it is taken."""
 
 import json
 import os
@@ -60,26 +61,29 @@ def test_from_one_npc_to_another_and_back_to_the_player(ops):
 
 
 def test_left_or_hidden_at_a_place_and_on_its_card(ops):
-    assert give(ops, "Explorer's Pack", "player", "here", note="by the door") == \
+    assert give(ops, "Explorer's Pack", "player", "here", where="by the door") == \
         f"[SUCCESS] \"Explorer's Pack\" from Tandy to {HERE} (left there, by the door)"
-    give(ops, "Second Chance Coin", "player", HERE, concealed=True, note="under a loose brick")
+    describe(ops, "Second Chance Coin", "turns one roll, then it is spent")
+    give(ops, "Second Chance Coin", "player", HERE, concealed=True, where="under a loose brick")
     place = ops.load_json("locations.json")[HERE]
-    assert place["items"] == [{"name": "Explorer's Pack", "note": "by the door"},
-                              {"name": "Second Chance Coin", "concealed": True,
-                               "note": "under a loose brick"}]
+    coin = {"name": "Second Chance Coin", "note": "turns one roll, then it is spent"}
+    assert place["items"] == [{"name": "Explorer's Pack", "where": "by the door"},
+                              {**coin, "concealed": True, "where": "under a loose brick"}]
     card = "\n".join(Cards(ops).location_card(HERE, plots=False))
-    assert "Left here: Explorer's Pack (by the door)" in card
-    assert "Hidden here, found only by looking: Second Chance Coin (under a loose brick)" in card
-    give(ops, "Second Chance Coin", "here", "player")         # found: into the inventory
-    assert _player_items(ops)["inventory"] == [{"name": "Second Chance Coin",
-                                                "note": "under a loose brick"}]
+    assert "Left here: Explorer's Pack, by the door" in card
+    assert ("Hidden here, found only by looking: Second Chance Coin "
+            "(turns one roll, then it is spent), under a loose brick") in card
+    give(ops, "Second Chance Coin", "here", "player")         # found: into the inventory, note and all
+    assert _player_items(ops)["inventory"] == [coin]
     assert _names(ops.load_json("locations.json")[HERE]["items"]) == ["Explorer's Pack"]
 
 
 def test_a_place_without_a_hand_over(ops):
-    assert add_to_place(ops, "Bone Garden", "a rusted key", concealed=True,
-                        note="in the skull") == \
-        '[SUCCESS] "a rusted key" is hidden at Bone Garden (in the skull)'
+    assert add_to_place(ops, "Bone Garden", "a rusted key: opens the crypt", concealed=True,
+                        where="in the skull") == \
+        '[SUCCESS] "a rusted key" is hidden at Bone Garden, in the skull'
+    assert ops.load_json("locations.json")["Bone Garden"]["items"] == [
+        {"name": "a rusted key", "note": "opens the crypt", "concealed": True, "where": "in the skull"}]
     assert remove_from_place(ops, "Bone Garden", "key") == \
         '[SUCCESS] Removed "a rusted key" from Bone Garden'
     with pytest.raises(ItemError, match="No item 'key' at Bone Garden. Left there: nothing"):
@@ -91,6 +95,7 @@ def test_a_place_without_a_hand_over(ops):
     (("Maul", "player", "player"), "someone or somewhere else"),
     (("Maul", "player", "Bone Garden", "gear"), "A place has no gear or inventory"),
     (("Maul", "player", "Carl", "inventory", True), "The inventory is hidden anyway"),
+    (("Maul", "player", "Carl", None, False, "in his boot"), "--where is for a place"),
     (("Maul", "player", "Nobody At All"), "player, an NPC or a place"),
 ])
 def test_refusals_change_nothing(ops, args, message):
@@ -117,18 +122,39 @@ def test_the_commands(dcc_world, ops):
         [{"name": "a rusted key", "concealed": True}]
 
 
-def test_an_item_whose_state_changes_is_renamed_where_it_is(ops):
-    """The new key went live: renamed, not removed and added again, so it
-    stays the one item where it was, hidden as it was, with its note."""
+def test_a_new_name_leaves_the_rest_of_the_item_as_it_is(ops):
+    """Renamed, not removed and added again, so it stays the one item where it was, hidden
+    as it was, with its note."""
     give(ops, "Hunting Trap", "player", "Mordecai", concealed=True)
-    assert rename(ops, "hunting trap", "Hunting Trap (sprung)") == \
-        '[SUCCESS] "Hunting Trap" is now "Hunting Trap (sprung)" (Mordecai\'s gear)'
-    assert _npc_items(ops, "Mordecai")["gear"] == [{"name": "Hunting Trap (sprung)",
-                                                    "concealed": True}]
-    add_to_place(ops, "Bone Garden", "a rusted key", concealed=True, note="under a skull")
-    assert rename(ops, "a rusted key", "a bent key").endswith("(at Bone Garden)")
+    assert rename(ops, "hunting trap", "Bear trap") == \
+        '[SUCCESS] "Hunting Trap" is now "Bear trap" (Mordecai\'s gear)'
+    assert _npc_items(ops, "Mordecai")["gear"] == [{"name": "Bear trap", "concealed": True}]
+    add_to_place(ops, "Bone Garden", "a rusted key: opens the crypt", concealed=True, where="under a skull")
+    assert rename(ops, "a rusted key", "the crypt key").endswith("(at Bone Garden)")
     assert ops.load_json("locations.json")["Bone Garden"]["items"] == \
-        [{"name": "a bent key", "concealed": True, "note": "under a skull"}]
+        [{"name": "the crypt key", "note": "opens the crypt", "concealed": True, "where": "under a skull"}]
+
+
+@pytest.mark.parametrize("name", [
+    "Arc wrench (heavy, can stun)", "Override key, new and active",
+    "strip of sealant tape holding amber gel", "Riot shells [Saito-Vance issue]"])
+def test_a_name_that_says_more_than_what_it_is_is_refused(ops, name):
+    """What it does, its state, where it came from: the note's. Nothing is changed."""
+    stores = ("character.json", "npcs.json", "locations.json")
+    before = [ops.load_json(f) for f in stores]
+    for change in (lambda: rename(ops, "Maul", name), lambda: add_to_place(ops, HERE, name)):
+        with pytest.raises(ItemError, match="name is short.*are its note"):
+            change()
+    assert [ops.load_json(f) for f in stores] == before
+
+
+def test_an_item_with_a_long_old_name_still_changes_hands(ops):
+    """Only a new name is checked: what is on record moves as it is."""
+    char = ops.load_json("character.json")
+    char["items"]["gear"].append({"name": "Provenance rig: a battered slate (+2 Netrunning)"})
+    ops.save_json("character.json", char)
+    give(ops, "Provenance rig", "player", "Mordecai")
+    assert _names(_npc_items(ops, "Mordecai")["inventory"]) == ["Provenance rig: a battered slate (+2 Netrunning)"]
 
 
 def test_a_rename_is_refused_when_unclear_and_changes_nothing(ops):
@@ -151,22 +177,29 @@ def test_a_rename_is_refused_when_unclear_and_changes_nothing(ops):
 
 def test_the_rename_command(dcc_world, ops):
     r = subprocess.run(["bash", str(ROOT / "tools" / "gm-item.sh"), "rename", "Maul",
-                        "Maul (cracked)", "--with", "player"], capture_output=True, text=True,
+                        "Old Maul", "--with", "player"], capture_output=True, text=True,
                        env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
     assert r.returncode == 0, r.stderr
-    assert r.stdout == '[SUCCESS] "Maul" is now "Maul (cracked)" (Tandy\'s gear)\n'
+    assert r.stdout == '[SUCCESS] "Maul" is now "Old Maul" (Tandy\'s gear)\n'
 
 
 def test_an_items_note_is_changed_where_it_is(ops):
-    """Where in a place it is, or a word about it, changed in place; "" takes it off."""
-    add_to_place(ops, "Bone Garden", "a rusted key", concealed=True, note="under a skull")
-    assert describe(ops, "a rusted key", "in the moss by the gate") == (
+    """Its state, or where in a place it lies, changed in place; "" takes it off."""
+    add_to_place(ops, "Bone Garden", "a rusted key: opens the crypt", concealed=True, where="under a skull")
+    assert describe(ops, "a rusted key", "broken off in the lock") == (
+        '[SUCCESS] "a rusted key" (at Bone Garden): broken off in the lock (was: opens the crypt)')
+    assert describe(ops, "a rusted key", where="in the moss by the gate") == (
         '[SUCCESS] "a rusted key" (at Bone Garden): in the moss by the gate (was: under a skull)')
     assert ops.load_json("locations.json")["Bone Garden"]["items"] == [
-        {"name": "a rusted key", "concealed": True, "note": "in the moss by the gate"}]
+        {"name": "a rusted key", "note": "broken off in the lock", "concealed": True,
+         "where": "in the moss by the gate"}]
     give(ops, "Maul", "player", "Mordecai")
     assert describe(ops, "Maul", "cracked down the haft").endswith("(was: no note)")
     assert describe(ops, "Maul", "").endswith(": no note (was: cracked down the haft)")
     assert _npc_items(ops, "Mordecai")["inventory"] == [{"name": "Maul"}]
     with pytest.raises(ItemError, match="nothing was changed"):
         describe(ops, "Maul", "")
+    with pytest.raises(ItemError, match="--where is for a place"):
+        describe(ops, "Maul", where="in his boot")
+    with pytest.raises(ItemError, match="A new note, or --where"):
+        describe(ops, "Maul")

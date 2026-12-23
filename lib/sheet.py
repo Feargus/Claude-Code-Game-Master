@@ -228,6 +228,7 @@ def look_line(sheet: dict[str, Any]) -> str:
 # ---------- items ----------
 
 ITEM_PLACES = ("gear", "inventory")
+MAX_ITEM_WORDS, MAX_ITEM_CHARS = 4, 40         # of an item's name
 
 
 # Who has a mannerism and who a tell is drawn by lot, so that a habit the player notices
@@ -260,12 +261,45 @@ def to_give(name: str, npc: dict[str, Any]) -> list[str]:
             f'{command} --physique "..." --voice "..." --want "..."{flags}']
 
 
+def item_name(raw: Any) -> str:
+    """A new name for an item, tidied. SheetError when it says more than what it is."""
+    name = " ".join(str(raw or "").split())
+    if not name:
+        raise SheetError("An item needs a name.")
+    if (re.search(r"[()\[\]:;,]", name) or len(name.split()) > MAX_ITEM_WORDS
+            or len(name) > MAX_ITEM_CHARS):
+        raise SheetError(
+            f"An item's name is short and stays: one to {MAX_ITEM_WORDS} words, without brackets, "
+            f"commas or a colon. What it does, its state and where it came from are its note: "
+            f"\"Arc wrench: heavy, can deliver a stunning shock\". Got '{name}'.")
+    return name
+
+
+def new_item(value: Any, concealed: bool = False) -> dict[str, Any]:
+    """An item that is new, as the GM gives it: "<name>: <note>", a name alone, or
+    {"name", "note"?, "concealed"?}. Its name is checked; what is on record already is
+    read with `item`."""
+    if isinstance(value, dict):
+        entry = item(value)
+    else:
+        name, _, note = str(value or "").partition(": ")
+        entry = {"name": name, "note": note}
+    entry["name"] = item_name(entry["name"])
+    entry["note"] = " ".join(str(entry.get("note") or "").split())
+    if not entry["note"]:
+        del entry["note"]
+    if concealed:
+        entry["concealed"] = True
+    return entry
+
+
 def item(value: Any) -> dict[str, Any]:
-    """An item as stored: {"name", "concealed"?, "note"?}. A plain string is a name."""
+    """An item as stored: {"name", "note"?, "concealed"?}, and "where" in it for one at a
+    place (items.py). A plain string is a name."""
     if isinstance(value, str):
         return {"name": value}
     if isinstance(value, dict) and isinstance(value.get("name"), str) and value["name"]:
-        unknown = set(value) - {"name", "concealed", "note"}
+        unknown = set(value) - {"name", "concealed", "note", "where"}
         if unknown:
             raise SheetError(f"An item has a name, and may be concealed or have a note; "
                              f"not {', '.join(sorted(unknown))}.")

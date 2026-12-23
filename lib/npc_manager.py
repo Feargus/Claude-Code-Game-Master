@@ -257,14 +257,14 @@ class NPCManager(EntityManager):
         return True
 
     def item(self, name: str, action: str, place: str | None = None,
-             item_name: str | None = None, concealed: bool = False, note: str = "") -> bool:
+             item_name: str | None = None, concealed: bool = False) -> bool:
         key = self._npc_key(name)
         if not key:
             return False
         npcs = self._npcs()
         try:
             if action == "add":
-                entry = sheet_mod.add_item(npcs[key], place, item_name, concealed, note)
+                entry = sheet_mod.add_item(npcs[key], place, **sheet_mod.new_item(item_name, concealed))
                 message = f"[SUCCESS] Added \"{entry['name']}\" to {key}'s {place}"
             elif action == "remove":
                 entry = sheet_mod.remove_item(npcs[key], item_name, place)
@@ -523,9 +523,9 @@ def build_parser():
     p.add_argument('name', help="who")
     p.add_argument('item_action', choices=['add', 'remove'], help="they have it, or don't any more")
     p.add_argument('words', nargs='+', metavar="[gear|inventory] <item>",
-                   help='add: where they keep it, then its name (gear "a slim pistol"); remove: its name')
+                   help='add: where they keep it, then "<name>: <note>" (gear "slim pistol: two shots left"); '
+                        'remove: its name')
     p.add_argument('--concealed', action='store_true', help="hidden on them")
-    p.add_argument('--note', metavar="text", default='', help="a word about it")
     p = sub.add_parser('kill', help="they die: a fact, and what waited for their death",
                        description="They die. The death is a fact, by default here, now and known to the "
                                    "people present, and the consequences waiting for it fire.")
@@ -649,9 +649,9 @@ def main():
         words = args.words
         if args.item_action == 'add':
             if len(words) != 2 or words[0] not in sheet_mod.ITEM_PLACES:
-                print('[ERROR] item "<npc>" add gear|inventory "<item>" [--concealed]', file=sys.stderr)
+                print('[ERROR] item "<npc>" add gear|inventory "<name>: <note>" [--concealed]', file=sys.stderr)
                 sys.exit(1)
-            ok = manager.item(args.name, 'add', words[0], words[1], args.concealed, args.note)
+            ok = manager.item(args.name, 'add', words[0], words[1], args.concealed)
         elif len(words) == 2 and words[0] in sheet_mod.ITEM_PLACES:
             ok = manager.item(args.name, 'remove', words[0], words[1])
         else:

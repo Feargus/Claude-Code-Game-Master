@@ -396,9 +396,9 @@ def build_parser():
                                    "person's hands: gm-item.sh give.")
     p.add_argument('item_action', choices=['add', 'remove'], help="put it there, or take it away")
     p.add_argument('name', metavar="place", help="where")
-    p.add_argument('item', help="its name")
+    p.add_argument('item', help='add: "<name>: <note>" ("rusted key: opens the crypt"); remove: its name')
     p.add_argument('--concealed', action='store_true', help="hidden there")
-    p.add_argument('--note', metavar="text", default='', help="where in the place")
+    p.add_argument('--where', metavar="text", default='', help='where in the place ("behind the mirror")')
     p = sub.add_parser('show', help="a place's card: where it is, its exits, what a move there prints")
     p.add_argument('name', metavar="place", help="which")
     p = sub.add_parser('connections', help="a place's exits, in one line")
@@ -461,7 +461,7 @@ def main():
         import items
         try:
             print(items.add_to_place(manager.json_ops, args.name, args.item, args.concealed,
-                                     args.note) if args.item_action == 'add' else
+                                     args.where) if args.item_action == 'add' else
                   items.remove_from_place(manager.json_ops, args.name, args.item))
         except items.ItemError as error:
             print(f"[ERROR] {error}", file=sys.stderr)

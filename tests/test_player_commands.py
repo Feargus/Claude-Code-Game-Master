@@ -66,3 +66,20 @@ def test_spending_more_than_there_is_is_refused(dcc_world):
     result = _run(dcc_world, "gm-player.sh", "loot", "--credits=-5", "--items", "a key")
     assert result.returncode == 1 and "Loot is a gain" in result.stdout + result.stderr
     assert _credits(dcc_world) == 0 and "a key" not in json.dumps(_sheet(dcc_world).get("items", {}))
+
+
+def test_loot_and_items_take_a_short_name_and_a_note(dcc_world):
+    """"<name>: <note>" wherever something is new; a name that says more is refused, and
+    then nothing of the loot is kept."""
+    result = _run(dcc_world, "gm-player.sh", "loot", "--credits", "3", "--items",
+                  "Pump keycard: bent, opens the pump room", "9mm rounds")
+    assert result.returncode == 0, result.stderr
+    result = _run(dcc_world, "gm-player.sh", "item", "add", "gear", "Arc wrench: heavy, can deliver a shock")
+    assert result.returncode == 0 and result.stdout.startswith('[SUCCESS] Added "Arc wrench" to gear')
+    sheet = _sheet(dcc_world)
+    assert {"name": "Pump keycard", "note": "bent, opens the pump room"} in sheet["items"]["inventory"]
+    assert {"name": "9mm rounds"} in sheet["items"]["inventory"]
+    assert {"name": "Arc wrench", "note": "heavy, can deliver a shock"} in sheet["items"]["gear"]
+    refused = _run(dcc_world, "gm-player.sh", "loot", "--items", "Lighter", "a chip (Kuroda-Brandt, encrypted)")
+    assert refused.returncode == 1 and "name is short" in refused.stderr
+    assert _sheet(dcc_world) == sheet

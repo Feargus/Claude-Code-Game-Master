@@ -145,7 +145,7 @@ def build_character(data: dict[str, Any], campaign_dir) -> tuple[dict[str, Any],
         "status": {"state": "alive", "conditions": [], **(data.get("status") or {})},
     })
     try:
-        character["items"] = {place: [sheet_mod.item(i) for i in (data.get("items") or {}).get(place) or []]
+        character["items"] = {place: [sheet_mod.new_item(i) for i in (data.get("items") or {}).get(place) or []]
                               for place in sheet_mod.ITEM_PLACES}
         _body(character, data.get("body") or {})
         sheet_mod.check(character, "player")

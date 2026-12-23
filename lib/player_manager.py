@@ -317,9 +317,9 @@ class PlayerManager(EntityManager):
                 'current_credits': new}
 
     def item(self, action: str, place: str | None = None, name: str | None = None,
-             concealed: bool = False, note: str = "") -> dict[str, Any]:
-        """add (to gear or inventory), remove (by name, from `place` or either), move
-        (to the other place), list."""
+             concealed: bool = False) -> dict[str, Any]:
+        """add ("<name>: <note>", to gear or inventory), remove (by name, from `place` or
+        either), move (to the other place), list."""
         char = self._sheet()
         if not char:
             return {'success': False}
@@ -331,7 +331,7 @@ class PlayerManager(EntityManager):
                                           or "(nothing)"))
                 return {'success': True, 'items': char.get('items', {})}
             if action == 'add':
-                entry = sheet_mod.add_item(char, place, name, concealed, note)
+                entry = sheet_mod.add_item(char, place, **sheet_mod.new_item(name, concealed))
                 message = f"[SUCCESS] Added \"{entry['name']}\" to {place}"
             elif action == 'remove':
                 entry = sheet_mod.remove_item(char, name, place)
@@ -355,7 +355,7 @@ class PlayerManager(EntityManager):
         return {'success': True, 'items': char.get('items', {})}
 
     def apply_loot(self, items: list[str], credit_amount: int = 0) -> dict[str, Any]:
-        """Loot into the inventory, plus credits, in one save."""
+        """Loot ("<name>: <note>" each) into the inventory, plus credits, in one save."""
         char = self._sheet()
         if not char:
             return {'success': False}
@@ -364,8 +364,11 @@ class PlayerManager(EntityManager):
         if credit_amount < 0:
             return self._refuse("Loot is a gain: --credits can't be negative. Spending is "
                                 "gm-player.sh credits -N.")
-        for entry in items:
-            sheet_mod.add_item(char, 'inventory', entry)
+        try:
+            for new in items:
+                sheet_mod.add_item(char, 'inventory', **sheet_mod.new_item(new))
+        except sheet_mod.SheetError as error:
+            return self._refuse(f"{error} Nothing of the loot was kept.")
         if credit_amount:
             possessions['credits'] = before + credit_amount
         if not self._save_character(char):
@@ -440,7 +443,7 @@ def build_parser():
  "untrained": ["<a common skill they lack>"],
  "body": {"armor": [{"name": "Padded jacket", "zones": {"chest": 1, "left_arm": 1}}],
           "cyberware": [{"name": "Reflex wire", "zone": "chest", "effect": "quick starts"}]},
- "items": {"gear": ["burner phone", {"name": "holdout pistol", "concealed": true}],
+ "items": {"gear": ["<name>: <note>", {"name": "holdout pistol", "note": "two shots", "concealed": true}],
            "inventory": ["..."]},
  "possessions": {"credits": 20, "vehicles": ["..."], "lodging": ["..."]},
  "rules": {"<a world rule>": 1}}
@@ -462,14 +465,13 @@ EOF""")
     p.add_argument('item_action', choices=['add', 'remove', 'move', 'list'],
                    help="they have it, don't have it any more, or keep it elsewhere now; or list everything")
     p.add_argument('words', nargs='*', metavar="[[gear|inventory] <item>]",
-                   help='add: where they keep it, then its name (gear "a slim pistol"); remove and move: its '
-                        "name. gear: worn or within reach; inventory: packed away")
+                   help='add: where they keep it, then "<name>: <note>" (gear "slim pistol: two shots left"); '
+                        "remove and move: its name. gear: worn or within reach; inventory: packed away")
     p.add_argument('--concealed', action='store_true', help="hidden on them")
-    p.add_argument('--note', metavar="text", default='', help="a word about it")
     p.add_argument('--to', choices=sheet_mod.ITEM_PLACES, help="move: where to")
     p = sub.add_parser('loot', help="several items at once into the inventory, and credits")
     p.add_argument('--credits', type=int, metavar="N", default=0, help="how many they gain")
-    p.add_argument('--items', nargs='+', metavar="item", default=[], help="each item")
+    p.add_argument('--items', nargs='+', metavar="item", default=[], help='each "<name>: <note>"')
     p = sub.add_parser('credits', help="their credits: gained, spent or shown")
     p.add_argument('amount', nargs='?', metavar="+N|-N", help="gained or spent; without it: what they have")
 
@@ -557,8 +559,8 @@ def main():
         place = None
         if args.item_action == 'add':
             if len(words) != 2 or words[0] not in sheet_mod.ITEM_PLACES:
-                print('[ERROR] Usage: gm-player.sh item add gear|inventory "<item>" '
-                      '[--concealed] [--note "..."]', file=sys.stderr)
+                print('[ERROR] Usage: gm-player.sh item add gear|inventory "<name>: <note>" '
+                      '[--concealed]', file=sys.stderr)
                 sys.exit(1)
             place, words = words[0], words[1:]
         elif args.item_action == 'remove' and len(words) == 2 and words[0] in sheet_mod.ITEM_PLACES:
@@ -570,7 +572,7 @@ def main():
                   file=sys.stderr)
             sys.exit(1)
         result = manager.item(args.item_action, place or args.to, words[0] if words else None,
-                              args.concealed, args.note)
+                              args.concealed)
     elif args.action == 'loot':
         if not args.items and args.credits == 0:
             print("[ERROR] Provide --items and/or --credits", file=sys.stderr)
