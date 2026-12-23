@@ -103,7 +103,7 @@ Campaign data lives in `world-state/campaigns/`, which git ignores: **back it up
 | Folder | Contents |
 |---|---|
 | `CLAUDE.md` | The GM's always-loaded instructions. |
-| `.claude/skills/` | The rules, loaded when needed: `gm-skills` (rolls, attributes, skills), `gm-combat` (fights and wounds), `gm-conditions`, `gm-growth`, `gm-death`, `gm-sites`, `gm-social`, `gm-rules` (a world's own rules), `gm-craft` (narration). |
+| `.claude/skills/` | The rules, loaded when needed: `gm-skills` (rolls, attributes, skills), `gm-combat` (fights and wounds), `gm-conditions`, `gm-growth`, `gm-death`, `gm-sites`, `gm-social`, `gm-factions`, `gm-rules` (a world's own rules), `gm-craft` (narration). |
 | `.claude/commands/` | The slash commands (`/gm`, `/new-game`, `/create-character`, …). |
 | `.claude/agents/` | Helpers the GM starts by itself (plot threads, site layouts, book extraction). |
 | `tools/` | The shell commands the GM runs; each wraps a Python module in `lib/`. |

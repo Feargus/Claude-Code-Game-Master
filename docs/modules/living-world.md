@@ -35,8 +35,9 @@ moment it is recorded (`gm-location.sh add --exit`, or the opening's `path`), so
 one piece; a move writes none.
 
 So three weeks and ten minutes are not the same pressure: the GM passes how much time
-actually elapsed, a clock is full exactly when its due time arrives, and a full clock announces
-itself (`⚠ FULL — a dramatic beat is due`) in the tick output and the session brief.
+actually elapsed, a clock is full exactly when its due time arrives, and a full clock is
+announced by the consequences it fires (`[FIRED]`), or, if it brings nothing by itself, by a
+`[DO]` line.
 Clocks that must not move on the calendar are declared `advance_on: "event"` and only
 ever move by hand.
 

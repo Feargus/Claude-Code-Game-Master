@@ -145,21 +145,16 @@ def aimed(kind: str) -> bool:
 
 
 def turn_owed(kind: str, names: dict) -> tuple[str, str]:
-    """(who owes what, the command that plays it) for a drawn token of the bag.
-    `names`: factions.known()."""
+    """(who owes what, the command that plays it) for a drawn token of the bag; how to play
+    it is the gm-factions skill's. `names`: factions.known()."""
     if kind == JOKER:
         return "every faction owes a turn (a joker)", "bash tools/gm-faction.sh turn"
     if kind == PEOPLE:
-        return ("someone the character knows wants something (an ask)",
-                "when a moment fits: bash tools/gm-faction.sh ask")
-    fid = job_faction(kind)
-    if fid:
+        return "someone the character knows wants something (an ask)", "bash tools/gm-faction.sh ask"
+    if fid := job_faction(kind):
         return (f"{names.get(fid, {}).get('name', fid)} has a job for the character",
-                f"when a moment fits (in person, by message or by call), offer them a complex "
-                f"action for its plot, with a deadline: bash tools/gm-faction.sh job offer "
-                f"{fid} (the JSON after it: the action as in a turn, \"due\", \"how\")")
-    return (f"{names.get(kind, {}).get('name', kind)} owes a turn",
-            f"bash tools/gm-faction.sh turn --only {kind}")
+                f"bash tools/gm-faction.sh job offer {fid}")
+    return f"{names.get(kind, {}).get('name', kind)} owes a turn", f"bash tools/gm-faction.sh turn --only {kind}"
 
 
 def owed_lines(json_ops) -> list[str]:
@@ -170,10 +165,11 @@ def owed_lines(json_ops) -> list[str]:
         return []
     names = factions.known(json_ops)
     when = lambda o: o["at"].replace("T", " ") if o.get("at") else "?"    # noqa: E731
-    lines = [f"FACTION TURNS OWED ({len(queue)}; the world goes on: play them now, oldest first):"]
+    lines = [f"FACTION TURNS OWED ({len(queue)}; the world goes on: play them now, oldest first, by gm-factions):"]
     for o in queue:
         what, command = turn_owed(o["kind"], names)
-        lines.append(f"  {what}, drawn {when(o)}: {command}")
+        fits = ", when a moment fits" if aimed(o["kind"]) else ""
+        lines.append(f"  {what}, drawn {when(o)}{fits}: {command}")
     return lines
 
 

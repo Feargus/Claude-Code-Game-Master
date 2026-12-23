@@ -123,18 +123,18 @@ def test_each_turn_drawn_is_a_do_line_with_its_command(ops):
               "draws": [{"kind": "blank"}, {"kind": "meridian-group", "owed": True}]}
     assert brief(ops, report) == ""                        # not in the routine timeline
     assert owed_lines(ops, [{"at": at, "rules": [report]}]) == [
-        "[DO] Meridian Group owes a turn (drawn Fri 26 Oct 05:40); narrate what the character "
-        "would notice of it: bash tools/gm-faction.sh turn --only meridian-group"]
+        "[DO] Meridian Group owes a turn (drawn Fri 26 Oct 05:40); narrate what the character would "
+        "notice of it: bash tools/gm-faction.sh turn --only meridian-group (how: gm-factions)"]
     blanks = {**report, "draws": [{"kind": "blank"}]}
     assert owed_lines(ops, [{"at": at, "rules": [blanks]}]) == []
     jobs = {**report, "draws": [{"kind": "job:meridian-group", "owed": True},
                                 {"kind": "people", "owed": True}]}
     lines = owed_lines(ops, [{"at": at, "rules": [jobs]}])
-    assert lines[0].startswith("[DO] Meridian Group has a job for the character")
-    assert ("(drawn Fri 26 Oct 05:40): when a moment fits (in person, by message or by call), "
-            "offer them a complex action") in lines[0]
-    assert "notice" not in lines[0] and "bash tools/gm-faction.sh job offer meridian-group" in lines[0]
-    assert lines[1].endswith(": bash tools/gm-faction.sh ask")
+    assert lines == [
+        "[DO] Meridian Group has a job for the character (drawn Fri 26 Oct 05:40); when a moment fits: "
+        "bash tools/gm-faction.sh job offer meridian-group (how: gm-factions)",
+        "[DO] Someone the character knows wants something (an ask) (drawn Fri 26 Oct 05:40); when a "
+        "moment fits: bash tools/gm-faction.sh ask (how: gm-factions)"]
 
 
 def _owe(ops, *kinds):
@@ -164,8 +164,8 @@ def test_a_turn_still_owed_comes_back_a_job_at_a_move(ops):
     from lib.time_stops import still_owed_lines
     before = _owe(ops, "meridian-group", "job:meridian-group")
     assert still_owed_lines(ops, before) == [
-        "[DO] Still owed: Meridian Group owes a turn (drawn Fri 26 Oct 05:40); narrate what "
-        "the character would notice of it: bash tools/gm-faction.sh turn --only meridian-group"]
+        "[DO] Still owed: Meridian Group owes a turn (drawn Fri 26 Oct 05:40); narrate what the character "
+        "would notice of it: bash tools/gm-faction.sh turn --only meridian-group (how: gm-factions)"]
     fr.settle(ops, "meridian-group")                           # played: it doesn't come back
     assert still_owed_lines(ops, before) == []
 
@@ -180,8 +180,6 @@ def test_the_owed_command(ops, dcc_world):
         return subprocess.run(["bash", str(tool), *words], capture_output=True, text=True,
                               env=env).stdout
     assert run("owed") == "No faction turn is owed.\n"
-    assert run("owed", "--arrival") == ""                      # a move says nothing then
     _owe(ops, "meridian-group", "job:meridian-group")
     assert [ln[:40] for ln in run("owed").splitlines()] == [
         "[DO] Meridian Group owes a turn (drawn F", "[DO] Meridian Group has a job for the ch"]
-    assert run("owed", "--arrival").startswith("[DO] Meridian Group has a job for the character")

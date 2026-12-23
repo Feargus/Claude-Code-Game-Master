@@ -206,21 +206,20 @@ def brief(json_ops, report: dict[str, Any]) -> str:
 
 
 def do_line(names: dict, kind: str, at, still: bool = False) -> str:
-    """The [DO] line of a faction turn owed: who owes what, when it was drawn, and the
-    command that plays it; a faction's turn (or a joker's) with the reminder to
-    narrate what the character would notice of it, a job or an ask being for the
-    character already. `still`: it was owed before, and is still."""
+    """The [DO] line of a faction turn owed: who owes what, when it was drawn, the
+    command that plays it, and the skill that says how; a faction's turn (or a joker's)
+    with the reminder to narrate what the character would notice of it, a job or an ask
+    being for the character already. `still`: it was owed before, and is still."""
     import faction_rules
     what, command = faction_rules.turn_owed(kind, names)
-    notice = "" if faction_rules.aimed(kind) else "; narrate what the character would notice of it"
+    note = "when a moment fits" if faction_rules.aimed(kind) else "narrate what the character would notice of it"
     head = f"Still owed: {what}" if still else f"{what[0].upper()}{what[1:]}"
-    return f"[DO] {head} (drawn {stamp(at)}){notice}: {command}"
+    return f"[DO] {head} (drawn {stamp(at)}); {note}: {command} (how: gm-factions)"
 
 
 def owed_lines(json_ops, moments: list[dict[str, Any]], journey: bool = False) -> list[str]:
     """[DO] for each turn the faction bag drew in `moments`. On a journey a job or
-    an ask isn't one: the arrival lists them, for the new scene (gm-faction.sh
-    owed --arrival)."""
+    an ask isn't one: the arrival lists them, for the new scene (travel.py)."""
     import faction_rules
     import factions
     names = factions.known(json_ops)
@@ -238,8 +237,7 @@ def owed_lines(json_ops, moments: list[dict[str, Any]], journey: bool = False) -
 def still_owed_lines(json_ops, before: list[dict[str, str]]) -> list[str]:
     """[DO] Still owed: each faction's own turn (or a joker's) that was owed before
     time passed and still is, until it is played. A job or an ask comes back at a
-    move instead (gm-faction.sh owed --arrival): a moment that doesn't fit now
-    won't soon after."""
+    move instead (travel.py): a moment that doesn't fit now won't soon after."""
     import faction_rules
     import factions
     now = {(o["kind"], o.get("at")) for o in faction_rules.owed(json_ops)}

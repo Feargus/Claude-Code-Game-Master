@@ -58,6 +58,19 @@ def test_time_passing_fires_the_clock_it_fills(dcc_world):
     assert m.update_time_clocks(datetime(2187, 10, 28, 10, 0)) == {}
 
 
+def test_a_full_clock_is_announced_once(dcc_world, capsys):
+    """By what it fires; only one that brings nothing gets a line of its own."""
+    from lib.time_manager import print_clocks
+    TimeManager(dcc_world).set_time(datetime(2187, 10, 26, 10, 0))
+    m = ThreatClockManager(dcc_world)
+    m.add_clock("Pulse", 1, consequence=DOOM)
+    m.add_clock("Curfew", 1)
+    print_clocks(m.update_time_clocks(datetime(2187, 10, 28, 10, 0)))
+    out = capsys.readouterr().out
+    assert out.count("[FIRED] ") == 1 and "Pulse is full" not in out
+    assert "[DO] Curfew is full and brings nothing by itself" in out
+
+
 def test_a_clock_without_an_outcome_makes_none(dcc_world):
     before = len(_store(dcc_world).get("active", []))
     m = ThreatClockManager(dcc_world)

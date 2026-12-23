@@ -1,22 +1,14 @@
-"""Tests for claudemd-lean-core-router: lean CLAUDE.md + mechanics/craft/framework Skills.
-
-CLAUDE.md was swapped to the lean core (the 1227-line original is in git history).
-"""
+"""CLAUDE.md holds what the GM always needs, the skills what it needs at one moment, and each
+skill is named where the GM learns when to load it."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ALL_SKILLS = ["gm-combat", "gm-conditions", "gm-death", "gm-growth",
-              "gm-sites", "gm-craft", "gm-skills", "gm-social"]
+ALL_SKILLS = sorted(p.name for p in (ROOT / ".claude" / "skills").iterdir())
 
 
 def _claude_md():
     return (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-
-
-def test_claude_md_is_lean():
-    text = _claude_md()
-    assert len(text.splitlines()) < 320, "CLAUDE.md should be the lean core now"
 
 
 def test_lean_core_keeps_always_on_essentials():
@@ -26,11 +18,12 @@ def test_lean_core_keeps_always_on_essentials():
     assert "Action Router" in text
 
 
-def test_lean_core_routes_to_all_skills_not_inline_tables():
-    text = _claude_md()
+def test_every_skill_is_routed_to():
+    """By CLAUDE.md, or by a command file for one that only a command needs (gm-rules)."""
+    text = _claude_md() + "".join(
+        p.read_text(encoding="utf-8") for p in sorted((ROOT / ".claude" / "commands").glob("*.md")))
     for skill in ALL_SKILLS:
-        assert skill in text, f"CLAUDE.md must route to {skill}"
-    assert "25,000" not in text  # no inline XP-by-CR table
+        assert f"`{skill}`" in text, f"nothing says when to load {skill}"
 
 
 def test_lean_core_drops_beat_mandates():

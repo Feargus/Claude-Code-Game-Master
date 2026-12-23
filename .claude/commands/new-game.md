@@ -239,7 +239,7 @@ play.
    in the scene" is forgotten, since nothing brings them into the scene.
 3. **Each faction's first plot**, its plan: written from its values and impulses and
    where it stands (power, presence, relations, leader), with its plan clock, the true
-   plan as a fact it holds, and its portents, as the `/gm` command file says under "A
+   plan as a fact it holds, and its portents, as the `gm-factions` skill says under "A
    faction's plot". **A faction's plot touches the character only indirectly:** it
    plays out in a place they know or frequent, or reaches them or their people because
    it reaches many (a rent rise, a raid on their street, a sweep of their block). It is

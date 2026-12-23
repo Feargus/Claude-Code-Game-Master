@@ -139,4 +139,5 @@ def test_the_character_comes_before_the_cast_and_brings_the_main_plot():
     for later in ("## PHASE D — THE CHARACTER", "## PHASE E — THE CHARACTER'S WORLD"):
         assert new_game.index("## PHASE C — THE RULES AND THE FRAME") < new_game.index(later)
     assert "touches the character only indirectly" in new_game
-    assert "touches the character only indirectly" in (commands / "gm.md").read_text(encoding="utf-8")
+    skill = (ROOT / ".claude" / "skills" / "gm-factions" / "SKILL.md").read_text(encoding="utf-8")
+    assert "touches the character only indirectly" in skill

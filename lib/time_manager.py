@@ -342,8 +342,8 @@ def print_clocks(moved: dict[str, dict]) -> None:
     for name, clock in moved.items():
         print(f"Clock {name}: {clock['current']}/{clock['max']}"
               + (f" — {clock['text']}" if clock.get("text") else ""))
-        if clock["current"] >= clock["max"]:
-            print(f"⚠ {name} is FULL — a dramatic beat is due")
+        if clock["current"] >= clock["max"] and not clock.get("fired"):
+            print(f"[DO] {name} is full and brings nothing by itself: play what that means")
     print_fired([c for clock in moved.values() for c in clock.get("fired", [])])
 
 

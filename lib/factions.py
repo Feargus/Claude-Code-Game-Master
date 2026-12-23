@@ -587,17 +587,12 @@ def _cmd_job(m, args):
 
 def _cmd_owed(m, args):
     """The faction turns drawn and not played yet, oldest first, each a [DO] line with
-    its command. --arrival (gm-session.sh move): only the jobs and asks, for the new
-    scene, and nothing when there are none."""
+    its command."""
     import faction_rules
     from time_stops import _moment, do_line
     names = known(m.json_ops)
-    queue = [o for o in faction_rules.owed(m.json_ops)
-             if not args.arrival or faction_rules.aimed(o["kind"])]
-    if queue:
-        print("\n".join(do_line(names, o["kind"], _moment(o.get("at"))) for o in queue))
-    elif not args.arrival:
-        print("No faction turn is owed.")
+    lines = [do_line(names, o["kind"], _moment(o.get("at"))) for o in faction_rules.owed(m.json_ops)]
+    print("\n".join(lines) or "No faction turn is owed.")
 
 
 def _cmd_ask(m, args):
@@ -785,8 +780,7 @@ def build_parser():
     p.add_argument("spec", nargs="?", metavar="JSON", default="-", help="offer: " + JSON_AFTER)
     p = sub.add_parser("ask", help="a people token: one of the character's people, drawn at random, wants something")
     p.add_argument("--again", action="store_true", help="draw another, the first didn't fit")
-    p = sub.add_parser("owed", help="the turns drawn and not played yet, with their commands")
-    p.add_argument("--arrival", action="store_true", help="only the jobs and asks, for a new scene")
+    sub.add_parser("owed", help="the turns drawn and not played yet, with their commands")
     return parser
 
 

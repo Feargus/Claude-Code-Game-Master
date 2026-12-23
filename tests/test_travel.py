@@ -215,7 +215,7 @@ def test_time_stopping_in_the_minute_of_an_arrival_on_the_way(world):
     ws, camp = world
     ThreatClockManager(ws).add_clock("Tide", 1, due_in_minutes=20)
     out = _move(FLOORS, "--takes", "40m")
-    assert out.startswith(f"[STOPPED] At {STAIR}, on the way to {FLOORS}, 10:20 ") and "Tide is FULL" in out
+    assert out.startswith(f"[STOPPED] At {STAIR}, on the way to {FLOORS}, 10:20 ") and "[DO] Tide is full" in out
     assert _stands(camp) == (STAIR, "10:20")
     ThreatClockManager(ws).add_clock("Bell", 1, due_in_minutes=20)      # as it arrives at the end
     assert _move(FLOORS, "--takes", "20m").startswith(f"[SUCCESS] Moved to {FLOORS}, 10:40 ")
