@@ -336,7 +336,8 @@ class Opening:
         known_facts = self._character_knows(known)
 
         plot, hook = self._plot(spec)
-        developments = [dict(d) for d in spec.get("developments") or [] if isinstance(d, dict)]
+        from note_manager import with_plot
+        developments = [with_plot(dict(d)) for d in spec.get("developments") or [] if isinstance(d, dict)]
         if len(developments) != len(spec.get("developments") or []):
             raise OpeningError("Every development is a JSON object")
         for d in developments:                # they belong to the opening's plot

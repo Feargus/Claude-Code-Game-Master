@@ -199,7 +199,7 @@ class ConsequenceManager(EntityManager):
         """
         Pending consequences.
 
-        - No world_state  -> every active consequence (gm-consequence.sh check).
+        - No world_state  -> every active consequence (gm-consequence.sh list).
         - With world_state -> every consequence a state trigger MATCHES now, each
           annotated with `match_reason`.
 
@@ -1084,7 +1084,7 @@ Examples:
     group.add_argument("--clock-consequence", dest="clock_consequence", metavar="text",
                        help="what happens when it is full")
 
-    sub.add_parser("check", help="what waits, and what has fired and isn't resolved yet")
+    sub.add_parser("list", help="what waits, and what has fired and isn't resolved yet")
     sub.add_parser("tick", help="fire what matches the scene now; a move and passing time do it by themselves")
     p = sub.add_parser("fire", help="fire one by hand: what it waits for has happened")
     p.add_argument("id", help="the consequence (c12)")
@@ -1154,7 +1154,7 @@ def main():
         for line in event_lines(manager.campaign_dir, [f"consequence:{cid}"]):
             print(line)
 
-    elif args.action == 'check':
+    elif args.action == 'list':
         pending = manager.check_pending()
         if not pending:
             print("No pending consequences")

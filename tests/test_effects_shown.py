@@ -1,5 +1,5 @@
 """Pending consequences show their effects (what the script does when one fires),
-in the brief and in gm-consequence.sh check, so the GM sees that a firing starts a
+in the brief and in gm-consequence.sh list, so the GM sees that a firing starts a
 clock or spreads a fact before deciding anything about it."""
 
 import subprocess
@@ -45,6 +45,6 @@ def test_brief_and_check_show_effects(dcc_world):
             f"(3 segments, advanced by hand); tells {fid} to street.") in brief
     then = (f"when it fires, starts clock 'Vendetta' (3 segments, advanced by hand); "
             f"tells {fid} to street")
-    out = subprocess.run([sys.executable, str(ROOT / "lib" / "consequence_manager.py"), "check"],
+    out = subprocess.run([sys.executable, str(ROOT / "lib" / "consequence_manager.py"), "list"],
                          capture_output=True, text=True, cwd=str(Path(dcc_world).parent)).stdout
     assert f"  {cid} " in out and then in out

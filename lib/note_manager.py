@@ -22,6 +22,17 @@ BEAT_FIELDS = ("fact", "about", "not_about", "holders", "also", "secret", "truth
                "at", "nowhere", "plot", "when", "from")          # of a fact given as JSON
 
 
+def with_plot(item: dict) -> dict:
+    """A fact or a development given as JSON, with the plots named under "plots" in its
+    field "plot"."""
+    if "plots" not in item:
+        return item
+    named = []
+    for value in (item.get("plot"), item["plots"]):
+        named += [value] if isinstance(value, str) else list(value or [])
+    return {**{k: v for k, v in item.items() if k != "plots"}, "plot": list(dict.fromkeys(named))}
+
+
 def check_attitude(raw) -> tuple:
     """(attitude, '') or ('', why it was refused). An attitude is one or more
     adjectives, comma separated ("wary", "fond, exasperated"), never a sentence:
@@ -989,8 +1000,8 @@ class NoteManager:
     def beat(self, items) -> list:
         """Several facts of one beat at once, all checked before any is written.
 
-        Each item is a fact as `add` takes it (BEAT_FIELDS; "plot" is one plot's name or a
-        list, as `--plot` is on the command line, the opening and the world tick);
+        Each item is a fact as `add` takes it (BEAT_FIELDS; "plot", or "plots", is one
+        plot's name or a list, as in the opening and the world tick);
         `version_of` may name an earlier item of the same call as
         "#1", "#2", ... (a deception: the truth first, then the false impression
         the fooled one holds). Returns the new ids; raises ValueError and writes
@@ -1000,6 +1011,7 @@ class NoteManager:
             return None if value is None else [value] if isinstance(value, str) else list(value)
         if not isinstance(items, list) or not items:
             raise ValueError("A beat is a JSON list of facts.")
+        items = [with_plot(item) if isinstance(item, dict) else item for item in items]
         facts = fact_file.load(self.json_ops)
         errors = []
         for n, item in enumerate(items, 1):
@@ -1007,12 +1019,7 @@ class NoteManager:
             if not isinstance(item, dict) or not str(item.get("fact") or "").strip():
                 errors.append(f"{where} needs a \"fact\".")
                 continue
-            extra = set(item) - set(BEAT_FIELDS)
-            if "plots" in extra:
-                errors.append(f"{where}: the field is \"plot\" (one name, or a list), "
-                              f"as on the command line (--plot).")
-                extra.discard("plots")
-            if extra:
+            if extra := set(item) - set(BEAT_FIELDS):
                 errors.append(f"{where}: unknown field(s) {', '.join(sorted(extra))}.")
             _, _, more = self._about(item["fact"], as_list(item.get("about")),
                                      as_list(item.get("not_about")))
@@ -1234,7 +1241,7 @@ EOF
     p.add_argument("--like", metavar="question",
                    help="ranked by meaning, the best first (\"have we met a clown before?\"); --about, --at "
                         "and --plot then exclude nothing, they raise a fact's rank")
-    p.add_argument("--limit", type=int, metavar="N", default=10, help="how many at most (10); 0: all")
+    p.add_argument("-n", "--limit", type=int, metavar="N", default=10, help="how many at most (10); 0: all")
     p = sub.add_parser("recent", help="the newest facts")
     p.add_argument("count", type=int, metavar="N", nargs="?", default=10, help="how many (10)")
     return parser

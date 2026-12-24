@@ -78,8 +78,6 @@ def test_a_field_there_is_not_is_refused(dcc_world):
     before = _fact_texts(dcc_world)
     with pytest.raises(WorldTickError, match="unknown field.s. where, who .it has fact, holders, about"):
         WorldTick(dcc_world).apply([{"fact": "It rained.", "who": ["street"], "where": "here"}])
-    with pytest.raises(WorldTickError, match='the field is "plot"'):
-        WorldTick(dcc_world).apply([{"fact": "It rained.", "plots": ["The Descent"]}])
     assert _fact_texts(dcc_world) == before
 
 

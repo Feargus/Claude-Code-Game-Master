@@ -84,7 +84,7 @@ def test_cli(notes):
         return subprocess.run([sys.executable, str(ROOT / "lib" / "note_manager.py"), *args],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
 
-    r = run("find", "--about", "Seraphine", "--limit", "1")
+    r = run("find", "--about", "Seraphine", "-n", "1")
     assert r.returncode == 0, r.stderr
     assert r.stdout.startswith("f5 [2187-10-26 05:35] [WRONG; the truth is f2]")
     assert "+2 more" in r.stdout

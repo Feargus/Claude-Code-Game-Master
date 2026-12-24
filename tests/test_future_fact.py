@@ -127,7 +127,7 @@ def test_the_command(dcc_world):
     made = run("add", "The floor is closed", "--trigger-type", "on_time", "--match", "night",
                "--fact", "--holders", "street")
     assert made.returncode == 0, made.stderr
-    listed = run("check").stdout
+    listed = run("list").stdout
     assert "when it fires, becomes a fact, known to street" in listed
 
 

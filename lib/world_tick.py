@@ -47,9 +47,6 @@ class WorldTick:
             raise WorldTickError(f"{where} must be a JSON object")
         if not str(d.get("fact") or "").strip():
             raise WorldTickError(f"{where} needs a \"fact\": what happened off-screen")
-        if "plots" in d:
-            raise WorldTickError(f"{where}: the field is \"plot\" (one name, or a list), "
-                                 f"as on the command line (--plot).")
         if extra := set(d) - set(FIELDS):
             raise WorldTickError(f"{where}: unknown field(s) {', '.join(sorted(extra))} (it has "
                                  f"{', '.join(FIELDS)})")
@@ -135,8 +132,9 @@ class WorldTick:
         describes, and {"facts", "consequences", "clocks"} written. Raises
         WorldTickError and keeps nothing if any part is malformed or refused.
         """
-        from note_manager import NoteManager
+        from note_manager import NoteManager, with_plot
 
+        developments = [with_plot(d) if isinstance(d, dict) else d for d in developments]
         for i, d in enumerate(developments):
             self._check(d, i)
 

@@ -126,17 +126,17 @@ def test_open_plots_are_sorted_most_pressing_first(world):
 
 def test_plot_is_the_field_everywhere(world):
     """The command line says --plot; so do a beat's facts, the opening's and the
-    world tick's developments ("plot": a name or a list). "plots" is refused
-    with the right name, never silently dropped."""
-    from lib.world_tick import WorldTick, WorldTickError
+    world tick's developments ("plot": a name or a list). "plots" is the same field."""
+    from lib.world_tick import WorldTick
     notes = NoteManager(world)
     PlotManager(world).add("The Descent", "Down the stairs.")
     [fid] = notes.beat([{"fact": "The stairs creak.", "plot": "The Descent"}])
     assert notes._entry(_load(world, "facts.json"), fid)["plots"] == ["The Descent"]
-    with pytest.raises(ValueError, match='"plot"'):
-        notes.beat([{"fact": "The stairs groan.", "plots": ["The Descent"]}])
-    with pytest.raises(WorldTickError, match='"plot"'):
-        WorldTick(world).record([{"fact": "Far off, a door.", "plots": ["The Descent"]}])
+    [both] = notes.beat([{"fact": "The stairs groan.", "plots": ["The Descent"], "plot": "The Descent"}])
+    WorldTick(world).record([{"fact": "Far off, a door.", "plots": ["The Descent"]}])
+    facts = _load(world, "facts.json")
+    for fid in (both, facts[-1]["id"]):
+        assert notes._entry(facts, fid)["plots"] == ["The Descent"]
 
 
 def test_the_brief_is_ordered_by_plot(world):
