@@ -149,6 +149,8 @@ later facts), ask the player out of character before narrating or noting it.
 | The player stops for now (`/gm end`; a twist only on `/gm cliffhanger`) | for each plot that moved: `gm-plot.sh stands "<plot>" "<one sentence: where it stands now>"`. the plots and their facts are the record |
 **Always prefix with `bash tools/`.** **Read their output whole:** never cut or silence it (no `| head`, `| tail`, `| grep`, `>/dev/null`). It is short and written for you: the first line says what happened, the lines after it are what you need to act on (who learned a fact, what to check, what fired). A command that cuts it is refused before it runs.
 
+**One command per call,** so that the player can follow when they look in. The call's description says in a few words what it does, and gives away nothing the character doesn't know ("Roll the captain's answer", not "Roll whether the captain's lie holds"). **After a roll, a time step or a move, read the result before you send the next call:** what comes next depends on it.
+
 ## Search Guide (which tool)
 - **Naming a new thing? Look for an existing record first.** The world's people, places, kinds of enemy and words are records, many of them sketches named but not yet met: `gm-npc.sh list`, `gm-location.sh list`, `gm-mob.sh list`, `gm-glossary.sh list`. A new one that matters later needs a way back into the story: a usual place, or a clock or consequence it is part of.
 - **A campaign made from a book:** search it before making a new face or place: `gm-search.sh "<name or question>"`, by meaning (`-n 8` for more passages). For a new or important scene, `gm-lore.sh "<location>" [--important]` gives the book's chapter that fits it.
