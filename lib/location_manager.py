@@ -122,8 +122,9 @@ class LocationManager(EntityManager):
         """Why a new place reads like one that exists ('' if it doesn't): a close
         name (world_ids.close_names) or, once play has begun, a close meaning.
         Compared with the places it could be (sites.comparable). The rooms of a site
-        share where they are and what they are like, so a room needs
-        SAME_SITE_MEANING to read like another."""
+        share where they are and what they are like, so a room needs SAME_SITE_MEANING to
+        read like another, and is compared only with those something is known of: a site
+        being laid out has nothing yet that a second name would split."""
         import sites
         from world_ids import close_name_refusal
         refusal = close_name_refusal(ids.close_names(name, "location"), "location", name)
@@ -131,11 +132,22 @@ class LocationManager(EntityManager):
             return refusal
         from embedding_store import location_text
         from recall import SAME_MEANING, SAME_SITE_MEANING, close_in_meaning, meaning_refusal
-        needed = SAME_SITE_MEANING if sites.in_site(name) else SAME_MEANING
+        room = sites.in_site(name)
+        needed, known = (SAME_SITE_MEANING, self._known_of()) if room else (SAME_MEANING, None)
         hit = close_in_meaning(self.json_ops, "location", location_text(
             name, {"description": description, "position": position}),
-            among=lambda other: sites.comparable(other, name), needed=lambda other: needed)
+            among=lambda other: sites.comparable(other, name) and (known is None or other in known),
+            needed=lambda other: needed)
         return meaning_refusal("location", name, hit) if hit else ""
+
+    def _known_of(self) -> set[str]:
+        """The places something is known of: a fact happened there or is about them, or the
+        character is there."""
+        import facts as fact_file
+        overview = self.json_ops.load_json("campaign-overview.json") or {}
+        here = (overview.get("player_position") or {}).get("current_location", "")
+        ids = {cid for f in fact_file.load(self.json_ops) for cid in (f.get("at"), *(f.get("about") or []))}
+        return {here} | {cid.partition(":")[2] for cid in ids if cid and cid.startswith("location:")}
 
     def _key(self, name: str) -> str | None:
         """The key of a recorded place, found as `show` finds it: the full name (a

@@ -187,6 +187,8 @@ def test_a_room_reads_like_another_of_its_site_only_when_much_closer(tithonus,
     assert places.add_location("Bone Hall#Inquiry Office", "on the command deck", OFFICE)
     assert places.add_location("Inquiry Office", "on the command deck", OFFICE, exits=way)
     _open(tithonus)
+    happened = NoteManager(tithonus).add_fact
+    happened("The inspector asked her questions.", holders=["player"], at="Bone Hall#Inquiry Office")
     capsys.readouterr()
     assert places.add_location("Bone Hall#Hearing Room", "on the command deck", HEARING)  # 0.73
     assert not places.add_location("Bone Hall#Study", "on the command deck", OFFICE)     # the same
@@ -195,8 +197,23 @@ def test_a_room_reads_like_another_of_its_site_only_when_much_closer(tithonus,
     assert "reads like Inquiry Office" in capsys.readouterr().err
     for cell in ("Cell 1", "Cell 2"):              # one description, told apart by the number
         assert places.add_location(f"Bone Hall#{cell}", "in the cell block", CELL), cell
+    happened("Someone knocked on the wall.", holders=["player"], at="Bone Hall#Cell 1")
     assert not places.add_location("Bone Hall#Lockup", "in the cell block", CELL)
-    assert "reads like Bone Hall#Cell" in capsys.readouterr().err
+    assert "reads like Bone Hall#Cell 1" in capsys.readouterr().err
+
+
+def test_a_site_being_laid_out_may_have_rooms_that_read_alike(tithonus, capsys):
+    """Nothing is known of them yet that a second name would split. Once something
+    happened in one, or a fact is about it, the same room under another name is refused."""
+    from lib.location_manager import LocationManager
+    places, site = LocationManager(tithonus), "The Mirror Arrays"
+    for room in ("Inquiry Office", "Study", "Bureau"):
+        assert places.add_location(f"{site}#{room}", "on the command deck", OFFICE), room
+    for told in ({"at": f"{site}#Study"}, {"about": [f"location:{site}#Bureau"], "nowhere": True}):
+        NoteManager(tithonus).add_fact("Someone waits behind the desk.", holders=["player"], **told)
+        capsys.readouterr()
+        assert not places.add_location(f"{site}#Back Room", "on the command deck", OFFICE)
+        assert "reads like The Mirror Arrays#" in capsys.readouterr().err
 
 
 def test_before_the_opening_nothing_is_checked(tithonus):
