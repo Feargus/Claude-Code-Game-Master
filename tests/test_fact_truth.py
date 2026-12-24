@@ -124,6 +124,13 @@ def test_what_the_character_has_seen_through_stands_apart(message):
     seen = ctx[j:ctx.index("\n---", j)]
     assert "knows the truth by now" in seen
     assert f"- {wrong}: The message names the drop: Pier 9 at midnight.  → truth" in seen
+    more = [nm.add_fact(f"The message names Pier {n}.", holders=["player"], truth="wrong", version_of=true)
+            for n in range(4)]                                       # three that fit the scene, the rest by id
+    ctx = SessionManager(nm.world_state_dir).get_full_context()
+    j = ctx.index("HAS SEEN THROUGH")
+    seen = ctx[j:ctx.index("\n---", j)]
+    assert seen.count("→ truth") == 3 and "- +2 more: gm-note.sh show f" in seen
+    assert all(fid in seen for fid in [wrong, *more])
 
 
 def test_someone_who_told_the_lie_does_not_believe_it(message):

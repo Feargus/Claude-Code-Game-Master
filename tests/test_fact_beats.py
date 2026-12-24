@@ -141,6 +141,10 @@ def test_creating_an_npc_points_at_witness(world, capsys):
     out = capsys.readouterr().out
     assert 'Was Grey Coat here for what happened before (1 fact(s) at The Holding Pens)?' in out
     assert 'gm-note.sh witness "Grey Coat"' in out
+    NPCManager(ws).create_npc("Far Hand", "a ferryman", locations=["The Sanguine Ring"])   # found elsewhere
+    assert "here for what happened before" not in capsys.readouterr().out
+    NPCManager(ws).create_npc("Drifter", "nobody's man", nowhere=True)
+    assert "Was Drifter here for what happened before" in capsys.readouterr().out
 
 
 def test_cli(world):

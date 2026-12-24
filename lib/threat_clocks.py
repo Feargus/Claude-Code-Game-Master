@@ -58,6 +58,14 @@ def outcomes(store, clocks) -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+def due_times(json_ops) -> list[datetime]:
+    """When each time clock that still runs is due."""
+    return [datetime.strptime(c["due_at"], STORED_FORMAT)
+            for c in (json_ops.load_json("threat-clocks.json") or {}).values()
+            if c.get("advance_on", "time") == "time" and c.get("due_at")
+            and int(c.get("current", 0)) < int(c.get("max", 1))]
+
+
 def played_out(store, clocks) -> set[str]:
     """The full clocks of `clocks` with nothing left to play: what waited on them has
     fired and is resolved. One that nothing ever waited on isn't among them."""
@@ -422,7 +430,8 @@ def build_parser():
               "(gm-consequence.sh add ... --trigger-type on_clock --match \"<clock>:<segment>\"): signs "
               "on the way, and its outcome on the last one.")
     sub = parser.add_subparsers(dest="action")
-    sub.add_parser("list", help="every clock, the most urgent first")
+    p = sub.add_parser("list", help="the clocks, the most urgent first; those that have played out as a number")
+    p.add_argument("--all", action="store_true", help="those that have played out too")
     p = sub.add_parser("add", help="a new clock", description=(
         "A new clock. A time clock (the default) fills evenly as game time passes and is full when it "
         "is due (--due-in, --due; neither: one day per segment); an event clock (--on event) moves "
@@ -529,7 +538,11 @@ def main():
                     + (f", and what waited on it: {', '.join(removed)}" if removed else "")]
         else:
             out = m.get_clocks()
-            text = [m.render(out) if out else "No clocks yet (gm-clock.sh add)."]
+            over = set() if args.all else played_out(m.json_ops.load_json("consequences.json"), out)
+            shown = {name: clock for name, clock in out.items() if name not in over}
+            text = [m.render(shown)] if shown else [] if over else ["No clocks yet (gm-clock.sh add)."]
+            if over:
+                text.append(f"+{len(over)} played out (gm-clock.sh list --all)")
     except ValueError as error:
         refuse(str(error))
 

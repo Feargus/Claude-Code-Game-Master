@@ -171,6 +171,35 @@ def test_clocks_are_listed_most_urgent_first():
     assert ThreatClockManager.render(clocks).splitlines()[0].startswith("Raid:")
 
 
+def test_a_clock_that_has_played_out_is_only_counted(dcc_world):
+    """In gm-clock.sh list and in its plot; `list --all` shows it. One that is full, with its
+    outcome still to be played, stays listed."""
+    import os
+    import subprocess
+
+    from lib.consequence_manager import ConsequenceManager
+    from lib.plot_manager import PlotManager
+
+    def run(tool, *words):
+        return subprocess.run(["bash", str(Path(__file__).resolve().parent.parent / "tools" / tool), *words],
+                              capture_output=True, text=True, check=True,
+                              env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)}).stdout
+
+    PlotManager(dcc_world).add("Guard Post", "take the guard post", another=True)
+    m = ThreatClockManager(dcc_world)
+    for name in ("Raid", "Siege", "Retreat"):
+        m.add_clock(name, 1, advance_on="event", consequence=f"{name} begins.", plots=["Guard Post"])
+    m.advance("Raid")
+    m.advance("Siege")
+    raid = next(c["id"] for c in _active(dcc_world) if c["consequence"] == "Raid begins.")
+    ConsequenceManager(dcc_world).resolve(raid)
+    listed = run("gm-clock.sh", "list")
+    assert "Raid:" not in listed and "Siege: [●] 1/1 (on event)  full" in listed and "Retreat:" in listed
+    assert "+1 played out (gm-clock.sh list --all)" in listed and "Raid:" in run("gm-clock.sh", "list", "--all")
+    plot = run("gm-plot.sh", "show", "Guard Post")
+    assert "clock Raid" not in plot and "clock Siege: 1/1" in plot and "+1 clock played out" in plot
+
+
 def test_adding_a_clock_twice_is_refused_and_keeps_its_progress(dcc_world):
     """The name is compared without regard to case."""
     m = ThreatClockManager(dcc_world)

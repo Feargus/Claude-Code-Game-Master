@@ -382,9 +382,13 @@ class PlotManager(EntityManager):
             lines.append(f"outcome: {p['outcome']}")
         clocks = {n: c for n, c in (self.json_ops.load_json("threat-clocks.json") or {}).items()
                   if key in (c.get("plots") or [])}
-        for name, c in clocks.items():
-            lines.append(f"clock {name}: {c.get('current', 0)}/{c.get('max', 1)}")
+        from threat_clocks import played_out
         store = self.json_ops.load_json("consequences.json") or {}
+        over = played_out(store, clocks)
+        lines += [f"clock {name}: {c.get('current', 0)}/{c.get('max', 1)}"
+                  for name, c in clocks.items() if name not in over]
+        if over:
+            lines.append(f"+{len(over)} clock{'s' if len(over) > 1 else ''} played out")
         for c in store.get("active", []):
             if key in (c.get("plots") or []):
                 lines.append(f"consequence {c.get('id')}: {c.get('consequence', '')}")

@@ -113,17 +113,29 @@ def _dates(text: str, year: int) -> list:
     return found
 
 
-def _ahead(m: re.Match, now: datetime) -> bool:
-    """Whether a clock time lies more than AHEAD after `now`, that day ("four
-    o'clock" and "at 9" are whichever of 4 and 16, 9 and 21 comes next)."""
+def _times_of_day(m: re.Match) -> list[tuple[int, int]]:
+    """The times of day a clock time can mean ("four o'clock": 4 and 16; "at 9": 9 and 21)."""
     if m["hour"]:
         hours, minute = [int(m["hour"])], int(m["minute"])
     else:
         said = (m["bare"] or m["said"]).lower()
         hour = int(said) if said.isdigit() else _NUMBERS.split("|").index(said) + 1
         hours, minute = ([hour, hour + 12] if hour < 12 else [hour]), 0
-    return any(now.replace(hour=h, minute=minute) > now + AHEAD
-               for h in hours if h <= 23 and minute <= 59)
+    return [(h, minute) for h in hours if h <= 23 and minute <= 59]
+
+
+def _ahead(m: re.Match, now: datetime) -> bool:
+    """Whether a clock time lies more than AHEAD after `now`, that day."""
+    return any(now.replace(hour=h, minute=minute) > now + AHEAD for h, minute in _times_of_day(m))
+
+
+def _has_clock(words: str, due) -> bool:
+    """Whether a clock is `due` at the time of day these words name. A day alone
+    ("tomorrow") names none."""
+    times = [t for m in CLOCK_TIMES.finditer(words) for t in _times_of_day(m)]
+    times += [(hour, 0) for word, hour in (("noon", 12), ("midnight", 0))
+              if re.search(rf"\b{word}\b", words, re.IGNORECASE)]
+    return any((d.hour, d.minute) in times for d in due)
 
 
 def times_named(text: str, now: datetime | None = None) -> list[str]:
@@ -144,10 +156,11 @@ def times_named(text: str, now: datetime | None = None) -> list[str]:
     return list(dict.fromkeys(words for _, words in sorted(found)))
 
 
-def time_note(fact_id: str, text: str, plots=(), now: datetime | None = None) -> str:
-    """The [CHECK] text for a fact that names a time ahead of `now` (the game time),
-    or ''; the clock goes into the fact's plots."""
-    named = times_named(text, now)
+def time_note(fact_id: str, text: str, plots=(), now: datetime | None = None, due=()) -> str:
+    """The [CHECK] text for a fact that names a time ahead of `now` (the game time) at
+    which no clock is `due` (threat_clocks.due_times), or ''; the clock goes into the
+    fact's plots."""
+    named = [words for words in times_named(text, now) if not _has_clock(words, due)]
     if not named:
         return ""
     return (f"{fact_id} names a time ({', '.join(named)}): if it is a deadline or a meeting "
@@ -402,8 +415,9 @@ class NoteManager:
                                    skip=set(unaware) | self._dead(about_ids))
         if nobody:
             print(f"[CHECK] {nobody}")
+        from threat_clocks import due_times
         due = "" if happened else time_note(fact_id, fact, plot_keys,      # recorded late: past
-                                            current_time(self.json_ops))
+                                            current_time(self.json_ops), due_times(self.json_ops))
         if due:
             print(f"[CHECK] {due}")
         for note in version_notes:

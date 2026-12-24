@@ -157,7 +157,9 @@ class NPCManager(EntityManager):
     def _witness_hint(self, name: str) -> None:
         """A new NPC may have seen what happened here before they had a name (Lord
         Thane in the gallery, a guard who was a mob): point at gm-note.sh witness
-        when facts were recorded at the current location."""
+        when facts were recorded at the current location. Not for someone usually
+        found at another site."""
+        import sites
         from note_manager import NoteManager
         try:
             notes = NoteManager(self.base_dir) if self.base_dir else NoteManager()
@@ -165,7 +167,9 @@ class NPCManager(EntityManager):
             here = notes.find(at=place) if place else []
         except (RuntimeError, ValueError):
             return
-        if here:
+        usual = ((self._npcs().get(name) or {}).get("places") or {}).get("usual") or []
+        elsewhere = usual and not any(sites.same_site(where, place) for where in usual)
+        if here and not elsewhere:
             print(f"[CHECK] Was {name} here for what happened before ({len(here)} fact(s) at "
                   f"{place[9:]})? bash tools/gm-note.sh witness \"{name}\" [--from \"YYYY-MM-DD HH:MM\"] "
                   f"(--dry-run to see what they would learn)")

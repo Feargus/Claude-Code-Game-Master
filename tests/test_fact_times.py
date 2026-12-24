@@ -9,6 +9,7 @@ import pytest
 
 from lib.note_manager import NoteManager, times_named
 from lib.plot_manager import PlotManager
+from lib.threat_clocks import ThreatClockManager
 from lib.time_manager import TimeManager
 
 
@@ -60,6 +61,12 @@ def test_a_fact_that_names_a_time_gives_the_clock_command(dcc_world, capsys):
     assert (f'[CHECK] {fid} names a time (Thursday noon): if it is a deadline or a meeting '
             f'with no clock yet: bash tools/gm-clock.sh add "<name>" 1 --due '
             f'"YYYY-MM-DD HH:MM" --consequence "<what happens then>" --plot "Nausicaa"') in out
+    ThreatClockManager(dcc_world).add_clock("Hand-over", 1, due_at=datetime(2091, 11, 15, 12, 0))
+    capsys.readouterr()
+    nm.add_fact("Sable still wants the chip by Thursday noon.")       # a clock is due then
+    fid = nm.add_fact("Sable wants the chip at 12:00 tomorrow and the girl at 18:30.")
+    assert f"[CHECK] {fid} names a time (tomorrow, at 18:30):" in (out := capsys.readouterr().out)
+    assert out.count("names a time") == 1
     nm.add_fact("The crate was empty.")
     nm.add_fact("At 12:00 Rook bought noodles at a Mile stall.")      # its own moment
     nm.add_fact("Sable met the Director at noon.", when="2091-11-14 09:00")

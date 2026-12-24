@@ -51,6 +51,7 @@ class Brief:
                 "voice", "scene", "latest")
     SECRETS_PER_PLOT = 5     # what the character doesn't know, newest first
     LATEST = 5               # the newest facts not shown above
+    SEEN_THROUGH = 3         # what the character believed and knows better by now
 
     def __init__(self, session):
         self.session = session
@@ -256,8 +257,8 @@ class Brief:
 
     def _section_wrong_beliefs(self) -> list[str]:
         """What the character holds that is wrong or partial; apart from it, what they have
-        seen through since. That stays listed: a version can be wrong in something its
-        truth doesn't mention."""
+        seen through since, as far as it fits the scene. That stays listed: a version can be
+        wrong in something its truth doesn't mention."""
         lines = []
         name = ((self.json_ops.load_json("character.json") or {}).get("identity") or {}).get(
             "name") or "The player character"
@@ -358,14 +359,20 @@ class Brief:
     def _wrong_beliefs(self):
         """(what the player character holds that is wrong or partial, what of it they have
         seen through since), each line with the truth beside it, so the GM narrates from
-        the belief; a truth printed above is named by its id."""
+        the belief; a truth printed above is named by its id. What they have seen through:
+        those that fit the scene best, the rest by id."""
         entries = fact_file.load(self.json_ops)
         by_id = {f.get('id'): f for f in entries}
         out, known_better = [], []
-        for f in entries:
-            if 'player' not in (f.get('holders') or []) or f.get('truth') not in ('wrong', 'partial'):
+        held = [f for f in entries if 'player' in (f.get('holders') or [])
+                and f.get('truth') in ('wrong', 'partial')]
+        seen = [f for f in held if fact_file.seen_through(f, entries, ["player"])]
+        fit = self._scene().rank(seen) if len(seen) > self.SEEN_THROUGH else seen
+        rest = {f.get('id') for f in fit[self.SEEN_THROUGH:]}
+        for f in held:
+            if f.get('id') in rest:
                 continue
-            better = fact_file.seen_through(f, entries, ["player"])
+            better = f in seen
             kind = "" if better else " (believes)" if f['truth'] == 'wrong' else " (knows only part)"
             line = f"{f.get('id')}{kind}: {f.get('fact', '')}"
             true = by_id.get(f.get('version_of'))
@@ -379,4 +386,7 @@ class Brief:
             self.shown_ids = shown
             (known_better if better else out).append(line)
             self.shown_texts = getattr(self, "shown_texts", []) + [f.get('fact', '')]
+        if rest:
+            known_better.append(f"+{len(rest)} more: gm-note.sh show "
+                                + " ".join(f.get('id') for f in seen if f.get('id') in rest))
         return out, known_better
