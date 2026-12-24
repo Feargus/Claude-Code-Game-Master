@@ -43,9 +43,9 @@ def _stored(camp):
     return json.loads((camp / "world-bible.json").read_text(encoding="utf-8"))
 
 
-def test_the_test_campaigns_bible_is_complete(dcc_world):
-    wb = WorldBible(dcc_world)
-    assert wb.exists() and wb.bible["name"] == "Dungeon Crawler Carl"
+def test_the_test_campaigns_bible_is_complete(tithonus):
+    wb = WorldBible(tithonus)
+    assert wb.exists() and wb.bible["name"] == "Tithonus"
     assert (lacking(wb.bible), problems(wb.bible)) == ([], [])
 
 
@@ -108,16 +108,16 @@ def test_what_a_bible_still_lacks(campaign):
     assert lacking(_stored(camp)) == []
 
 
-def test_the_review_has_the_factions_and_the_worlds_own_rules(dcc_world):
+def test_the_review_has_the_factions_and_the_worlds_own_rules(tithonus):
     from lib import world_rules
     from lib.json_ops import JsonOperations
-    summary = WorldBible(dcc_world).review_summary()
-    assert summary["name"] == "Dungeon Crawler Carl" and summary["voice_style"]
-    assert summary["factions"] and summary["rules"] == []
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+    summary = WorldBible(tithonus).review_summary()
+    assert summary["name"] == "Tithonus" and summary["voice_style"]
+    assert "The Concord" in summary["factions"] and "Standing" in summary["rules"]
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     world_rules.define(ops, [{"name": "Viewers", "block": "counter", "held_by": "player",
                               "range": [0, 10], "summary": "The audience.", "when": "Spectacle."}])
-    assert WorldBible(dcc_world).review_summary()["rules"] == ["Viewers"]
+    assert WorldBible(tithonus).review_summary()["rules"][-1] == "Viewers"
 
 
 def test_the_command(campaign):

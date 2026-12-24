@@ -17,8 +17,9 @@ import pytest
 from lib.note_manager import NoteManager, fact_text
 from lib.session_manager import SessionManager
 from lib.world_tick import WorldTick, WorldTickError
+from tests.campaign_helpers import no_facts, no_plots, put_in_scene
 
-CAMPAIGN = "dungeon-crawler-carl"
+CAMPAIGN = "tithonus"
 
 
 def _fact(world, fid):
@@ -28,9 +29,12 @@ def _fact(world, fid):
 
 
 @pytest.fixture
-def message(dcc_world):
-    """The decryption example: the truth held by nobody, a misreading held by the player."""
-    nm = NoteManager(dcc_world)
+def message(tithonus):
+    """The decryption example: the truth held by nobody, a misreading held by the player.
+    No other facts and no plots, so that the brief shows these."""
+    no_facts(Path(tithonus) / "campaigns" / CAMPAIGN)
+    no_plots(Path(tithonus) / "campaigns" / CAMPAIGN)
+    nm = NoteManager(tithonus)
     true = nm.add_fact("The message names the drop: the back room, dawn.", secret=True)
     wrong = nm.add_fact("The message names the drop: Pier 9 at midnight.",
                         holders=["player"], truth="wrong", version_of=true)
@@ -73,7 +77,7 @@ def test_pointing_at_a_wrong_version_points_at_its_truth(message, capsys):
 
 def test_refusals(message, capsys):
     nm, true, wrong = message
-    rumour = nm.add_fact("Mordecai is a spy", truth="wrong")       # wrong, no truth behind
+    rumour = nm.add_fact("Pell is a spy", truth="wrong")       # wrong, no truth behind
     assert nm.add_fact("x", truth="partial", version_of=rumour) == ""
     assert "marked wrong" in capsys.readouterr().err
     assert nm.add_fact("x", truth="wrong", version_of="f9999") == ""
@@ -82,13 +86,13 @@ def test_refusals(message, capsys):
     assert nm.add_fact("x", truth="maybe") == ""
 
 
-def test_set_truth_later(dcc_world):
-    nm = NoteManager(dcc_world)
-    rumour = nm.add_fact("Mordecai is a spy.", holders=["street"])
+def test_set_truth_later(tithonus):
+    nm = NoteManager(tithonus)
+    rumour = nm.add_fact("Pell is a spy.", holders=["street"])
     entry = nm.set_truth(rumour, "wrong")                      # a wrong rumour needs no truth
     assert entry["truth"] == "wrong" and "version_of" not in entry
     assert "truth" not in nm.set_truth(rumour, "true")
-    true = nm.add_fact("Mordecai works for the guild.", secret=True)
+    true = nm.add_fact("Pell works for the guild.", secret=True)
     entry = nm.set_truth(rumour, "wrong", version_of=true)
     assert entry["version_of"] == true
     with pytest.raises(ValueError, match="their truth"):
@@ -102,7 +106,7 @@ def test_the_brief_marks_and_lists_wrong_beliefs(message):
     nm, true, wrong = message
     nm.add_fact("The guild pays in scrip.", holders=["player"], truth="partial")
     for n in range(5):                  # secrets that fit the scene better: the truth isn't shown above
-        nm.add_fact(f"Crate {n} is rigged.", secret=True, about=["location:Warehouse Street Level"])
+        nm.add_fact(f"Tank {n} is rigged.", secret=True, about=["location:The Helix Wards#Tank Hall"])
     ctx = SessionManager(nm.world_state_dir).get_full_context()
     assert ctx.count("The message names the drop: Pier 9 at midnight.") == 1       # printed once
     i = ctx.index("GETS WRONG")
@@ -134,47 +138,45 @@ def test_what_the_character_has_seen_through_stands_apart(message):
 
 
 def test_someone_who_told_the_lie_does_not_believe_it(message):
-    from tests.scene_helpers import put_in_scene
     nm, true, wrong = message
-    put_in_scene(Path(nm.world_state_dir) / "campaigns" / CAMPAIGN, "Mordecai")
-    nm.tell(wrong, ["Mordecai"])
-    nm.tell(true, ["Mordecai"])
+    put_in_scene(Path(nm.world_state_dir) / "campaigns" / CAMPAIGN, "Pell Mardi")
+    nm.tell(wrong, ["Pell Mardi"])
+    nm.tell(true, ["Pell Mardi"])
     ctx = SessionManager(nm.world_state_dir).get_full_context()
     scene = ctx[ctx.index("--- THE SCENE"):]
-    mordecai = scene[scene.index("\nMordecai"):]
-    assert "believes, wrongly or in part" not in mordecai
-    assert f"knows better (told it, or has seen through it): also {wrong} (above)" in mordecai
+    pell = scene[scene.index("\nPell Mardi"):]
+    assert "believes, wrongly or in part" not in pell
+    assert f"knows better (told it, or has seen through it): also {wrong} (above)" in pell
 
 
 def test_a_present_npc_who_believes_it_wrongly(message):
-    from tests.scene_helpers import put_in_scene
     nm, true, wrong = message
-    put_in_scene(Path(nm.world_state_dir) / "campaigns" / CAMPAIGN, "Mordecai")
-    nm.tell(wrong, ["Mordecai"])
+    put_in_scene(Path(nm.world_state_dir) / "campaigns" / CAMPAIGN, "Pell Mardi")
+    nm.tell(wrong, ["Pell Mardi"])
     ctx = SessionManager(nm.world_state_dir).get_full_context()
     # printed above, under what the player gets wrong; the card names it by id
     scene = ctx[ctx.index("--- THE SCENE"):]
-    mordecai = scene[scene.index("\nMordecai"):]
-    assert f"believes, wrongly or in part: also {wrong} (above)" in mordecai
+    pell = scene[scene.index("\nPell Mardi"):]
+    assert f"believes, wrongly or in part: also {wrong} (above)" in pell
 
 
-def test_world_tick_plants_a_lie(dcc_world):
-    nm = NoteManager(dcc_world)
+def test_world_tick_plants_a_lie(tithonus):
+    nm = NoteManager(tithonus)
     true = nm.add_fact("The guild bombed the depot.", secret=True)
-    applied = WorldTick(dcc_world).apply([
+    applied = WorldTick(tithonus).apply([
         {"fact": "A gas leak destroyed the depot.", "holders": ["public"],
          "truth": "wrong", "version_of": true}])
-    assert _fact(dcc_world, applied[0]["fact"])["truth"] == "wrong"
+    assert _fact(tithonus, applied[0]["fact"])["truth"] == "wrong"
     rumour = nm.add_fact("The depot was haunted.", truth="wrong")
     with pytest.raises(WorldTickError, match="marked wrong"):
-        WorldTick(dcc_world).apply([{"fact": "y", "truth": "wrong", "version_of": rumour}])
+        WorldTick(tithonus).apply([{"fact": "y", "truth": "wrong", "version_of": rumour}])
 
 
-def test_cli(dcc_world):
+def test_cli(tithonus):
     root = Path(__file__).resolve().parent.parent
     run = lambda *a: subprocess.run(  # noqa: E731
         [sys.executable, str(root / "lib" / "note_manager.py"), *a],
-        capture_output=True, text=True, cwd=str(Path(dcc_world).parent))
+        capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     r = run("add", "The drop is at dawn", "--secret")
     true = r.stdout.split("[SUCCESS] Recorded ")[1].split()[0]
     r = run("add", "The drop is at midnight", "--holders", "player",
@@ -187,34 +189,34 @@ def test_cli(dcc_world):
     assert r.returncode == 1 and "their truth" in r.stderr
 
 
-def test_a_secret_is_marked_wherever_its_text_shows(dcc_world):
+def test_a_secret_is_marked_wherever_its_text_shows(tithonus):
     assert fact_text({"fact": "x", "holders": []}) == "[SECRET] x"
     assert fact_text({"fact": "x", "holders": ["player"]}) == "x"
-    nm = NoteManager(dcc_world)
+    nm = NoteManager(tithonus)
     nm.add_fact("The vault code is 0451.", secret=True)
-    ctx = SessionManager(dcc_world).get_full_context()
+    ctx = SessionManager(tithonus).get_full_context()
     assert "[SECRET] The vault code is 0451." in ctx              # IN NO PLOT
 
 
 def test_a_fact_the_player_does_not_hold_is_marked():
-    assert fact_text({"fact": "x", "holders": ["npc:Mordecai", "street"]}) == "[HIDDEN FROM PLAYER] x"
-    assert fact_text({"fact": "x", "holders": ["npc:Mordecai", "public"]}) == "x"
-    assert fact_text({"fact": "x", "holders": ["player", "npc:Mordecai"]}) == "x"
+    assert fact_text({"fact": "x", "holders": ["npc:Pell Mardi", "street"]}) == "[HIDDEN FROM PLAYER] x"
+    assert fact_text({"fact": "x", "holders": ["npc:Pell Mardi", "public"]}) == "x"
+    assert fact_text({"fact": "x", "holders": ["player", "npc:Pell Mardi"]}) == "x"
 
 
-def test_a_truth_printed_above_is_named_by_id(dcc_world):
+def test_a_truth_printed_above_is_named_by_id(tithonus):
     from lib.plot_manager import PlotManager
-    PlotManager(dcc_world).add("The Drop", "find where the guild drops its scrip")
-    nm = NoteManager(dcc_world)
-    true = nm.add_fact("The guild drops its scrip in the back room.", holders=["npc:Mordecai"],
+    PlotManager(tithonus).add("The Drop", "find where the guild drops its scrip")
+    nm = NoteManager(tithonus)
+    true = nm.add_fact("The guild drops its scrip in the back room.", holders=["npc:Pell Mardi"],
                        plots=["The Drop"])
     wrong = nm.add_fact("The guild drops its scrip at Pier 9.", holders=["player"],
                         truth="wrong", version_of=true)
-    ctx = SessionManager(dcc_world).get_full_context()
+    ctx = SessionManager(tithonus).get_full_context()
     assert f"{wrong} (believes): The guild drops its scrip at Pier 9.  → truth: {true} (above)" in ctx
     assert ctx.count("The guild drops its scrip in the back room.") == 1
 
 
-def test_nothing_to_report_is_no_line(dcc_world):
+def test_nothing_to_report_is_no_line(tithonus):
     """No conditions: no line saying so (docs/conventions/output.md)."""
-    assert "Conditions:" not in SessionManager(dcc_world).get_full_context()
+    assert "Conditions:" not in SessionManager(tithonus).get_full_context()

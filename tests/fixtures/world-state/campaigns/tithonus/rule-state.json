@@ -1,0 +1,270 @@
+{
+  "faction:concord": {
+    "Military": {
+      "value": 2,
+      "on": []
+    },
+    "Economic": {
+      "value": 6,
+      "on": [],
+      "since": "2189-06-17T07:00"
+    },
+    "Political": {
+      "value": 6,
+      "on": [],
+      "since": "2189-06-22T06:55"
+    },
+    "Covert": {
+      "value": 2,
+      "on": []
+    },
+    "Standing": {
+      "value": -2,
+      "on": [],
+      "rate_from": "2189-06-14T18:40",
+      "since": "2189-06-17T07:00"
+    }
+  },
+  "faction:helix": {
+    "Military": {
+      "value": 2,
+      "on": []
+    },
+    "Economic": {
+      "value": 6,
+      "on": []
+    },
+    "Political": {
+      "value": 2,
+      "on": [],
+      "since": "2189-06-16T08:00"
+    },
+    "Covert": {
+      "value": 3,
+      "on": [],
+      "since": "2189-06-22T06:55"
+    },
+    "Standing": {
+      "value": 0,
+      "on": [],
+      "rate_from": "2189-06-14T18:40"
+    }
+  },
+  "faction:wardens": {
+    "Military": {
+      "value": 6,
+      "on": []
+    },
+    "Economic": {
+      "value": 2,
+      "on": []
+    },
+    "Political": {
+      "value": 3,
+      "on": []
+    },
+    "Covert": {
+      "value": 0,
+      "on": [],
+      "since": "2189-06-15T06:00"
+    },
+    "Standing": {
+      "value": -4,
+      "on": [
+        "from -5 to -3"
+      ],
+      "rate": {
+        "by": 1,
+        "every": "14d",
+        "toward": 1
+      },
+      "rate_from": "2189-06-14T18:40",
+      "since": "2189-06-16T21:00"
+    }
+  },
+  "faction:tenured": {
+    "Military": {
+      "value": 2,
+      "on": []
+    },
+    "Economic": {
+      "value": 1,
+      "on": []
+    },
+    "Political": {
+      "value": 2,
+      "on": []
+    },
+    "Covert": {
+      "value": 4,
+      "on": [],
+      "since": "2189-06-22T23:55"
+    },
+    "Standing": {
+      "value": 5,
+      "on": [
+        "from 3 to 5"
+      ],
+      "rate": {
+        "by": 1,
+        "every": "14d",
+        "toward": 1
+      },
+      "rate_from": "2189-06-14T18:40",
+      "since": "2189-06-16T10:56"
+    }
+  },
+  "faction:heirs": {
+    "Military": {
+      "value": 1,
+      "on": []
+    },
+    "Economic": {
+      "value": 4,
+      "on": [],
+      "since": "2189-06-22T06:55"
+    },
+    "Political": {
+      "value": 4,
+      "on": []
+    },
+    "Covert": {
+      "value": 4,
+      "on": []
+    },
+    "Standing": {
+      "value": 0,
+      "on": [],
+      "rate_from": "2189-06-14T18:40"
+    }
+  },
+  "pair:concord+helix": {
+    "Relation": {
+      "value": -1,
+      "on": [],
+      "exact": -0.9352027723242105,
+      "since": "2189-06-22T06:55"
+    }
+  },
+  "pair:tenured+wardens": {
+    "Relation": {
+      "value": -2,
+      "on": [],
+      "exact": -2.051332955601843,
+      "since": "2189-06-22T23:55"
+    }
+  },
+  "pair:concord+heirs": {
+    "Relation": {
+      "value": 0,
+      "on": [],
+      "exact": 0.2160714951655848,
+      "since": "2189-06-22T06:55"
+    }
+  },
+  "pair:helix+tenured": {
+    "Relation": {
+      "value": -3,
+      "on": [],
+      "exact": -3.038218162961734,
+      "since": "2189-06-18T21:40"
+    }
+  },
+  "pair:concord+wardens": {
+    "Relation": {
+      "value": 2,
+      "on": [],
+      "exact": 1.519109081480867
+    }
+  },
+  "pair:concord+tenured": {
+    "Relation": {
+      "value": -2,
+      "on": [],
+      "exact": -2.4947351173868855,
+      "since": "2189-06-22T23:55"
+    }
+  },
+  "pair:heirs+helix": {
+    "Relation": {
+      "value": 1,
+      "on": [],
+      "exact": 0.7595545407404335
+    }
+  },
+  "world": {
+    "Air": {
+      "value": 4,
+      "on": [
+        "from 4"
+      ],
+      "rate_from": "2189-06-21T18:40",
+      "since": "2189-06-21T18:40"
+    },
+    "Spin": {
+      "value": 3,
+      "on": [
+        "from 0 to 3"
+      ],
+      "rate_from": "2189-06-21T18:40",
+      "since": "2189-06-21T18:40"
+    },
+    "Seals": {
+      "value": 3,
+      "on": [
+        "from 0 to 3"
+      ],
+      "rate_from": "2189-06-21T18:40",
+      "since": "2189-06-21T18:40"
+    },
+    "Faction turns": {
+      "tokens": {
+        "concord": 2,
+        "helix": 1,
+        "wardens": 3,
+        "tenured": 2,
+        "heirs": 3,
+        "job:concord": 1,
+        "job:helix": 1,
+        "job:wardens": 1,
+        "job:tenured": 1,
+        "job:heirs": 1,
+        "people": 4,
+        "blank": 10,
+        "joker": 1
+      },
+      "drawn": [
+        "wardens",
+        "blank",
+        "helix",
+        "blank",
+        "job:concord",
+        "blank",
+        "blank",
+        "tenured",
+        "concord",
+        "job:tenured",
+        "people",
+        "blank",
+        "job:wardens",
+        "concord",
+        "heirs",
+        "helix",
+        "tenured",
+        "helix"
+      ],
+      "draw_from": "2189-06-23T00:40",
+      "owed": [
+        {
+          "kind": "job:wardens",
+          "at": "2189-06-20T17:40"
+        },
+        {
+          "kind": "helix",
+          "at": "2189-06-23T00:40"
+        }
+      ],
+      "since": "2189-06-23T00:40"
+    }
+  }
+}

@@ -13,6 +13,7 @@ from lib import world_rules as wr
 from lib.faction_rules import is_built_in
 from lib.json_ops import JsonOperations
 from lib.time_manager import TimeManager
+from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,11 +30,12 @@ SOLDIERS = {"name": "Soldiers", "block": "budget", "held_by": "faction", "amount
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     wr.define(ops, [DOWNTIME, SOLDIERS])
     overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"
+    overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
     return ops
 
@@ -44,15 +46,15 @@ def test_a_split_uses_it_all_and_each_part_acts(ops):
     assert report["split"] == {"healing": 3, "work": 2, "training": 2}
     work = next(p for p in report["parts"] if p["part"] == "work")
     assert work["times"] == 2 and [d["line"] for d in work["did"]] == [
-        f"+40 credits (now {start + 40})", f"+40 credits (now {start + 80})"]
+        f"+40 scrip (now {start + 40})", f"+40 scrip (now {start + 80})"]
     assert next(p for p in report["parts"] if p["part"] == "training")["times"] == 1
     text = "\n".join(rule_budget.split_lines(ops, report))
-    assert text.startswith("Downtime (Tandy): 7 days split: healing 3, work 2, training 2\n"
+    assert text.startswith("Downtime (Noor Halvorsen): 7 days split: healing 3, work 2, training 2\n"
                            "  healing (3 days): One wound heals a step.\n"
                            "    Do now: gm-body.sh heal for each day.")
     assert "  training (2 days, 1 times): A practice of a skill." in text
-    assert text.endswith(f"Changed on the character: +40 credits (now {start + 40}); "
-                         f"+40 credits (now {start + 80}).")
+    assert text.endswith(f"Changed on the character: +40 scrip (now {start + 40}); "
+                         f"+40 scrip (now {start + 80}).")
     with pytest.raises(ValueError, match="is spent for now: gm-rule.sh refill"):
         rule_budget.split(ops, "Downtime", None, ["work=7"])
     rule_budget.refill(ops, "Downtime")
@@ -69,15 +71,15 @@ def test_a_wrong_split_is_refused(ops, words, why):
         rule_budget.split(ops, "Downtime", None, words)
 
 
-def test_a_budget_with_a_period_refills_by_itself(dcc_world, ops):
-    rule_budget.split(ops, "Soldiers", "faction:crawlers", ["turf=6", "raids=4"])
-    manager = TimeManager(dcc_world)
+def test_a_budget_with_a_period_refills_by_itself(tithonus, ops):
+    rule_budget.split(ops, "Soldiers", "faction:tenured", ["turf=6", "raids=4"])
+    manager = TimeManager(tithonus)
     manager.advance(6 * 24 * 60, through_all=True)
     own = lambda: [r for r in manager.rule_changes if not is_built_in(r["rule"])]  # noqa: E731
     assert own() == []
     manager.advance(2 * 24 * 60, through_all=True)
-    assert [(r["rule"], r["holder"]) for r in own()] == [("Soldiers", "faction:crawlers")]
-    assert not wr.load_state(ops)["faction:crawlers"]["Soldiers"]["spent"]
+    assert [(r["rule"], r["holder"]) for r in own()] == [("Soldiers", "faction:tenured")]
+    assert not wr.load_state(ops)["faction:tenured"]["Soldiers"]["spent"]
 
 
 @pytest.mark.parametrize("change, why", [
@@ -89,37 +91,38 @@ def test_a_budget_with_a_period_refills_by_itself(dcc_world, ops):
     ({"parts": {"work": {"text": "x", "when_off": []}}}, "a part has no when_off"),
     ({"parts": {"work": {}}}, "part 'work' needs a 'text'"),
 ])
-def test_a_wrong_budget_is_refused(dcc_world, change, why):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def test_a_wrong_budget_is_refused(tithonus, change, why):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     with pytest.raises(wr.RulesError, match=why):
         wr.define(ops, [{**DOWNTIME, **change}])
 
 
-def test_budgets_in_the_brief_the_cards_and_the_summary(dcc_world, ops):
+def test_budgets_in_the_brief_the_cards_and_the_summary(tithonus, ops):
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Downtime")))
     assert text.startswith("Downtime (budget: 7 days, refilled by hand, held by the player)")
     assert "  training (each 2 days): A practice of a skill." in text
     assert "  work (each of the days): 40 credits a day." in text
     assert 'Command: gm-rule.sh split "Downtime" healing=N work=N training=N (all 7)' in text
-    assert "Now, Tandy: 7 days to split" in text
+    assert "Now, Noor Halvorsen: 7 days to split" in text
     assert "Downtime: 7 days to split" in wr.summary(ops)
-    rule_budget.split(ops, "Soldiers", "The Crawlers", ["turf=10"])
-    soldiers = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Soldiers"), ["faction:crawlers"]))
-    assert "Now, The Crawlers: spent (turf 10)" in soldiers
+    rule_budget.split(ops, "Soldiers", "The Tenured", ["turf=10"])
+    soldiers = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Soldiers"), ["faction:tenured"]))
+    assert "Now, The Tenured: spent (turf 10)" in soldiers
     with pytest.raises(ValueError, match="no starting value"):
         wr.check_values(ops, "player", {"Downtime": 3})
 
 
-def test_the_command(dcc_world, ops):
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+def test_the_command(tithonus, ops):
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(*words):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words],
                               capture_output=True, text=True, env=env)
     done = run("split", "Downtime", "work=4", "healing=3")
-    assert done.returncode == 0 and done.stdout.startswith("Downtime (Tandy): 7 days split")
+    assert done.returncode == 0 and done.stdout.startswith("Downtime (Noor Halvorsen): 7 days split")
     again = run("split", "Downtime", "work=7")
     assert again.returncode == 1 and "is spent for now" in again.stderr
-    assert run("refill", "Downtime").stdout.strip() == "Downtime (Tandy): refilled, 7 days to split"
-    assert run("split", "Soldiers", "The Crawlers", "turf=8", "raids=2").returncode == 0
-    assert wr.load_state(ops)["faction:crawlers"]["Soldiers"]["split"] == {"turf": 8, "raids": 2}
+    assert run("refill", "Downtime").stdout.strip() == "Downtime (Noor Halvorsen): refilled, 7 days to split"
+    assert run("split", "Soldiers", "The Tenured", "turf=8", "raids=2").returncode == 0
+    assert wr.load_state(ops)["faction:tenured"]["Soldiers"]["split"] == {"turf": 8, "raids": 2}

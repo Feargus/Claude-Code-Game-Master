@@ -11,6 +11,7 @@ import pytest
 from lib import rule_roll
 from lib import world_rules as wr
 from lib.json_ops import JsonOperations
+from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -46,8 +47,9 @@ class Fixed:
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     wr.define(ops, [BLEED, LEASE, RESPECT, WELCOME])
     return ops
 
@@ -57,8 +59,8 @@ def test_a_roll_reads_its_results_and_carries_out_their_effects(ops):
     assert (report["rolled"], report["total"], report["result"]) == (13, 11, "10+")
     assert report["did"][0]["report"]["after"] == 1                  # Bleed +1
     text = "\n".join(rule_roll.roll_lines(ops, report))
-    assert text.startswith("The Lease (Tandy): 1d20 13, deep lease -2 → 11\n  10+: +1 Bleed.")
-    assert "    → Bleed (Tandy): 0 → 1" in text
+    assert text.startswith("The Lease (Noor Halvorsen): 1d20 13, deep lease -2 → 11\n  10+: +1 Bleed.")
+    assert "    → Bleed (Noor Halvorsen): 0 → 1" in text
     low = rule_roll.roll(ops, "The Lease", named=["Mesh run"], rng=Fixed(3))
     assert (low["total"], low["result"], low["gm"]) == (-1, "below 5",
                                                          "Pick one that matters; record it as a fact.")
@@ -68,10 +70,10 @@ def test_a_roll_reads_its_results_and_carries_out_their_effects(ops):
 
 
 def test_a_roll_can_add_a_holders_value(ops):
-    wr.change(ops, "Respect", "faction:crawlers", by=2)
-    welcome = rule_roll.roll(ops, "Street welcome", "The Crawlers", rng=Fixed(3))
+    wr.change(ops, "Respect", "faction:tenured", by=2)
+    welcome = rule_roll.roll(ops, "Street welcome", "The Tenured", rng=Fixed(3))
     assert welcome["add"] == ["Respect", 2] and welcome["total"] == 8 and welcome["result"] == "8+"
-    cold = rule_roll.roll(ops, "Street welcome", "faction:system", rng=Fixed(1))
+    cold = rule_roll.roll(ops, "Street welcome", "faction:concord", rng=Fixed(1))
     assert cold["total"] == 2 and cold["result"] == "5+"              # no catch-all: the lowest
     assert "Respect +0" in "\n".join(rule_roll.roll_lines(ops, cold))
 
@@ -98,15 +100,16 @@ def test_what_a_roll_is_not(ops):
     ({"results": [{"from": 5, "text": "a", "effects": [{"change": "The Lease", "by": 1}]}]},
      "no counter or plane 'The Lease' to change"),
 ])
-def test_a_wrong_roll_is_refused(dcc_world, change, why):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def test_a_wrong_roll_is_refused(tithonus, change, why):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     with pytest.raises(wr.RulesError, match=why):
         wr.define(ops, [BLEED, {**LEASE, **change}])
 
 
-def test_the_brief_shows_a_roll_in_full(dcc_world, ops):
+def test_the_brief_shows_a_roll_in_full(tithonus, ops):
     from lib.session_manager import SessionManager
-    brief = SessionManager(dcc_world).get_full_context()
+    brief = SessionManager(tithonus).get_full_context()
     section = brief.split("--- YOUR WORLD'S RULES (follow exactly) ---", 1)[1]
     assert "The Lease (roll 1d20, held by the player): Leasing your mind costs something." in section
     assert "  With: ordinary night +0, deep lease -2, Mesh run -4" in section
@@ -117,9 +120,9 @@ def test_the_brief_shows_a_roll_in_full(dcc_world, ops):
     assert "The Lease" not in wr.summary(ops)                        # nothing kept
 
 
-def test_the_command(dcc_world, ops):
+def test_the_command(tithonus, ops):
     out = subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), "roll", "The Lease",
                           "--with", "deep lease"], capture_output=True, text=True,
-                         env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
+                         env=dict(os.environ, GM_WORLD_STATE_BASE=tithonus))
     assert out.returncode == 0, out.stderr
-    assert out.stdout.startswith("The Lease (Tandy): 1d20 ") and ", deep lease -2 → " in out.stdout
+    assert out.stdout.startswith("The Lease (Noor Halvorsen): 1d20 ") and ", deep lease -2 → " in out.stdout

@@ -1,0 +1,49 @@
+{
+  "active": true,
+  "combatants": [
+    {
+      "name": "ward guard 1",
+      "wounds": 3,
+      "taken": 3,
+      "notes": [
+        "the wrench's last charge: down on the tiles, twitching, breathing"
+      ],
+      "conditions": [
+        "sedated: the orderly's needle went into his own arm, slow and heavy"
+      ],
+      "as": "Helix ward guard",
+      "factions": [
+        "helix"
+      ]
+    },
+    {
+      "name": "ward guard 2",
+      "wounds": 3,
+      "taken": 1,
+      "notes": [
+        "a slow round in the hip, still on his feet"
+      ],
+      "conditions": [
+        "down on one knee in the gel, his baton gone"
+      ],
+      "as": "Helix ward guard",
+      "factions": [
+        "helix"
+      ]
+    },
+    {
+      "name": "orderly",
+      "wounds": 2,
+      "taken": 2,
+      "notes": [
+        "winded, his back against the cracked glass",
+        "sitting against the empty frame, holding his collarbone"
+      ],
+      "conditions": [],
+      "as": "Helix orderly",
+      "factions": [
+        "helix"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,896 @@
+{
+  "active": [
+    {
+      "id": "c5",
+      "consequence": "The Concord passes the Scapegoat Motion: every Tenure on the station is extended by five years, and the Keel is put under audit.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Scapegoat Motion:4"
+        }
+      ],
+      "created": "2026-11-30T17:42:22.277135+00:00",
+      "plots": [
+        "The Scapegoat Motion"
+      ]
+    },
+    {
+      "id": "c6",
+      "consequence": "The Concord approves Helix's health census: every Tenured worker must be scanned, and the clinic's organ list grows by hundreds of names.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Health Census:3"
+        }
+      ],
+      "created": "2026-11-30T17:42:27.127370+00:00",
+      "plots": [
+        "The Health Census"
+      ]
+    },
+    {
+      "id": "c7",
+      "consequence": "The Ringwardens are granted emergency powers: a curfew in the Keel, checkpoints on every deck, and searches without cause.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Emergency Powers:4"
+        }
+      ],
+      "created": "2026-11-30T17:42:31.161463+00:00",
+      "plots": [
+        "Emergency Powers"
+      ]
+    },
+    {
+      "id": "c8",
+      "consequence": "The scrubber crews walk off together: the air plant runs on automatics, the Crown's air goes stale within a day, and the Concord must negotiate over the air debt.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Air Strike:4"
+        }
+      ],
+      "created": "2026-11-30T17:42:35.198079+00:00",
+      "plots": [
+        "The Air Strike"
+      ]
+    },
+    {
+      "id": "c9",
+      "consequence": "The Heirs buy a hull share: an Earthside family office holds a vote in the Concord for the first time in the station's history.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:A Seat Aboard:3"
+        }
+      ],
+      "created": "2026-11-30T17:42:39.397497+00:00",
+      "plots": [
+        "A Seat Aboard"
+      ]
+    },
+    {
+      "id": "c11",
+      "consequence": "Word in the Keel is that the Concord wants every Tenure extended to pay for the hiccup repairs.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Scapegoat Motion:3"
+        }
+      ],
+      "created": "2026-11-30T17:42:51.604344+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "partial",
+          "version_of": "f16"
+        }
+      ],
+      "plots": [
+        "The Scapegoat Motion"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c13",
+      "consequence": "Word is that the Wardens will put checkpoints in the Keel because Tenured gangs are behind the hiccups.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Emergency Powers:2"
+        }
+      ],
+      "created": "2026-11-30T17:42:53.506492+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "wrong",
+          "version_of": "f18"
+        }
+      ],
+      "plots": [
+        "Emergency Powers"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c14",
+      "consequence": "Wardens are saying the Keel will be under curfew before the Jubilee.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Emergency Powers:3"
+        }
+      ],
+      "created": "2026-11-30T17:42:54.461827+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "partial",
+          "version_of": "f18"
+        }
+      ],
+      "plots": [
+        "Emergency Powers"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c16",
+      "consequence": "There's talk that the scrubber crews might walk off if the air debt goes up again.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Air Strike:3"
+        }
+      ],
+      "created": "2026-11-30T17:42:56.302066+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "partial",
+          "version_of": "f19"
+        }
+      ],
+      "plots": [
+        "The Air Strike"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c17",
+      "consequence": "An old resident is rumoured to be selling part of their hull share to Earth money.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:A Seat Aboard:2"
+        }
+      ],
+      "created": "2026-11-30T17:42:57.265458+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "partial",
+          "version_of": "f20"
+        }
+      ],
+      "plots": [
+        "A Seat Aboard"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c23",
+      "consequence": "The scrubber stoppage leaves the air plant running on automatics.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Air Strike:4"
+        }
+      ],
+      "created": "2026-11-30T18:48:14.530517+00:00",
+      "effects": [
+        {
+          "type": "rule",
+          "change": "Air",
+          "by": -2,
+          "of": "world"
+        }
+      ],
+      "plots": [
+        "The Air Strike"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c38",
+      "consequence": "The hull committee and Helix have both kept their bargain over the census, and the Concord leans closer to the clinic.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Health Census:3"
+        }
+      ],
+      "created": "2026-12-21T20:23:33.504555+00:00",
+      "effects": [
+        {
+          "type": "rule",
+          "rate_of": "Relation",
+          "of": "pair:concord+helix",
+          "shift": 1
+        }
+      ],
+      "plots": [
+        "The Health Census"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c42",
+      "consequence": "The audit of the Keel reaches the Landing Canteen: the metering office takes off the third panel and finds Yusra Lind's unmetered water branch, with a Warden's careful work on it, though Noor's report of 16 June named none.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Scapegoat Motion:4"
+        }
+      ],
+      "created": "2026-12-24T12:00:36.751802+00:00"
+    },
+    {
+      "id": "c49",
+      "consequence": "Aurelio Strand's hull share, the largest single one on Tithonus, is without a holder: the Concord will vote on who may have it, and the Heirs have already asked for the terms.",
+      "triggers": [
+        {
+          "type": "on_death",
+          "match": "npc:Aurelio Strand"
+        }
+      ],
+      "created": "2026-12-24T20:13:35.834416+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "faction:concord",
+            "faction:heirs"
+          ]
+        },
+        {
+          "type": "start_clock",
+          "name": "Strand's Share",
+          "segments": 3,
+          "on": "time",
+          "due_in": "9d",
+          "consequence": "The Concord sells Aurelio Strand's share in lots, and the largest goes to a buyer who fronts for the Heirs.",
+          "text": "The Concord decides who gets the eldest's hull share"
+        }
+      ],
+      "plots": [
+        "A Seat Aboard"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c55",
+      "consequence": "Bank ten of the scrubber plant seizes under the load that eleven should carry, and Marta Quill sends the decks to breathe in shifts.",
+      "triggers": [
+        {
+          "type": "on_rule",
+          "match": "Air:2@world"
+        }
+      ],
+      "created": "2026-12-24T20:20:52.823335+00:00",
+      "plots": [
+        "Bank Eleven",
+        "The Air Strike"
+      ]
+    },
+    {
+      "id": "c56",
+      "consequence": "The deadline for The Tenured's job has passed: bash tools/gm-faction.sh job failed tenured",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:tenured job:1"
+        }
+      ],
+      "created": "2026-12-24T20:20:58.918248+00:00"
+    },
+    {
+      "id": "c59",
+      "consequence": "Councillor Lusk sends for Aurelio Strand, with a litter of her own and four Wardens: the bargain between the Concord and Helix is over.",
+      "triggers": [
+        {
+          "type": "on_fact",
+          "match": "the Concord learns that Helix keeps Aurelio Strand asleep as a pledge for the census"
+        }
+      ],
+      "created": "2026-12-24T20:22:41.568042+00:00",
+      "effects": [
+        {
+          "type": "rule",
+          "rate_of": "Relation",
+          "of": "pair:concord+helix",
+          "shift": -2
+        }
+      ],
+      "plots": [
+        "The Health Census"
+      ]
+    },
+    {
+      "id": "c60",
+      "consequence": "Every Warden on the station carries Noor's picture, with leave to shoot.",
+      "triggers": [
+        {
+          "type": "on_rule",
+          "match": "Standing:-5@faction:wardens"
+        }
+      ],
+      "created": "2026-12-24T20:22:42.697694+00:00",
+      "plots": [
+        "Emergency Powers"
+      ]
+    },
+    {
+      "id": "c61",
+      "consequence": "Bram has the housing of bank eleven open already. He takes the bearing out of his sister's hand, and asks her outright whether she means to be in the Crown on the evening of the Jubilee.",
+      "triggers": [
+        {
+          "type": "on_location",
+          "match": "location:The Keel#Scrubber Plant"
+        }
+      ],
+      "created": "2026-12-24T20:22:43.805541+00:00",
+      "plots": [
+        "Bank Eleven"
+      ]
+    },
+    {
+      "id": "c62",
+      "consequence": "The three Wardens keep their word and look at the wall while the crews walk off, and the Keel remembers it.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Air Strike:4"
+        }
+      ],
+      "created": "2026-12-24T20:23:36.603450+00:00",
+      "effects": [
+        {
+          "type": "rule",
+          "rate_of": "Relation",
+          "of": "pair:tenured+wardens",
+          "shift": 1
+        }
+      ],
+      "plots": [
+        "The Air Strike"
+      ],
+      "offscreen": true
+    },
+    {
+      "id": "c63",
+      "consequence": "Two ward guards and an orderly come down the treatment corridor into the Tank Hall with their batons out, sure that somebody is in the Wards and not sure where.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Ward Round:1"
+        }
+      ],
+      "created": "2026-12-24T20:24:07.653500+00:00",
+      "plots": [
+        "The Eldest's Name"
+      ],
+      "fired": {
+        "reason": "clock Ward Round at 1/1",
+        "at": "2026-12-24T20:25:27.174124+00:00",
+        "game_time": "2189-06-23T00:41"
+      }
+    },
+    {
+      "id": "c64",
+      "consequence": "Deputy Commander Feyre comes up the treatment corridor himself, with four Wardens, for whoever is still in the Tank Hall.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Wardens Called:1"
+        }
+      ],
+      "created": "2026-12-24T20:27:44.682722+00:00",
+      "plots": [
+        "The Eldest's Name",
+        "Emergency Powers"
+      ]
+    }
+  ],
+  "resolved": [
+    {
+      "id": "c25",
+      "consequence": "Bram tells the Tenured network at the scrubber plant what Noor found in the Arbor drain sump: Helix turning gel on the panel and an old hand-crimped jumper on the sensor.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Bram's Word:1"
+        }
+      ],
+      "created": "2026-12-01T08:40:37.897229+00:00",
+      "effects": [
+        {
+          "type": "tell",
+          "fact": "f29",
+          "holders": [
+            "faction:tenured"
+          ]
+        }
+      ],
+      "plots": [
+        "The Drained Lake"
+      ],
+      "offscreen": true,
+      "fired": {
+        "reason": "clock Bram's Word at 1/1",
+        "at": "2026-12-01T14:16:43.467371+00:00",
+        "game_time": "2189-06-15T06:00"
+      },
+      "resolved": "2026-12-01T14:16:50.388135+00:00"
+    },
+    {
+      "id": "c2",
+      "consequence": "Inspector Maren Solt rules on the Arbor inquiry at the Wardhouse: unless Noor has shown otherwise by then, she is stripped of her Warden post and her contract returns to the Tenure, with the debt reinstated.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:The Hearing:1"
+        }
+      ],
+      "created": "2026-11-30T17:41:52.405549+00:00",
+      "plots": [
+        "The Drained Lake"
+      ],
+      "fired": {
+        "reason": "clock The Hearing at 1/1",
+        "at": "2026-12-01T19:06:09.399241+00:00",
+        "game_time": "2189-06-15T09:00"
+      },
+      "resolved": "2026-12-01T19:31:47.671617+00:00"
+    },
+    {
+      "id": "c34",
+      "consequence": "At the Wardhouse the duty desk tells Noor that by order of the command she is off sensitive work pending the inquiry: no solo hull jobs, no work in the Crown, and her movements are to be logged.",
+      "triggers": [
+        {
+          "type": "on_location",
+          "match": "location:The Wardhouse"
+        }
+      ],
+      "created": "2026-12-10T22:02:10.369516+00:00",
+      "plots": [
+        "Emergency Powers"
+      ],
+      "fired": {
+        "reason": "at The Wardhouse",
+        "at": "2026-12-20T15:54:39.654840+00:00",
+        "game_time": "2189-06-15T18:55"
+      },
+      "resolved": "2026-12-20T15:54:48.577723+00:00"
+    },
+    {
+      "id": "c48",
+      "consequence": "Helix orderlies arrive at Strand House with a litter, to take Aurelio Strand to the Wards, where the Wardens' writ is thin.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Helix Litter:1"
+        }
+      ],
+      "created": "2026-12-24T15:53:53.611709+00:00",
+      "plots": [
+        "The Drained Lake"
+      ],
+      "fired": {
+        "reason": "clock Helix Litter at 1/1",
+        "at": "2026-12-24T20:13:41.936603+00:00",
+        "game_time": "2189-06-16T17:50"
+      },
+      "resolved": "2026-12-24T20:14:26.008572+00:00"
+    },
+    {
+      "id": "c53",
+      "consequence": "The Tenured argue through a whole shift whether to thank the old man or curse him: his hiccups cost the Keel its air and its hands, and his Jubilee would have rid them of their owners. The strike committee wants his confession read out in every galley.",
+      "triggers": [
+        {
+          "type": "on_learn",
+          "match": "faction:tenured learns f12"
+        }
+      ],
+      "created": "2026-12-24T20:15:56.715012+00:00",
+      "plots": [
+        "The Air Strike"
+      ],
+      "fired": {
+        "reason": "The Tenured learned f12: Aurelio Strand means to die with the station's owners: he is using old maintenance backdoors from the founding charter systems, and a cloned Warden key, to cause the hiccups as rehearsals for sealing the Orrery and venting it during the Concord's Jubilee.",
+        "at": "2026-12-24T20:16:36.051174+00:00",
+        "game_time": "2189-06-16T19:30"
+      },
+      "resolved": "2026-12-24T20:16:55.504151+00:00"
+    },
+    {
+      "id": "c47",
+      "consequence": "Two Wardens take the back plate off Noor's locker in front of witnesses and find nothing behind it. Deputy Commander Feyre understands that Noor and Inspector Solt were there first, gives up the hearing, and has both their keys locked within the hour.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Planted Copper:1"
+        }
+      ],
+      "created": "2026-12-24T15:23:08.181927+00:00",
+      "plots": [
+        "Emergency Powers"
+      ],
+      "fired": {
+        "reason": "clock Planted Copper at 1/1",
+        "at": "2026-12-24T20:16:55.894781+00:00",
+        "game_time": "2189-06-16T21:00"
+      },
+      "resolved": "2026-12-24T20:17:09.194476+00:00"
+    },
+    {
+      "id": "c51",
+      "consequence": "Solt's entry about Aurelio Strand is gone from the inquiry log. In its place stands a technical note about old lines, under the seal of Deputy Commander Feyre.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Buried Report:1"
+        }
+      ],
+      "created": "2026-12-24T20:15:54.098903+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "npc:Deputy Commander Lucan Feyre"
+          ],
+          "at": "location:The Wardhouse#Inquiry Office"
+        }
+      ],
+      "plots": [
+        "The Eldest's Name"
+      ],
+      "offscreen": true,
+      "fired": {
+        "reason": "clock Buried Report at 1/3",
+        "at": "2026-12-24T20:17:12.350043+00:00",
+        "game_time": "2189-06-17T06:55"
+      },
+      "resolved": "2026-12-24T20:17:23.264845+00:00"
+    },
+    {
+      "id": "c52",
+      "consequence": "Sergeant Kaine, the only witness to the cloned key besides Strand, dies in his holding cell: on Feyre's word its door is sealed and its air stopped for an hour, and the Wardhouse calls it a hiccup. (gm-npc.sh kill, with the cover story as a version)",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Buried Report:2"
+        }
+      ],
+      "created": "2026-12-24T20:15:55.278170+00:00",
+      "plots": [
+        "The Eldest's Name"
+      ],
+      "offscreen": true,
+      "fired": {
+        "reason": "clock Buried Report at 2/3",
+        "at": "2026-12-24T20:18:03.400876+00:00",
+        "game_time": "2189-06-17T18:55"
+      },
+      "resolved": "2026-12-24T20:18:23.750762+00:00"
+    },
+    {
+      "id": "c50",
+      "consequence": "The Wardhouse announces that the inquiry is closed: the hiccups came from old lines and nobody is at fault. Aurelio Strand's name is not in it, Inspector Solt is relieved of her post, and Noor Halvorsen is sought for tampering with evidence.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Buried Report:3"
+        }
+      ],
+      "created": "2026-12-24T20:15:37.137245+00:00",
+      "plots": [
+        "The Eldest's Name"
+      ],
+      "fired": {
+        "reason": "clock Buried Report at 3/3",
+        "at": "2026-12-24T20:18:28.112328+00:00",
+        "game_time": "2189-06-18T06:55"
+      },
+      "resolved": "2026-12-24T20:18:43.669958+00:00"
+    },
+    {
+      "id": "c10",
+      "consequence": "Word in the Keel is that the Concord has proof Tenured saboteurs drained the Arbor lake.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Scapegoat Motion:2"
+        }
+      ],
+      "created": "2026-11-30T17:42:50.287157+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "wrong",
+          "version_of": "f16"
+        }
+      ],
+      "plots": [
+        "The Scapegoat Motion"
+      ],
+      "offscreen": true,
+      "fired": {
+        "reason": "clock Scapegoat Motion at 2/4",
+        "at": "2026-12-24T20:19:34.302947+00:00",
+        "game_time": "2189-06-22T06:55"
+      },
+      "resolved": "2026-12-24T20:19:48.149134+00:00"
+    },
+    {
+      "id": "c15",
+      "consequence": "Keel gangs are stealing scrubber filters to sell on the Crown's black market.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Air Strike:2"
+        }
+      ],
+      "created": "2026-11-30T17:42:55.369981+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "wrong",
+          "version_of": "f19"
+        }
+      ],
+      "plots": [
+        "The Air Strike"
+      ],
+      "offscreen": true,
+      "resolved": "2026-12-24T20:19:57.446538+00:00"
+    },
+    {
+      "id": "c12",
+      "consequence": "Helix Perpetua is offering free health checks in the Keel to anyone hurt in a hiccup.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Health Census:2"
+        }
+      ],
+      "created": "2026-11-30T17:42:52.557037+00:00",
+      "effects": [
+        {
+          "type": "fact",
+          "holders": [
+            "street"
+          ],
+          "truth": "partial",
+          "version_of": "f17"
+        }
+      ],
+      "plots": [
+        "The Health Census"
+      ],
+      "offscreen": true,
+      "fired": {
+        "reason": "clock Health Census at 2/3",
+        "at": "2026-12-24T20:19:58.262256+00:00",
+        "game_time": "2189-06-22T06:55"
+      },
+      "resolved": "2026-12-24T20:20:14.365709+00:00"
+    },
+    {
+      "id": "c58",
+      "consequence": "The orderly at the scale in the Goods Lock of the Helix Wards goes off shift, and until six nobody takes his place.",
+      "triggers": [
+        {
+          "type": "on_time",
+          "match": "midnight"
+        }
+      ],
+      "created": "2026-12-24T20:22:40.470342+00:00",
+      "plots": [
+        "The Eldest's Name"
+      ],
+      "offscreen": true,
+      "fired": {
+        "reason": "it is Midnight (23:00–00:59)",
+        "at": "2026-12-24T20:23:18.893672+00:00",
+        "game_time": "2189-06-22T23:00"
+      },
+      "resolved": "2026-12-24T20:23:25.358103+00:00"
+    },
+    {
+      "id": "c57",
+      "consequence": "Dr. Varo does not shout for the guard. She offers Noor a bargain in a low voice: the old man goes on sleeping, and Bram Halvorsen's name will never stand on a list of hers.",
+      "triggers": [
+        {
+          "type": "on_npc",
+          "match": "npc:Dr. Céleste Varo"
+        }
+      ],
+      "created": "2026-12-24T20:22:39.183573+00:00",
+      "plots": [
+        "The Eldest's Name"
+      ],
+      "fired": {
+        "reason": "Dr. Céleste Varo is here",
+        "at": "2026-12-24T20:24:41.719362+00:00",
+        "game_time": "2189-06-23T00:38"
+      },
+      "resolved": "2026-12-24T20:25:06.900945+00:00"
+    }
+  ],
+  "provenance": [
+    {
+      "id": "c25",
+      "consequence": "Bram tells the Tenured network at the scrubber plant what Noor found in the Arbor drain sump: Helix turning gel on the panel and an old hand-crimped jumper on the sensor.",
+      "reason": "clock Bram's Word at 1/1",
+      "fired_at": "2026-12-01T14:16:43.467371+00:00"
+    },
+    {
+      "id": "c2",
+      "consequence": "Inspector Maren Solt rules on the Arbor inquiry at the Wardhouse: unless Noor has shown otherwise by then, she is stripped of her Warden post and her contract returns to the Tenure, with the debt reinstated.",
+      "reason": "clock The Hearing at 1/1",
+      "fired_at": "2026-12-01T19:06:09.399241+00:00"
+    },
+    {
+      "id": "c34",
+      "consequence": "At the Wardhouse the duty desk tells Noor that by order of the command she is off sensitive work pending the inquiry: no solo hull jobs, no work in the Crown, and her movements are to be logged.",
+      "reason": "at The Wardhouse",
+      "fired_at": "2026-12-20T15:54:39.654840+00:00"
+    },
+    {
+      "id": "c48",
+      "consequence": "Helix orderlies arrive at Strand House with a litter, to take Aurelio Strand to the Wards, where the Wardens' writ is thin.",
+      "reason": "clock Helix Litter at 1/1",
+      "fired_at": "2026-12-24T20:13:41.936603+00:00"
+    },
+    {
+      "id": "c53",
+      "consequence": "The Tenured argue through a whole shift whether to thank the old man or curse him: his hiccups cost the Keel its air and its hands, and his Jubilee would have rid them of their owners. The strike committee wants his confession read out in every galley.",
+      "reason": "The Tenured learned f12: Aurelio Strand means to die with the station's owners: he is using old maintenance backdoors from the founding charter systems, and a cloned Warden key, to cause the hiccups as rehearsals for sealing the Orrery and venting it during the Concord's Jubilee.",
+      "fired_at": "2026-12-24T20:16:36.051174+00:00"
+    },
+    {
+      "id": "c47",
+      "consequence": "Two Wardens take the back plate off Noor's locker in front of witnesses and find nothing behind it. Deputy Commander Feyre understands that Noor and Inspector Solt were there first, gives up the hearing, and has both their keys locked within the hour.",
+      "reason": "clock Planted Copper at 1/1",
+      "fired_at": "2026-12-24T20:16:55.894781+00:00"
+    },
+    {
+      "id": "c51",
+      "consequence": "Solt's entry about Aurelio Strand is gone from the inquiry log. In its place stands a technical note about old lines, under the seal of Deputy Commander Feyre.",
+      "reason": "clock Buried Report at 1/3",
+      "fired_at": "2026-12-24T20:17:12.350043+00:00"
+    },
+    {
+      "id": "c52",
+      "consequence": "Sergeant Kaine, the only witness to the cloned key besides Strand, dies in his holding cell: on Feyre's word its door is sealed and its air stopped for an hour, and the Wardhouse calls it a hiccup. (gm-npc.sh kill, with the cover story as a version)",
+      "reason": "clock Buried Report at 2/3",
+      "fired_at": "2026-12-24T20:18:03.400876+00:00"
+    },
+    {
+      "id": "c50",
+      "consequence": "The Wardhouse announces that the inquiry is closed: the hiccups came from old lines and nobody is at fault. Aurelio Strand's name is not in it, Inspector Solt is relieved of her post, and Noor Halvorsen is sought for tampering with evidence.",
+      "reason": "clock Buried Report at 3/3",
+      "fired_at": "2026-12-24T20:18:28.112328+00:00"
+    },
+    {
+      "id": "c10",
+      "consequence": "Word in the Keel is that the Concord has proof Tenured saboteurs drained the Arbor lake.",
+      "reason": "clock Scapegoat Motion at 2/4",
+      "fired_at": "2026-12-24T20:19:34.302947+00:00"
+    },
+    {
+      "id": "c12",
+      "consequence": "Helix Perpetua is offering free health checks in the Keel to anyone hurt in a hiccup.",
+      "reason": "clock Health Census at 2/3",
+      "fired_at": "2026-12-24T20:19:58.262256+00:00"
+    },
+    {
+      "id": "c58",
+      "consequence": "The orderly at the scale in the Goods Lock of the Helix Wards goes off shift, and until six nobody takes his place.",
+      "reason": "it is Midnight (23:00–00:59)",
+      "fired_at": "2026-12-24T20:23:18.893672+00:00"
+    },
+    {
+      "id": "c57",
+      "consequence": "Dr. Varo does not shout for the guard. She offers Noor a bargain in a low voice: the old man goes on sleeping, and Bram Halvorsen's name will never stand on a list of hers.",
+      "reason": "Dr. Céleste Varo is here",
+      "fired_at": "2026-12-24T20:24:41.719362+00:00"
+    },
+    {
+      "id": "c63",
+      "consequence": "Two ward guards and an orderly come down the treatment corridor into the Tank Hall with their batons out, sure that somebody is in the Wards and not sure where.",
+      "reason": "clock Ward Round at 1/1",
+      "fired_at": "2026-12-24T20:25:27.174124+00:00"
+    }
+  ],
+  "removed": [
+    {
+      "id": "c1",
+      "consequence": "During the Concord's Jubilee in the Orrery, the dome's seals lock and its air is drawn out into vacuum: most of the Concord dies, with Aurelio Strand among them by choice.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Strand's Tomb:6"
+        }
+      ],
+      "created": "2026-11-30T17:41:33.532877+00:00",
+      "plots": [
+        "The Drained Lake"
+      ],
+      "removed": "2026-12-24T20:12:42.931356+00:00",
+      "removed_with": "clock Strand's Tomb"
+    },
+    {
+      "id": "c19",
+      "consequence": "A hiccup in the spin systems: a thruster bank fires out of sequence.",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:Strand's Tomb:2"
+        }
+      ],
+      "created": "2026-11-30T18:48:10.746593+00:00",
+      "effects": [
+        {
+          "type": "rule",
+          "change": "Spin",
+          "by": -1,
+          "of": "world"
+        }
+      ],
+      "plots": [
+        "The Drained Lake"
+      ],
+      "offscreen": true,
+      "removed": "2026-12-24T20:12:42.931580+00:00",
+      "removed_with": "clock Strand's Tomb"
+    },
+    {
+      "id": "c54",
+      "consequence": "The deadline for The Concord's job has passed: bash tools/gm-faction.sh job failed concord",
+      "triggers": [
+        {
+          "type": "on_clock",
+          "match": "clock:concord job:1"
+        }
+      ],
+      "created": "2026-12-24T20:17:28.194306+00:00",
+      "removed": "2026-12-24T20:17:31.812459+00:00",
+      "removed_with": "clock concord job"
+    }
+  ]
+}

@@ -14,8 +14,8 @@ from lib import body
 from lib import body_time as bt
 from lib.json_ops import JsonOperations
 
-CAMPAIGN = "dungeon-crawler-carl"
-T0 = datetime(2187, 10, 26, 4, 30)
+CAMPAIGN = "tithonus"
+T0 = datetime(2189, 10, 26, 4, 30)
 
 
 def _sheet(**wounds):
@@ -109,24 +109,24 @@ def test_luck_comes_back_a_point_at_a_time():
 
 # ---------- as time passes ----------
 
-def _wounded(dcc_world, **wounds):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / CAMPAIGN))
+def _wounded(tithonus, **wounds):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / CAMPAIGN))
     sheet = ops.load_json("character.json")
     for zone, n in wounds.items():
         body.body(sheet)[zone]["wounds"] = n
     sheet.setdefault("stats", {})["luck"] = {"current": 2, "max": 7}
     ops.save_json("character.json", sheet)
     overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"
+    overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
     return ops
 
 
-def test_time_passing_heals_and_says_so(dcc_world):
+def test_time_passing_heals_and_says_so(tithonus):
     from lib.time_manager import TimeManager
-    ops = _wounded(dcc_world, left_arm=1, head=3)
+    ops = _wounded(tithonus, left_arm=1, head=3)
     (Path(ops.world_state_dir) / "factions.json").unlink()     # hundreds of turns would be drawn along
-    manager = TimeManager(dcc_world)
+    manager = TimeManager(tithonus)
     manager.advance(120 * 24 * 60, through_all=True, resting=True)      # four months in bed
     sheet = ops.load_json("character.json")
     assert sheet["body"]["zones"]["left_arm"]["wounds"] == 0
@@ -136,11 +136,11 @@ def test_time_passing_heals_and_says_so(dcc_world):
     assert sheet["stats"]["luck"]["current"] == 7
 
 
-def test_resting_counts_double_and_a_journey_never_rests(dcc_world):
+def test_resting_counts_double_and_a_journey_never_rests(tithonus):
     from lib.time_manager import TimeManager
-    _wounded(dcc_world, chest=1)
-    manager = TimeManager(dcc_world)
+    _wounded(tithonus, chest=1)
+    manager = TimeManager(tithonus)
     manager.advance(60, through_all=True, resting=True, on_the_way=True)
     assert manager.resting is False
-    assert bt.recover(JsonOperations(str(Path(dcc_world) / "campaigns" / CAMPAIGN)),
+    assert bt.recover(JsonOperations(str(Path(tithonus) / "campaigns" / CAMPAIGN)),
                       T0, T0 - timedelta(hours=1)) == []                # no time, nothing

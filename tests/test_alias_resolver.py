@@ -5,7 +5,7 @@ from lib.entity_aliases import normalize_entity_name, resolve_entity_name
 
 
 def test_normalize_strips_title_paren_case():
-    assert normalize_entity_name("Princess Donut") == "donut"
+    assert normalize_entity_name("Captain Vane") == "vane"
     assert normalize_entity_name("Station 435 (End of the Line)") == "station 435"
     assert normalize_entity_name("KING Rust") == "rust"
 
@@ -25,9 +25,9 @@ def test_pure_title_normalizes_empty():
     assert normalize_entity_name("The") == ""
 
 
-def test_princess_donut_resolves_to_donut():
-    entities = {"Donut": {}, "Carl": {}, "Mordecai": {}}
-    assert resolve_entity_name("Princess Donut", entities) == "Donut"
+def test_captain_vane_resolves_to_vane():
+    entities = {"Vane": {}, "Rook": {}, "Wren": {}}
+    assert resolve_entity_name("Captain Vane", entities) == "Vane"
 
 
 def test_parenthetical_drift_resolves():
@@ -37,23 +37,23 @@ def test_parenthetical_drift_resolves():
 
 
 def test_explicit_aliases_field():
-    entities = {"Princess Donut": {"aliases": ["Donut", "Mongo's Mom"]}, "Carl": {}}
-    assert resolve_entity_name("Donut", entities) == "Princess Donut"
-    assert resolve_entity_name("mongo's mom", entities) == "Princess Donut"
+    entities = {"Captain Vane": {"aliases": ["Vane", "the Old Man"]}, "Rook": {}}
+    assert resolve_entity_name("Vane", entities) == "Captain Vane"
+    assert resolve_entity_name("the old man", entities) == "Captain Vane"
 
 
 def test_exact_and_case_paths_still_work():
-    entities = {"Carl": {}, "Donut": {}}
-    assert resolve_entity_name("Carl", entities) == "Carl"        # exact
-    assert resolve_entity_name("carl", entities) == "Carl"        # case-insensitive
+    entities = {"Rook": {}, "Vane": {}}
+    assert resolve_entity_name("Rook", entities) == "Rook"        # exact
+    assert resolve_entity_name("rook", entities) == "Rook"        # case-insensitive
 
 
 def test_pure_title_query_does_not_false_match():
     # "King" must NOT resolve to "King Rust" (would be a wrong link at the table).
-    entities = {"King Rust": {}, "Donut": {}}
+    entities = {"King Rust": {}, "Vane": {}}
     assert resolve_entity_name("King", entities) is None
 
 
 def test_unrelated_query_returns_none():
-    entities = {"Donut": {}, "Carl": {}}
-    assert resolve_entity_name("Hekla", entities) is None
+    entities = {"Vane": {}, "Rook": {}}
+    assert resolve_entity_name("Dekker", entities) is None

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _campaign(world) -> Path:
-    return Path(world) / "campaigns" / "dungeon-crawler-carl"
+    return Path(world) / "campaigns" / "tithonus"
 
 
 def _cut_short(path: Path) -> bytes:
@@ -35,13 +35,13 @@ def test_a_file_that_is_not_json_raises_and_names_the_spot(tmp_path):
         JsonOperations(str(tmp_path)).load_json("facts.json")
 
 
-def test_recording_a_fact_leaves_a_damaged_facts_file_alone(dcc_world):
-    facts = _campaign(dcc_world) / "facts.json"
+def test_recording_a_fact_leaves_a_damaged_facts_file_alone(tithonus):
+    facts = _campaign(tithonus) / "facts.json"
     left = _cut_short(facts)
     result = subprocess.run(
         ["bash", str(ROOT / "tools" / "gm-note.sh"), "A fact after the damage.",
          "--nowhere"],
-        capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
+        capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=tithonus))
     assert result.returncode == 1
     assert "facts.json is not valid JSON" in result.stderr
     assert "Traceback" not in result.stderr             # one plain message
@@ -49,11 +49,11 @@ def test_recording_a_fact_leaves_a_damaged_facts_file_alone(dcc_world):
     assert facts.read_bytes() == left                   # not a byte written
 
 
-def test_a_damaged_character_stops_the_roll_and_the_credits(dcc_world):
-    character = _campaign(dcc_world) / "character.json"
+def test_a_damaged_character_stops_the_roll_and_the_credits(tithonus):
+    character = _campaign(tithonus) / "character.json"
     left = _cut_short(character)
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
-    for command in (["gm-skill-contest.sh", "--active", "Tandy", "Awareness", "ITU", "ITU",
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
+    for command in (["gm-skill-contest.sh", "--active", "Noor Halvorsen", "Awareness", "ITU", "ITU",
                      "NRV", "--reactive-dc", "12", "a test"],
                     ["gm-player.sh", "credits", "+5"]):
         result = subprocess.run(["bash", str(ROOT / "tools" / command[0]), *command[1:]],
@@ -93,17 +93,17 @@ def test_a_write_that_fails_raises_and_leaves_the_file_as_it_was(tmp_path):
     assert not (tmp_path / "facts.tmp").exists()
 
 
-def test_a_command_stops_when_it_cannot_write(dcc_world):
+def test_a_command_stops_when_it_cannot_write(tithonus):
     if os.geteuid() == 0:
         pytest.skip("root can write anywhere")
-    campaign = _campaign(dcc_world)
+    campaign = _campaign(tithonus)
     before = (campaign / "facts.json").read_bytes()
     campaign.chmod(0o555)                                # nothing can be created in it
     try:
         result = subprocess.run(
             ["bash", str(ROOT / "tools" / "gm-note.sh"), "A fact that can't be written.",
              "--nowhere"],
-            capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
+            capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=tithonus))
     finally:
         campaign.chmod(0o755)
     assert result.returncode == 1

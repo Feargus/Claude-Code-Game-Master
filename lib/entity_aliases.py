@@ -3,7 +3,7 @@
 
 Runtime entity lookups (npcs/locations/plots) are exact-match by key, so any
 title / case / parenthetical drift in a cross-reference becomes a broken link
-(e.g. a plot referencing "Princess Donut" when the NPC key is "Donut").
+(e.g. a plot referencing "Captain Vane" when the NPC key is "Vane").
 
 `normalize_entity_name()` canonicalizes a name (lowercase, fold diacritics, drop
 parentheticals, drop punctuation, strip leading honorifics). `resolve_entity_name()`

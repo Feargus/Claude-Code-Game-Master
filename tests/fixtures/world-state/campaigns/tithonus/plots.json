@@ -1,0 +1,121 @@
+{
+  "The Drained Lake": {
+    "goal": "Clear Noor's name by finding who used her key to drain the Arbor lake, and why.",
+    "kind": "main",
+    "status": "completed",
+    "involves": [
+      "npc:Sergeant Idris Kaine",
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "location:The Arbor",
+      "location:The Arbor#Drain Sump",
+      "location:Strand House"
+    ],
+    "owner": "npc:Aurelio Strand",
+    "stands": "Aurelio Strand, dying and bent on taking the Concord with him, lies with a broken hip under Solt's guard in the little room behind his hall, where Noor has just found that the last switch of line II will seal and vent the Orrery by clockwork at 18:40 on 24 June; Solt has asked her what it is and has no answer yet, a Helix litter is on its way for Strand, and Noor's name is not yet cleared: the blank key with her credentials is still hidden on him.",
+    "stands_at": "2189-06-16T17:41",
+    "game_time": "2189-06-14T18:40",
+    "created": "2026-11-30T17:41:33.489395+00:00",
+    "outcome": "Aurelio Strand drained the Arbor lake with a key that Sergeant Kaine had cloned from Noor's, as a rehearsal for sealing the Orrery and venting it with the Concord inside. He was caught in his own house on 16 June with the key still on him, the clockwork was stopped eight days before its hour, and Inspector Solt withdrew the finding against Noor.",
+    "ended_at": "2189-06-16T17:49"
+  },
+  "The Scapegoat Motion": {
+    "goal": "Blame the hiccups on the Tenured and pass a motion extending every Tenure by five years to pay for repairs",
+    "kind": "background",
+    "status": "open",
+    "involves": [
+      "location:The Orrery",
+      "location:The Keel",
+      "npc:Councillor Emerentia Lusk"
+    ],
+    "owner": "faction:concord",
+    "game_time": "2189-06-14T18:40",
+    "created": "2026-11-30T17:42:21.206293+00:00"
+  },
+  "The Health Census": {
+    "goal": "Use the hiccups' injuries to win Concord approval for a mandatory health census of the Keel, a register of compatible organs",
+    "kind": "background",
+    "status": "open",
+    "involves": [
+      "location:The Helix Wards",
+      "location:The Keel",
+      "npc:Dr. Céleste Varo"
+    ],
+    "owner": "faction:helix",
+    "game_time": "2189-06-14T18:40",
+    "created": "2026-11-30T17:42:25.659888+00:00",
+    "stands": "Helix keeps Aurelio Strand asleep in the Tank Hall as a pledge until the hull committee has passed the census. Noor, Solt and Bram know now what the census is for, and a tank has burst under a sleeper in front of witnesses.",
+    "stands_at": "2189-06-23T00:41"
+  },
+  "Emergency Powers": {
+    "goal": "Win emergency powers and a larger contract: checkpoints, curfews and searches in the Keel",
+    "kind": "background",
+    "status": "open",
+    "involves": [
+      "location:The Wardhouse",
+      "location:The Keel"
+    ],
+    "owner": "faction:wardens",
+    "game_time": "2189-06-14T18:40",
+    "created": "2026-11-30T17:42:29.814491+00:00",
+    "stands": "Feyre has given up trying Noor for the planted copper and has her sought instead, with Solt relieved and Sergeant Kaine silenced. The Wardens' own people from the Keel have begun to look away.",
+    "stands_at": "2189-06-23T00:41"
+  },
+  "The Air Strike": {
+    "goal": "Organise a work stoppage at the scrubbers to force the Concord to cancel the air debt",
+    "kind": "background",
+    "status": "open",
+    "involves": [
+      "location:The Keel#Scrubber Plant",
+      "location:The Keel#The Air Bank",
+      "npc:Mother Oduya"
+    ],
+    "owner": "faction:tenured",
+    "game_time": "2189-06-14T18:40",
+    "created": "2026-11-30T17:42:33.806679+00:00",
+    "stands": "The Tenured have moved their filters out of the Wardens' reach and have the word of three Wardens who will look away. The strike committee is waiting for Aurelio Strand's confession, to play it in the galleys before the Jubilee.",
+    "stands_at": "2189-06-23T00:41"
+  },
+  "A Seat Aboard": {
+    "goal": "Buy a hull share from a struggling resident to gain a vote in the Concord",
+    "kind": "background",
+    "status": "open",
+    "involves": [
+      "location:The Spindle#Visitor Suites",
+      "npc:Ottilie Marchbank"
+    ],
+    "owner": "faction:heirs",
+    "game_time": "2189-06-14T18:40",
+    "created": "2026-11-30T17:42:38.071332+00:00"
+  },
+  "The Eldest's Name": {
+    "goal": "Make the station hear that Aurelio Strand drained the lake and meant to kill the Concord, before the Wardens and the Concord bury it and settle on Noor as the saboteur.",
+    "kind": "main",
+    "status": "open",
+    "involves": [
+      "npc:Inspector Maren Solt",
+      "npc:Deputy Commander Lucan Feyre",
+      "faction:concord",
+      "location:Strand House",
+      "location:The Wardhouse#Hearing Room"
+    ],
+    "owner": "player",
+    "game_time": "2189-06-16T17:49",
+    "created": "2026-12-24T20:13:09.265484+00:00",
+    "follows": "The Drained Lake",
+    "stands": "Noor and Solt are in the Tank Hall of the Helix Wards to get Aurelio Strand's confession on tape, and have been found: two of the three who came for them are down, the alarm is ringing, and Strand still sleeps in his tank.",
+    "stands_at": "2189-06-23T00:41"
+  },
+  "Bank Eleven": {
+    "goal": "Get bank eleven of the scrubber plant turning again before the crews walk off, so that the Keel can breathe without them.",
+    "kind": "side",
+    "status": "open",
+    "involves": [
+      "location:The Keel#Scrubber Plant",
+      "location:The Helix Wards"
+    ],
+    "owner": "npc:Marta Quill",
+    "game_time": "2189-06-22T06:55",
+    "created": "2026-12-24T20:20:34.006443+00:00"
+  }
+}

@@ -1,0 +1,656 @@
+{
+  "Aurelio Strand": {
+    "identity": {
+      "name": "Aurelio Strand",
+      "background": "At 287 he is the oldest living person aboard and holds the largest single hull share; he voted for the station's founding charter.",
+      "role": "Methuselah, the eldest resident of Tithonus",
+      "aliases": [
+        "Strand"
+      ],
+      "factions": [
+        {
+          "id": "concord"
+        }
+      ]
+    },
+    "places": {
+      "usual": [
+        "The Helix Wards#Tank Hall"
+      ]
+    },
+    "items": {
+      "gear": []
+    },
+    "look": {
+      "physique": "male, 287, very tall and very thin, skin fine and translucent as rice paper over long bones, a gloss of turning gel still in the creases of his knuckles and at his hairline, pale eyes gone almost colourless",
+      "style": "a long robe of undyed raw silk, barefoot on stone, no jewellery; smells of turning gel and cold stone",
+      "presence": "utterly still; watches from shadows as if from a great distance"
+    },
+    "personality": {
+      "big_five": "O2 C3 E-2 A-1 N-2",
+      "demeanor": "serene, ironic, unreachable",
+      "voice": "courtly, precise, the antique diction of the charter years; speaks as if dictating to a secretary long dead",
+      "mannerisms": "touches the edges of things as if counting them",
+      "tells": "his hands, which are always at the edges of things, lie flat and still"
+    },
+    "stats": {
+      "attributes": {
+        "LOG": 16,
+        "ITU": 14,
+        "NRV": 17,
+        "PRS": 15,
+        "EMP": 12,
+        "DFT": 12,
+        "STR": 7,
+        "VIG": 6,
+        "default": 9
+      },
+      "skills": {
+        "Deception": 6,
+        "Insight": 5,
+        "Composure": 6,
+        "Persuasion": 5,
+        "Corpspeak": 6,
+        "Tech": 5,
+        "Awareness": 3
+      }
+    },
+    "body": {
+      "wounds": 2
+    }
+  },
+  "Pell Mardi": {
+    "identity": {
+      "name": "Pell Mardi",
+      "background": "A soft-spoken Keel man who has dressed, bathed and listened to Aurelio Strand for nineteen years.",
+      "role": "Tenured valet to Aurelio Strand",
+      "aliases": [
+        "Pell"
+      ],
+      "factions": [
+        {
+          "id": "tenured"
+        }
+      ]
+    },
+    "places": {
+      "usual": [
+        "Strand House"
+      ]
+    },
+    "look": {
+      "physique": "male, 54, compact and neat, Keel-pale, grey at the temples, soft clean hands",
+      "style": "valet's black with a high collar, white cotton gloves tucked in his belt; smells of lye soap and bath oil",
+      "presence": "quiet, deferential, takes up as little room as possible"
+    },
+    "personality": {
+      "big_five": "O0 C2 E-2 A2 N1",
+      "demeanor": "courteous, guarded, tired",
+      "voice": "soft, careful Crown speech learned late, over a Keel accent that leaks through when he is upset",
+      "tells": "smooths his cuffs when he's uneasy",
+      "drive": "to keep his place and see out his Tenure in this house",
+      "fears": "the Helix list; being sent back down"
+    },
+    "stats": {
+      "attributes": {
+        "DFT": 12,
+        "EMP": 13,
+        "NRV": 9,
+        "default": 10
+      },
+      "skills": {
+        "Composure": 2,
+        "Deception": 2,
+        "Insight": 3,
+        "Corpspeak": 3
+      }
+    },
+    "body": {
+      "wounds": 3
+    }
+  },
+  "Dr. Céleste Varo": {
+    "identity": {
+      "name": "Dr. Céleste Varo",
+      "background": "Helix Perpetua's senior turning physician, personal doctor to a dozen of the oldest residents, Aurelio Strand among them.",
+      "role": "senior Helix physician",
+      "aliases": [
+        "Dr. Varo",
+        "Varo"
+      ],
+      "factions": [
+        {
+          "id": "helix"
+        }
+      ]
+    },
+    "places": {
+      "usual": [
+        "The Helix Wards"
+      ]
+    },
+    "look": {
+      "physique": "female, looks fifty and has for sixty years; tall, narrow, with the smooth hands of a much younger woman, because they were",
+      "style": "a white coat cut like evening wear, no jewellery but a physician's keycard on a silver clip; smells of nothing at all",
+      "presence": "stands a little too close, as if listening to a chest"
+    },
+    "personality": {
+      "big_five": "O1 C3 E0 A-2 N-1",
+      "demeanor": "attentive, tender, without mercy",
+      "voice": "low and warm, full sentences, 'we' for the patient and for the clinic alike",
+      "drive": "to be the one that nobody can do without",
+      "fears": "a patient who dies where someone sees it"
+    },
+    "stats": {
+      "attributes": {
+        "STR": 8,
+        "DFT": 15,
+        "LOG": 16,
+        "NRV": 14,
+        "PRS": 13,
+        "EMP": 14,
+        "default": 10
+      },
+      "skills": {
+        "Medicine": 7,
+        "Persuasion": 4,
+        "Deception": 4,
+        "Insight": 4,
+        "Composure": 4,
+        "Corpspeak": 5
+      }
+    },
+    "body": {
+      "wounds": 2
+    }
+  },
+  "Mother Oduya": {
+    "identity": {
+      "name": "Mother Oduya",
+      "background": "A Tenured elder who has run the Air Bank for thirty years; she knew Noor's parents and lent them air in their last years.",
+      "role": "keeper of the Air Bank",
+      "aliases": [
+        "Oduya"
+      ],
+      "factions": [
+        {
+          "id": "tenured"
+        }
+      ]
+    },
+    "places": {
+      "usual": [
+        "The Keel#The Air Bank"
+      ]
+    },
+    "look": {
+      "physique": "female, about 74, small and heavy-set, dark skin gone grey at the lips, cataract-milky left eye, thick forearms of an old scrubber hand, fingers stained with ledger ink",
+      "style": "a shawl of patched filter cloth over Tenured greys, reading lenses on a cord, smells of black tea and camphor",
+      "presence": "sits like part of the furniture; never hurries, never raises her voice, and the room lowers its own to hear her"
+    },
+    "personality": {
+      "big_five": "O0 C3 E-1 A1 N-2",
+      "demeanor": "maternal and unyielding, a creditor's patience",
+      "voice": "slow, old Keel speech, calls everyone 'child', counts in breaths",
+      "drive": "to see the air debt cancelled before she dies",
+      "values": "a breath lent is a breath owed; nobody informs on a bunkmate",
+      "fears": "a purge of the Keel",
+      "mannerisms": "taps the ledger with one finger when she weighs a debt"
+    },
+    "stats": {
+      "attributes": {
+        "STR": 9,
+        "AGI": 7,
+        "DFT": 9,
+        "VIG": 9,
+        "LOG": 13,
+        "ITU": 14,
+        "NRV": 15,
+        "PRS": 14,
+        "EMP": 14
+      },
+      "skills": {
+        "Composure": 5,
+        "Insight": 4,
+        "Persuasion": 3,
+        "Streetwise": 5,
+        "Deception": 2
+      }
+    },
+    "body": {
+      "wounds": 2
+    }
+  },
+  "Ottilie Marchbank": {
+    "identity": {
+      "name": "Ottilie Marchbank",
+      "background": "A 96-year-old Earthside lawyer, great-great-granddaughter of a Methuselah, aboard on a monthly visitor's permit to represent her family office.",
+      "role": "envoy of the Heirs",
+      "aliases": [
+        "Ottilie",
+        "Marchbank"
+      ],
+      "factions": [
+        {
+          "id": "heirs"
+        }
+      ]
+    },
+    "places": {
+      "usual": [
+        "The Spindle#Visitor Suites"
+      ]
+    }
+  },
+  "Councillor Emerentia Lusk": {
+    "identity": {
+      "name": "Councillor Emerentia Lusk",
+      "background": "A 190-year-old resident who chairs the hull committee and has demanded that someone be held responsible for the hiccups.",
+      "role": "Methuselah, chair of the Concord's hull committee",
+      "aliases": [
+        "Emerentia Lusk",
+        "Lusk"
+      ],
+      "factions": [
+        {
+          "id": "concord"
+        }
+      ]
+    },
+    "places": {
+      "usual": [
+        "The Orrery"
+      ]
+    }
+  },
+  "Sergeant Idris Kaine": {
+    "identity": {
+      "name": "Sergeant Idris Kaine",
+      "role": "Ringwarden shift sergeant, Noor's supervisor for four years",
+      "aliases": [
+        "Kaine",
+        "Idris"
+      ],
+      "factions": [
+        {
+          "id": "wardens"
+        }
+      ]
+    },
+    "look": {
+      "physique": "male, 48, broad and going soft, ruddy shaved face, a grey bristle of hair, a Warden eye implant with a cracked bezel",
+      "style": "sergeant's coverall with the sleeves rolled, too much aftershave over sweat",
+      "presence": "bluff and fatherly, slaps shoulders, fills silences"
+    },
+    "personality": {
+      "big_five": "O-1 C0 E2 A1 N2",
+      "voice": "loud, matey, calls everyone 'love' or 'son', jokes when he's nervous",
+      "tells": "rubs the cracked bezel of his eye when he lies",
+      "fears": "the Tenure; his gambling debts"
+    },
+    "places": {
+      "usual": [
+        "The Wardhouse"
+      ]
+    },
+    "stats": {
+      "attributes": {
+        "STR": 13,
+        "VIG": 12,
+        "PRS": 12,
+        "NRV": 9,
+        "default": 11
+      },
+      "skills": {
+        "Brawling": 2,
+        "Tech": 2,
+        "Handguns": 2,
+        "Deception": 1,
+        "Intimidation": 1,
+        "Composure": -1
+      }
+    },
+    "body": {
+      "wounds": 4
+    },
+    "status": {
+      "state": "dead",
+      "died_at": "2026-12-24T20:18:10.631266+00:00",
+      "died_game_time": "2189-06-17T18:55",
+      "cause": "in his holding cell, after Deputy Commander Feyre had its door sealed and its air stopped for an hour, so that nobody could ask him about the cloned key again",
+      "death_fact": "f305"
+    }
+  },
+  "Bram Halvorsen": {
+    "identity": {
+      "name": "Bram Halvorsen",
+      "role": "Noor's younger brother, Tenured, a scrubber-plant hand",
+      "aliases": [
+        "Bram"
+      ],
+      "factions": [
+        {
+          "id": "tenured"
+        }
+      ]
+    },
+    "look": {
+      "physique": "male, 22, tall and gangly, Noor's eyes, a nose broken twice, a filter-rash across his knuckles",
+      "style": "Tenured work grey stained with lye, a woollen cap, smells of wet filters",
+      "presence": "loose-limbed, restless, grins too readily"
+    },
+    "personality": {
+      "big_five": "O2 C-1 E2 A2 N1",
+      "voice": "quick, all Keel slang, teases his sister mercilessly",
+      "tells": "cracks his knuckles when he's hiding something",
+      "drive": "to buy out his own Tenure, like Noor",
+      "fears": "the Helix list"
+    },
+    "places": {
+      "usual": [
+        "The Keel#Scrubber Plant"
+      ]
+    },
+    "items": {
+      "inventory": [
+        {
+          "name": "pilot seal ring",
+          "note": "cracked, from valve two"
+        }
+      ],
+      "gear": []
+    },
+    "stats": {
+      "attributes": {
+        "AGI": 12,
+        "DFT": 11,
+        "PRS": 11,
+        "EMP": 12,
+        "default": 10
+      },
+      "skills": {
+        "Streetwise": 4,
+        "Tech": 2,
+        "Athletics": 2
+      }
+    },
+    "body": {
+      "wounds": 3
+    }
+  },
+  "Inspector Maren Solt": {
+    "identity": {
+      "name": "Inspector Maren Solt",
+      "role": "former inquiry officer of the Ringwardens, relieved of her post on 18 June",
+      "aliases": [
+        "Solt",
+        "Maren"
+      ]
+    },
+    "look": {
+      "physique": "female, 56, small and upright, iron-grey braid, pale unhurried eyes, an old vacuum scar on one cheek",
+      "style": "immaculate dark Warden tunic, inquiry badge, smells faintly of cold tea",
+      "presence": "still and patient; lets silence do the questioning"
+    },
+    "personality": {
+      "big_five": "O0 C3 E-2 A-1 N-2",
+      "voice": "quiet, exact, never raises her voice, uses full names",
+      "drive": "the truth, filed and closed",
+      "mannerisms": "writes nothing down, which is worse",
+      "tells": "aligns something on the desk that is already straight"
+    },
+    "places": {
+      "usual": []
+    },
+    "stats": {
+      "attributes": {
+        "LOG": 15,
+        "ITU": 14,
+        "NRV": 15,
+        "EMP": 13,
+        "default": 11
+      },
+      "skills": {
+        "Insight": 4,
+        "Investigation": 4,
+        "Composure": 3,
+        "Corpspeak": 2,
+        "Handguns": 2
+      }
+    },
+    "body": {
+      "wounds": 4
+    },
+    "items": {
+      "inventory": [
+        {
+          "name": "copper jumper",
+          "note": "braided, from the Arbor drain valve's sensor, folded in clean sealant tape"
+        }
+      ],
+      "gear": [
+        {
+          "name": "gel sample",
+          "concealed": true,
+          "note": "dried amber turning gel on a strip of sealant tape, lifted by Noor from the Arbor sump's override panel; given to Solt on 16 June to keep, in the inside pocket of her tunic, in no log"
+        },
+        {
+          "name": "Service pistol",
+          "note": "Warden issue, low-velocity rounds that won't pierce a hull"
+        },
+        {
+          "name": "blank Warden key",
+          "concealed": true,
+          "note": "carries Noor's override credentials, cloned by Sergeant Kaine; taken from Aurelio Strand's robe by Inspector Solt on 16 June, the proof that the key which drained the Arbor lake was not Noor's; in the inside pocket of Solt's tunic"
+        },
+        {
+          "name": "Planted jumper",
+          "concealed": true,
+          "note": "a length of braided copper from a Crown hatch, put there on 16 June by two Wardens from Feyre's office"
+        }
+      ]
+    },
+    "status": {
+      "party_member": true
+    }
+  },
+  "Deputy Commander Lucan Feyre": {
+    "identity": {
+      "name": "Deputy Commander Lucan Feyre",
+      "role": "Ringwarden deputy commander, the command's eyes on inquiries",
+      "aliases": [
+        "Feyre",
+        "Lucan"
+      ],
+      "factions": [
+        {
+          "id": "wardens"
+        }
+      ]
+    },
+    "places": {
+      "usual": [
+        "The Wardhouse"
+      ]
+    },
+    "look": {
+      "physique": "male, 61 but turned to look forty, tall and lean, smooth unlined face, black hair silvered at the temples, a Helix-grown left hand slightly paler than the right",
+      "style": "dress tunic with command braid, polished boots, a faint scent of cedar",
+      "presence": "leans back in his chair, speaks to the ceiling"
+    },
+    "personality": {
+      "big_five": "O-1 C2 E1 A-2 N-1",
+      "voice": "clipped, Crown vowels he learned late, 'Warden' instead of names",
+      "values": "the contract; the command's reputation with the Concord",
+      "fears": "a Warden scandal before the Concord votes",
+      "mannerisms": "taps his pale left fingers on the table in sequence"
+    }
+  },
+  "Dov Achterberg": {
+    "identity": {
+      "name": "Dov Achterberg",
+      "race": "human",
+      "role": "Tenured shift lead of the Deck Five shift hall; calls the muster and signs for the hall",
+      "aliases": [
+        "Dov"
+      ],
+      "factions": [
+        {
+          "id": "tenured"
+        }
+      ]
+    },
+    "look": {
+      "physique": "male, 48, broad and short-legged, grey stubble, two fingers of the left hand splinted with a strip of locker steel",
+      "style": "faded brown work jacket with a muster whistle on a cord, smells of lye soap",
+      "presence": "plants himself in a doorway and stays there"
+    },
+    "personality": {
+      "big_five": "O-1 C2 E1 A1 N1",
+      "demeanor": "gruff, hospitable, counts people without noticing it",
+      "voice": "hoarse from calling names; clipped, dry Keel slang; calls people by their number until he likes them",
+      "mannerisms": "rolls the whistle between finger and thumb",
+      "tells": "goes on talking about the last subject a sentence too long",
+      "drive": "his shift in and out of the hall whole",
+      "values": "everyone who goes up on shift comes back down",
+      "fears": "another injury in his hall, and another debit for it"
+    },
+    "places": {
+      "usual": [
+        "The Keel#Deck Five Shift Hall"
+      ]
+    },
+    "stats": {
+      "attributes": {
+        "STR": 13,
+        "VIG": 12,
+        "NRV": 11,
+        "LOG": 9,
+        "default": 10
+      },
+      "skills": {
+        "Composure": 1,
+        "Deception": 0,
+        "Insight": 1,
+        "Athletics": 2,
+        "Persuasion": 1
+      }
+    },
+    "body": {
+      "wounds": 3
+    }
+  },
+  "Marta Quill": {
+    "identity": {
+      "name": "Marta Quill",
+      "role": "day foreman of the scrubber plant, Tenured",
+      "aliases": [
+        "Quill"
+      ],
+      "factions": [
+        {
+          "id": "tenured"
+        }
+      ]
+    },
+    "look": {
+      "physique": "female, 60, lean and stooped, white crop, lye-bleached forearms",
+      "style": "patched grey apron, ear defenders round the neck, a stopwatch on a chain"
+    },
+    "personality": {
+      "voice": "shouts even in quiet rooms; short orders, no adjectives",
+      "drive": "her banks turning and her crew left alone",
+      "mannerisms": "clicks the lid of the stopwatch open and shut"
+    },
+    "places": {
+      "usual": [
+        "The Keel#Scrubber Plant"
+      ]
+    }
+  },
+  "Yusra Lind": {
+    "identity": {
+      "name": "Yusra Lind",
+      "race": "human",
+      "role": "cook who runs the Landing Canteen, Tenured",
+      "aliases": [
+        "Yusra"
+      ],
+      "factions": [
+        {
+          "id": "tenured"
+        }
+      ]
+    },
+    "look": {
+      "physique": "female, 44, heavy-shouldered, burn-freckled forearms, a gold front tooth",
+      "style": "sleeveless undershirt, a scorched apron, hair tied up in a dishcloth; smells of onions",
+      "presence": "takes up the whole counter, never stands still"
+    },
+    "personality": {
+      "big_five": "O1 C1 E3 A2 N1",
+      "demeanor": "loud, generous, bossy",
+      "voice": "fast and booming, feeds people in the imperative, calls everyone 'love'",
+      "mannerisms": "taps the rim of every plate before she lets go of it",
+      "tells": "stops moving altogether",
+      "drive": "nobody leaves her counter hungry",
+      "values": "you feed people first and count afterwards",
+      "fears": "a Warden behind her wall panels"
+    },
+    "places": {
+      "usual": [
+        "The Keel#Landing Canteen"
+      ]
+    },
+    "stats": {
+      "attributes": {
+        "PRS": 13,
+        "EMP": 13,
+        "STR": 12,
+        "NRV": 10,
+        "default": 10
+      },
+      "skills": {
+        "Persuasion": 3,
+        "Deception": 1,
+        "Composure": 1,
+        "Insight": 2
+      }
+    },
+    "body": {
+      "wounds": 3
+    },
+    "items": {
+      "inventory": []
+    }
+  },
+  "Hessa Tolland": {
+    "identity": {
+      "name": "Hessa Tolland",
+      "role": "Ringwarden crew lead, working the sealing hatches at the Crown landing of the main spoke",
+      "aliases": [
+        "Tolland"
+      ],
+      "factions": [
+        {
+          "id": "wardens"
+        },
+        {
+          "id": "tenured",
+          "secret": true
+        }
+      ]
+    },
+    "look": {
+      "physique": "female, 38, tall, sunburnt from the Crown's light, a crushed ear"
+    },
+    "personality": {
+      "voice": "clipped, hoarse, swears by machine parts"
+    },
+    "places": {
+      "usual": [
+        "The Crown"
+      ]
+    }
+  }
+}

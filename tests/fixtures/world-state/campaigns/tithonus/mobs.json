@@ -1,0 +1,90 @@
+{
+  "Warden desk officer": {
+    "stats": {
+      "attributes": {
+        "ITU": 11,
+        "LOG": 11,
+        "default": 10
+      },
+      "skills": {
+        "Insight": 2,
+        "Awareness": 3,
+        "Corpspeak": 2,
+        "Handguns": 2
+      }
+    },
+    "body": {
+      "wounds": 2
+    },
+    "identity": {
+      "background": "Ringwarden on the Wardhouse duty desk: procedure, forms and the status board; no fighter",
+      "factions": [
+        {
+          "id": "wardens"
+        }
+      ],
+      "name": "Warden desk officer"
+    }
+  },
+  "Helix orderly": {
+    "stats": {
+      "attributes": {
+        "STR": 12,
+        "VIG": 11,
+        "EMP": 8,
+        "default": 10
+      },
+      "skills": {
+        "Brawling": 3,
+        "Fencing": 2,
+        "Guard": 2,
+        "Medicine": 1,
+        "Awareness": 1
+      }
+    },
+    "body": {
+      "wounds": 2
+    },
+    "identity": {
+      "background": "Clinic staff in white: soft voice, strong hands, trained to hold people still. A sedative injector on a cuff at the wrist. They follow the physician's word, not the Wardens'.",
+      "factions": [
+        {
+          "id": "helix"
+        }
+      ],
+      "name": "Helix orderly"
+    }
+  },
+  "Helix ward guard": {
+    "stats": {
+      "attributes": {
+        "STR": 11,
+        "AGI": 11,
+        "DFT": 12,
+        "NRV": 11,
+        "default": 10
+      },
+      "skills": {
+        "Handguns": 4,
+        "Bludgeons": 3,
+        "Brawling": 3,
+        "Guard": 3,
+        "Evasion": 2,
+        "Awareness": 3,
+        "Composure": 2
+      }
+    },
+    "body": {
+      "wounds": 3
+    },
+    "identity": {
+      "background": "In pale grey with soft soles, so that no patient hears them. Sees to it that nobody leaves the Wards who hasn't been discharged. A stun baton on a loop, and a low-velocity pistol that they are not supposed to need.",
+      "factions": [
+        {
+          "id": "helix"
+        }
+      ],
+      "name": "Helix ward guard"
+    }
+  }
+}

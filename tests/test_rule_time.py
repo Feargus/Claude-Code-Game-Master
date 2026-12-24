@@ -12,6 +12,7 @@ from lib import world_rules as wr
 from lib.faction_rules import is_built_in
 from lib.json_ops import JsonOperations
 from lib.time_manager import TimeManager
+from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,11 +42,12 @@ MOMENTUM = _counter("Momentum", range=[0, 5], streak=True,
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     wr.define(ops, [SEA, PATIENCE, HEAT, STORMS, PANIC, STRESS, MOMENTUM])
     overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"
+    overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
     return ops
 
@@ -60,34 +62,34 @@ def _value(ops, rule, holder):
     return wr.entry(ops, wr.find_rule(ops, rule), holder)["value"]
 
 
-def _days(dcc_world, n):
-    manager = TimeManager(dcc_world)
+def _days(tithonus, n):
+    manager = TimeManager(tithonus)
     manager.advance(n * 24 * 60, through_all=True)          # the rules, not the stops
     return [r for r in manager.rule_changes if not is_built_in(r["rule"])]   # not the factions
 
 
 # ---------- rates ----------
 
-def test_a_rate_moves_a_value_by_whole_periods(dcc_world, ops, no_factions):
-    assert _days(dcc_world, 89) == [] and _value(ops, "Sea level", "world") == 2
-    assert wr.load_state(ops)["world"]["Sea level"]["rate_from"] == "2187-10-26T04:30"
+def test_a_rate_moves_a_value_by_whole_periods(tithonus, ops, no_factions):
+    assert _days(tithonus, 89) == [] and _value(ops, "Sea level", "world") == 2
+    assert wr.load_state(ops)["world"]["Sea level"]["rate_from"] == "2189-10-26T04:30"
     wr.change(ops, "Sea level", by=1)                       # a storm: doesn't reset the rate
-    changes = _days(dcc_world, 2)                           # 91 days since the rate began
+    changes = _days(tithonus, 2)                           # 91 days since the rate began
     assert [(c["rule"], c["before"], c["after"]) for c in changes] == [("Sea level", 3, 4)]
     assert _value(ops, "Sea level", "world") == 4
     assert "by its rate (+1 every 90d), 1 period" in (Path(ops.world_state_dir) / "rules.log").read_text()
-    _days(dcc_world, 180)
+    _days(tithonus, 180)
     assert _value(ops, "Sea level", "world") == 6
 
 
-def test_toward_stops_there_and_only_holders_with_a_value_move(dcc_world, ops):
-    wr.change(ops, "Patience", "faction:crawlers", to=1)
-    _days(dcc_world, 30)                                    # 4 periods: 1 → 5, and no further
-    assert _value(ops, "Patience", "faction:crawlers") == 5
-    assert "faction:system" not in wr.load_state(ops)
+def test_toward_stops_there_and_only_holders_with_a_value_move(tithonus, ops):
+    wr.change(ops, "Patience", "faction:tenured", to=1)
+    _days(tithonus, 30)                                    # 4 periods: 1 → 5, and no further
+    assert _value(ops, "Patience", "faction:tenured") == 5
+    assert "faction:concord" not in wr.load_state(ops)
 
 
-def test_toward_pulls_or_pushes_from_either_side(dcc_world, ops):
+def test_toward_pulls_or_pushes_from_either_side(tithonus, ops):
     """With `toward`, + pulls and - pushes, whichever side the value is on."""
     from lib import rule_time
 
@@ -108,38 +110,38 @@ def test_toward_pulls_or_pushes_from_either_side(dcc_world, ops):
     assert rule_time.describe({"by": 1, "every": "90d"}) == "+1 every 90d"
 
 
-def test_a_rate_of_effect_can_tip_a_pull_into_a_push(dcc_world, ops):
-    wr.change(ops, "Patience", "faction:crawlers", to=3)
+def test_a_rate_of_effect_can_tip_a_pull_into_a_push(tithonus, ops):
+    wr.change(ops, "Patience", "faction:tenured", to=3)
     from lib import rule_time
-    rule_time.set_rate(ops, "Patience", "faction:crawlers", by=-1)
-    _days(dcc_world, 14)                                     # 2 periods: pushed from 5, down
-    assert _value(ops, "Patience", "faction:crawlers") == 1
+    rule_time.set_rate(ops, "Patience", "faction:tenured", by=-1)
+    _days(tithonus, 14)                                     # 2 periods: pushed from 5, down
+    assert _value(ops, "Patience", "faction:tenured") == 1
 
 
-def test_a_share_moves_part_of_the_way(dcc_world, ops):
-    wr.change(ops, "Heat", "Bone Garden", to=8)
-    _days(dcc_world, 2)
-    assert _value(ops, "Heat", "location:Bone Garden") == 2  # 8 → 4 → 2
-    _days(dcc_world, 3)
-    assert _value(ops, "Heat", "location:Bone Garden") == 0  # 2 → 1 → 0, and stays
+def test_a_share_moves_part_of_the_way(tithonus, ops):
+    wr.change(ops, "Heat", "The Orrery", to=8)
+    _days(tithonus, 2)
+    assert _value(ops, "Heat", "location:The Orrery") == 2  # 8 → 4 → 2
+    _days(tithonus, 3)
+    assert _value(ops, "Heat", "location:The Orrery") == 0  # 2 → 1 → 0, and stays
 
 
-def test_a_rate_can_be_changed_for_one_holder(dcc_world, ops, no_factions):
+def test_a_rate_can_be_changed_for_one_holder(tithonus, ops, no_factions):
     report = wr.change(ops, "Storms", by=3)
     assert report["did"]["from 3"][0]["line"] == ("Sea level (the world): rate +1 every 90d → "
                                                   "+2 every 90d")
     assert wr.load_state(ops)["world"]["Sea level"]["rate"]["by"] == 2
     assert "its own rate: +2 every 90d" in "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Sea level")))
-    _days(dcc_world, 90)
+    _days(tithonus, 90)
     assert _value(ops, "Sea level", "world") == 4
     from lib import rule_time
     assert rule_time.set_rate(ops, "Sea level", by=1)[1] == SEA["rate"]
     assert "rate" not in wr.load_state(ops)["world"]["Sea level"]       # the rule's again
     with pytest.raises(ValueError, match="no rate in steps"):
-        rule_time.set_rate(ops, "Heat", "Bone Garden", by=1)
+        rule_time.set_rate(ops, "Heat", "The Orrery", by=1)
 
 
-def test_a_rate_set_for_the_only_holder_is_the_rules_own(dcc_world, ops):
+def test_a_rate_set_for_the_only_holder_is_the_rules_own(tithonus, ops):
     """A rule held by the world alone has one value, so a rate the GM sets for it is the rule's
     rate, not a second one beside it. An effect's stays the holder's, on top of the rule's; a rule
     with many holders keeps theirs."""
@@ -153,11 +155,11 @@ def test_a_rate_set_for_the_only_holder_is_the_rules_own(dcc_world, ops):
     wr.change(ops, "Storms", by=3)                            # an effect: the holder's
     assert wr.load_state(ops)["world"]["Sea level"]["rate"]["by"] == 0
     assert wr.find_rule(ops, "Sea level")["rate"]["by"] == -1
-    rule_time.set_rate(ops, "Patience", "faction:crawlers", by=-1)
+    rule_time.set_rate(ops, "Patience", "faction:tenured", by=-1)
     assert wr.find_rule(ops, "Patience")["rate"]["by"] == 1
 
 
-def test_where_a_rate_takes_the_value_is_said_when_it_is_set(dcc_world, ops):
+def test_where_a_rate_takes_the_value_is_said_when_it_is_set(tithonus, ops):
     """A rate is easily set the wrong way round (+1 for what decays by itself): when one is defined
     or changed, the output says in the world's words where it takes the value, and how to turn it
     round."""
@@ -168,7 +170,7 @@ def test_where_a_rate_takes_the_value_is_said_when_it_is_set(dcc_world, ops):
                      results=[{"from": 4, "text": "Sound: doors sigh open and closed."},
                               {"from": 0, "to": 3, "text": "Sticky: doors seal on their own."},
                               {"from": 0, "to": 0, "text": "Cascade: the seals fail."}])
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(*words, given=None):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words], input=given,
@@ -204,7 +206,7 @@ def test_overflow_leaves_a_lasting_mark(ops):
     report = wr.change(ops, "Stress", by=9)
     assert (report["before"], report["after"], report["overflow"]["at"]) == (0, 0, 8)
     text = "\n".join(wr.change_lines(ops, report))
-    assert text.startswith("Stress (Tandy): 0 → 8 → 0\n  overflow at 8, back to 0: a lasting "
+    assert text.startswith("Stress (Noor Halvorsen): 0 → 8 → 0\n  overflow at 8, back to 0: a lasting "
                            "mark is due. Suggested: a stammer; night terrors; or write one.")
     assert 'gm-rule.sh mark "Stress" "<the mark>"' in text
     first = wr.mark(ops, "Stress", None, "night terrors")
@@ -217,7 +219,7 @@ def test_overflow_leaves_a_lasting_mark(ops):
     line = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Stress")))
     assert "Overflow at 8: back to 0, and a lasting mark (e.g. a stammer; night terrors). " \
            "At 2 marks: The character is done" in line
-    assert "Now, Tandy: 0 (no result); marks: night terrors; a fear of lifts" in line
+    assert "Now, Noor Halvorsen: 0 (no result); marks: night terrors; a fear of lifts" in line
 
 
 def test_a_streak_breaks(ops):
@@ -238,19 +240,20 @@ def test_a_streak_breaks(ops):
     ({"streak": "yes"}, "'streak' is true or false"),
     ({"results": [{"from": 6, "to": 7, "off_at": 2, "text": "x"}]}, "and not with 'to'"),
 ])
-def test_wrong_options_are_refused(dcc_world, change, why):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def test_wrong_options_are_refused(tithonus, change, why):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     with pytest.raises(wr.RulesError, match=why):
         wr.define(ops, [_counter("Strain", **change)])
 
 
-def test_time_prints_what_the_rates_did(dcc_world, ops, no_factions):
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+def test_time_prints_what_the_rates_did(tithonus, ops, no_factions):
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
     out = subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "advance", "91d", "--through"],
                          capture_output=True, text=True, env=env)
     assert out.returncode == 0, out.stderr
     # no Do-now line: routine, in the timeline with its time and its text
-    assert ("  Sea level (the world): 2 → 3; now on: from 3: The docks flood. — Thu 24 Jan 04:30"
+    assert ("  Sea level (the world): 2 → 3; now on: from 3: The docks flood. — Sun 24 Jan 04:30"
             in out.stdout)
     rate = subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), "rate", "Sea level",
                            "--by", "3"], capture_output=True, text=True, env=env)

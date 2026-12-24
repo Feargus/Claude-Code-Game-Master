@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE_ACTIVE_FILE = ROOT / "world-state" / "active-campaign.txt"
-FIXTURE = Path(__file__).parent / "fixtures" / "world-state" / "campaigns" / "dungeon-crawler-carl"
+FIXTURE = Path(__file__).parent / "fixtures" / "world-state" / "campaigns" / "tithonus"
 
 
 def _live_campaign():
@@ -38,9 +38,9 @@ def test_a_tool_reads_and_writes_the_campaign_from_another_folder(isolated_world
     shutil.copytree(FIXTURE, campaign)
     (isolated_world_state / "active-campaign.txt").write_text("c")
     assert _run_from(elsewhere, "gm-note.sh", "recent", "1").returncode == 0
-    result = _run_from(elsewhere, "gm-time.sh", "set", "2187-10-26 19:30")
+    result = _run_from(elsewhere, "gm-time.sh", "set", "2189-10-26 19:30")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert json.loads((campaign / "campaign-overview.json").read_text())["game_time"] == "2187-10-26T19:30"
+    assert json.loads((campaign / "campaign-overview.json").read_text())["game_time"] == "2189-10-26T19:30"
     assert not (elsewhere / "world-state").exists()
 
 

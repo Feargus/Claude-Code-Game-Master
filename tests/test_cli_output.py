@@ -98,12 +98,12 @@ def test_a_command_there_is_not_names_those_there_are(capsys):
     assert capsys.readouterr().err == "[ERROR] gm-ferry.sh: no command 'sink'. It has: list, add.\n"
 
 
-def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
+def test_a_mistake_in_a_command_is_one_error_naming_the_tool(tithonus):
     """The tools' parser (cli_output.Parser) names the tool as the GM calls it, says what
     usually causes an unrecognized argument, and shows only the failing subcommand's usage:
     also for an argument left over that was quoted already (a time without --due)."""
     import os
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(tool, *words):
         return subprocess.run(["bash", str(ROOT / "tools" / tool), *words],
@@ -128,17 +128,17 @@ def test_a_mistake_in_a_command_is_one_error_naming_the_tool(dcc_world):
     assert "note_manager.py" not in r.stderr and "player_manager.py" not in r.stderr
 
 
-def test_a_place_is_shown_as_its_card_and_its_exits_in_one_line(dcc_world):
+def test_a_place_is_shown_as_its_card_and_its_exits_in_one_line(tithonus):
     import os
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(tool, *words):
         return subprocess.run(["bash", str(ROOT / "tools" / tool), *words],
                               capture_output=True, text=True, env=env)
-    out = run("gm-location.sh", "show", "Warehouse Street Level").stdout
-    assert out.startswith("=== Warehouse Street Level ===\n")
-    assert "Exits: Warehouse Rooftop" in out
-    assert run("gm-location.sh", "connections", "Warehouse Street Level").stdout.strip() == \
-        "Exits of Warehouse Street Level: Warehouse Rooftop (the fire escape)"
+    out = run("gm-location.sh", "show", "The Helix Wards#Tank Hall").stdout
+    assert out.startswith("=== The Helix Wards#Tank Hall ===\n")
+    assert "\n  Exits: Pump Room (" in out
+    assert run("gm-location.sh", "connections", "The Orrery").stdout.strip() == \
+        "Exits of The Orrery: The Crown (the paths up the rise above the Arbor)"
     bad = run("gm-location.sh", "show", "Nowhere Land")
     assert bad.returncode == 1 and bad.stderr.startswith("[ERROR] No location 'Nowhere Land'")

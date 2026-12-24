@@ -1,0 +1,130 @@
+{
+  "The Hearing": {
+    "current": 1,
+    "max": 1,
+    "advance_on": "time",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "due_at": "2189-06-15T09:00",
+    "starts_at": "2189-06-14T18:40"
+  },
+  "Scapegoat Motion": {
+    "text": "The Concord builds the case against the Tenured and the votes for the extension",
+    "current": 2,
+    "max": 4,
+    "advance_on": "event",
+    "plots": [
+      "The Scapegoat Motion"
+    ]
+  },
+  "Health Census": {
+    "text": "Helix builds the case and the clinics for a census of the Keel",
+    "current": 2,
+    "max": 3,
+    "advance_on": "event",
+    "plots": [
+      "The Health Census"
+    ]
+  },
+  "Emergency Powers": {
+    "text": "The Ringwardens press for emergency powers over the Keel",
+    "current": 0,
+    "max": 4,
+    "advance_on": "event",
+    "plots": [
+      "Emergency Powers"
+    ]
+  },
+  "Air Strike": {
+    "text": "The Tenured network organises a stoppage at the scrubber plant",
+    "current": 1,
+    "max": 4,
+    "advance_on": "event",
+    "plots": [
+      "The Air Strike"
+    ]
+  },
+  "A Seat Aboard": {
+    "text": "The Heirs court a resident willing to sell a hull share",
+    "current": 1,
+    "max": 3,
+    "advance_on": "event",
+    "plots": [
+      "A Seat Aboard"
+    ]
+  },
+  "Bram's Word": {
+    "text": "Bram gets back to the scrubber plant for his shift",
+    "current": 1,
+    "max": 1,
+    "advance_on": "time",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "due_at": "2189-06-15T06:00",
+    "starts_at": "2189-06-14T20:09"
+  },
+  "Planted Copper": {
+    "current": 1,
+    "max": 1,
+    "advance_on": "time",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "due_at": "2189-06-16T21:00",
+    "starts_at": "2189-06-16T16:33"
+  },
+  "Helix Litter": {
+    "current": 1,
+    "max": 1,
+    "advance_on": "time",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "due_at": "2189-06-16T17:50",
+    "starts_at": "2189-06-16T17:36"
+  },
+  "Buried Report": {
+    "text": "The Ringwarden command and the Concord make Solt's report disappear",
+    "current": 3,
+    "max": 3,
+    "advance_on": "time",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "due_at": "2189-06-18T06:55",
+    "starts_at": "2189-06-16T18:55"
+  },
+  "tenured job": {
+    "text": "The Tenured's job for the character: Aurelio Strand's confession in his own voice, on Solt's recorder, to be played in every galley before the Jubilee",
+    "current": 0,
+    "max": 1,
+    "advance_on": "time",
+    "due_at": "2189-06-24T13:55",
+    "starts_at": "2189-06-22T06:55"
+  },
+  "Ward Round": {
+    "text": "A guard has seen two shapes on the screen of the Goods Lock",
+    "current": 1,
+    "max": 1,
+    "advance_on": "time",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "due_at": "2189-06-23T00:41",
+    "starts_at": "2189-06-23T00:30"
+  },
+  "Wardens Called": {
+    "text": "The alarm of the Tank Hall has reached the Wardhouse",
+    "current": 0,
+    "max": 1,
+    "advance_on": "time",
+    "plots": [
+      "The Eldest's Name",
+      "Emergency Powers"
+    ],
+    "due_at": "2189-06-23T00:53",
+    "starts_at": "2189-06-23T00:41"
+  }
+}

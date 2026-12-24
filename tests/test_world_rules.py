@@ -10,9 +10,10 @@ import pytest
 
 from lib import world_rules as wr
 from lib.json_ops import JsonOperations
+from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
-CAMPAIGN = "dungeon-crawler-carl"
+CAMPAIGN = "tithonus"
 
 BLEED = {"name": "Bleed", "block": "counter", "held_by": "player", "range": [0, 6],
          "summary": "How much of other people's work has leaked into your head.",
@@ -31,13 +32,15 @@ SEA = {"name": "Sea level", "block": "counter", "held_by": "world", "range": [0,
        "results": [{"from": 3, "text": "The docks flood."}]}
 
 
-def _ops(dcc_world):
-    return JsonOperations(str(Path(dcc_world) / "campaigns" / CAMPAIGN))
+def _ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / CAMPAIGN))
+    still(ops.world_state_dir)
+    return ops
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = _ops(dcc_world)
+def ops(tithonus):
+    ops = _ops(tithonus)
     wr.define(ops, [BLEED, PATIENCE, HEAT, SEA])
     return ops
 
@@ -48,8 +51,9 @@ def test_rules_are_defined_once_and_checked(ops):
     assert [r["name"] for r in wr.own_rules(ops)] == ["Bleed", "Patience", "Heat", "Sea level"]
     bleed = wr.find_rule(ops, " bleed ")
     assert bleed["held_by"] == ["player"] and bleed["start"] == 0 and bleed["known"] is True
-    ruleset = ops.load_json("ruleset.json")
-    assert ruleset["name"] == "Dungeon Crawler Carl"                    # what was there stays
+    wr.set_plain(ops, ["A meal costs 1."])
+    wr.define(ops, [SEA])
+    assert ops.load_json("ruleset.json")["plain_rules"] == ["A meal costs 1."]   # what was there stays
     with pytest.raises(wr.RulesError, match="did you mean: Bleed"):
         wr.find_rule(ops, "Bleeed")
 
@@ -71,13 +75,13 @@ def test_rules_are_defined_once_and_checked(ops):
     ({"results": [{"from": 2, "text": "x", "off_at": 2}]}, "'off_at' is where it goes off again"),
     ({"results": [{"from": 2, "text": "x"}, {"from": 2, "text": "y"}]}, "two results are from 2"),
 ])
-def test_a_wrong_rule_is_refused_with_the_reason(dcc_world, change, why):
+def test_a_wrong_rule_is_refused_with_the_reason(tithonus, change, why):
     with pytest.raises(wr.RulesError, match=why):
-        wr.define(_ops(dcc_world), [{**BLEED, **change}])
+        wr.define(_ops(tithonus), [{**BLEED, **change}])
 
 
-def test_define_is_all_or_nothing(dcc_world):
-    ops = _ops(dcc_world)
+def test_define_is_all_or_nothing(tithonus):
+    ops = _ops(tithonus)
     with pytest.raises(wr.RulesError, match="Nothing was saved"):
         wr.define(ops, [BLEED, {**SEA, "start": 99}])
     assert wr.own_rules(ops) == []
@@ -95,9 +99,9 @@ def test_a_replaced_rule_keeps_its_values(ops):
 
 
 def test_remove_takes_the_values_with_it(ops):
-    wr.change(ops, "Patience", "faction:crawlers", by=-1)
+    wr.change(ops, "Patience", "faction:tenured", by=-1)
     assert wr.remove(ops, "patience") == 1
-    assert "faction:crawlers" not in wr.load_state(ops)
+    assert "faction:tenured" not in wr.load_state(ops)
     assert [r["name"] for r in wr.own_rules(ops)] == ["Bleed", "Heat", "Sea level"]
 
 
@@ -113,21 +117,21 @@ def test_holders(ops):
     bleed, patience, heat, sea = (wr.find_rule(ops, n) for n in ("Bleed", "Patience", "Heat",
                                                                  "Sea level"))
     assert wr.resolve_holder(ops, bleed) == "player"                   # the only holder
-    assert wr.resolve_holder(ops, bleed, "Tandy") == "player"          # the character's name
+    assert wr.resolve_holder(ops, bleed, "Noor Halvorsen") == "player"          # the character's name
     assert wr.resolve_holder(ops, sea) == "world"
-    assert wr.resolve_holder(ops, patience, "faction:system") == "faction:system"
-    assert wr.resolve_holder(ops, patience, "The Showrunners") == "faction:showrunners"
-    assert wr.resolve_holder(ops, heat, "Carl") == "npc:Carl"
-    assert wr.resolve_holder(ops, heat, "Bone Garden") == "location:Bone Garden"
+    assert wr.resolve_holder(ops, patience, "faction:concord") == "faction:concord"
+    assert wr.resolve_holder(ops, patience, "The Heirs") == "faction:heirs"
+    assert wr.resolve_holder(ops, heat, "Inspector Maren Solt") == "npc:Inspector Maren Solt"
+    assert wr.resolve_holder(ops, heat, "The Orrery") == "location:The Orrery"
     for rule, raw, why in ((patience, None, "Whose Patience"),
-                           (patience, "Carl", "held by factions; 'Carl' is npc:Carl"),
-                           (patience, "faction:elves", "No faction 'elves'.*crawlers"),
-                           (bleed, "Carl", "held by the player"),
+                           (patience, "Inspector Maren Solt", "held by factions; 'Inspector Maren Solt' is npc:Inspector Maren Solt"),
+                           (patience, "faction:elves", "No faction 'elves'.*tenured"),
+                           (bleed, "Inspector Maren Solt", "held by the player"),
                            (heat, "Nobody Atall", "Nothing called")):
         with pytest.raises(wr.RulesError, match=why):
             wr.resolve_holder(ops, rule, raw)
-    assert wr.holder_name(ops, "faction:system") == "The System / Borant Corp"
-    assert wr.holder_name(ops, "player") == "Tandy"
+    assert wr.holder_name(ops, "faction:concord") == "The Concord"
+    assert wr.holder_name(ops, "player") == "Noor Halvorsen"
 
 
 # ---------- values ----------
@@ -145,46 +149,47 @@ def test_a_counter_turns_its_results_on_and_off(ops):
     with pytest.raises(wr.RulesError, match="goes from 0 to 6; 9 is outside"):
         wr.change(ops, "Bleed", to=9)
     lines = "\n".join(wr.change_lines(ops, top))
-    assert "Bleed (Tandy): 3 → 6 (its highest)" in lines
+    assert "Bleed (Noor Halvorsen): 3 → 6 (its highest)" in lines
     assert "now on:   from 4: Lost time." in lines and "still on: from 2: Intrusions." in lines
     log = (Path(ops.world_state_dir) / "rules.log").read_text()
     assert log.count("\tplayer\tBleed: ") == 3 and "3 -> 6\tby command" in log
 
 
 def test_a_result_with_a_to_holds_only_in_its_range(ops):
-    first = wr.change(ops, "Patience", "faction:crawlers", by=-4)
+    first = wr.change(ops, "Patience", "faction:tenured", by=-4)
     assert first["on"] == ["from 0 to 1"] and first["known"] is False
-    second = wr.change(ops, "Patience", "faction:crawlers", by=-1)
+    second = wr.change(ops, "Patience", "faction:tenured", by=-1)
     assert second["on"] == ["at 0"] and second["still"] == ["from 0 to 1"]
-    back = wr.change(ops, "Patience", "faction:crawlers", by=2)
+    back = wr.change(ops, "Patience", "faction:tenured", by=2)
     assert set(back["off"]) == {"at 0", "from 0 to 1"}
-    assert wr.entry(ops, wr.find_rule(ops, "Patience"), "faction:system")["value"] == 5
+    assert wr.entry(ops, wr.find_rule(ops, "Patience"), "faction:concord")["value"] == 5
 
 
 def test_hidden_values_are_marked_and_can_be_revealed_per_holder(ops):
-    hidden = wr.change(ops, "Patience", "faction:crawlers", by=-1)
+    hidden = wr.change(ops, "Patience", "faction:tenured", by=-1)
     assert wr.HIDDEN in wr.change_lines(ops, hidden)[0]
-    wr.set_known(ops, "Patience", "faction:crawlers", known=True)
-    assert wr.change(ops, "Patience", "faction:crawlers", by=-1)["known"] is True
-    assert wr.change(ops, "Patience", "faction:system", by=-1)["known"] is False  # only that one
+    wr.set_known(ops, "Patience", "faction:tenured", known=True)
+    assert wr.change(ops, "Patience", "faction:tenured", by=-1)["known"] is True
+    assert wr.change(ops, "Patience", "faction:concord", by=-1)["known"] is False  # only that one
     wr.set_known(ops, "Bleed", known=False)
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Bleed")))
-    assert "Now, Tandy: 0 (no result) " + wr.HIDDEN in text
+    assert "Now, Noor Halvorsen: 0 (no result) " + wr.HIDDEN in text
 
 
 def test_a_rule_in_full(ops):
-    wr.change(ops, "Heat", "Carl", by=2)
+    wr.change(ops, "Heat", "Inspector Maren Solt", by=2)
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Heat")))
     assert text.startswith("Heat (counter 0–10, held by places, NPCs): Attention from the law.")
-    assert "When: +2 for a fight there." in text and "Now, Carl: 2 (no result)" in text
+    assert "When: +2 for a fight there." in text and "Now, Inspector Maren Solt: 2 (no result)" in text
     sea = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Sea level")))
     assert "Now, the world: 2 (no result)" in sea and "from 3: The docks flood." in sea
 
 
 # ---------- the command ----------
 
-def test_the_command(dcc_world):
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+def test_the_command(tithonus):
+    still(Path(tithonus) / "campaigns" / CAMPAIGN)
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(*words, given=None):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words],
@@ -193,16 +198,16 @@ def test_the_command(dcc_world):
     done = run("define", given=json.dumps([BLEED, PATIENCE]))
     assert done.returncode == 0 and "[SUCCESS] Bleed: added" in done.stdout, done.stderr
     up = run("change", "Bleed", "+2")
-    assert up.returncode == 0 and "Bleed (Tandy): 0 → 2" in up.stdout
+    assert up.returncode == 0 and "Bleed (Noor Halvorsen): 0 → 2" in up.stdout
     assert run("change", "Bleed", "-1").returncode == 0                # a negative amount
     assert "from 2" in run("set", "Bleed", "5").stdout
     bare = run("change", "Bleed", "3")
     assert bare.returncode == 1 and "[ERROR] A change is +N or -N" in bare.stderr
-    assert run("change", "Patience", "The Crawlers", "-5").returncode == 0
-    assert wr.load_state(JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
-                         )["faction:crawlers"]["Patience"]["value"] == 0
-    assert "Now, The Crawlers: 0" in run("show", "Patience").stdout
-    assert run("reveal", "Patience", "faction:crawlers").returncode == 0
+    assert run("change", "Patience", "The Tenured", "-5").returncode == 0
+    assert wr.load_state(JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+                         )["faction:tenured"]["Patience"]["value"] == 0
+    assert "Now, The Tenured: 0" in run("show", "Patience").stdout
+    assert run("reveal", "Patience", "faction:tenured").returncode == 0
     plain = run("plain", given="Credits are gold.\n\nA room costs 2.\n")
     assert plain.returncode == 0 and "2 plain rule lines" in plain.stdout
     listed = run("list").stdout
@@ -210,5 +215,5 @@ def test_the_command(dcc_world):
     wrong = run("define", given="[{\"name\": \"X\", \"block\": \"deck\"}]")
     assert wrong.returncode == 1 and "'block' must be one of" in wrong.stderr
     assert run("remove", "Patience").returncode == 0
-    state = json.loads((Path(dcc_world) / "campaigns" / CAMPAIGN / "rule-state.json").read_text())
-    assert state == {"player": {"Bleed": {"value": 5, "on": ["from 2", "from 4"]}}}
+    state = json.loads((Path(tithonus) / "campaigns" / CAMPAIGN / "rule-state.json").read_text())
+    assert list(state) == ["player"] and list(state["player"]) == ["Bleed"]

@@ -1,11 +1,14 @@
 """Shared pytest fixtures.
 
-The DCC campaign under tests/fixtures/world-state is the read-only golden
-fixture. Each test gets a throwaway copy in a tmp dir so the managers (which can
-write) never touch the checked-in fixture or any live campaign. Semantic recall runs
-in every test, with a stand-in for the language model.
+The campaign under tests/fixtures/world-state is the read-only golden fixture: Tithonus,
+a trimmed copy of a played campaign, stopped in the middle of a fight. Noor Halvorsen, the
+character, is in the Tank Hall of the Helix Wards with Inspector Solt, her companion, on
+23 June 2189 at 00:41. Each test gets a throwaway copy in a tmp dir so the managers (which
+can write) never touch the checked-in fixture or any live campaign. Semantic recall runs in
+every test, with a stand-in for the language model.
 """
 
+import json
 import shutil
 from pathlib import Path
 
@@ -56,12 +59,24 @@ def embedded_fixture(tmp_path_factory):
 
 
 @pytest.fixture
-def dcc_world(tmp_path, embedded_fixture):
-    """Return a path to a hermetic, writable copy of the DCC world-state.
+def tithonus_fight(tmp_path, embedded_fixture):
+    """The path to a hermetic, writable copy of the campaign's world-state, as it was
+    played: a fight is on, Dr. Varo is in the scene and Bram listens to it.
 
-    Point managers at this via their `world_state_dir` arg. active-campaign.txt
-    selects the dungeon-crawler-carl campaign inside it.
+    Point managers at it via their `world_state_dir` arg. active-campaign.txt selects
+    the campaign inside it.
     """
     dest = tmp_path / "world-state"
     shutil.copytree(embedded_fixture, dest)
     return str(dest)
+
+
+@pytest.fixture
+def tithonus(tithonus_fight):
+    """The same at a quiet moment: no fight, and nobody there but the party."""
+    campaign = Path(tithonus_fight) / "campaigns" / "tithonus"
+    (campaign / "combat_state.json").unlink()
+    overview = json.loads((campaign / "campaign-overview.json").read_text(encoding="utf-8"))
+    del overview["scene"]
+    (campaign / "campaign-overview.json").write_text(json.dumps(overview), encoding="utf-8")
+    return tithonus_fight

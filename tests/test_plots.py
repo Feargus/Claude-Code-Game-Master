@@ -4,6 +4,7 @@ consequences, clocks and glossary entries point at their plots, and some links
 are inherited. Open plots are sorted most pressing first."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ from lib.note_manager import NoteManager
 from lib.plot_manager import PlotError, PlotManager, check_key, plot_order
 from lib.threat_clocks import ThreatClockManager
 
-CAMP = "dungeon-crawler-carl"
+CAMP = "tithonus"
 
 
 def _load(world, name):
@@ -21,20 +22,20 @@ def _load(world, name):
 
 
 @pytest.fixture
-def world(dcc_world):
-    (Path(dcc_world) / "campaigns" / CAMP / "plots.json").write_text("{}")
-    return dcc_world
+def world(tithonus):
+    (Path(tithonus) / "campaigns" / CAMP / "plots.json").write_text("{}")
+    return tithonus
 
 
 def test_a_plot_has_a_short_key_and_the_new_fields(world):
     pm = PlotManager(world)
-    key = pm.add(" The  Descent ", "keep his crawlers alive",
-                 owner="Mordecai", kind="main",
-                 involves=["Princess Donut", "Floor 1 Stairs"], stands="The timer runs.")
+    key = pm.add(" The  Descent ", "keep his crew alive",
+                 owner="Pell Mardi", kind="main",
+                 involves=["Mother Oduya", "The Well"], stands="The timer runs.")
     assert key == "The Descent"
     p = _load(world, "plots.json")["The Descent"]
-    assert p["owner"] == "npc:Mordecai" and p["goal"] == "keep his crawlers alive"
-    assert p["involves"] == ["npc:Princess Donut", "location:Floor 1 Stairs"]
+    assert p["owner"] == "npc:Pell Mardi" and p["goal"] == "keep his crew alive"
+    assert p["involves"] == ["npc:Mother Oduya", "location:The Well"]
     assert p["status"] == "open" and p["stands"] == "The timer runs." and p["kind"] == "main"
     for raw, why in (("The Long and Winding Road Down", "short key"), ("Plot: two", "short key"),
                      ("the descent", "already"), ("Descent", "close to the plot")):
@@ -53,19 +54,19 @@ def test_a_plot_has_a_short_key_and_the_new_fields(world):
 def test_where_it_stands_who_it_involves_and_how_it_ends(world):
     pm = PlotManager(world)
     pm.add("The Descent", "Down the stairs.")
-    pm.add("Mordecai's Debt", "Mordecai owes the dungeon.", kind="background")
-    assert pm.set_stands("the descent", "Carl found the stairs.") == ("The Descent", "")
-    assert pm.involve("The Descent", ["Carl", "Bone Garden"]) == ["npc:Carl", "location:Bone Garden"]
-    assert pm.involve("The Descent", remove=["Carl"]) == ["location:Bone Garden"]
+    pm.add("Pell Mardi's Debt", "Pell owes the Air Bank.", kind="background")
+    assert pm.set_stands("the descent", "Solt found the stairs.") == ("The Descent", "")
+    assert pm.involve("The Descent", ["Inspector Maren Solt", "The Orrery"]) == ["npc:Inspector Maren Solt", "location:The Orrery"]
+    assert pm.involve("The Descent", remove=["Inspector Maren Solt"]) == ["location:The Orrery"]
     with pytest.raises(PlotError, match="outcome"):
         pm.end("The Descent", "completed", "")
-    pm.end("Mordecai's Debt", "completed", "Paid in teeth.", next_plot="The Descent")
+    pm.end("Pell Mardi's Debt", "completed", "Paid in teeth.", next_plot="The Descent")
     plots = _load(world, "plots.json")
-    assert plots["Mordecai's Debt"]["status"] == "completed"
-    assert plots["Mordecai's Debt"]["outcome"] == "Paid in teeth."
-    assert plots["The Descent"]["follows"] == "Mordecai's Debt"
+    assert plots["Pell Mardi's Debt"]["status"] == "completed"
+    assert plots["Pell Mardi's Debt"]["outcome"] == "Paid in teeth."
+    assert plots["The Descent"]["follows"] == "Pell Mardi's Debt"
     with pytest.raises(PlotError, match="completed"):
-        pm.set_stands("Mordecai's Debt", "x")
+        pm.set_stands("Pell Mardi's Debt", "x")
     assert plot_order(pm.json_ops) == ["The Descent"]
 
 
@@ -74,13 +75,13 @@ def test_links_are_stored_on_the_side_where_they_are_made(world):
     some inherit them."""
     from lib import glossary
     pm = PlotManager(world)
-    pm.add("The Descent", "Down the stairs.", involves=["Princess Donut"])
+    pm.add("The Descent", "Down the stairs.", involves=["Mother Oduya"])
     notes = NoteManager(world)
     fid = notes.add_fact("The stairs are rigged.", plots=["the descent"],
                          nowhere=True)
     assert notes._entry(_load(world, "facts.json"), fid)["plots"] == ["The Descent"]
     assert [f["id"] for f in notes.find(plot="The Descent")] == [fid]
-    other = notes.add_fact("Donut hissed at the stairs.", nowhere=True)
+    other = notes.add_fact("Oduya hissed at the stairs.", nowhere=True)
     assert notes.set_plots(other, add=["The Descent"]) == ["The Descent"]
     assert not notes.add_fact("x", plots=["No Such Plot"], nowhere=True)
 
@@ -89,7 +90,7 @@ def test_links_are_stored_on_the_side_where_they_are_made(world):
                              match="someone kicks the rig", plots=["The Descent"],
                              effects=[{"type": "start_clock", "name": "Collapse", "segments": 2,
                                        "on": "event", "consequence": "The floor goes"}])
-    trigger = notes.add_fact("Carl kicked the rig.", nowhere=True)
+    trigger = notes.add_fact("Solt kicked the rig.", nowhere=True)
     cm.fire(cid, by_fact=trigger)
     clocks = ThreatClockManager(world)
     assert clocks.get_clocks()["Collapse"]["plots"] == ["The Descent"]        # from the consequence
@@ -100,7 +101,7 @@ def test_links_are_stored_on_the_side_where_they_are_made(world):
     assert full and full[0]["plots"] == ["The Descent"]                        # from the clock
     assert glossary.add(notes.json_ops, "the rig", "A tripwire of chain.", ["The Descent"]) == "the rig"
     assert glossary.glossary(notes.json_ops)["the rig"]["plots"] == ["The Descent"]
-    assert "Collapse" in pm.show("The Descent") and "Carl kicked the rig." in pm.show("The Descent")
+    assert "Collapse" in pm.show("The Descent") and "Solt kicked the rig." in pm.show("The Descent")
 
 
 def test_open_plots_are_sorted_most_pressing_first(world):
@@ -114,7 +115,7 @@ def test_open_plots_are_sorted_most_pressing_first(world):
     pm.add("Right Here", "x", kind="background", involves=[here])
     pm.add("Fired", "x", kind="background")
     from lib.time_manager import TimeManager, parse_time
-    TimeManager(world).set_time(parse_time("2187-10-26 04:00"))
+    TimeManager(world).set_time(parse_time("2189-10-26 04:00"))
     ThreatClockManager(world).add_clock("Soon", 4, due_in_minutes=60, plots=["Clocked"])
     cm = ConsequenceManager(world)
     cid = cm.add_consequence("It happens", "now", trigger_type="on_fact", match="now",
@@ -152,14 +153,14 @@ def test_the_brief_is_ordered_by_plot(world):
     ConsequenceManager(world).add_consequence("The stairs give way", "Collapse:2",
                                               triggers=[{"type": "on_clock", "match": "Collapse:2"}],
                                               plots=["The Descent"])
-    secret = notes.add_fact("Mordecai rigged the stairs.", holders=["npc:Mordecai"],
+    secret = notes.add_fact("Pell rigged the stairs.", holders=["npc:Pell Mardi"],
                             plots=["The Descent"])
     brief = SessionManager(world).get_full_context()
     block = brief.split("The Descent (main): The timer runs.")[1].split("\n---")[0]
-    assert "clock Collapse at 0/3\n    When full (c1): The whole stairwell falls." in block
+    assert re.search(r"clock Collapse at 0/3\n    When full \(c\d+\): The whole stairwell falls\.", block)
     assert "The stairs wear thin" not in block           # what it is about is the plot's
     assert "The stairs give way" not in block
-    assert f"{secret} Mordecai rigged the stairs. (Mordecai knows)" in block
+    assert f"{secret} Pell rigged the stairs. (Pell Mardi knows)" in block
     latest = brief.split("--- LATEST")[1]
     assert f"newer, above: {secret}" in latest and "rigged" not in latest   # named, not printed again
 

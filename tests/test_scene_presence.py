@@ -18,8 +18,8 @@ from lib.scene_manager import SceneManager
 from lib.session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
-CAMPAIGN = "dungeon-crawler-carl"
-PARTY = {"Carl", "Princess Donut", "Mongo"}  # the fixture's party members
+CAMPAIGN = "tithonus"
+PARTY = {"Inspector Maren Solt"}  # who goes with the character in the test campaign
 
 
 def _cdir(world):
@@ -30,137 +30,139 @@ def _overview(world):
     return json.loads((_cdir(world) / "campaign-overview.json").read_text(encoding="utf-8"))
 
 
-def test_only_the_party_is_present_at_first(dcc_world):
-    assert set(SceneManager(dcc_world).present()) == PARTY
+def test_only_the_party_is_present_at_first(tithonus):
+    assert set(SceneManager(tithonus).present()) == PARTY
 
 
-def test_enter_and_leave(dcc_world):
-    sm = SceneManager(dcc_world)
-    result = sm.enter(["mordecai", "npc:The Butcher", "Carl"])
-    assert result == {"entered": ["Mordecai", "The Butcher"], "already": ["Carl"]}
-    assert set(sm.present()) == PARTY | {"Mordecai", "The Butcher"}
-    assert sm.enter(["Mordecai"]) == {"entered": [], "already": ["Mordecai"]}
-    assert sm.leave(["The Butcher"]) == ["The Butcher"]
-    assert sm.leave(["The Butcher"]) == []
-    assert set(sm.present()) == PARTY | {"Mordecai"}
+def test_enter_and_leave(tithonus):
+    sm = SceneManager(tithonus)
+    result = sm.enter(["pell mardi", "npc:Marta Quill", "Inspector Maren Solt"])
+    assert result == {"entered": ["Pell Mardi", "Marta Quill"], "already": ["Inspector Maren Solt"]}
+    assert set(sm.present()) == PARTY | {"Pell Mardi", "Marta Quill"}
+    assert sm.enter(["Pell Mardi"]) == {"entered": [], "already": ["Pell Mardi"]}
+    assert sm.leave(["Marta Quill"]) == ["Marta Quill"]
+    assert sm.leave(["Marta Quill"]) == []
+    assert set(sm.present()) == PARTY | {"Pell Mardi"}
 
 
-def test_refusals_change_nothing(dcc_world):
-    sm = SceneManager(dcc_world)
-    with pytest.raises(ValueError, match="did you mean: npc:Mordecai"):
-        sm.enter(["Mordekai", "Imani"])          # one bad name: nobody enters
+def test_refusals_change_nothing(tithonus):
+    sm = SceneManager(tithonus)
+    with pytest.raises(ValueError, match="did you mean: npc:Pell Mardi"):
+        sm.enter(["Pell Mardy", "Yusra Lind"])          # one bad name: nobody enters
     assert set(sm.present()) == PARTY
-    npcs_file = _cdir(dcc_world) / "npcs.json"
+    npcs_file = _cdir(tithonus) / "npcs.json"
     npcs = json.loads(npcs_file.read_text(encoding="utf-8"))
-    npcs["Imani"]["status"] = {"state": "dead"}
+    npcs["Yusra Lind"]["status"] = {"state": "dead"}
     npcs_file.write_text(json.dumps(npcs))
     with pytest.raises(ValueError, match="dead"):
-        sm.enter(["Imani"])
+        sm.enter(["Yusra Lind"])
     with pytest.raises(ValueError, match="party members"):
-        sm.leave(["Carl"])
+        sm.leave(["Inspector Maren Solt"])
 
 
-def test_a_move_resets_the_scene_to_the_party(dcc_world):
-    SceneManager(dcc_world).enter(["Mordecai"])
-    LocationManager(dcc_world).set_description("Bone Garden", "Ribcages grown over with moss.")
-    SessionManager(dcc_world).move_party("Bone Garden")
-    scene = _overview(dcc_world)["scene"]
-    assert scene == {"location": "Bone Garden", "present": []}
-    assert set(SceneManager(dcc_world).present()) == PARTY
+def test_a_move_resets_the_scene_to_the_party(tithonus):
+    SceneManager(tithonus).enter(["Pell Mardi"])
+    LocationManager(tithonus).set_description("The Orrery", "Brass ribs, and a slow model of the planets.")
+    SessionManager(tithonus).move_party("The Orrery")
+    scene = _overview(tithonus)["scene"]
+    assert scene == {"location": "The Orrery", "present": []}
+    assert set(SceneManager(tithonus).present()) == PARTY
 
 
-def test_moving_to_the_same_place_keeps_the_scene(dcc_world):
-    sm = SceneManager(dcc_world)
-    sm.enter(["Mordecai"])
-    LocationManager(dcc_world).set_description(sm.location(), "A street of shuttered warehouses.")
-    SessionManager(dcc_world).move_party(sm.location())
-    assert "Mordecai" in sm.present()
+def test_moving_to_the_same_place_keeps_the_scene(tithonus):
+    sm = SceneManager(tithonus)
+    sm.enter(["Pell Mardi"])
+    LocationManager(tithonus).set_description(sm.location(), "A long hall of tanks.")
+    SessionManager(tithonus).move_party(sm.location())
+    assert "Pell Mardi" in sm.present()
 
 
-def test_a_list_for_another_location_is_stale(dcc_world):
-    p = _cdir(dcc_world) / "campaign-overview.json"
-    overview = _overview(dcc_world)
-    overview["scene"] = {"location": "Somewhere Else", "present": ["Mordecai"]}
+def test_a_list_for_another_location_is_stale(tithonus):
+    p = _cdir(tithonus) / "campaign-overview.json"
+    overview = _overview(tithonus)
+    overview["scene"] = {"location": "Somewhere Else", "present": ["Pell Mardi"]}
     p.write_text(json.dumps(overview))
-    assert "Mordecai" not in SceneManager(dcc_world).present()
+    assert "Pell Mardi" not in SceneManager(tithonus).present()
 
 
-def test_tags_are_a_hint_not_presence(dcc_world):
-    sm = SceneManager(dcc_world)
-    npcs_file = _cdir(dcc_world) / "npcs.json"
+def test_tags_are_a_hint_not_presence(tithonus):
+    sm = SceneManager(tithonus)
+    npcs_file = _cdir(tithonus) / "npcs.json"
     npcs = json.loads(npcs_file.read_text(encoding="utf-8"))
-    npcs["Mordecai"]["places"]["usual"].append(sm.location())
+    npcs["Pell Mardi"]["places"]["usual"].append(sm.location())
     npcs_file.write_text(json.dumps(npcs))
-    assert "Mordecai" not in sm.present()
-    ctx = SessionManager(dcc_world).get_full_context()
-    assert "Usually found here, not in the scene: Mordecai" in ctx
-    sm.enter(["Mordecai"])
-    assert "Usually found here, not in the scene: Mordecai" not in \
-        SessionManager(dcc_world).get_full_context()
+    assert "Pell Mardi" not in sm.present()
+
+    def usually_here():
+        brief = SessionManager(tithonus).get_full_context().splitlines()
+        return next(line for line in brief if line.startswith("Usually found here, not in the scene: "))
+    assert "Pell Mardi" in usually_here()
+    sm.enter(["Pell Mardi"])
+    assert "Pell Mardi" not in usually_here()
 
 
-def test_on_npc_fires_when_someone_enters(dcc_world):
+def test_on_npc_fires_when_someone_enters(tithonus):
     """gm-scene.sh enter runs the consequence check, like a move does."""
-    cid = ConsequenceManager(dcc_world).add_consequence(
-        "Mordecai hands over the key", "x", trigger_type="on_npc", match="Mordecai")
-    env = {**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)}
-    r = subprocess.run(["bash", str(ROOT / "tools" / "gm-scene.sh"), "enter", "Mordecai"],
+    cid = ConsequenceManager(tithonus).add_consequence(
+        "Pell hands over the key", "x", trigger_type="on_npc", match="Pell Mardi")
+    env = {**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)}
+    r = subprocess.run(["bash", str(ROOT / "tools" / "gm-scene.sh"), "enter", "Pell Mardi"],
                        cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=60)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.startswith("[SUCCESS] Mordecai is here\nMordecai (")       # then the card
-    assert cid in r.stdout and "Mordecai hands over the key" in r.stdout
+    assert r.stdout.startswith("[SUCCESS] Pell Mardi is here\nPell Mardi (")       # then the card
+    assert cid in r.stdout and "Pell hands over the key" in r.stdout
 
 
-def test_enter_and_leave_say_who_in_one_line(dcc_world):
-    env = {**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)}
+def test_enter_and_leave_say_who_in_one_line(tithonus):
+    env = {**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)}
     run = lambda *a: subprocess.run(  # noqa: E731
         ["bash", str(ROOT / "tools" / "gm-scene.sh"), *a],
         cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=60).stdout
-    assert run("enter", "Mordecai").startswith("[SUCCESS] Mordecai is here\n")
-    assert run("enter", "Mordecai") == "[SUCCESS] Nothing to do: Mordecai was here already\n"
-    assert run("leave", "Mordecai") == "[SUCCESS] Mordecai left\n"
-    assert run("leave", "Mordecai") == "[SUCCESS] Nothing to do: Mordecai wasn't in the scene\n"
+    assert run("enter", "Pell Mardi").startswith("[SUCCESS] Pell Mardi is here\n")
+    assert run("enter", "Pell Mardi") == "[SUCCESS] Nothing to do: Pell Mardi was here already\n"
+    assert run("leave", "Pell Mardi") == "[SUCCESS] Pell Mardi left\n"
+    assert run("leave", "Pell Mardi") == "[SUCCESS] Nothing to do: Pell Mardi wasn't in the scene\n"
 
 
-def test_cli_refusal_and_show(dcc_world):
-    env = {**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)}
+def test_cli_refusal_and_show(tithonus):
+    env = {**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)}
     run = lambda *a: subprocess.run(  # noqa: E731
         ["bash", str(ROOT / "tools" / "gm-scene.sh"), *a],
         cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=60)
-    r = run("enter", "Mordekai")
-    assert r.returncode == 1 and "did you mean: npc:Mordecai" in r.stderr
+    r = run("enter", "Pell Mardy")
+    assert r.returncode == 1 and "did you mean: npc:Pell Mardi" in r.stderr
     r = run()                       # the whole scene, as cards
-    assert r.returncode == 0 and r.stdout.startswith("SCENE: ") and "\nCarl (" in r.stdout
+    assert r.returncode == 0 and r.stdout.startswith("SCENE: ") and "\nInspector Maren Solt (" in r.stdout
 
 
 # ---------- a usual place is optional ----------
 
-def test_create_without_a_usual_place(dcc_world, capsys):
+def test_create_without_a_usual_place(tithonus, capsys):
     """A person can be a sketch named in the story, with no usual place yet. A place
     given must exist."""
     from lib.npc_manager import NPCManager
-    nm = NPCManager(dcc_world)
-    assert not nm.create_npc("Vex", "a fixer", "neutral", locations=["Bone Gardn"])
-    assert "did you mean: location:Bone Garden" in capsys.readouterr().err
-    assert not nm.create_npc("Vex", "a fixer", "neutral", locations=["Bone Garden"], nowhere=True)
-    assert "Vex" not in json.loads((_cdir(dcc_world) / "npcs.json").read_text(encoding="utf-8"))
+    nm = NPCManager(tithonus)
+    assert not nm.create_npc("Vex", "a fixer", "neutral", locations=["The Orery"])
+    assert "did you mean: location:The Orrery" in capsys.readouterr().err
+    assert not nm.create_npc("Vex", "a fixer", "neutral", locations=["The Orrery"], nowhere=True)
+    assert "Vex" not in json.loads((_cdir(tithonus) / "npcs.json").read_text(encoding="utf-8"))
     assert nm.create_npc("Vex", "a fixer", "neutral")
     assert "[SUCCESS] Created NPC Vex" in capsys.readouterr().out
-    assert json.loads((_cdir(dcc_world) / "npcs.json").read_text(encoding="utf-8"))["Vex"][
+    assert json.loads((_cdir(tithonus) / "npcs.json").read_text(encoding="utf-8"))["Vex"][
         "places"] == {"usual": []}
 
 
-def test_create_with_places_or_nowhere(dcc_world, capsys):
+def test_create_with_places_or_nowhere(tithonus, capsys):
     from lib.npc_manager import NPCManager
-    nm = NPCManager(dcc_world)
-    assert nm.create_npc("Vex", "a fixer", "neutral", locations=["bone garden", "Floor 1 Stairs"])
+    nm = NPCManager(tithonus)
+    assert nm.create_npc("Vex", "a fixer", "neutral", locations=["the orrery", "The Well"])
     assert "Created NPC Vex" in capsys.readouterr().out
     assert nm.create_npc("The Voice", "lives on a chip", "neutral", nowhere=True)
-    npcs = json.loads((_cdir(dcc_world) / "npcs.json").read_text(encoding="utf-8"))
-    assert npcs["Vex"]["places"]["usual"] == ["Bone Garden", "Floor 1 Stairs"]
+    npcs = json.loads((_cdir(tithonus) / "npcs.json").read_text(encoding="utf-8"))
+    assert npcs["Vex"]["places"]["usual"] == ["The Orrery", "The Well"]
     assert npcs["The Voice"]["places"]["usual"] == []
     assert npcs["Vex"]["identity"] == {"name": "Vex", "role": "a fixer"}
-    assert "Vex" not in SceneManager(dcc_world).present()   # created is not entered
+    assert "Vex" not in SceneManager(tithonus).present()   # created is not entered
 
 
 # ---------- changing usual places ----------
@@ -169,94 +171,97 @@ def _tags(world, npc):
     return json.loads((_cdir(world) / "npcs.json").read_text(encoding="utf-8"))[npc]["places"]["usual"]
 
 
-def test_tag_location_checks_names_and_keeps_order(dcc_world, capsys):
+def test_tag_location_checks_names_and_keeps_order(tithonus, capsys):
     from lib.npc_manager import NPCManager
-    nm = NPCManager(dcc_world)
-    before = _tags(dcc_world, "Mordecai")
-    assert nm.tag_location("mordecai", "bone garden", "Floor 1 Stairs")
-    assert _tags(dcc_world, "Mordecai") == before + ["Bone Garden", "Floor 1 Stairs"]
-    assert nm.tag_location("Mordecai", "Bone Garden")              # already there
+    nm = NPCManager(tithonus)
+    before = _tags(tithonus, "Pell Mardi")
+    assert nm.tag_location("pell mardi", "the orrery", "The Well")
+    assert _tags(tithonus, "Pell Mardi") == before + ["The Orrery", "The Well"]
+    assert nm.tag_location("Pell Mardi", "The Orrery")              # already there
     assert "(no change)" in capsys.readouterr().out
-    assert not nm.tag_location("Mordecai", "Bone Gardn")
-    assert "did you mean: location:Bone Garden" in capsys.readouterr().err
-    assert not nm.tag_location("Mordekai", "Bone Garden")
-    assert "did you mean: npc:Mordecai" in capsys.readouterr().err
+    assert not nm.tag_location("Pell Mardi", "The Orery")
+    assert "did you mean: location:The Orrery" in capsys.readouterr().err
+    assert not nm.tag_location("Pell Mardy", "The Orrery")
+    assert "did you mean: npc:Pell Mardi" in capsys.readouterr().err
 
 
-def test_a_usual_place_after_nowhere(dcc_world):
+def test_a_usual_place_after_nowhere(tithonus):
     from lib.npc_manager import NPCManager
-    nm = NPCManager(dcc_world)
+    nm = NPCManager(tithonus)
     nm.create_npc("The Voice", "lives on a chip", "neutral", nowhere=True)
-    nm.tag_location("The Voice", "Bone Garden")
-    npc = json.loads((_cdir(dcc_world) / "npcs.json").read_text(encoding="utf-8"))["The Voice"]
-    assert npc["places"]["usual"] == ["Bone Garden"]
+    nm.tag_location("The Voice", "The Orrery")
+    npc = json.loads((_cdir(tithonus) / "npcs.json").read_text(encoding="utf-8"))["The Voice"]
+    assert npc["places"]["usual"] == ["The Orrery"]
 
 
-def test_untag_location_finds_a_place_however_it_is_written(dcc_world, capsys):
+def test_untag_location_finds_a_place_however_it_is_written(tithonus, capsys):
     """Case, punctuation and a title aside."""
     from lib.npc_manager import NPCManager
-    nm = NPCManager(dcc_world)
-    assert _tags(dcc_world, "Mordecai") == ["Tutorial Guild Hall", "tutorial-guild-hall"]
-    assert nm.untag_location("Mordecai", "Tutorial Guild Hall")    # both spellings go
-    assert _tags(dcc_world, "Mordecai") == []
-    assert not nm.untag_location("Mordecai", "Bone Garden")
-    assert "has no usual place 'Bone Garden'" in capsys.readouterr().err
+    path = _cdir(tithonus) / "npcs.json"
+    npcs = json.loads(path.read_text(encoding="utf-8"))
+    npcs["Pell Mardi"]["places"]["usual"] = ["Strand House", "strand-house"]
+    path.write_text(json.dumps(npcs))
+    nm = NPCManager(tithonus)
+    assert nm.untag_location("Pell Mardi", "Strand House")    # both spellings go
+    assert _tags(tithonus, "Pell Mardi") == []
+    assert not nm.untag_location("Pell Mardi", "The Orrery")
+    assert "has no usual place 'The Orrery'" in capsys.readouterr().err
 
 
 # ---------- listeners: they hear the scene without being in it ----------
 
-def test_a_listener_learns_the_scenes_facts_without_being_here(dcc_world):
+def test_a_listener_learns_the_scenes_facts_without_being_here(tithonus):
     """A listener is a default holder of every fact recorded here, but has no card and is
     not present; a message to someone away goes to them with --also, not with --holders."""
     from lib.note_manager import NoteManager
     from lib.world_ids import WorldIds
-    sm = SceneManager(dcc_world)
-    assert sm.listen(["Mordecai", "faction:showrunners"]) == {
-        "listening": ["npc:Mordecai", "faction:showrunners"], "already": [], "here": []}
-    assert "Mordecai" not in sm.present()
+    sm = SceneManager(tithonus)
+    assert sm.listen(["Pell Mardi", "faction:heirs"]) == {
+        "listening": ["npc:Pell Mardi", "faction:heirs"], "already": [], "here": []}
+    assert "Pell Mardi" not in sm.present()
     assert WorldIds(sm.json_ops).present(listening=False) == ["player"] + [
         f"npc:{n}" for n in sm.present()]
-    nm = NoteManager(dcc_world)
-    held = lambda fid: next(f for f in json.loads((_cdir(dcc_world) / "facts.json").read_text())  # noqa: E731
+    nm = NoteManager(tithonus)
+    held = lambda fid: next(f for f in json.loads((_cdir(tithonus) / "facts.json").read_text())  # noqa: E731
                             if f.get("id") == fid)["holders"]
-    said = nm.add_fact("Carl tells Donut the stairs are on the far side of the garden.")
-    assert {"npc:Mordecai", "faction:showrunners"} <= set(held(said))
-    sent = nm.add_fact("Carl messages Imani that he found the stairs.", also=["Imani"])
-    assert {"npc:Mordecai", "faction:showrunners", "npc:Imani"} <= set(held(sent))
-    whisper = nm.add_fact("Carl whispers to Donut that he is scared.", holders=["player", "Donut"])
-    assert "npc:Mordecai" not in held(whisper)
-    assert sm.listen(["Mordecai", "Carl"]) == {"listening": [], "already": ["npc:Mordecai"],
-                                                "here": ["npc:Carl"]}
-    assert sm.stop_listening(["Mordecai"]) == ["npc:Mordecai"]
-    assert sm.listening() == ["faction:showrunners"]
+    said = nm.add_fact("Solt tells Oduya the stairs are on the far side of the garden.")
+    assert {"npc:Pell Mardi", "faction:heirs"} <= set(held(said))
+    sent = nm.add_fact("Solt messages Yusra that she found the stairs.", also=["Yusra Lind"])
+    assert {"npc:Pell Mardi", "faction:heirs", "npc:Yusra Lind"} <= set(held(sent))
+    whisper = nm.add_fact("Solt whispers to Oduya that she is scared.", holders=["player", "Mother Oduya"])
+    assert "npc:Pell Mardi" not in held(whisper)
+    assert sm.listen(["Pell Mardi", "Inspector Maren Solt"]) == {"listening": [], "already": ["npc:Pell Mardi"],
+                                                "here": ["npc:Inspector Maren Solt"]}
+    assert sm.stop_listening(["Pell Mardi"]) == ["npc:Pell Mardi"]
+    assert sm.listening() == ["faction:heirs"]
 
 
-def test_a_move_resets_the_listeners_as_the_scene(dcc_world):
-    sm = SceneManager(dcc_world)
-    sm.listen(["Mordecai"])
-    sm.enter(["The Butcher"])
-    assert sm.listening() == ["npc:Mordecai"]                 # entering keeps them
-    LocationManager(dcc_world).set_description("Bone Garden", "Ribcages grown over with moss.")
-    SessionManager(dcc_world).move_party("Bone Garden")
+def test_a_move_resets_the_listeners_as_the_scene(tithonus):
+    sm = SceneManager(tithonus)
+    sm.listen(["Pell Mardi"])
+    sm.enter(["Marta Quill"])
+    assert sm.listening() == ["npc:Pell Mardi"]                 # entering keeps them
+    LocationManager(tithonus).set_description("The Orrery", "Brass ribs, and a slow model of the planets.")
+    SessionManager(tithonus).move_party("The Orrery")
     assert sm.listening() == []
     with pytest.raises(ValueError, match="a listener is an NPC or a faction"):
         sm.listen(["street"])
 
 
-def test_the_listen_command_and_the_scene_card(dcc_world):
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+def test_the_listen_command_and_the_scene_card(tithonus):
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(*words):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-scene.sh"), *words],
                               capture_output=True, text=True, env=env)
-    r = run("listen", "Mordecai", "faction:showrunners")
+    r = run("listen", "Pell Mardi", "faction:heirs")
     assert r.returncode == 0, r.stderr
-    assert r.stdout.splitlines()[0].startswith("[SUCCESS] Mordecai and ")
+    assert r.stdout.splitlines()[0].startswith("[SUCCESS] Pell Mardi and ")
     assert "until the next move" in r.stdout
     shown = run().stdout
-    assert "Listening, not here (every fact recorded here goes to them too): Mordecai, " in shown
-    assert "=== Mordecai" not in shown and "\nMordecai (" not in shown        # no card
-    r = run("listen", "--stop", "Mordecai")
-    assert r.stdout == "[SUCCESS] Mordecai no longer listens\n"
+    assert "Listening, not here (every fact recorded here goes to them too): Pell Mardi, " in shown
+    assert "=== Pell" not in shown and "\nPell Mardi (" not in shown        # no card
+    r = run("listen", "--stop", "Pell Mardi")
+    assert r.stdout == "[SUCCESS] Pell Mardi no longer listens\n"
     r = run("listen", "Nobody Atall")
     assert r.returncode == 1 and r.stderr.startswith("[ERROR] ")

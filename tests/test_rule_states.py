@@ -14,6 +14,7 @@ from lib.consequence_manager import ConsequenceManager
 from lib.faction_rules import is_built_in
 from lib.json_ops import JsonOperations
 from lib.time_manager import TimeManager
+from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -49,11 +50,12 @@ NEED = {"name": "Need", "block": "counter", "held_by": ["player", "npc"], "range
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     wr.define(ops, [ADDICTION, ALERT, NEED])
     overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"
+    overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
     return ops
 
@@ -71,54 +73,54 @@ def test_states_move_only_along_their_moves(ops):
     assert (report["before"], report["after"]) == ("user", "hooked")
     assert report["character"] == ["condition Hooked added"]
     text = "\n".join(rule_states.move_lines(ops, report))
-    assert text.startswith("Addiction (Tandy): user → hooked\n  now: hooked: -1 to every roll")
+    assert text.startswith("Addiction (Noor Halvorsen): user → hooked\n  now: hooked: -1 to every roll")
     assert "    Do now: Play the craving in every quiet moment." in text
     again = rule_states.move(ops, "Addiction", "player", "hooked")
     assert "(again: its time starts anew)" in rule_states.move_lines(ops, again)[0]
     assert again["character"] == []                             # has it already: no change
     forced = rule_states.move(ops, "Addiction", "player", "clean", force=True)
     assert forced["character"] == ["condition Hooked removed"]
-    rule_states.move(ops, "Alert", "faction:system", "watching")
-    final = rule_states.move(ops, "Alert", "faction:system", "lockdown")
+    rule_states.move(ops, "Alert", "faction:concord", "watching")
+    final = rule_states.move(ops, "Alert", "faction:concord", "lockdown")
     assert "'lockdown' is final." in "\n".join(rule_states.move_lines(ops, final))
     with pytest.raises(ValueError, match="'lockdown' is final"):
-        rule_states.move(ops, "Alert", "faction:system", "asleep")
+        rule_states.move(ops, "Alert", "faction:concord", "asleep")
 
 
-def test_time_in_a_state_moves_it_on(dcc_world, ops):
-    rule_states.move(ops, "Addiction", "Carl", "user")
-    rule_states.move(ops, "Addiction", "Carl", "hooked")
-    manager = TimeManager(dcc_world)
+def test_time_in_a_state_moves_it_on(tithonus, ops):
+    rule_states.move(ops, "Addiction", "Inspector Maren Solt", "user")
+    rule_states.move(ops, "Addiction", "Inspector Maren Solt", "hooked")
+    manager = TimeManager(tithonus)
     manager.advance(9 * 24 * 60, through_all=True)                           # hooked 1d → withdrawal 7d → recovering
     moves = [(r["before"], r["after"]) for r in manager.rule_changes if not is_built_in(r["rule"])]
     assert moves == [("hooked", "withdrawal"), ("withdrawal", "recovering")]
-    stored = wr.load_state(ops)["npc:Carl"]["Addiction"]
-    assert stored["state"] == "recovering" and stored["entered"] == "2187-11-03T04:30"  # day 1 + 7
+    stored = wr.load_state(ops)["npc:Inspector Maren Solt"]["Addiction"]
+    assert stored["state"] == "recovering" and stored["entered"] == "2189-11-03T04:30"  # day 1 + 7
     assert "time: 7d in 'withdrawal'" in (Path(ops.world_state_dir) / "rules.log").read_text()
 
 
 def test_a_counter_can_move_a_state(ops):
     stuck = wr.change(ops, "Need", "player", to=5)                       # from clean: not one of its moves
-    assert stuck["did"]["from 5"][0]["line"].startswith("not done: Addiction (Tandy) can't move")
+    assert stuck["did"]["from 5"][0]["line"].startswith("not done: Addiction (Noor Halvorsen) can't move")
     wr.change(ops, "Need", "player", to=0)
     rule_states.move(ops, "Addiction", "player", "user")
     moved = wr.change(ops, "Need", "player", to=5)
     assert moved["did"]["from 5"][0]["states_report"]["after"] == "hooked"
     text = "\n".join(wr.change_lines(ops, moved))
-    assert "    → Addiction (Tandy): user → hooked" in text
+    assert "    → Addiction (Noor Halvorsen): user → hooked" in text
     assert moved["character"] == ["condition Hooked added"]
 
 
-def test_a_consequence_waits_on_a_state(dcc_world, ops, capsys):
-    cm = ConsequenceManager(dcc_world)
-    cid = cm.add_consequence("Carl's dealer raises the price", "Carl is hooked",
-                             trigger_type="on_rule", match="addiction:HOOKED@Carl")
+def test_a_consequence_waits_on_a_state(tithonus, ops, capsys):
+    cm = ConsequenceManager(tithonus)
+    cid = cm.add_consequence("Inspector Maren Solt's dealer raises the price", "Solt is hooked",
+                             trigger_type="on_rule", match="addiction:HOOKED@Solt")
     stored = next(c for c in ops.load_json("consequences.json")["active"] if c["id"] == cid)
-    assert stored["triggers"][0]["match"] == "Addiction:hooked@npc:Carl"
-    assert cm.add_consequence("x", "y", trigger_type="on_rule", match="Addiction:numb@Carl") == ""
+    assert stored["triggers"][0]["match"] == "Addiction:hooked@npc:Inspector Maren Solt"
+    assert cm.add_consequence("x", "y", trigger_type="on_rule", match="Addiction:numb@Solt") == ""
     assert "has no state 'numb'" in capsys.readouterr().err
-    rule_states.move(ops, "Addiction", "Carl", "user")
-    assert [c["id"] for c in rule_states.move(ops, "Addiction", "Carl", "hooked")["fired"]] == [cid]
+    rule_states.move(ops, "Addiction", "Inspector Maren Solt", "user")
+    assert [c["id"] for c in rule_states.move(ops, "Addiction", "Inspector Maren Solt", "hooked")["fired"]] == [cid]
 
 
 @pytest.mark.parametrize("change, why", [
@@ -131,11 +133,12 @@ def test_a_consequence_waits_on_a_state(dcc_world, ops, capsys):
     ({"states": {"clean": {"text": "x", "colour": 1}}}, "state 'clean' has no 'colour'"),
     ({"states": {"clean": {"text": "x", "effects": [{"state": "Alert", "to": "asleep"}]}}},
      "Alert is held by faction, not by every holder of Addiction"),
-    ({"states": {"clean": {"text": "x", "effects": [{"state": "Alert", "to": "dozing", "of": "faction:system"}]}}},
+    ({"states": {"clean": {"text": "x", "effects": [{"state": "Alert", "to": "dozing", "of": "faction:concord"}]}}},
      "Alert has no state 'dozing'"),
 ])
-def test_a_wrong_states_rule_is_refused(dcc_world, change, why):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def test_a_wrong_states_rule_is_refused(tithonus, change, why):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     with pytest.raises(wr.RulesError, match=why):
         wr.define(ops, [ALERT, {**ADDICTION, "start": "clean", **change}])
 
@@ -148,33 +151,33 @@ def test_a_state_in_use_cant_be_dropped(ops):
         wr.define(ops, [fewer, {**NEED, "results": []}])
 
 
-def test_states_in_the_brief_the_cards_and_the_summary(dcc_world, ops):
+def test_states_in_the_brief_the_cards_and_the_summary(tithonus, ops):
     rule_states.move(ops, "Addiction", "player", "user")
-    rule_states.move(ops, "Addiction", "Carl", "user")
+    rule_states.move(ops, "Addiction", "Inspector Maren Solt", "user")
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Addiction")))
     assert text.startswith("Addiction (states, held by the player, NPCs): A drug's hold on someone.")
     assert "  hooked: -1 to every roll without a dose. Moves: → withdrawal (a day without); " \
            "→ hooked (a dose (the day starts again)); after 1d: → withdrawal" in text
     assert "  clean (the start): No pull." in text
     assert 'Command: gm-rule.sh move "Addiction" "<holder>" <state>' in text
-    assert "Now, Tandy: user (since 2187-10-26T04:30)" in text
+    assert "Now, Noor Halvorsen: user (since 2189-10-26T04:30)" in text
     from lib.cards import Cards
-    assert "  rule: Addiction: user (states): A taste for it." in Cards(ops).npc_card("Carl")
+    assert "  rule: Addiction: user (states): A taste for it." in Cards(ops).npc_card("Inspector Maren Solt")
     assert "Addiction: user" in wr.summary(ops)
 
 
-def test_starting_values_and_the_command(dcc_world, ops):
+def test_starting_values_and_the_command(tithonus, ops):
     assert wr.check_values(ops, "player", {"addiction": "Hooked"}) == [("Addiction", "hooked")]
     with pytest.raises(ValueError, match="has no state 'high'"):
         wr.check_values(ops, "player", {"Addiction": "high"})
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(*words):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words],
                               capture_output=True, text=True, env=env)
-    refused = run("move", "Addiction", "Tandy", "hooked")
+    refused = run("move", "Addiction", "Noor Halvorsen", "hooked")
     assert refused.returncode == 1 and "can't move from 'clean'" in refused.stderr
-    assert run("move", "Addiction", "Tandy", "user").stdout.startswith("Addiction (Tandy): clean → user")
-    assert run("set", "Addiction", "Tandy", "recovering").returncode == 0          # any state
+    assert run("move", "Addiction", "Noor Halvorsen", "user").stdout.startswith("Addiction (Noor Halvorsen): clean → user")
+    assert run("set", "Addiction", "Noor Halvorsen", "recovering").returncode == 0          # any state
     assert wr.load_state(ops)["player"]["Addiction"]["state"] == "recovering"
-    assert "is a states" in run("change", "Addiction", "Tandy", "+1").stderr
+    assert "is a states" in run("change", "Addiction", "Noor Halvorsen", "+1").stderr

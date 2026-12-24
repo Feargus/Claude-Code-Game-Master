@@ -1,0 +1,2685 @@
+[
+  {
+    "id": "f2",
+    "fact": "loving, worried",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Bram Halvorsen"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:41:33.375520+00:00"
+  },
+  {
+    "id": "f10",
+    "fact": "Sergeant Idris Kaine copied Noor's override credentials into a blank key and erased her suit telemetry for 2189-06-11, for a payment that came through a blind channel to clear his card debts.",
+    "about": [
+      "npc:Sergeant Idris Kaine",
+      "player"
+    ],
+    "holders": [
+      "npc:Sergeant Idris Kaine",
+      "npc:Aurelio Strand",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Pell Mardi",
+      "npc:Mother Oduya"
+    ],
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:41:33.595101+00:00",
+    "told": [
+      {
+        "to": [
+          "player",
+          "npc:Inspector Maren Solt"
+        ],
+        "by": "npc:Sergeant Idris Kaine",
+        "at": "location:The Wardhouse#Holding Cells",
+        "game_time": "2189-06-15T09:50"
+      },
+      {
+        "to": [
+          "npc:Pell Mardi",
+          "npc:Mother Oduya"
+        ],
+        "by": "player",
+        "at": "location:The Keel#The Air Bank",
+        "game_time": "2189-06-15T23:30"
+      }
+    ]
+  },
+  {
+    "id": "f12",
+    "fact": "Aurelio Strand means to die with the station's owners: he is using old maintenance backdoors from the founding charter systems, and a cloned Warden key, to cause the hiccups as rehearsals for sealing the Orrery and venting it during the Concord's Jubilee.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:The Orrery",
+      "faction:concord"
+    ],
+    "holders": [
+      "npc:Aurelio Strand",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Pell Mardi",
+      "npc:Mother Oduya",
+      "faction:tenured"
+    ],
+    "plots": [
+      "The Drained Lake",
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:41:33.623865+00:00",
+    "told": [
+      {
+        "to": [
+          "player",
+          "npc:Inspector Maren Solt",
+          "npc:Pell Mardi"
+        ],
+        "by": "npc:Aurelio Strand",
+        "at": "location:Strand House#Charter Station",
+        "game_time": "2189-06-16T17:49"
+      },
+      {
+        "to": [
+          "faction:tenured"
+        ],
+        "by": "npc:Mother Oduya",
+        "at": "location:The Keel#The Air Bank",
+        "game_time": "2189-06-16T19:30"
+      }
+    ]
+  },
+  {
+    "id": "f13",
+    "fact": "Sergeant Idris Kaine believes the Heirs paid him to frame Noor, to make the Concord look unable to run its own station.",
+    "about": [
+      "npc:Sergeant Idris Kaine",
+      "faction:heirs",
+      "player",
+      "faction:concord"
+    ],
+    "holders": [
+      "npc:Sergeant Idris Kaine"
+    ],
+    "truth": "wrong",
+    "version_of": "f10",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:41:48.985986+00:00"
+  },
+  {
+    "id": "f16",
+    "fact": "The Concord's hull committee intends to blame the hiccups on Tenured sabotage and pass a motion extending every Tenure by five years to pay for repairs, whatever the investigations find.",
+    "about": [
+      "faction:concord",
+      "faction:tenured",
+      "npc:Councillor Emerentia Lusk"
+    ],
+    "holders": [
+      "faction:concord"
+    ],
+    "plots": [
+      "The Scapegoat Motion"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:42:23.824959+00:00"
+  },
+  {
+    "id": "f17",
+    "fact": "Helix Perpetua means to use the hiccups' injuries to win approval for a mandatory health census of the Keel; the real purpose is a register of compatible donor organs.",
+    "about": [
+      "faction:helix",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:helix",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Bram Halvorsen"
+    ],
+    "plots": [
+      "The Health Census"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:42:28.665654+00:00",
+    "told": [
+      {
+        "to": [
+          "player",
+          "npc:Inspector Maren Solt",
+          "npc:Bram Halvorsen"
+        ],
+        "by": "npc:Dr. Céleste Varo",
+        "at": "location:The Helix Wards#Tank Hall",
+        "game_time": "2189-06-23T00:38"
+      }
+    ]
+  },
+  {
+    "id": "f18",
+    "fact": "The Ringwarden command means to use the hiccups to win emergency powers and a bigger contract, with curfews and checkpoints in the Keel, and wants the inquiry closed quickly with a single culprit.",
+    "about": [
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:wardens",
+      "npc:Inspector Maren Solt",
+      "player"
+    ],
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:42:32.584187+00:00",
+    "told": [
+      {
+        "to": [
+          "player"
+        ],
+        "by": "npc:Inspector Maren Solt",
+        "at": "location:The Keel#The Air Bank",
+        "game_time": "2189-06-18T06:55"
+      }
+    ]
+  },
+  {
+    "id": "f19",
+    "fact": "The Tenured network, through the Air Bank, is quietly organising a stoppage at the scrubber plant to force the Concord to cancel the air debt, and is stockpiling spare filters to keep the Keel breathing during it.",
+    "about": [
+      "faction:tenured",
+      "location:The Keel#The Air Bank",
+      "faction:concord",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:tenured",
+      "faction:concord",
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "plots": [
+      "The Air Strike"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:42:36.833034+00:00",
+    "told": [
+      {
+        "to": [
+          "player",
+          "npc:Inspector Maren Solt"
+        ],
+        "by": "npc:Marta Quill",
+        "at": "location:The Keel#The Air Bank",
+        "game_time": "2189-06-22T06:55"
+      }
+    ]
+  },
+  {
+    "id": "f20",
+    "fact": "The Heirs, through Ottilie Marchbank, are courting residents short of scrip after the hiccups, to buy a hull share and with it a vote in the Concord.",
+    "about": [
+      "faction:heirs",
+      "npc:Ottilie Marchbank",
+      "faction:concord"
+    ],
+    "holders": [
+      "faction:heirs"
+    ],
+    "plots": [
+      "A Seat Aboard"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T17:42:40.946398+00:00"
+  },
+  {
+    "id": "f25",
+    "fact": "Noor took Sergeant Kaine's nervousness on the lake bed for worry about her and about his own shift record.",
+    "about": [
+      "player",
+      "npc:Sergeant Idris Kaine"
+    ],
+    "holders": [
+      "player"
+    ],
+    "truth": "wrong",
+    "version_of": "f10",
+    "at": "location:The Arbor#Lake Bed",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-14T18:40",
+    "timestamp": "2026-11-30T18:56:35.856235+00:00"
+  },
+  {
+    "id": "f29",
+    "fact": "In the junction box behind the pumps of the Arbor drain sump, a jumper of old braided copper wire, a pattern the station stopped using long ago, has been clipped across the drain valve's position sensor terminals, so the sensor reads 'closed' whatever the valve does; because of it, no drain alarm reached the Wardhouse while the lake emptied on 2189-06-11.",
+    "about": [
+      "location:The Arbor#Drain Sump",
+      "location:The Wardhouse"
+    ],
+    "holders": [
+      "player",
+      "npc:Bram Halvorsen",
+      "faction:tenured"
+    ],
+    "at": "location:The Arbor#Drain Sump",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-14T18:53",
+    "timestamp": "2026-12-01T07:44:21.110337+00:00"
+  },
+  {
+    "id": "f39",
+    "fact": "In the small hours of 15 June, Sergeant Idris Kaine went out alone to the Mirror Arrays and wiped the local clip-in record on the anchor plates, which held Noor's tether clip-in for 14:02 on 2189-06-11.",
+    "about": [
+      "player",
+      "npc:Sergeant Idris Kaine",
+      "location:The Mirror Arrays"
+    ],
+    "holders": [
+      "npc:Sergeant Idris Kaine",
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Mirror Arrays",
+    "game_time": "2189-06-15T01:40",
+    "timestamp": "2026-12-01T14:16:30.089042+00:00",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "told": [
+      {
+        "to": [
+          "player",
+          "npc:Inspector Maren Solt"
+        ],
+        "by": "npc:Sergeant Idris Kaine",
+        "at": "location:The Wardhouse#Holding Cells",
+        "game_time": "2189-06-15T09:50"
+      }
+    ]
+  },
+  {
+    "id": "f41",
+    "fact": "The Mirror Arrays anchor plates never recorded Noor clipping in at 14:02 on 2189-06-11.",
+    "about": [
+      "player",
+      "location:The Mirror Arrays"
+    ],
+    "holders": [
+      "npc:Inspector Maren Solt"
+    ],
+    "truth": "wrong",
+    "version_of": "f39",
+    "game_time": "2189-06-15T01:40",
+    "timestamp": "2026-12-01T14:16:30.122293+00:00",
+    "plots": [
+      "The Drained Lake"
+    ]
+  },
+  {
+    "id": "f42",
+    "fact": "The Ringwardens tried to buy an informer on the scrubber-plant night shift with air credit, to learn what the Tenured are organising there; the Tenured spotted the approach and the informer was found out before he passed anything on.",
+    "about": [
+      "faction:wardens",
+      "faction:tenured"
+    ],
+    "holders": [
+      "faction:wardens",
+      "faction:tenured",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Keel#Scrubber Plant",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-15T05:40",
+    "timestamp": "2026-12-01T14:16:56.336695+00:00"
+  },
+  {
+    "id": "f43",
+    "fact": "Word in the Keel is that a scrubber hand was caught taking Warden air credit to carry tales, and was walked off the night shift.",
+    "about": [
+      "location:The Keel"
+    ],
+    "holders": [
+      "street"
+    ],
+    "truth": "partial",
+    "version_of": "f42",
+    "at": "location:The Keel#Scrubber Plant",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-15T05:40",
+    "timestamp": "2026-12-01T14:16:56.366268+00:00"
+  },
+  {
+    "id": "f54",
+    "fact": "In the Wardhouse mess Noor confronted Sergeant Kaine over his anchor-plate report; he told her the plates' clip-in record was simply blank from 13:00 to 15:00 on 2189-06-11, clean, nothing at all, and that the radiation out at the Arrays eats old plate memory.",
+    "about": [
+      "location:The Wardhouse#Mess",
+      "player",
+      "npc:Sergeant Idris Kaine"
+    ],
+    "holders": [
+      "player",
+      "npc:Sergeant Idris Kaine"
+    ],
+    "truth": "wrong",
+    "version_of": "f39",
+    "at": "location:The Wardhouse#Mess",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-15T07:29",
+    "timestamp": "2026-12-01T14:54:04.517839+00:00"
+  },
+  {
+    "id": "f59",
+    "fact": "Sergeant Kaine told Noor in the mess that it wasn't his idea, that the people behind it have money from down the well, and that they aren't people you say no to.",
+    "about": [
+      "npc:Sergeant Idris Kaine",
+      "player"
+    ],
+    "holders": [
+      "player",
+      "npc:Sergeant Idris Kaine",
+      "npc:Inspector Maren Solt"
+    ],
+    "truth": "wrong",
+    "version_of": "f10",
+    "at": "location:The Wardhouse#Mess",
+    "told": [
+      {
+        "to": [
+          "player"
+        ],
+        "by": "npc:Sergeant Idris Kaine"
+      },
+      {
+        "to": [
+          "npc:Inspector Maren Solt"
+        ],
+        "by": "player",
+        "at": "location:The Wardhouse#Mess",
+        "game_time": "2189-06-15T07:37"
+      }
+    ],
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-15T07:31",
+    "timestamp": "2026-12-01T15:04:18.481859+00:00"
+  },
+  {
+    "id": "f60",
+    "fact": "Sergeant Kaine realised in the mess that the transit plates on the Mirror Arrays access line may still hold Noor's clip-ins for 2189-06-11, and means to get out there and wipe them before the hearing.",
+    "about": [
+      "npc:Sergeant Idris Kaine",
+      "location:The Mirror Arrays",
+      "player"
+    ],
+    "holders": [
+      "npc:Sergeant Idris Kaine"
+    ],
+    "at": "location:The Wardhouse#Mess",
+    "game_time": "2189-06-15T07:31",
+    "timestamp": "2026-12-01T15:04:18.506984+00:00",
+    "plots": [
+      "The Drained Lake"
+    ]
+  },
+  {
+    "id": "f67",
+    "fact": "betrayed, frightened, bitter",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Sergeant Idris Kaine"
+    ],
+    "game_time": "2189-06-15T07:39",
+    "timestamp": "2026-12-01T17:00:32.070182+00:00"
+  },
+  {
+    "id": "f73",
+    "fact": "impatient, disdainful",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "game_time": "2189-06-15T08:52",
+    "timestamp": "2026-12-01T19:05:57.104837+00:00"
+  },
+  {
+    "id": "f79",
+    "fact": "cold, resentful",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "game_time": "2189-06-15T09:00",
+    "timestamp": "2026-12-01T19:31:58.238502+00:00"
+  },
+  {
+    "id": "f85",
+    "fact": "Kaine told Noor and Solt he is sure the Heirs paid him, to frame a Warden and make the Concord look unable to run its own station: the money came up from the well.",
+    "about": [
+      "npc:Sergeant Idris Kaine",
+      "player",
+      "npc:Inspector Maren Solt",
+      "faction:heirs",
+      "faction:concord"
+    ],
+    "holders": [
+      "player",
+      "npc:Sergeant Idris Kaine",
+      "npc:Inspector Maren Solt"
+    ],
+    "truth": "wrong",
+    "version_of": "f10",
+    "at": "location:The Wardhouse#Holding Cells",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-15T09:50",
+    "timestamp": "2026-12-03T08:07:56.219937+00:00"
+  },
+  {
+    "id": "f86",
+    "fact": "Charter post address C-0-3 terminates in Strand House, at the private tube station of Aurelio Strand; it was among the first three addresses laid at the station's founding.",
+    "about": [
+      "location:Strand House",
+      "npc:Aurelio Strand"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-15T09:50",
+    "timestamp": "2026-12-03T08:07:56.238619+00:00"
+  },
+  {
+    "id": "f87",
+    "fact": "frightened, ashamed, clinging",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Sergeant Idris Kaine"
+    ],
+    "game_time": "2189-06-15T09:50",
+    "timestamp": "2026-12-03T08:07:59.995209+00:00"
+  },
+  {
+    "id": "f101",
+    "fact": "In the Spoke Two utility chase, at bulkhead 29, an inspection plate on the founders' conduit has been unscrewed and screwed back in the last few days: its screw heads are bright against the old bronze.",
+    "about": [
+      "location:The Spokes#Spoke Two Utility Chase"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-15T12:47",
+    "timestamp": "2026-12-04T14:21:51.911587+00:00",
+    "at": "location:The Spokes#Spoke Two Utility Chase"
+  },
+  {
+    "id": "f110",
+    "fact": "Deputy Commander Feyre's office has been reading Noor's comm traffic since the hearing, and read her message to Inspector Solt: 'Strand House'.",
+    "about": [
+      "npc:Deputy Commander Lucan Feyre",
+      "player",
+      "npc:Inspector Maren Solt",
+      "location:Strand House"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-15T14:32",
+    "timestamp": "2026-12-05T08:49:35.977681+00:00"
+  },
+  {
+    "id": "f123",
+    "fact": "A Warden hull tech came up the ridge path to Strand House's lower service door and called up that there had been reports of seal malfunctions in the area.",
+    "about": [
+      "location:Strand House"
+    ],
+    "holders": [
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-15T15:40",
+    "timestamp": "2026-12-06T18:21:42.424320+00:00"
+  },
+  {
+    "id": "f125",
+    "fact": "Pell Mardi recognised the name on the Warden's coverall: Halvorsen, the Warden from the Arbor inquiry, sister of Bram Halvorsen of the scrubber plant.",
+    "about": [
+      "npc:Pell Mardi",
+      "location:The Arbor",
+      "npc:Bram Halvorsen"
+    ],
+    "holders": [
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-15T15:40",
+    "timestamp": "2026-12-06T18:50:48.075648+00:00"
+  },
+  {
+    "id": "f131",
+    "fact": "guarded, fond",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Mother Oduya"
+    ],
+    "game_time": "2189-06-15T16:30",
+    "timestamp": "2026-12-08T20:23:19.022876+00:00"
+  },
+  {
+    "id": "f137",
+    "fact": "fond, wary, intrigued",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Mother Oduya"
+    ],
+    "game_time": "2189-06-15T16:40",
+    "timestamp": "2026-12-09T09:13:42.823035+00:00"
+  },
+  {
+    "id": "f159",
+    "fact": "The Wardhouse duty desk Warden did not believe Noor's reason for going back down to the Keel at 22:55 and added a remark to her movement log for the command: stated purpose unverified, no work order, solo, Keel, late hour.",
+    "about": [
+      "player",
+      "location:The Wardhouse",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:wardens"
+    ],
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-15T22:50",
+    "timestamp": "2026-12-21T18:37:19.462001+00:00",
+    "at": "location:The Wardhouse"
+  },
+  {
+    "id": "f163",
+    "fact": "Mother Oduya knows now that the Wardens are logging Noor Halvorsen's movements, and that her visits to the Air Bank will be on that log.",
+    "about": [
+      "player",
+      "faction:wardens",
+      "location:The Keel#The Air Bank",
+      "npc:Mother Oduya"
+    ],
+    "holders": [
+      "npc:Mother Oduya"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Air Strike"
+    ],
+    "game_time": "2189-06-15T23:15",
+    "timestamp": "2026-12-21T18:47:23.637934+00:00"
+  },
+  {
+    "id": "f169",
+    "fact": "frightened, reluctantly trusting",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Pell Mardi"
+    ],
+    "game_time": "2189-06-15T23:30",
+    "timestamp": "2026-12-21T19:51:43.411258+00:00"
+  },
+  {
+    "id": "f173",
+    "fact": "frightened, trusting",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Pell Mardi"
+    ],
+    "game_time": "2189-06-15T23:40",
+    "timestamp": "2026-12-21T20:05:49.713930+00:00"
+  },
+  {
+    "id": "f178",
+    "fact": "Dr. Céleste Varo of Helix Perpetua struck a private bargain with the Concord's hull committee: free care for the residents hurt in the hiccups, and in return the committee will table Helix's mandatory health census of the Keel.",
+    "about": [
+      "npc:Dr. Céleste Varo",
+      "faction:helix",
+      "faction:concord",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:helix",
+      "faction:concord"
+    ],
+    "plots": [
+      "The Health Census"
+    ],
+    "game_time": "2189-06-16T03:40",
+    "timestamp": "2026-12-21T20:23:31.725127+00:00"
+  },
+  {
+    "id": "f179",
+    "fact": "Helix Perpetua is treating every resident injured in the hiccups free of charge, as a gift to the station.",
+    "about": [
+      "faction:helix"
+    ],
+    "holders": [
+      "public"
+    ],
+    "truth": "partial",
+    "version_of": "f178",
+    "plots": [
+      "The Health Census"
+    ],
+    "game_time": "2189-06-16T03:40",
+    "timestamp": "2026-12-21T20:23:31.762741+00:00"
+  },
+  {
+    "id": "f181",
+    "fact": "Noor told Inspector Solt that Aurelio Strand, whom everyone believes never leaves home, does leave Strand House from time to time, that her source does not know where he goes or what he does there, and that she had called at his house asking about faulty seals, which is the reason he gives for inviting her to tea. She did not name her source.",
+    "about": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Wardhouse#Inquiry Office",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T08:45",
+    "timestamp": "2026-12-21T21:11:11.854650+00:00"
+  },
+  {
+    "id": "f182",
+    "fact": "Inspector Solt told nobody about Noor's comm message 'Strand House', yet it stands in Deputy Commander Feyre's dissent; Solt concluded, and told Noor, that someone is reading Noor's comm traffic.",
+    "about": [
+      "npc:Inspector Maren Solt",
+      "player",
+      "location:Strand House",
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "holders": [
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Wardhouse#Inquiry Office",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-16T08:45",
+    "timestamp": "2026-12-21T21:11:11.902601+00:00",
+    "truth": "partial",
+    "version_of": "f110"
+  },
+  {
+    "id": "f193",
+    "fact": "The Wardhouse duty desk believes Noor came back from breakfast early and asked for work because she has run out of scrip, and has entered that in her movement log as the reason for the Keel jobs, without a remark.",
+    "about": [
+      "player",
+      "location:The Wardhouse",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:wardens"
+    ],
+    "truth": "partial",
+    "version_of": "f181",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-16T09:07",
+    "timestamp": "2026-12-24T08:37:30.230082+00:00"
+  },
+  {
+    "id": "f196",
+    "fact": "Until 18 June the Tenured kept forty crates of spare scrubber filters behind the end row of lockers in the Deck Five shift hall, under a tarpaulin, part of the stock put by for the stoppage, and Dov Achterberg minded them. Since then the crates lie one by one in places that only one person each knows.",
+    "about": [
+      "location:The Keel#Deck Five Shift Hall",
+      "npc:Dov Achterberg",
+      "faction:tenured"
+    ],
+    "holders": [
+      "npc:Dov Achterberg",
+      "faction:tenured",
+      "faction:concord"
+    ],
+    "at": "location:The Keel#Deck Five Shift Hall",
+    "plots": [
+      "The Air Strike"
+    ],
+    "game_time": "2189-06-16T09:07",
+    "timestamp": "2026-12-24T08:49:05.599001+00:00"
+  },
+  {
+    "id": "f205",
+    "fact": "wary, matter-of-fact",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Marta Quill"
+    ],
+    "game_time": "2189-06-16T09:50",
+    "timestamp": "2026-12-24T09:25:06.306391+00:00"
+  },
+  {
+    "id": "f211",
+    "fact": "matter-of-fact, grudgingly respectful",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Marta Quill"
+    ],
+    "game_time": "2189-06-16T10:56",
+    "timestamp": "2026-12-24T09:42:49.767747+00:00"
+  },
+  {
+    "id": "f213",
+    "fact": "Aurelio Strand set off the sealing hatches across the Crown on the morning of 16 June, as another rehearsal for the Orrery.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:The Crown",
+      "location:The Orrery"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T10:40",
+    "timestamp": "2026-12-24T09:42:58.927503+00:00"
+  },
+  {
+    "id": "f217",
+    "fact": "At 11:20 on 16 June Aurelio Strand sent a seal command down line I and the Arbor east pavilion door did not answer. He knows now that someone has found the founders' line there and cut the door off it.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:The Arbor#East Pavilion"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T11:20",
+    "timestamp": "2026-12-24T10:03:45.140392+00:00"
+  },
+  {
+    "id": "f220",
+    "fact": "grateful, respectful, uneasy",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Dov Achterberg"
+    ],
+    "game_time": "2189-06-16T11:45",
+    "timestamp": "2026-12-24T10:03:50.590248+00:00"
+  },
+  {
+    "id": "f222",
+    "fact": "grateful, loyal",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Dov Achterberg"
+    ],
+    "game_time": "2189-06-16T11:50",
+    "timestamp": "2026-12-24T10:14:02.510667+00:00"
+  },
+  {
+    "id": "f224",
+    "fact": "Behind the wall panel at the back of the Landing Canteen's galley an unmetered branch pipe has been let into the cold-water main ahead of the water meter. It feeds a tank from which Yusra Lind fills cans for families in the Keel who cannot pay their water bill. The branch's cheap check valve slams whenever the galley valves close, and that is what hammers the main; every blow works on the main's joint above the griddle, which has begun to crack.",
+    "about": [
+      "location:The Keel#Landing Canteen",
+      "npc:Yusra Lind",
+      "location:The Keel"
+    ],
+    "holders": [
+      "npc:Yusra Lind",
+      "player"
+    ],
+    "at": "location:The Keel#Landing Canteen",
+    "game_time": "2189-06-16T12:00",
+    "timestamp": "2026-12-24T10:17:45.090896+00:00",
+    "told": [
+      {
+        "to": [
+          "player"
+        ],
+        "by": "npc:Yusra Lind",
+        "at": "location:The Keel#Landing Canteen",
+        "game_time": "2189-06-16T12:31"
+      }
+    ]
+  },
+  {
+    "id": "f225",
+    "fact": "Yusra Lind did not report the hammering at the Landing Canteen herself: an off-duty Warden who eats there put it on the work board nine days ago because the noise spoiled the meal.",
+    "about": [
+      "npc:Yusra Lind",
+      "location:The Keel#Landing Canteen"
+    ],
+    "holders": [
+      "npc:Yusra Lind",
+      "faction:wardens"
+    ],
+    "at": "location:The Keel#Landing Canteen",
+    "game_time": "2189-06-07T12:00",
+    "timestamp": "2026-12-24T10:17:45.158914+00:00"
+  },
+  {
+    "id": "f227",
+    "fact": "Listening from her stool in the Landing Canteen, Noor worked out that the hammering is no air in the pipe but a light check valve slamming shut, somewhere behind the wall panels ahead of the water meter, where a galley of this pattern has no valve and no branch. Each blow opens the cracked joint above the griddle a little further; it will not last many more days.",
+    "about": [
+      "player",
+      "location:The Keel#Landing Canteen",
+      "npc:Yusra Lind"
+    ],
+    "holders": [
+      "player"
+    ],
+    "truth": "partial",
+    "version_of": "f224",
+    "at": "location:The Keel#Landing Canteen",
+    "game_time": "2189-06-16T12:12",
+    "timestamp": "2026-12-24T11:09:12.697205+00:00"
+  },
+  {
+    "id": "f230",
+    "fact": "warm, nervous, trusting",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Yusra Lind"
+    ],
+    "game_time": "2189-06-16T12:19",
+    "timestamp": "2026-12-24T11:26:50.013933+00:00"
+  },
+  {
+    "id": "f233",
+    "fact": "Noor stopped the hammering at the Landing Canteen and left Yusra Lind's hidden water branch in place: a steel soda siphon now sits on it as an air cushion, the hose is pinched so that the tank fills slowly, and the cracked joint above the griddle is wrapped in foil and resin. The panel's screws are smeared with old fat so that they no longer shine. The two agreed never to speak of the panel again.",
+    "about": [
+      "player",
+      "npc:Yusra Lind",
+      "location:The Keel#Landing Canteen"
+    ],
+    "holders": [
+      "player",
+      "npc:Yusra Lind"
+    ],
+    "at": "location:The Keel#Landing Canteen",
+    "game_time": "2189-06-16T13:05",
+    "timestamp": "2026-12-24T12:00:33.686781+00:00"
+  },
+  {
+    "id": "f234",
+    "fact": "Noor's report on the Landing Canteen, filed at 13:05 on 16 June and countersigned by Yusra Lind, says that a cracked joint in the cold-water main was wrapped and sealed and the hammering has stopped. It mentions no branch and no panel.",
+    "about": [
+      "player",
+      "npc:Yusra Lind",
+      "location:The Keel#Landing Canteen",
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "holders": [
+      "player",
+      "npc:Yusra Lind",
+      "faction:wardens"
+    ],
+    "truth": "partial",
+    "version_of": "f233",
+    "at": "location:The Keel#Landing Canteen",
+    "game_time": "2189-06-16T13:05",
+    "timestamp": "2026-12-24T12:00:33.745998+00:00"
+  },
+  {
+    "id": "f235",
+    "fact": "warm, trusting, indebted",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Yusra Lind"
+    ],
+    "game_time": "2189-06-16T13:05",
+    "timestamp": "2026-12-24T12:00:38.051227+00:00"
+  },
+  {
+    "id": "f245",
+    "fact": "At the controller of the Crown's main spoke landing hatch the copper pair of line II is clamped to the hard-seal terminal with a braided jumper like the one from the Arbor sump. Aurelio Strand fitted it himself some nights ago: the clamp screws are freshly turned, and a thumb-smear of amber turning gel has dried on the inside of the box's lid.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:The Crown",
+      "location:The Arbor"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:The Crown",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T13:53",
+    "timestamp": "2026-12-24T13:20:18.823799+00:00"
+  },
+  {
+    "id": "f246",
+    "fact": "At the controller box of the Crown's main spoke landing hatch, already opened by Hessa Tolland's crew, Noor found sabotage: the founding-era copper pair of line II is clamped to the hard-seal terminal with a braided copper jumper like the one from the Arbor sump, the clamp screws freshly turned, and inside the lid is a dried thumb-smear of amber turning gel in which the ridges of the skin can still be made out.",
+    "about": [
+      "player",
+      "location:The Crown",
+      "npc:Hessa Tolland",
+      "location:The Arbor"
+    ],
+    "holders": [
+      "player"
+    ],
+    "truth": "partial",
+    "version_of": "f245",
+    "at": "location:The Crown",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T13:59",
+    "timestamp": "2026-12-24T13:21:09.283139+00:00"
+  },
+  {
+    "id": "f249",
+    "fact": "At 14:01 on 16 June the answering tick from the Crown's main spoke landing hatch stopped on line II in Strand House: Aurelio Strand knows that a second of his doors has been cut off.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:The Crown",
+      "location:Strand House"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T14:04",
+    "timestamp": "2026-12-24T13:24:14.141128+00:00"
+  },
+  {
+    "id": "f250",
+    "fact": "impressed, puzzled",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Hessa Tolland"
+    ],
+    "game_time": "2189-06-16T14:04",
+    "timestamp": "2026-12-24T13:24:15.547039+00:00"
+  },
+  {
+    "id": "f255",
+    "fact": "Deputy Commander Feyre holds back the station-wide alert about the copper jumpers and notes in Noor's file that she has now walked straight up to the third sabotaged door, as only the one who sabotaged it could.",
+    "about": [
+      "player",
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "at": "location:The Wardhouse",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-16T15:00",
+    "timestamp": "2026-12-24T13:58:53.215440+00:00"
+  },
+  {
+    "id": "f258",
+    "fact": "At 16:00 on 16 June Pell Mardi opened the door of Strand House to Noor as though they had never met, told her that Aurelio Strand expects her on the second terrace, and asked for her tool harness and the arc wrench: no tools are carried to the table in this house.",
+    "about": [
+      "player",
+      "npc:Pell Mardi",
+      "npc:Aurelio Strand",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:00",
+    "timestamp": "2026-12-24T13:59:16.604067+00:00"
+  },
+  {
+    "id": "f259",
+    "fact": "Off the long hall of Strand House, behind a narrow door papered like the wall, lies the old charter station: the brass mouth of post address C-0-3 and the founders' command board, on which lines I, II and III end. Each door on a line answers there with a tick every few seconds; lines I and II have fallen almost silent.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:Strand House"
+    ],
+    "holders": [
+      "npc:Aurelio Strand",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Pell Mardi"
+    ],
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:00",
+    "timestamp": "2026-12-24T14:07:40.525412+00:00",
+    "at": "location:Strand House"
+  },
+  {
+    "id": "f260",
+    "fact": "In the long hall of Strand House Noor heard a faint, slow tick from behind the wall and took it for a clock.",
+    "about": [
+      "location:Strand House",
+      "player"
+    ],
+    "holders": [
+      "player"
+    ],
+    "truth": "wrong",
+    "version_of": "f259",
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:03",
+    "timestamp": "2026-12-24T14:07:52.975794+00:00"
+  },
+  {
+    "id": "f261",
+    "fact": "Aurelio Strand received Noor on the second terrace of Strand House, barefoot, with tea laid for two. He told her he had listened to the doors of the Crown all morning, that they fell silent one after another this afternoon, and that he hears he has her to thank for the quiet.",
+    "about": [
+      "npc:Aurelio Strand",
+      "player",
+      "location:Strand House",
+      "location:The Crown"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:03",
+    "timestamp": "2026-12-24T14:07:54.619841+00:00"
+  },
+  {
+    "id": "f262",
+    "fact": "At tea Noor told Aurelio Strand that the whole affair of the lake and the doors was thrust upon her. He said he had watched the lake drain from this terrace on 11 June, in fifty-three minutes, and had not seen its floor since it was laid; that he knows her name was found on the panel and regrets the inconvenience to her; and he asked her what she supposes such a thing is for.",
+    "about": [
+      "npc:Aurelio Strand",
+      "player",
+      "location:The Arbor",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:07",
+    "timestamp": "2026-12-24T14:21:46.280046+00:00"
+  },
+  {
+    "id": "f263",
+    "fact": "At tea Noor answered Aurelio Strand's question with the tale of Percival, who talked pleasantries with a sick king and regretted never asking the obvious question. Strand sent Pell Mardi away for hot water and told her what ails him; he said she is the first person aboard to come near asking.",
+    "about": [
+      "npc:Aurelio Strand",
+      "player",
+      "npc:Pell Mardi",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:13",
+    "timestamp": "2026-12-24T14:33:02.041876+00:00"
+  },
+  {
+    "id": "f264",
+    "fact": "Aurelio Strand told Noor that in the tale he knew the land sickens with its king and neither can die, and that this is the cruel part of it. He asked her, as a kindness to himself, to spend the evening of the Jubilee, 24 June, down in the Keel with her brother and not in the Crown, and gave no reason.",
+    "about": [
+      "npc:Aurelio Strand",
+      "player",
+      "npc:Bram Halvorsen",
+      "location:The Crown",
+      "location:The Keel"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:13",
+    "timestamp": "2026-12-24T14:33:04.356716+00:00"
+  },
+  {
+    "id": "f265",
+    "fact": "intrigued, respectful, remote",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "game_time": "2189-06-16T16:13",
+    "timestamp": "2026-12-24T14:33:06.002023+00:00"
+  },
+  {
+    "id": "f266",
+    "fact": "Aurelio Strand told Noor why: for a hundred and six years he put motions to the Concord to let go of the station's shares, its places and its lives, and every one was tabled; nothing aboard can grow while the owners go on, himself among them, and he will not leave them behind him to go on for ever. He did not say how he means to end it, and nothing she said moved him.",
+    "about": [
+      "npc:Aurelio Strand",
+      "player",
+      "faction:concord"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:18",
+    "timestamp": "2026-12-24T14:40:46.987047+00:00"
+  },
+  {
+    "id": "f267",
+    "fact": "At 16:18 on 16 June Aurelio Strand sealed himself and Noor in on the second terrace of Strand House: he pressed something under the rim of the tea table, the glass door to the hall locked, the shutters closed, and founding-era pressure panes rose out of the balustrade and shut the terrace under glass. He did it because she told him she understands what he intends.",
+    "about": [
+      "npc:Aurelio Strand",
+      "player",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:18",
+    "timestamp": "2026-12-24T14:40:47.050506+00:00"
+  },
+  {
+    "id": "f268",
+    "fact": "The pressure panes and the glass door of the second terrace hang on line III and are worked from a bronze button under the rim of the tea table and from the command board off the hall. The terrace has its own founding-era hand release, a wheel under a stone cap at the foot of the balustrade, on the side toward the lake.",
+    "about": [
+      "location:Strand House"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:18",
+    "timestamp": "2026-12-24T14:40:47.090022+00:00"
+  },
+  {
+    "id": "f269",
+    "fact": "respectful, regretful, implacable",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "game_time": "2189-06-16T16:18",
+    "timestamp": "2026-12-24T14:40:50.607703+00:00"
+  },
+  {
+    "id": "f270",
+    "fact": "Noor told Aurelio Strand under the glass that he had misunderstood her, and that she would much prefer to strangle him and his ilk before the eight days are out. He was not frightened but interested, said that they might then differ only about the date, and asked whether she meant it.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:20",
+    "timestamp": "2026-12-24T14:49:23.485782+00:00"
+  },
+  {
+    "id": "f271",
+    "fact": "The glass over the second terrace of Strand House opens only to Aurelio Strand's living hand.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand"
+    ],
+    "truth": "wrong",
+    "version_of": "f268",
+    "at": "location:Strand House",
+    "told": [
+      {
+        "to": [
+          "player"
+        ],
+        "by": "npc:Aurelio Strand"
+      }
+    ],
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:20",
+    "timestamp": "2026-12-24T14:49:25.002391+00:00"
+  },
+  {
+    "id": "f272",
+    "fact": "Noor told Aurelio Strand that the feudal paradise has reached its end one way or another, and that one can only choose what changes in an orderly way and what in chaos. The word orderly lost him: he heard the Concord's minutes in it, and ended the conversation.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "faction:concord"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:22",
+    "timestamp": "2026-12-24T14:54:51.516643+00:00"
+  },
+  {
+    "id": "f273",
+    "fact": "At 16:22 on 16 June a copper mesh in the glass over the second terrace of Strand House was put under current: Noor's comm has lost the station net and the locator dot has gone grey.",
+    "about": [
+      "player",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:22",
+    "timestamp": "2026-12-24T14:54:51.580307+00:00"
+  },
+  {
+    "id": "f274",
+    "fact": "At 16:22 on 16 June the Wardhouse duty desk lost the signal of Noor's locator at Strand House.",
+    "about": [
+      "player",
+      "location:Strand House",
+      "location:The Wardhouse"
+    ],
+    "holders": [
+      "faction:wardens",
+      "npc:Inspector Maren Solt"
+    ],
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-16T16:22",
+    "timestamp": "2026-12-24T14:54:51.618515+00:00"
+  },
+  {
+    "id": "f275",
+    "fact": "When Strand rose to leave the terrace, the lock of the glass door clicked while his hand was still under the rim of the tea table, before his palm had come near the pane.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:22",
+    "timestamp": "2026-12-24T14:54:51.656652+00:00"
+  },
+  {
+    "id": "f276",
+    "fact": "disappointed, courteous, implacable",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Aurelio Strand"
+    ],
+    "game_time": "2189-06-16T16:22",
+    "timestamp": "2026-12-24T14:54:54.567264+00:00"
+  },
+  {
+    "id": "f277",
+    "fact": "As Aurelio Strand passed behind her on the sealed terrace, Noor threw herself and her chair over backwards to bring him down. He had stepped aside; she got only a fold of his silk, and it ran through her fingers. He went through the glass door into the house, told her it had been sincere at last, and the door locked behind him. She is alone under the glass with the tea table.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:23",
+    "timestamp": "2026-12-24T15:19:33.555873+00:00"
+  },
+  {
+    "id": "f278",
+    "fact": "At 16:30 on 16 June two Wardens from Deputy Commander Feyre's office searched Noor's bunk and locker in Bunk Row, found no copper, and hid a length of braided copper jumper from a Crown hatch behind her locker's back plate, so that it can be found there tonight. While they did it they said aloud that Feyre wants it found, that he has the hearing room booked for tomorrow at nine, and that the inspector is not to hear of it. They did not find the deposition recorder under the cushion, and it recorded all of it.",
+    "about": [
+      "player",
+      "npc:Deputy Commander Lucan Feyre",
+      "npc:Inspector Maren Solt",
+      "location:The Wardhouse#Bunk Row",
+      "faction:wardens",
+      "location:The Crown"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Mother Oduya"
+    ],
+    "at": "location:The Wardhouse#Bunk Row",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-16T16:30",
+    "timestamp": "2026-12-24T15:23:05.614904+00:00"
+  },
+  {
+    "id": "f279",
+    "fact": "Under the rim of the tea table on the second terrace of Strand House, at the corner where Aurelio Strand's hand lay, Noor saw a round bronze stud, its edge worn bright by use.",
+    "about": [
+      "location:Strand House",
+      "npc:Aurelio Strand",
+      "player"
+    ],
+    "holders": [
+      "player"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:33",
+    "timestamp": "2026-12-24T15:23:10.273611+00:00"
+  },
+  {
+    "id": "f280",
+    "fact": "Alone under the glass at Strand House, Noor gave up: if Aurelio Strand kills them all, that is fine by her. From then on she did what he asked of her, so long as she stayed alive.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "faction:concord",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T16:34",
+    "timestamp": "2026-12-24T15:36:36.080802+00:00"
+  },
+  {
+    "id": "f281",
+    "fact": "At 17:24 on 16 June Inspector Solt came to the door of Strand House with two Wardens, because Noor's locator had gone dark. Strand took Noor out from under the glass and asked her to tell the inspector that she was staying some days as his guest; she said it, and Solt did not believe a word. Solt stepped over the threshold to take her away, and the house sealed itself behind her: Solt is shut in with them, and the two Wardens are shut out.",
+    "about": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "location:Strand House",
+      "faction:wardens"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt",
+      "faction:wardens"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:30",
+    "timestamp": "2026-12-24T15:37:02.049487+00:00"
+  },
+  {
+    "id": "f282",
+    "fact": "In the hall of Strand House Inspector Solt drew her pistol and ordered Aurelio Strand to open the door. He asked Noor to be so good as to take the pistol from her.",
+    "about": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:30",
+    "timestamp": "2026-12-24T15:37:04.065091+00:00"
+  },
+  {
+    "id": "f283",
+    "fact": "grim, protective, trusting",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Inspector Maren Solt"
+    ],
+    "game_time": "2189-06-16T17:30",
+    "timestamp": "2026-12-24T15:37:05.355612+00:00"
+  },
+  {
+    "id": "f284",
+    "fact": "Noor did not take Solt's pistol. She told Aurelio Strand that his plan seemed to her to be coming apart at the seams. It did not shake him: he said that it need hold for only eight days, took Pell Mardi's arm like an old man in need of support, and drew him in front of himself, so that Solt no longer has a clear shot. The two are moving slowly backwards along the hall.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Inspector Maren Solt",
+      "npc:Pell Mardi",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:31",
+    "timestamp": "2026-12-24T15:44:12.747140+00:00"
+  },
+  {
+    "id": "f285",
+    "fact": "Noor ran Aurelio Strand and Pell Mardi down in the hall of Strand House. All three went through a papered door in the wall; Strand's hip broke in the fall. He is conscious and cannot get up. Pell is only bruised, and Inspector Solt stands over them with her pistol.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:32",
+    "timestamp": "2026-12-24T15:49:15.261143+00:00"
+  },
+  {
+    "id": "f286",
+    "fact": "At 17:35 on 16 June, at Noor's word, Pell Mardi pressed the bronze stud in the frame of the front door and opened Strand House, against his master's silence. The two Wardens came in. Inspector Solt called the Helix Wards for a litter for Aurelio Strand's broken hip, put him under guard, and let nobody touch the command board.",
+    "about": [
+      "player",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "location:Strand House",
+      "location:The Helix Wards",
+      "faction:wardens"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt",
+      "faction:wardens"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:36",
+    "timestamp": "2026-12-24T15:53:51.913812+00:00"
+  },
+  {
+    "id": "f287",
+    "fact": "On the command board in Strand House Noor found that the last tongue of line II is the Orrery: two switches under one small brass guard, one for the seals of the dome's doors and one for its air valves to the outside, and behind them a wound clockwork with a day drum, set to close both at 18:40 on 24 June, during the Jubilee. It is running and will do it by itself, whether Aurelio Strand is here or not. The copper of line II leaves the board just below, on two plain screw terminals.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "location:The Orrery",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Pell Mardi",
+      "npc:Mother Oduya"
+    ],
+    "at": "location:Strand House",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:41",
+    "timestamp": "2026-12-24T15:59:23.051613+00:00"
+  },
+  {
+    "id": "f288",
+    "fact": "The doors of the Orrery take a dead line for an order to close: whoever pulls the copper of line II off the command board in Strand House seals the dome at once, with whoever is in it. The clockwork can only be stopped safely by catching its escapement while the line stays live.",
+    "about": [
+      "location:The Orrery",
+      "location:Strand House"
+    ],
+    "holders": [
+      "npc:Aurelio Strand",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Pell Mardi"
+    ],
+    "at": "location:Strand House#Charter Station",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:41",
+    "timestamp": "2026-12-24T20:12:05.935035+00:00"
+  },
+  {
+    "id": "f289",
+    "fact": "Noor stopped the Orrery's clockwork on the command board in Strand House: she wedged a pick into the escapement and bound it there with her whole roll of sealant tape. The movement stands still, eight days before its hour, and line II is live. As long as nobody takes the pick out, the dome will not close on 24 June.",
+    "about": [
+      "location:The Orrery",
+      "player",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt",
+      "npc:Mother Oduya"
+    ],
+    "at": "location:Strand House#Charter Station",
+    "plots": [
+      "The Drained Lake"
+    ],
+    "game_time": "2189-06-16T17:49",
+    "timestamp": "2026-12-24T20:12:35.581272+00:00"
+  },
+  {
+    "id": "f290",
+    "fact": "Inspector Solt searched Aurelio Strand where he lay and took from his robe the blank key that carries Noor's override credentials. He did not deny it: he said that it had been a very good key, and that he had been sorry about the name on it. Solt told Noor Halvorsen, by her full name, that the finding against her is withdrawn as of this evening and that she will put it on record herself.",
+    "about": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt",
+      "npc:Mother Oduya",
+      "faction:tenured"
+    ],
+    "at": "location:Strand House#Charter Station",
+    "plots": [
+      "The Drained Lake",
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T17:49",
+    "timestamp": "2026-12-24T20:12:58.331811+00:00",
+    "told": [
+      {
+        "to": [
+          "faction:tenured"
+        ],
+        "by": "npc:Mother Oduya",
+        "at": "location:The Keel#The Air Bank",
+        "game_time": "2189-06-16T19:30"
+      }
+    ]
+  },
+  {
+    "id": "f291",
+    "fact": "Two Helix orderlies strapped Aurelio Strand onto their litter and carried him off to the Helix Wards, alive and in pain, thanking them for their trouble. Inspector Solt sent one of her two Wardens along; the orderlies said that he may sit in the corridor.",
+    "about": [
+      "faction:helix",
+      "npc:Aurelio Strand",
+      "location:The Helix Wards",
+      "npc:Inspector Maren Solt",
+      "faction:wardens"
+    ],
+    "holders": [
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt",
+      "npc:Mother Oduya",
+      "faction:tenured"
+    ],
+    "at": "location:Strand House#Charter Station",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T17:50",
+    "timestamp": "2026-12-24T20:14:15.658252+00:00",
+    "told": [
+      {
+        "to": [
+          "faction:tenured"
+        ],
+        "by": "npc:Mother Oduya",
+        "at": "location:The Keel#The Air Bank",
+        "game_time": "2189-06-16T19:30"
+      }
+    ]
+  },
+  {
+    "id": "f292",
+    "fact": "Inspector Solt left her second Warden at the command board in Strand House, with the order to let nobody touch the pick in the clockwork, whoever they are.",
+    "about": [
+      "npc:Inspector Maren Solt",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:Strand House#Charter Station",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T17:50",
+    "timestamp": "2026-12-24T20:14:15.724719+00:00"
+  },
+  {
+    "id": "f293",
+    "fact": "Inspector Solt and Noor agreed to go down to the Wardhouse together: Solt to put the withdrawn finding and the key on record tonight, Noor to fetch the deposition recorder that she left running under the cushion of her bunk. Pell Mardi stays behind in Strand House with nobody left to serve.",
+    "about": [
+      "location:The Wardhouse#Bunk Row",
+      "npc:Inspector Maren Solt",
+      "player",
+      "location:The Wardhouse",
+      "npc:Pell Mardi",
+      "location:Strand House"
+    ],
+    "holders": [
+      "player",
+      "npc:Pell Mardi",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:Strand House#Charter Station",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T17:50",
+    "timestamp": "2026-12-24T20:14:33.048154+00:00"
+  },
+  {
+    "id": "f294",
+    "fact": "Unseen, Noor and Solt took the planted copper from behind the back plate of Noor's locker in Bunk Row and screwed the plate back on. Solt carries it in her tunic, beside the blank key.",
+    "about": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "location:The Wardhouse#Bunk Row"
+    ],
+    "holders": [
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Wardhouse#Bunk Row",
+    "plots": [
+      "Emergency Powers",
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T18:55",
+    "timestamp": "2026-12-24T20:15:10.800297+00:00"
+  },
+  {
+    "id": "f295",
+    "fact": "Inspector Solt entered in the inquiry log, under her own seal, that the finding against Noor Halvorsen is withdrawn, that Aurelio Strand drained the Arbor lake with a key cloned by Sergeant Kaine, and that he had set the Orrery to close over the Concord on 24 June. She did not enter the planted copper or the recording: those she wants to show, not file.",
+    "about": [
+      "npc:Inspector Maren Solt",
+      "player",
+      "npc:Aurelio Strand",
+      "location:The Arbor",
+      "npc:Sergeant Idris Kaine",
+      "location:The Orrery",
+      "faction:concord"
+    ],
+    "holders": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "faction:wardens"
+    ],
+    "at": "location:The Wardhouse#Bunk Row",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T18:55",
+    "timestamp": "2026-12-24T20:15:35.405460+00:00"
+  },
+  {
+    "id": "f296",
+    "fact": "Mother Oduya took in Noor and Inspector Solt at the Air Bank, behind the tea urns, and entered it in her ledger: seven nights for two, and in return one job that Noor will do for the Keel when it is asked of her. Solt gave her word that she would see nothing here and file nothing.",
+    "about": [
+      "npc:Mother Oduya",
+      "player",
+      "npc:Inspector Maren Solt",
+      "location:The Keel#The Air Bank",
+      "location:The Keel"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T19:30",
+    "timestamp": "2026-12-24T20:16:29.977194+00:00"
+  },
+  {
+    "id": "f297",
+    "fact": "The Tenured argued through the night shift whether to thank Aurelio Strand or to curse him. The strike committee wants his confession, in his own voice, played in every galley of the Keel before the Jubilee.",
+    "about": [
+      "faction:tenured",
+      "npc:Aurelio Strand",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:tenured",
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Air Strike",
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T19:30",
+    "timestamp": "2026-12-24T20:16:54.108975+00:00"
+  },
+  {
+    "id": "f298",
+    "fact": "Two Wardens opened the back of Noor's locker in Bunk Row before witnesses and found nothing. Deputy Commander Feyre understood who had been there first, called off the hearing and had the override keys of Noor and Inspector Solt locked.",
+    "about": [
+      "faction:wardens",
+      "player",
+      "location:The Wardhouse#Bunk Row",
+      "npc:Deputy Commander Lucan Feyre",
+      "npc:Inspector Maren Solt"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre",
+      "faction:wardens"
+    ],
+    "at": "location:The Wardhouse#Bunk Row",
+    "plots": [
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-16T21:00",
+    "timestamp": "2026-12-24T20:17:06.261547+00:00"
+  },
+  {
+    "id": "f299",
+    "fact": "Shortly after nine in the evening the lights on Noor's and Inspector Solt's override keys went out, one after the other, on the table of the Air Bank. Solt said that only one man at the Wardhouse can do that.",
+    "about": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "location:The Keel#The Air Bank",
+      "location:The Wardhouse"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "Emergency Powers",
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-16T21:00",
+    "timestamp": "2026-12-24T20:17:06.329984+00:00"
+  },
+  {
+    "id": "f300",
+    "fact": "Solt's entry about Aurelio Strand is gone from the inquiry log. In its place stands a technical note about old lines, under the seal of Deputy Commander Feyre.",
+    "about": [
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "at": "location:The Wardhouse#Inquiry Office",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-17T06:55",
+    "timestamp": "2026-12-24T20:17:12.409579+00:00"
+  },
+  {
+    "id": "f301",
+    "fact": "On the morning of 17 June an unsigned message in very good grammar offered Noor her brother's contract, bought out, for the names of those in the Keel who put scrubber filters aside. She read it aloud to Mother Oduya and answered: no names.",
+    "about": [
+      "npc:Bram Halvorsen",
+      "player",
+      "location:The Keel",
+      "npc:Mother Oduya"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Scapegoat Motion",
+      "The Air Strike"
+    ],
+    "game_time": "2189-06-17T07:00",
+    "timestamp": "2026-12-24T20:17:43.842987+00:00"
+  },
+  {
+    "id": "f302",
+    "fact": "After Noor's refusal the Concord bought its answer from a clerk of the metering office for two years off his own Tenure: where in the Keel the spare filters lie, and who minds them.",
+    "about": [
+      "faction:tenured",
+      "player",
+      "faction:concord",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:concord"
+    ],
+    "plots": [
+      "The Scapegoat Motion"
+    ],
+    "game_time": "2189-06-17T07:00",
+    "timestamp": "2026-12-24T20:17:43.911430+00:00"
+  },
+  {
+    "id": "f303",
+    "fact": "A clerk of the metering office has been asking on Deck Five which lockers stand empty, for an inventory nobody has heard of.",
+    "holders": [
+      "faction:tenured"
+    ],
+    "truth": "partial",
+    "version_of": "f302",
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Scapegoat Motion"
+    ],
+    "game_time": "2189-06-17T07:00",
+    "timestamp": "2026-12-24T20:17:43.953867+00:00"
+  },
+  {
+    "id": "f304",
+    "fact": "The Wardhouse records office filed Noor's report on Dov Achterberg's injury without an answer: the finding of operator error stands, and the lost shift stays on his Tenure.",
+    "about": [
+      "location:The Wardhouse",
+      "player",
+      "npc:Dov Achterberg"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt",
+      "npc:Dov Achterberg",
+      "faction:wardens"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "game_time": "2189-06-17T10:00",
+    "timestamp": "2026-12-24T20:18:01.548091+00:00"
+  },
+  {
+    "id": "f305",
+    "fact": "Sergeant Idris Kaine died: in his holding cell, after Deputy Commander Feyre had its door sealed and its air stopped for an hour, so that nobody could ask him about the cloned key again",
+    "about": [
+      "npc:Sergeant Idris Kaine",
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "holders": [
+      "npc:Deputy Commander Lucan Feyre"
+    ],
+    "at": "location:The Wardhouse#Holding Cells",
+    "game_time": "2189-06-17T18:55",
+    "timestamp": "2026-12-24T20:18:09.760021+00:00",
+    "plots": [
+      "The Eldest's Name"
+    ]
+  },
+  {
+    "id": "f306",
+    "fact": "Sergeant Kaine died in his holding cell in a hiccup: the door sealed itself, the air stood still, and nobody heard him.",
+    "about": [
+      "npc:Sergeant Idris Kaine"
+    ],
+    "holders": [
+      "faction:wardens",
+      "street"
+    ],
+    "truth": "wrong",
+    "version_of": "f305",
+    "at": "location:The Wardhouse#Holding Cells",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-17T18:55",
+    "timestamp": "2026-12-24T20:18:20.250708+00:00"
+  },
+  {
+    "id": "f307",
+    "fact": "Mother Oduya brought the news of Sergeant Kaine's death to the table. Noor and Solt don't believe in a hiccup: the holding cells were built long after the founders, and none of Aurelio Strand's lines runs there. Whoever sealed that door sits in the Wardhouse.",
+    "about": [
+      "npc:Sergeant Idris Kaine",
+      "npc:Mother Oduya",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "location:The Wardhouse"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt"
+    ],
+    "truth": "partial",
+    "version_of": "f305",
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-17T19:00",
+    "timestamp": "2026-12-24T20:18:21.646557+00:00"
+  },
+  {
+    "id": "f308",
+    "fact": "On the morning of 18 June the Wardhouse announced over every speaker on the station that the inquiry into the hiccups is closed, that Inspector Maren Solt has been relieved of her post for exhaustion, and that the hull tech Noor Halvorsen is sought for tampering with evidence.",
+    "about": [
+      "location:The Wardhouse",
+      "npc:Inspector Maren Solt",
+      "player"
+    ],
+    "holders": [
+      "public"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Eldest's Name",
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-18T06:55",
+    "timestamp": "2026-12-24T20:18:41.669601+00:00"
+  },
+  {
+    "id": "f309",
+    "fact": "The hiccups came from the founders' old lines, which nobody had looked after for a century, and nobody is at fault.",
+    "holders": [
+      "public"
+    ],
+    "truth": "wrong",
+    "version_of": "f12",
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-18T06:55",
+    "timestamp": "2026-12-24T20:18:41.737097+00:00"
+  },
+  {
+    "id": "f310",
+    "fact": "loyal, grim, unbending",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Inspector Maren Solt"
+    ],
+    "game_time": "2189-06-18T06:55",
+    "timestamp": "2026-12-24T20:18:44.499140+00:00"
+  },
+  {
+    "id": "f311",
+    "fact": "Word in the Keel is that the Concord has proof Tenured saboteurs drained the Arbor lake.",
+    "about": [
+      "location:The Keel",
+      "faction:concord",
+      "faction:tenured",
+      "location:The Arbor"
+    ],
+    "holders": [
+      "street"
+    ],
+    "truth": "wrong",
+    "version_of": "f16",
+    "plots": [
+      "The Scapegoat Motion"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:19:34.357223+00:00"
+  },
+  {
+    "id": "f312",
+    "fact": "Councillor Lusk read out before the hull committee where in the Keel forty crates of scrubber filters lay. She knew that they were put by for a stoppage and called them the saboteurs' store.",
+    "about": [
+      "faction:tenured",
+      "npc:Councillor Emerentia Lusk",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:concord"
+    ],
+    "at": "location:The Orrery",
+    "plots": [
+      "The Scapegoat Motion"
+    ],
+    "game_time": "2189-06-18T21:40",
+    "timestamp": "2026-12-24T20:19:45.765122+00:00"
+  },
+  {
+    "id": "f313",
+    "fact": "The Concord says that the Tenured have been hoarding stolen scrubber filters in the Keel while the Crown's air went stale.",
+    "about": [
+      "faction:tenured",
+      "faction:concord",
+      "location:The Keel",
+      "location:The Crown"
+    ],
+    "holders": [
+      "public"
+    ],
+    "truth": "partial",
+    "version_of": "f196",
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Scapegoat Motion"
+    ],
+    "game_time": "2189-06-18T21:40",
+    "timestamp": "2026-12-24T20:19:45.825158+00:00"
+  },
+  {
+    "id": "f314",
+    "fact": "Wardens turned out the Deck Five shift hall during the night of 18 June, looking for crates. They found a tarpaulin and grey dust behind the last row of lockers, and took Dov Achterberg's keys.",
+    "about": [
+      "faction:wardens",
+      "location:The Keel#Deck Five Shift Hall",
+      "npc:Dov Achterberg"
+    ],
+    "holders": [
+      "faction:tenured",
+      "faction:wardens",
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "at": "location:The Keel#Deck Five Shift Hall",
+    "plots": [
+      "The Scapegoat Motion",
+      "Emergency Powers"
+    ],
+    "game_time": "2189-06-18T23:30",
+    "timestamp": "2026-12-24T20:19:45.866357+00:00"
+  },
+  {
+    "id": "f315",
+    "fact": "Helix Perpetua is offering free health checks in the Keel to anyone hurt in a hiccup.",
+    "about": [
+      "faction:helix",
+      "location:The Keel"
+    ],
+    "holders": [
+      "street"
+    ],
+    "truth": "partial",
+    "version_of": "f17",
+    "plots": [
+      "The Health Census"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:19:58.315005+00:00"
+  },
+  {
+    "id": "f316",
+    "fact": "Ottilie Marchbank holds an option on a quarter of a hull share: a resident of the south terraces signed it over against the repair of his cracked balustrades.",
+    "about": [
+      "npc:Ottilie Marchbank"
+    ],
+    "holders": [
+      "faction:heirs"
+    ],
+    "plots": [
+      "A Seat Aboard"
+    ],
+    "game_time": "2189-06-21T15:40",
+    "timestamp": "2026-12-24T20:20:11.538365+00:00"
+  },
+  {
+    "id": "f317",
+    "fact": "A villa on the south terraces of the Crown is being repaired, very quickly, by a firm that nobody aboard has heard of.",
+    "about": [
+      "location:The Crown"
+    ],
+    "holders": [
+      "faction:concord",
+      "street"
+    ],
+    "truth": "partial",
+    "version_of": "f316",
+    "at": "location:The Crown",
+    "plots": [
+      "A Seat Aboard"
+    ],
+    "game_time": "2189-06-21T15:40",
+    "timestamp": "2026-12-24T20:20:11.596312+00:00"
+  },
+  {
+    "id": "f318",
+    "fact": "Dr. Varo had Aurelio Strand put under in the Tank Hall of the Helix Wards. He is not to wake before the census has passed: as long as he sleeps there, Helix holds the Concord's worst secret. The Warden whom Solt had left in the corridor was sent home.",
+    "about": [
+      "npc:Dr. Céleste Varo",
+      "npc:Aurelio Strand",
+      "location:The Helix Wards#Tank Hall",
+      "location:The Helix Wards",
+      "faction:helix",
+      "faction:concord",
+      "npc:Inspector Maren Solt"
+    ],
+    "holders": [
+      "faction:helix",
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Bram Halvorsen"
+    ],
+    "at": "location:The Helix Wards#Tank Hall",
+    "plots": [
+      "The Health Census",
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-22T02:40",
+    "timestamp": "2026-12-24T20:20:11.637760+00:00",
+    "told": [
+      {
+        "to": [
+          "player",
+          "npc:Inspector Maren Solt",
+          "npc:Bram Halvorsen"
+        ],
+        "by": "npc:Dr. Céleste Varo",
+        "at": "location:The Helix Wards#Tank Hall",
+        "game_time": "2189-06-23T00:38"
+      }
+    ]
+  },
+  {
+    "id": "f319",
+    "fact": "Aurelio Strand is resting in the Helix Wards after a fall and is not yet well enough for visitors.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:The Helix Wards"
+    ],
+    "holders": [
+      "public"
+    ],
+    "truth": "partial",
+    "version_of": "f318",
+    "at": "location:The Helix Wards",
+    "plots": [
+      "The Health Census",
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-22T06:00",
+    "timestamp": "2026-12-24T20:20:11.676783+00:00"
+  },
+  {
+    "id": "f320",
+    "fact": "Marta Quill asked Noor for a fan bearing. Bank eleven was only ever kept for parts, and Noor took its bearing for bank six; but if the crews walk off, the plant won't carry the Keel without eleven, and she means to have it turning by then. The gel pumps of the Helix Wards run on bearings of the same make, and there is always a spare in the pump room.",
+    "about": [
+      "npc:Marta Quill",
+      "player",
+      "location:The Keel",
+      "location:The Helix Wards"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt",
+      "npc:Marta Quill"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "Bank Eleven"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:20:35.288856+00:00"
+  },
+  {
+    "id": "f321",
+    "fact": "Aurelio Strand's turnings did not fail because he is old. Since the gel return duct behind the Tank Hall was drained, a perished seal lets air back into the tanks on that side, and the gel in them sours. Whoever is turned there turns a little less each time, and in a few years it will be every one of them.",
+    "about": [
+      "npc:Aurelio Strand",
+      "location:The Helix Wards#Tank Hall"
+    ],
+    "holders": [],
+    "at": "location:The Helix Wards#Return Duct",
+    "plots": [
+      "The Health Census"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:22:21.088087+00:00"
+  },
+  {
+    "id": "f322",
+    "fact": "The camera over the inner door of the Goods Lock in the Helix Wards works, and its picture hangs on the wall of the ward desk.",
+    "about": [
+      "location:The Helix Wards#Goods Lock",
+      "location:The Helix Wards"
+    ],
+    "holders": [
+      "faction:helix"
+    ],
+    "at": "location:The Helix Wards#Goods Lock",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:23:03.967815+00:00"
+  },
+  {
+    "id": "f323",
+    "fact": "The camera over the inner door of the Goods Lock in the Helix Wards has been dead for months.",
+    "about": [
+      "location:The Helix Wards#Goods Lock",
+      "location:The Helix Wards"
+    ],
+    "holders": [
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "truth": "wrong",
+    "version_of": "f322",
+    "at": "location:The Helix Wards#Goods Lock",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:23:04.036426+00:00"
+  },
+  {
+    "id": "f324",
+    "fact": "A Tenured laundry hand told Noor how the Helix Wards look from behind: a service shaft goes up from Deck One to a goods lock, an orderly sits at the scale there until midnight and nobody after that, and a door with a keypad leads on to the pumps. The tanks are behind the pumps.",
+    "about": [
+      "location:The Helix Wards#Goods Lock",
+      "location:The Helix Wards#Pump Room",
+      "faction:tenured",
+      "player",
+      "location:The Helix Wards"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt",
+      "npc:Marta Quill"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:23:04.082405+00:00"
+  },
+  {
+    "id": "f325",
+    "fact": "Noor took the job that Mother Oduya named: she will bring the Keel Aurelio Strand's confession in his own voice. She and Solt mean to go up into the Helix Wards through the goods lock after midnight, with Solt's recorder.",
+    "about": [
+      "player",
+      "npc:Mother Oduya",
+      "location:The Keel",
+      "npc:Aurelio Strand",
+      "npc:Inspector Maren Solt",
+      "location:The Helix Wards"
+    ],
+    "holders": [
+      "player",
+      "npc:Mother Oduya",
+      "npc:Inspector Maren Solt",
+      "npc:Marta Quill"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Eldest's Name",
+      "The Air Strike"
+    ],
+    "game_time": "2189-06-22T06:55",
+    "timestamp": "2026-12-24T20:23:04.128960+00:00"
+  },
+  {
+    "id": "f326",
+    "fact": "Three Wardens who were born in the Keel gave Mother Oduya their word that they will be looking at a wall on the day the scrubber crews walk off.",
+    "about": [
+      "faction:wardens",
+      "location:The Keel",
+      "npc:Mother Oduya"
+    ],
+    "holders": [
+      "faction:tenured"
+    ],
+    "at": "location:The Keel#The Air Bank",
+    "plots": [
+      "The Air Strike"
+    ],
+    "game_time": "2189-06-22T13:40",
+    "timestamp": "2026-12-24T20:23:34.841785+00:00"
+  },
+  {
+    "id": "f327",
+    "fact": "Three Wardens on the upper Keel have swapped their shifts for the day of the Jubilee, all for a sick aunt.",
+    "about": [
+      "faction:wardens",
+      "location:The Keel"
+    ],
+    "holders": [
+      "faction:wardens"
+    ],
+    "truth": "partial",
+    "version_of": "f326",
+    "plots": [
+      "The Air Strike"
+    ],
+    "game_time": "2189-06-22T18:00",
+    "timestamp": "2026-12-24T20:23:34.905608+00:00"
+  },
+  {
+    "id": "f328",
+    "fact": "Behind the drum rack in the Goods Lock of the Helix Wards Noor found a cleaning flap that opens into a drained gel duct. Solt looked at the hole, buttoned her tunic up to the neck over what she carries in it, and climbed in after her.",
+    "about": [
+      "location:The Helix Wards#Goods Lock",
+      "location:The Helix Wards",
+      "player",
+      "npc:Inspector Maren Solt"
+    ],
+    "holders": [
+      "player",
+      "npc:Inspector Maren Solt",
+      "npc:Bram Halvorsen"
+    ],
+    "at": "location:The Helix Wards#Goods Lock",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-23T00:30",
+    "timestamp": "2026-12-24T20:24:09.421786+00:00"
+  },
+  {
+    "id": "f329",
+    "fact": "At half past midnight on 23 June a guard at the ward desk saw two shapes on the picture of the Goods Lock and went to fetch a second guard before he looked for himself.",
+    "about": [
+      "location:The Helix Wards#Goods Lock"
+    ],
+    "holders": [
+      "faction:helix"
+    ],
+    "at": "location:The Helix Wards#Ward Desk",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-23T00:30",
+    "timestamp": "2026-12-24T20:24:09.491186+00:00"
+  },
+  {
+    "id": "f330",
+    "fact": "A draught runs along the return duct of the Helix Wards. Noor put it down to the ventilation of the Tank Hall: it means nothing.",
+    "about": [
+      "location:The Helix Wards",
+      "player",
+      "location:The Helix Wards#Tank Hall"
+    ],
+    "holders": [
+      "player"
+    ],
+    "truth": "wrong",
+    "version_of": "f321",
+    "at": "location:The Helix Wards#Return Duct",
+    "plots": [
+      "The Health Census"
+    ],
+    "game_time": "2189-06-23T00:34",
+    "timestamp": "2026-12-24T20:24:33.685446+00:00"
+  },
+  {
+    "id": "f331",
+    "fact": "In the Tank Hall Dr. Varo offered Noor a bargain: Aurelio Strand goes on sleeping, and Bram Halvorsen's name will never stand on one of her lists. Noor did not take it.",
+    "about": [
+      "location:The Helix Wards#Tank Hall",
+      "npc:Dr. Céleste Varo",
+      "player",
+      "npc:Aurelio Strand",
+      "npc:Bram Halvorsen"
+    ],
+    "holders": [
+      "player",
+      "npc:Dr. Céleste Varo",
+      "npc:Inspector Maren Solt",
+      "npc:Bram Halvorsen"
+    ],
+    "at": "location:The Helix Wards#Tank Hall",
+    "plots": [
+      "The Eldest's Name",
+      "The Health Census"
+    ],
+    "game_time": "2189-06-23T00:38",
+    "timestamp": "2026-12-24T20:25:05.448858+00:00"
+  },
+  {
+    "id": "f332",
+    "fact": "tender, amused, dangerous",
+    "attitude": true,
+    "about": [
+      "player"
+    ],
+    "holders": [
+      "npc:Dr. Céleste Varo"
+    ],
+    "game_time": "2189-06-23T00:38",
+    "timestamp": "2026-12-24T20:25:07.292117+00:00"
+  },
+  {
+    "id": "f333",
+    "fact": "Noor tried to read the controls of Aurelio Strand's tank and set off the alarm of the whole Tank Hall. He is still asleep. Dr. Varo had kept them talking: she knew that the guards were on their way.",
+    "about": [
+      "player",
+      "npc:Aurelio Strand",
+      "location:The Helix Wards#Tank Hall",
+      "npc:Dr. Céleste Varo"
+    ],
+    "holders": [
+      "player",
+      "npc:Dr. Céleste Varo",
+      "npc:Inspector Maren Solt",
+      "npc:Bram Halvorsen"
+    ],
+    "at": "location:The Helix Wards#Tank Hall",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-23T00:38",
+    "timestamp": "2026-12-24T20:25:25.566038+00:00"
+  },
+  {
+    "id": "f334",
+    "fact": "In the fight in the Tank Hall a slow round hit Solt in the left shoulder. She changed the pistol over to her other hand without a word.",
+    "about": [
+      "location:The Helix Wards#Tank Hall",
+      "npc:Inspector Maren Solt"
+    ],
+    "holders": [
+      "player",
+      "npc:Dr. Céleste Varo",
+      "npc:Inspector Maren Solt",
+      "npc:Bram Halvorsen"
+    ],
+    "at": "location:The Helix Wards#Tank Hall",
+    "plots": [
+      "The Eldest's Name"
+    ],
+    "game_time": "2189-06-23T00:41",
+    "timestamp": "2026-12-24T20:26:42.093490+00:00"
+  },
+  {
+    "id": "f335",
+    "fact": "Solt's second shot broke the cracked tank beside Aurelio Strand's. Its gel ran out over the tiles with the sleeper in it, a resident of the Crown, who lies there coughing and awake. Dr. Varo is kneeling beside them, calling for hands and not for guards.",
+    "about": [
+      "npc:Inspector Maren Solt",
+      "npc:Aurelio Strand",
+      "location:The Crown",
+      "npc:Dr. Céleste Varo"
+    ],
+    "holders": [
+      "player",
+      "npc:Dr. Céleste Varo",
+      "npc:Inspector Maren Solt",
+      "npc:Bram Halvorsen"
+    ],
+    "at": "location:The Helix Wards#Tank Hall",
+    "plots": [
+      "The Eldest's Name",
+      "The Health Census"
+    ],
+    "game_time": "2189-06-23T00:41",
+    "timestamp": "2026-12-24T20:27:16.396413+00:00"
+  }
+]

@@ -11,7 +11,7 @@ from pathlib import Path
 from lib.consequence_manager import ConsequenceManager
 from lib.note_manager import NoteManager
 
-CAMPAIGN = "dungeon-crawler-carl"
+CAMPAIGN = "tithonus"
 
 
 def _load(world, name):
@@ -23,28 +23,28 @@ def _clear_consequences(world):
         json.dumps({"active": [], "resolved": []}))
 
 
-def test_on_fact_never_fires_on_the_scene_check(dcc_world):
-    cm = ConsequenceManager(dcc_world)
+def test_on_fact_never_fires_on_the_scene_check(tithonus):
+    cm = ConsequenceManager(tithonus)
     c = {"id": "x", "consequence": "c", "trigger": "t",
          "triggers": [{"type": "on_fact", "match": "alarm"}]}
     assert cm._matches_now(c, {"location": "alarm"}) == ""
 
 
-def test_fire_by_fact_links_the_fact(dcc_world):
-    _clear_consequences(dcc_world)
-    cm = ConsequenceManager(dcc_world)
+def test_fire_by_fact_links_the_fact(tithonus):
+    _clear_consequences(tithonus)
+    cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("The Fork bargains", "free text",
                              trigger_type="on_fact", match="someone is alone with the chip")
-    fid = NoteManager(dcc_world).add_fact("Old Iron kept the chip alone overnight")
+    fid = NoteManager(tithonus).add_fact("Old Iron kept the chip alone overnight")
     hit = cm.fire(cid, by_fact=fid)
     assert hit["match_reason"] == f"fact {fid}: Old Iron kept the chip alone overnight"
-    prov = _load(dcc_world, "consequences.json")["provenance"][-1]
+    prov = _load(tithonus, "consequences.json")["provenance"][-1]
     assert prov["id"] == cid and prov["fact"] == fid
 
 
-def test_fire_by_unknown_fact_is_refused(dcc_world):
-    _clear_consequences(dcc_world)
-    cm = ConsequenceManager(dcc_world)
+def test_fire_by_unknown_fact_is_refused(tithonus):
+    _clear_consequences(tithonus)
+    cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("x", "y", trigger_type="on_fact", match="z")
     assert cm.fire(cid, by_fact="f999") == {}
-    assert "provenance" not in _load(dcc_world, "consequences.json")
+    assert "provenance" not in _load(tithonus, "consequences.json")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Threat clocks — felt, mounting pressure (DCC's floor-collapse countdown).
+Threat clocks — felt, mounting pressure (a crackdown, an eviction, air running out).
 
 Named segmented clocks that advance on time or events, surfaced in the session
 context so stakes are visible and trustworthy. A time clock runs on the in-game

@@ -5,7 +5,7 @@ Under each present NPC: "they know" lists facts with them among the holders;
 being what the name check found when the fact was recorded. Being named in a
 fact is never knowing it.
 
-These tests mutate only the hermetic `dcc_world` copy: they add a present NPC
+These tests mutate only the hermetic `tithonus` copy: they add a present NPC
 (in the current scene) plus facts, then read get_full_context().
 """
 
@@ -13,16 +13,16 @@ import json
 from pathlib import Path
 
 from lib.session_manager import SessionManager
-from tests.scene_helpers import put_in_scene
+from tests.campaign_helpers import no_facts, put_in_scene
 from tests.sheets import npc
 
 
 def _load(world, name):
-    return json.loads((Path(world) / "campaigns" / "dungeon-crawler-carl" / name).read_text())
+    return json.loads((Path(world) / "campaigns" / "tithonus" / name).read_text())
 
 
 def _save(world, name, data):
-    (Path(world) / "campaigns" / "dungeon-crawler-carl" / name).write_text(
+    (Path(world) / "campaigns" / "tithonus" / name).write_text(
         json.dumps(data, indent=2))
 
 
@@ -32,11 +32,13 @@ def _current_location(world):
 
 
 def _add_npc(world, name, location):
+    """Someone new, in a campaign without facts of its own yet."""
+    no_facts(Path(world) / "campaigns" / "tithonus")
     npcs = _load(world, "npcs.json")
     npcs[name] = npc(name, places=[location])
     _save(world, "npcs.json", npcs)
     if location == _current_location(world):
-        put_in_scene(Path(world) / "campaigns" / "dungeon-crawler-carl", name)
+        put_in_scene(Path(world) / "campaigns" / "tithonus", name)
 
 
 def _add_facts(world, texts, **fields):
@@ -81,54 +83,54 @@ def _npc_block(ctx, npc_name):
     return "\n".join(block)
 
 
-def test_fact_naming_present_npc_surfaces_under_that_npc(dcc_world):
-    loc = _current_location(dcc_world)
+def test_fact_naming_present_npc_surfaces_under_that_npc(tithonus):
+    loc = _current_location(tithonus)
     fact = "Griselda's eyes flicked to the back door — she knows more than she lets on."
-    _add_npc(dcc_world, "Griselda", loc)
-    fid, = _record(dcc_world, [fact])
+    _add_npc(tithonus, "Griselda", loc)
+    fid, = _record(tithonus, [fact])
 
-    ctx = SessionManager(dcc_world).get_full_context()
+    ctx = SessionManager(tithonus).get_full_context()
     block = _npc_block(ctx, "Griselda")
     assert _about_them(block, fid), "a fact naming the NPC is about them, not known by them"
 
 
 # ---------- facts with holders ----------
 
-def test_they_know_what_they_hold(dcc_world):
-    _add_npc(dcc_world, "Griselda", _current_location(dcc_world))
-    _add_facts(dcc_world, ["The vault code is 0451."],
+def test_they_know_what_they_hold(tithonus):
+    _add_npc(tithonus, "Griselda", _current_location(tithonus))
+    _add_facts(tithonus, ["The vault code is 0451."],
                holders=["player", "npc:Griselda"])
-    _add_facts(dcc_world, ["Griselda hid the key under the altar."],
+    _add_facts(tithonus, ["Griselda hid the key under the altar."],
                holders=["npc:Griselda"])
-    block = _npc_block(SessionManager(dcc_world).get_full_context(), "Griselda")
+    block = _npc_block(SessionManager(tithonus).get_full_context(), "Griselda")
     # what she knows and the player doesn't is listed; what they share is counted
-    assert "knows, and Tandy doesn't: Griselda hid the key under the altar." in block
-    assert "0451" not in block and "+ 1 fact they share with Tandy" in block
+    assert "knows, and Noor Halvorsen doesn't: Griselda hid the key under the altar." in block
+    assert "0451" not in block and "+ 1 fact they share with Noor Halvorsen" in block
 
 
-def test_about_them_but_not_known_to_them(dcc_world):
-    _add_npc(dcc_world, "Griselda", _current_location(dcc_world))
-    _add_facts(dcc_world, ["Griselda's brother sold her out."],
+def test_about_them_but_not_known_to_them(tithonus):
+    _add_npc(tithonus, "Griselda", _current_location(tithonus))
+    _add_facts(tithonus, ["Griselda's brother sold her out."],
                about=["npc:Griselda"], holders=["player"])
-    block = _npc_block(SessionManager(dcc_world).get_full_context(), "Griselda")
+    block = _npc_block(SessionManager(tithonus).get_full_context(), "Griselda")
     assert "about them, they don't know: Griselda's brother sold her out." in block
-    assert "knows, and Tandy doesn't: Griselda's brother" not in block
+    assert "knows, and Noor Halvorsen doesn't: Griselda's brother" not in block
 
 
-def test_a_public_fact_about_them_is_one_they_know(dcc_world):
+def test_a_public_fact_about_them_is_one_they_know(tithonus):
     """Public is known to everyone, them too: shared, not "they don't know"."""
-    _add_npc(dcc_world, "Griselda", _current_location(dcc_world))
-    _add_facts(dcc_world, ["Griselda was fined by the Syndicate."],
+    _add_npc(tithonus, "Griselda", _current_location(tithonus))
+    _add_facts(tithonus, ["Griselda was fined by the Syndicate."],
                about=["npc:Griselda"], holders=["public"])
-    block = _npc_block(SessionManager(dcc_world).get_full_context(), "Griselda")
+    block = _npc_block(SessionManager(tithonus).get_full_context(), "Griselda")
     assert "they don't know: Griselda was fined" not in block
-    assert "fact they share with Tandy" in block or "facts they share with Tandy" in block
+    assert "fact they share with Noor Halvorsen" in block or "facts they share with Noor Halvorsen" in block
 
 
-def test_a_long_list_is_capped_and_disclosed(dcc_world):
-    _add_npc(dcc_world, "Griselda", _current_location(dcc_world))
-    _add_facts(dcc_world, [f"Secret number {i}." for i in range(5)],
+def test_a_long_list_is_capped_and_disclosed(tithonus):
+    _add_npc(tithonus, "Griselda", _current_location(tithonus))
+    _add_facts(tithonus, [f"Secret number {i}." for i in range(5)],
                holders=["npc:Griselda"])
-    sm = SessionManager(dcc_world)
+    sm = SessionManager(tithonus)
     block = _npc_block(sm.get_full_context(), "Griselda")
-    assert block.count("knows, and Tandy doesn't:") == 3 and "+2 more (gm-note.sh find" in block
+    assert block.count("knows, and Noor Halvorsen doesn't:") == 3 and "+2 more (gm-note.sh find" in block

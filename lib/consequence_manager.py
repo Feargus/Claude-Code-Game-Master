@@ -915,8 +915,8 @@ def _clock_max(json_ops, key: str):
 
 def trigger_words(t: dict[str, str], json_ops=None) -> str:
     """One trigger in words, as short as it goes and the same words as the reason
-    it fires with: "clock Sealing at 2/3", "at The Saffron House", "Mordecai is
-    here", "it is dusk (19–21)", "Carl dies", "the street learns f12", "Hunger of
+    it fires with: "clock Sealing at 2/3", "at The Saffron House", "Wren is
+    here", "it is dusk (19–21)", "Wren dies", "the street learns f12", "Hunger of
     Ilaria at 4"; an on_fact trigger is its own text. Without json_ops a holder is
     named by its key."""
     from world_rules import holder_name

@@ -30,7 +30,7 @@ def test_a_command_that_needs_a_campaign_says_so(isolated_world_state, words):
     assert result.stderr.startswith("[ERROR] No ") and "gm-campaign.sh switch" in result.stderr
 
 
-def test_without_the_language_model_no_campaign_is_played(dcc_world, monkeypatch, tmp_path):
+def test_without_the_language_model_no_campaign_is_played(tithonus, monkeypatch, tmp_path):
     """One check where a command starts says what is missing and how to get it, so nothing
     after it has to think of that. What needs no campaign runs."""
     monkeypatch.setenv("GM_EMBEDDER", "")

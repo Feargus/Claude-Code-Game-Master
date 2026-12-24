@@ -1,0 +1,19 @@
+{
+  "campaign_name": "Tithonus",
+  "player_position": {
+    "current_location": "The Helix Wards#Tank Hall",
+    "previous_location": "The Helix Wards#Return Duct"
+  },
+  "current_character": "Noor Halvorsen",
+  "game_time": "2189-06-23T00:41",
+  "scene": {
+    "location": "The Helix Wards#Tank Hall",
+    "present": [
+      "Dr. Céleste Varo"
+    ],
+    "listening": [
+      "npc:Bram Halvorsen"
+    ]
+  },
+  "opened": "2189-06-14T18:40"
+}

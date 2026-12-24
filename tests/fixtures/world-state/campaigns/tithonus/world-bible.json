@@ -1,0 +1,69 @@
+{
+  "name": "Tithonus",
+  "premise": "An orbital sanctuary of richer-than-god Methuselahs suffers mysterious malfunctions: Tithonus, a private ring habitat at the Earth-Moon L5 point. A few hundred immortals live in sunlit estates on the inner surface, and thousands of indentured staff live in the counterweight decks below. No magic. Longevity tech is the sorcery here: organ printing, telomere resets, grown replacement parts, memory backups. The Methuselahs are more graft than original. The staff carry cheap, practical chrome: vacuum-rated lungs, grip implants, licensed eyes that the station can see through.",
+  "genre_bend": "Cyberpunk in heaven. The high-tech, low-life city is a gated garden in the sky, and the corporations are a handful of very old people. The station is a body, and it is getting sick: every malfunction is a symptom, and somebody profits from each one.",
+  "tone": "Decadent, claustrophobic, coldly satirical; gothic horror under perfect sunlight. Lethal and quiet: the danger is a door that will not open, air that tastes wrong, a courtesy that is really a threat.",
+  "themes": [
+    "Immortality as hoarding: those who will never die never let go of anything",
+    "The station as a body: maintenance as medicine, malfunction as symptom",
+    "Service and ownership: indenture dressed up as gratitude",
+    "Inheritance: heirs who are already old and have waited a century",
+    "Sabotage or decay: whether the failures are a plan or entropy is the question"
+  ],
+  "voice": {
+    "narration": "second person, present tense",
+    "style": "Ballard's clinical detachment. Long, calm sentences describe atrocity and luxury with the same even interest. Technical and medical vocabulary is used with erotic precision. Bodies, machines and architecture blur into one another. Characters accept the abnormal at once and think about it rationally. Recurring images: empty swimming pools, sunlight on glass, dried blood like enamel, the geometry of corridors. Little dialogue, and what there is sounds polite and estranged.",
+    "sample_passages": [
+      "Later, when the gardens of the Crown had begun to smell of hot metal, Vasquez would remember that the first failure had seemed almost courteous. The lake in the Arbor drained itself over one silent afternoon, and the koi lay on the sculpted basalt like a spill of coins. Nobody called for a technician. The residents walked down to the empty shore in their linen and stood looking at the fish, as if a new and expensive work of art had been installed.",
+      "The patient was two hundred and eleven years old, and very little of her had been born. Her liver came from the Helix vats, her corneas came from a girl in the Keel whose contract had been bought out, and her hands had been replaced so many times that the surgeons treated them as a maintenance item, like the seals of an airlock. She watched the procedure on the ceiling screen with polite boredom.",
+      "Down in the Keel the spin was heavier, and the corridors had the sweet, rotted-orange smell of recycled air that had passed through too many lungs. The workers moved along the walls with a deliberate economy. A man who wasted breath was a man who would be billed for it."
+    ]
+  },
+  "glossary": {
+    "Methuselah": {
+      "description": "one of the station's immortal owners, from about 140 to over 300 years old; some prefer 'Resident'",
+      "plots": []
+    },
+    "the Tenure": {
+      "description": "the indenture contract every staff member signs to come up the well: years of service, billed air, water and bunk space, and a debt that grows faster than wages",
+      "plots": []
+    },
+    "the Crown": {
+      "description": "the sunlit inner surface of the ring, where the estates and gardens are; to say someone 'went up to the Crown' means they were promoted or bought",
+      "plots": []
+    },
+    "the Keel": {
+      "description": "the counterweight decks below the ring floor, heavy with spin, where the indentured staff live and work",
+      "plots": []
+    },
+    "scrip": {
+      "description": "the station's money: credit on the Concord ledger, held by everyone aboard; Earth currency is not accepted",
+      "plots": []
+    },
+    "air debt": {
+      "description": "the metered cost of breathing, charged to every Tenured worker per cycle; the first number a new arrival learns",
+      "plots": []
+    },
+    "a turning": {
+      "description": "the Helix treatment that resets a Methuselah's cells: a week in a tank, and they come out decades younger and slightly strange",
+      "plots": []
+    },
+    "the well": {
+      "description": "Earth and its gravity, seen from above; 'down the well' means home, exile or death, depending on who says it",
+      "plots": []
+    },
+    "a hiccup": {
+      "description": "staff slang for one of the new unexplained malfunctions: a door that seals, a light that strobes, gravity that stutters",
+      "plots": []
+    },
+    "the Jubilee": {
+      "description": "the Concord's founding anniversary, when every resident gathers in the Orrery for the year's great vote and a night of celebration",
+      "plots": []
+    },
+    "the charter post": {
+      "description": "the station's founding-era pneumatic tube network: brass capsules shot between numbered addresses; the oldest Methuselahs still use it for paper, because it touches no network",
+      "plots": []
+    }
+  },
+  "currency": "scrip"
+}

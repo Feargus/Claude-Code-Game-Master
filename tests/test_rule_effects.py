@@ -12,9 +12,10 @@ import pytest
 from lib import world_rules as wr
 from lib.consequence_manager import ConsequenceManager
 from lib.json_ops import JsonOperations
+from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
-CAMPAIGN = "dungeon-crawler-carl"
+CAMPAIGN = "tithonus"
 
 
 def _counter(name, held_by="player", results=(), **more):
@@ -36,13 +37,15 @@ PATIENCE = _counter("Patience", held_by="faction", start=5, results=[
 SEA = _counter("Sea level", held_by="world", start=2)
 
 
-def _ops(dcc_world):
-    return JsonOperations(str(Path(dcc_world) / "campaigns" / CAMPAIGN))
+def _ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / CAMPAIGN))
+    still(ops.world_state_dir)
+    return ops
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = _ops(dcc_world)
+def ops(tithonus):
+    ops = _ops(tithonus)
     wr.define(ops, [STRESS, PANIC, PATIENCE, SEA])
     return ops
 
@@ -68,10 +71,10 @@ def _character(ops):
     ([{"change": "Patience", "by": -1}], "name whose with \"of\""),
     ([{"change": "Patience", "by": -1, "of": "player"}], "Patience can't be held by 'player'"),
 ])
-def test_wrong_effects_are_refused_when_defined(dcc_world, effects, why):
+def test_wrong_effects_are_refused_when_defined(tithonus, effects, why):
     stress = _counter("Stress", results=[{"from": 4, "text": "x", "effects": effects}])
     with pytest.raises(wr.RulesError, match=why):
-        wr.define(_ops(dcc_world), [stress, PANIC, PATIENCE])
+        wr.define(_ops(tithonus), [stress, PANIC, PATIENCE])
 
 
 def test_a_rule_other_rules_change_cant_be_removed(ops):
@@ -89,17 +92,17 @@ def test_a_result_coming_on_carries_out_its_effects_in_a_chain(ops):
     panic = done[0]["report"]
     assert (panic["rule"], panic["before"], panic["after"], panic["on"]) == ("Panic", 0, 2, ["from 2"])
     # Panic's own effect would change Stress again: stopped, a rule changes once a chain
-    assert "Stress of Tandy changed once already" in panic["did"]["from 2"][0]["line"]
+    assert "Stress of Noor Halvorsen changed once already" in panic["did"]["from 2"][0]["line"]
     assert done[1]["line"] == "condition Shaken added"
-    assert done[2]["line"] == f"+40 credits (now {start + 40})"
-    assert report["character"] == ["condition Shaken added", f"+40 credits (now {start + 40})"]
+    assert done[2]["line"] == f"+40 scrip (now {start + 40})"
+    assert report["character"] == ["condition Shaken added", f"+40 scrip (now {start + 40})"]
     character = _character(ops)
     assert "Shaken" in character["status"]["conditions"]
     assert character["possessions"]["credits"] == start + 40
     text = "\n".join(wr.change_lines(ops, report))
-    assert "  now on:   from 4: Shaking.\n    → Panic (Tandy): 0 → 2" in text
+    assert "  now on:   from 4: Shaking.\n    → Panic (Noor Halvorsen): 0 → 2" in text
     assert "    Do now: Ask for a Composure roll at the next loud noise." in text
-    assert text.endswith(f"Changed on the character: condition Shaken added; +40 credits "
+    assert text.endswith(f"Changed on the character: condition Shaken added; +40 scrip "
                          f"(now {start + 40}).")
     log = (Path(ops.world_state_dir) / "rules.log").read_text()
     assert "Panic: 0 -> 2\tby effect of Stress from 4" in log
@@ -120,7 +123,7 @@ def test_an_effect_that_cant_be_done_says_why(ops):
     rules = [_counter("Debt", results=[{"from": 1, "text": "Pay.", "effects": [{"credits": -10}]}])]
     wr.define(ops, rules)
     report = wr.change(ops, "Debt", by=1)
-    assert report["did"]["from 1"][0]["line"] == ("not done: the character has 5 credits, "
+    assert report["did"]["from 1"][0]["line"] == ("not done: the character has 5 scrip, "
                                                   "not the 10 this would take")
     assert _character(ops)["possessions"]["credits"] == 5 and not report["character"]
 
@@ -132,9 +135,9 @@ def test_conditions_and_credits_are_the_characters_only(ops):
         {"from": 4, "text": "Short of breath.",
          "effects": [{"condition": "Short of breath"}, {"credits": -5}]}])])
     start = _character(ops)["possessions"]["credits"]
-    report = wr.change(ops, "Lungs", "Carl", by=4)
+    report = wr.change(ops, "Lungs", "Inspector Maren Solt", by=4)
     lines = [d["line"] for d in report["did"]["from 4"]]
-    assert lines == [f"not done ({kind}): Carl is not the character, and only the character "
+    assert lines == [f"not done ({kind}): Inspector Maren Solt is not the character, and only the character "
                      f"has {what}; play it from the result's text"
                      for kind, what in (("condition", "conditions"), ("credits", "credits"))]
     character = _character(ops)
@@ -146,15 +149,15 @@ def test_conditions_and_credits_are_the_characters_only(ops):
 
 def test_an_effect_starts_and_advances_clocks(ops):
     overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"                 # a duration needs a game time
+    overview["game_time"] = "2189-10-26T04:30"                 # a duration needs a game time
     ops.save_json("campaign-overview.json", overview)
-    report = wr.change(ops, "Patience", "faction:crawlers", to=0)
+    report = wr.change(ops, "Patience", "faction:tenured", to=0)
     assert report["did"]["at 0"][0]["line"] == "clock Retaliation started (3 segments, due in 3d)"
     clocks = ops.load_json("threat-clocks.json")
     assert clocks["Retaliation"]["max"] == 3
     # a clock started for someone other than the character says whose it is
-    assert clocks["Retaliation"]["text"] == f"For {wr.holder_name(ops, 'faction:crawlers')}: They come for the character"
-    again = wr.change(ops, "Patience", "faction:system", to=0)
+    assert clocks["Retaliation"]["text"] == f"For {wr.holder_name(ops, 'faction:tenured')}: They come for the character"
+    again = wr.change(ops, "Patience", "faction:concord", to=0)
     assert again["did"]["at 0"][0]["line"].startswith("not done (clock): A clock 'Retaliation' exists")
     wr.define(ops, [_counter("Rumour", results=[
         {"from": 1, "text": "Talk.", "effects": [{"clock": "Gossip", "advance": 1}]}])])
@@ -164,15 +167,15 @@ def test_an_effect_starts_and_advances_clocks(ops):
 
 # ---------- on_rule ----------
 
-def test_a_consequence_waits_on_a_value(dcc_world, ops, capsys):
-    cm = ConsequenceManager(dcc_world)
+def test_a_consequence_waits_on_a_value(tithonus, ops, capsys):
+    cm = ConsequenceManager(tithonus)
     flood = cm.add_consequence("The hospital evacuates its lower wards", "the sea reaches 5",
                                trigger_type="on_rule", match="sea level:5")
-    act = cm.add_consequence("The Crawlers send someone", "their patience runs out",
-                             trigger_type="on_rule", match="Patience:0 @ The Crawlers")
+    act = cm.add_consequence("The Tenured send someone", "their patience runs out",
+                             trigger_type="on_rule", match="Patience:0 @ The Tenured")
     stored = {c["id"]: c["triggers"][0]["match"] for c in ops.load_json("consequences.json")["active"]
               if c["id"] in (flood, act)}
-    assert stored[flood] == "Sea level:5@world" and stored[act] == "Patience:0@faction:crawlers"
+    assert stored[flood] == "Sea level:5@world" and stored[act] == "Patience:0@faction:tenured"
     for bad, why in (("Sea level", "on_rule matches"), ("Sea level:11", "goes from 0 to 6"),
                      ("Patience:0", "Whose Patience"), ("Tide:2", "No rule 'Tide'")):
         assert cm.add_consequence("x", "y", trigger_type="on_rule", match=bad) == ""
@@ -181,18 +184,18 @@ def test_a_consequence_waits_on_a_value(dcc_world, ops, capsys):
     assert [c["id"] for c in rise["fired"]] == [flood]
     assert "[FIRED] c" in "\n".join(wr.change_lines(ops, rise))
     assert wr.change(ops, "Sea level", to=4)["fired"] == []          # fires once
-    assert wr.change(ops, "Patience", "faction:system", to=0)["fired"] == []   # another faction
-    assert [c["id"] for c in wr.change(ops, "Patience", "faction:crawlers", by=-5)["fired"]] == [act]
+    assert wr.change(ops, "Patience", "faction:concord", to=0)["fired"] == []   # another faction
+    assert [c["id"] for c in wr.change(ops, "Patience", "faction:tenured", by=-5)["fired"]] == [act]
 
 
-def test_the_command_prints_the_chain(dcc_world, ops):
+def test_the_command_prints_the_chain(tithonus, ops):
     out = subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), "change", "Stress", "+4"],
                          capture_output=True, text=True,
-                         env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
+                         env=dict(os.environ, GM_WORLD_STATE_BASE=tithonus))
     assert out.returncode == 0, out.stderr
-    assert "→ Panic (Tandy): 0 → 2" in out.stdout
+    assert "→ Panic (Noor Halvorsen): 0 → 2" in out.stdout
     assert "Changed on the character: condition Shaken added" in out.stdout
     back = subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), "change", "Stress", "-4"],
                           capture_output=True, text=True,
-                          env=dict(os.environ, GM_WORLD_STATE_BASE=dcc_world))
+                          env=dict(os.environ, GM_WORLD_STATE_BASE=tithonus))
     assert "Changed on the character: condition Shaken removed" in back.stdout

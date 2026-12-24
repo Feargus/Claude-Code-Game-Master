@@ -1,0 +1,321 @@
+{
+  "rules": [
+    {
+      "name": "Standing",
+      "block": "counter",
+      "held_by": [
+        "faction"
+      ],
+      "known": false,
+      "range": [
+        -5,
+        5
+      ],
+      "start": 0,
+      "summary": "How a faction of Tithonus regards Noor: trusted hand, unknown face or liability to be removed.",
+      "when": "Noor helps, crosses, robs, exposes or embarrasses a faction, and the faction hears of it.",
+      "rate": {
+        "by": 1,
+        "every": "14d",
+        "toward": 0
+      },
+      "results": [
+        {
+          "from": -5,
+          "to": -3,
+          "text": "A liability: they work against her. Access revoked, a name on a list, an accident arranged.",
+          "gm": "Bring their next move against Noor into play."
+        },
+        {
+          "from": 3,
+          "to": 5,
+          "text": "Trusted: favours, warnings, a hatch left unlocked, a log that goes missing."
+        }
+      ],
+      "cases": [
+        {
+          "case": "A Warden in grey told Mother Oduya, in the Air Bank before the room, that the Tenured have paid their dues many times over",
+          "then": "+1 for The Tenured",
+          "status": "improvised",
+          "game_time": "2189-06-15T16:40"
+        },
+        {
+          "case": "Feyre's dissent named Noor to the command as Kaine's likely accomplice",
+          "then": "-1 for The Ringwardens",
+          "status": "improvised",
+          "game_time": "2189-06-15T17:00"
+        },
+        {
+          "case": "Noor repaired the bunk-stack corridor valve bank the Wardens had ignored for a week, with a part she paid for herself",
+          "then": "+1 for The Tenured",
+          "status": "improvised",
+          "game_time": "2189-06-15T18:30"
+        },
+        {
+          "case": "Noor recalibrated the Air Bank's hatch meter, which had been over-billing the Tenured for months",
+          "then": "+1 for The Tenured",
+          "status": "improvised",
+          "game_time": "2189-06-16T00:25"
+        },
+        {
+          "case": "Noor, off duty and without a work order, broke a billing seal in the Keel and put on record that the Wardens' air billing had been wrong for months",
+          "then": "-1 for The Ringwardens",
+          "status": "improvised",
+          "game_time": "2189-06-16T00:25"
+        },
+        {
+          "case": "Noor rebuilt bank six's fan, which the Wardens had left to run hot for weeks",
+          "then": "+1 for The Tenured",
+          "status": "improvised",
+          "game_time": "2189-06-16T10:56"
+        },
+        {
+          "case": "Noor, on a released work order, reported that four Warden closures as operator error had been wrong",
+          "then": "no change: an order properly done and countersigned, though it embarrasses them",
+          "status": "improvised",
+          "game_time": "2189-06-16T11:50"
+        },
+        {
+          "case": "Noor found the copper behind the Crown's sealing hatches and freed the crews from the doors, and the crew lead said so on the open channel",
+          "then": "+1 for The Ringwardens",
+          "status": "improvised",
+          "game_time": "2189-06-16T14:10"
+        },
+        {
+          "case": "Noor and Solt took the copper that Feyre's men had planted before it could be found, and he knows it",
+          "then": "-1 for The Ringwardens",
+          "status": "improvised",
+          "game_time": "2189-06-16T21:00"
+        },
+        {
+          "case": "Noor turned down an offer the Concord had made her without a signature",
+          "then": "-1 for The Concord",
+          "status": "improvised",
+          "game_time": "2189-06-17T07:00"
+        }
+      ]
+    },
+    {
+      "name": "Air",
+      "block": "counter",
+      "held_by": [
+        "world"
+      ],
+      "known": true,
+      "range": [
+        0,
+        5
+      ],
+      "start": 4,
+      "rate": {
+        "by": -1,
+        "every": "7d"
+      },
+      "summary": "The state of the station's air: scrubbers, filters, circulation. 5 is factory-fresh, 0 is the plant failing.",
+      "when": "It decays by itself, 1 a week. -1 for a hiccup or sabotage at the scrubbers, a fire, a filter shortage; -2 for a stoppage at the plant. +1 for a real repair (a successful Tech contest on the right system, or a funded overhaul).",
+      "notes": "The Keel feels it first and worst; the Crown last. Narrate the level through smell, headaches, the meters on the hatches.",
+      "results": [
+        {
+          "from": 4,
+          "text": "Sound: the air is clean everywhere, and the Crown smells of cut grass."
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "Stale: the Keel's air is warm, sweet and sour; headaches below decks; air-debt prices creep up."
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "Thin: rationing in the Keel, masks on long shifts; disadvantage on VIG for hard exertion in the Keel. Even the Crown smells faintly of hot metal."
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "Choking: CO2 alarms in the Keel; workers faint at their posts; the Crown's residents demand priority air.",
+          "gm": "Show the alarms and the fainting where Noor is; the factions react (the Tenured, the Wardens, the Concord)."
+        },
+        {
+          "from": 0,
+          "to": 0,
+          "text": "Failing: the air plant is down. The station has hours of breathable air left.",
+          "gm": "A disaster in play: start a clock for the hours of air that are left."
+        }
+      ],
+      "cases": [
+        {
+          "case": "The filter behind one cabin's vent is changed",
+          "then": "no change: one place, not the station's air"
+        },
+        {
+          "case": "An air meter that counted too much is set right",
+          "then": "no change: the count was wrong, the air is the same"
+        },
+        {
+          "case": "A scrubber bank that feeds a whole deck is cleaned and runs at full flow again",
+          "then": "+1"
+        },
+        {
+          "case": "A fire fills a deck with smoke and burns its spare filters",
+          "then": "-1"
+        },
+        {
+          "case": "The scrubber plant stands still for a shift",
+          "then": "-2: a stoppage"
+        },
+        {
+          "case": "Noor rebuilt the circulation fan of bank six, which feeds a whole deck, and it runs at full flow again",
+          "then": "+1",
+          "status": "improvised",
+          "game_time": "2189-06-16T10:56"
+        }
+      ]
+    },
+    {
+      "name": "Spin",
+      "block": "counter",
+      "held_by": [
+        "world"
+      ],
+      "known": true,
+      "range": [
+        0,
+        5
+      ],
+      "start": 4,
+      "rate": {
+        "by": -1,
+        "every": "7d"
+      },
+      "summary": "The state of the ring's rotation: gravity, balance, the bearings and thrusters that keep the spin steady.",
+      "when": "It decays by itself, 1 a week. -1 for a hiccup in the spin systems, a thruster misfire, a big mass shift. +1 for a real repair (bearings, thruster trim, a successful Tech contest on the right system).",
+      "notes": "Spin-sense (Noor's trait) keeps her oriented through all of it.",
+      "results": [
+        {
+          "from": 4,
+          "text": "Sound: weight is steady, and the water in the glasses lies flat."
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "Stutters: gravity stutters for a few seconds several times a day: spilled drinks, stumbling, a sudden lightness in the stomach."
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "Lurches: drops and surges long enough to fall in; an AGI-based contest to keep footing during careful or physical work; spilled tanks and injuries in the Helix Wards."
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "Wobble: the rotation is unstable; decks swing between light and heavy, and the structure groans.",
+          "gm": "Play the wobble where Noor is: something falls, someone is hurt, a choice to make."
+        },
+        {
+          "from": 0,
+          "to": 0,
+          "text": "Losing spin: the ring is slowing. Without a repair, gravity bleeds away over days.",
+          "gm": "A disaster in play: start a clock for the spin."
+        }
+      ],
+      "cases": [
+        {
+          "case": "People feel light for a moment and a cup slides off a table",
+          "then": "no change: what a low level feels like, not new damage"
+        },
+        {
+          "case": "One lift that stalls between floors gets a new brake",
+          "then": "no change: a lift, not the ring"
+        },
+        {
+          "case": "A worn main bearing at the hub is replaced",
+          "then": "+1"
+        },
+        {
+          "case": "A lake's worth of water is moved to the other side of the ring within an hour",
+          "then": "-1: a big shift of mass"
+        },
+        {
+          "case": "A ship strikes the ring and the rotation swings out of true",
+          "then": "-2"
+        }
+      ]
+    },
+    {
+      "name": "Seals",
+      "block": "counter",
+      "held_by": [
+        "world"
+      ],
+      "known": true,
+      "range": [
+        0,
+        5
+      ],
+      "start": 3,
+      "rate": {
+        "by": -1,
+        "every": "7d"
+      },
+      "summary": "The state of the station's doors, hatches, valves and hull: what keeps air in and vacuum out.",
+      "when": "It decays by itself, 1 a week. -1 for a hiccup at doors or valves, a hull strike, sabotage; -2 for a breach. +1 for a real repair (resealing, replacing a valve bank, a successful Tech contest on the right system).",
+      "notes": "Wardens seal off sections when it is low; a Warden override key matters more the lower it goes.",
+      "results": [
+        {
+          "from": 4,
+          "text": "Sound: doors sigh open and closed, and the hull is silent."
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "Sticky: doors seal and unseal on their own, lifts stall between floors, valves open by themselves. These are the hiccups."
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "Leaking: slow pressure leaks hiss in the walls; the Wardens close off sections and ears pop on the decks."
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "Breaches: hull sections vent; decks are sealed with people inside.",
+          "gm": "Play the breach where Noor is or where she is called; who is behind the door is a choice."
+        },
+        {
+          "from": 0,
+          "to": 0,
+          "text": "Cascade: the seals fail section by section, faster than crews can patch them.",
+          "gm": "A disaster in play: start a clock for the cascade."
+        }
+      ],
+      "cases": [
+        {
+          "case": "One cracked gland in a service shaft is resealed",
+          "then": "no change: one place, part of the hiccups"
+        },
+        {
+          "case": "A door seals itself shut and traps someone for a few minutes",
+          "then": "no change: what a low level looks like, not new damage"
+        },
+        {
+          "case": "A valve bank that serves a whole deck is repaired and holds",
+          "then": "+1"
+        },
+        {
+          "case": "A loose cargo pod strikes the hull and a section has to be closed off",
+          "then": "-1: a hull strike"
+        },
+        {
+          "case": "A pressure door fails and a corridor vents into the vacuum",
+          "then": "-2: a breach"
+        },
+        {
+          "case": "Noor replaced the cracked pilot seal on valve two of the bunk-stack corridor valve bank in the Keel",
+          "then": "+1",
+          "status": "improvised",
+          "game_time": "2189-06-15T18:30"
+        }
+      ]
+    }
+  ]
+}

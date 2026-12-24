@@ -16,15 +16,16 @@ from lib.world_bible import problems
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _ops(dcc_world):
-    return JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def _ops(tithonus):
+    return JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
 
 
-def test_add_show_and_reword(dcc_world):
-    ops = _ops(dcc_world)
+def test_add_show_and_reword(tithonus):
+    ops = _ops(tithonus)
+    before = list(g.glossary(ops))
     assert g.add(ops, " Lantern  papers ", "The certificate of a ghost.") == "Lantern papers"
     assert g.add(ops, "the Test", "What the Dark sit at the Lantern Office.") == "the Test"
-    assert list(g.glossary(ops)) == ["Lantern papers", "the Test"]
+    assert list(g.glossary(ops)) == [*before, "Lantern papers", "the Test"]
     assert g.glossary(ops)["Lantern papers"] == {"description": "The certificate of a ghost.",
                                                 "plots": []}
     assert g.find(ops, "lantern PAPERS") == "Lantern papers"
@@ -36,7 +37,7 @@ def test_add_show_and_reword(dcc_world):
             g.add(ops, term, text)
     assert g.describe(ops, "the test", "Twelve questions.") == (
         "the Test", "What the Dark sit at the Lantern Office.")
-    with pytest.raises(g.GlossaryError, match="did you mean: the Test"):
+    with pytest.raises(g.GlossaryError, match="did you mean: .*the Test"):
         g.describe(ops, "the Tset", "x")
     bible = ops.load_json("world-bible.json")
     assert problems(bible) == []
@@ -44,17 +45,17 @@ def test_add_show_and_reword(dcc_world):
     assert "glossary 'ghost' needs a description" in problems(bible)
 
 
-def test_the_brief_lists_the_terms_only(dcc_world):
-    ops = _ops(dcc_world)
+def test_the_brief_lists_the_terms_only(tithonus):
+    ops = _ops(tithonus)
     g.add(ops, "Lantern papers", "The certificate of a ghost; forged ones are fragile.")
     g.add(ops, "the Test", "Twelve questions.")
-    brief = SessionManager(dcc_world).get_full_context()
+    brief = SessionManager(tithonus).get_full_context()
     assert "The world's own words" in brief and "Lantern papers, the Test" in brief
     assert "forged ones are fragile" not in brief
 
 
-def test_the_command(dcc_world):
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+def test_the_command(tithonus):
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(*words):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-glossary.sh"), *words],
@@ -65,6 +66,6 @@ def test_the_command(dcc_world):
     bad = run("show", "Dark")
     assert bad.returncode == 1 and "[ERROR] No term 'Dark'" in bad.stderr
     assert "Lit: Someone" in run("list").stdout
-    stored = json.loads((Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
+    stored = json.loads((Path(tithonus) / "campaigns" / "tithonus"
                          / "world-bible.json").read_text())
     assert stored["glossary"]["Lit"]["plots"] == []

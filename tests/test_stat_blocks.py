@@ -197,10 +197,10 @@ def test_the_list_says_once_what_a_skill_not_listed_counts(world):
     assert "  not listed: common skills 0, the rest untrained −3" in run("show", "rat")
 
 
-def test_a_mob_without_stats_is_added_as_a_sketch(dcc_world):
+def test_a_mob_without_stats_is_added_as_a_sketch(tithonus):
     """Adding a mob with no stats prints one line; the roll says what it needs."""
     root = Path(__file__).resolve().parent.parent
-    env = {**os.environ, "GM_WORLD_STATE_BASE": str(Path(dcc_world))}
+    env = {**os.environ, "GM_WORLD_STATE_BASE": str(Path(tithonus))}
     r = subprocess.run([sys.executable, str(root / "lib" / "stat_block.py"), "add", "Hollow",
                         "--note", "a husk"], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stdout + r.stderr

@@ -19,6 +19,7 @@ from lib.time_manager import (
     parse_duration,
     parse_time,
 )
+from tests.campaign_helpers import no_time
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -62,11 +63,11 @@ def test_unreadable_durations_are_refused_not_guessed(text):
     ("23:00", "Midnight"),
 ])
 def test_time_of_day_words(clock, word):
-    assert derive_time_of_day(parse_time(f"2187-10-26 {clock}")) == word
+    assert derive_time_of_day(parse_time(f"2189-10-26 {clock}")) == word
 
 
 def test_date_reads_like_a_date():
-    assert derive_date(datetime(2187, 10, 26)) == "Friday, 26 October 2187"
+    assert derive_date(datetime(2189, 10, 26)) == "Monday, 26 October 2189"
 
 
 def test_unreadable_time_is_refused():
@@ -76,150 +77,152 @@ def test_unreadable_time_is_refused():
 
 # --- Advancing a campaign ---
 
-def test_advance_needs_a_time_to_start_from(dcc_world):
+def test_advance_needs_a_time_to_start_from(tithonus):
+    no_time(Path(tithonus) / "campaigns" / "tithonus")
     with pytest.raises(TimeError, match="no game time yet"):
-        TimeManager(dcc_world).advance(10)
+        TimeManager(tithonus).advance(10)
 
 
-def test_the_words_for_the_time_come_from_the_stored_one(dcc_world):
-    TimeManager(dcc_world).set_time(parse_time("2187-10-26 19:30"))
-    overview = json.loads((Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
+def test_the_words_for_the_time_come_from_the_stored_one(tithonus):
+    TimeManager(tithonus).set_time(parse_time("2189-10-26 19:30"))
+    overview = json.loads((Path(tithonus) / "campaigns" / "tithonus"
                            / "campaign-overview.json").read_text())
-    assert overview["game_time"] == "2187-10-26T19:30"
+    assert overview["game_time"] == "2189-10-26T19:30"
     from lib.session_manager import SessionManager
-    assert "| Time: 19:30 (Dusk), Friday, 26 October 2187\n" in SessionManager(dcc_world).get_full_context()
+    assert "| Time: 19:30 (Dusk), Monday, 26 October 2189\n" in SessionManager(tithonus).get_full_context()
 
 
-def test_the_brief_says_that_a_campaign_has_no_time_yet(dcc_world):
+def test_the_brief_says_that_a_campaign_has_no_time_yet(tithonus):
+    no_time(Path(tithonus) / "campaigns" / "tithonus")
     from lib.session_manager import SessionManager
-    assert "| Time: not set yet (gm-time.sh set" in SessionManager(dcc_world).get_full_context()
+    assert "| Time: not set yet (gm-time.sh set" in SessionManager(tithonus).get_full_context()
 
 
-def test_a_short_walk_leaves_a_four_day_clock_alone(dcc_world):
-    manager = TimeManager(dcc_world)
-    manager.set_time(parse_time("2187-10-26 10:00"))
-    ThreatClockManager(dcc_world).add_clock("Siege", segments=4, advance_on="time")
+def test_a_short_walk_leaves_a_four_day_clock_alone(tithonus):
+    manager = TimeManager(tithonus)
+    manager.set_time(parse_time("2189-10-26 10:00"))
+    ThreatClockManager(tithonus).add_clock("Siege", segments=4, advance_on="time")
     assert manager.advance(parse_duration("1h")) == {}
-    assert ThreatClockManager(dcc_world).get_clocks()["Siege"]["current"] == 0
+    assert ThreatClockManager(tithonus).get_clocks()["Siege"]["current"] == 0
 
 
-def test_a_day_fills_one_segment_of_a_four_day_clock(dcc_world):
-    manager = TimeManager(dcc_world)
-    manager.set_time(parse_time("2187-10-26 23:30"))
-    ThreatClockManager(dcc_world).add_clock("Siege", segments=4, advance_on="time")
-    ThreatClockManager(dcc_world).add_clock("Rumor", segments=4, advance_on="event")
+def test_a_day_fills_one_segment_of_a_four_day_clock(tithonus):
+    manager = TimeManager(tithonus)
+    manager.set_time(parse_time("2189-10-26 23:30"))
+    ThreatClockManager(tithonus).add_clock("Siege", segments=4, advance_on="time")
+    ThreatClockManager(tithonus).add_clock("Rumor", segments=4, advance_on="event")
     manager.advance(parse_duration("1h"), through_all=True)  # crossing midnight alone is not a day
     manager.advance(parse_duration("23h"), through_all=True)
-    clocks = ThreatClockManager(dcc_world).get_clocks()
+    clocks = ThreatClockManager(tithonus).get_clocks()
     assert clocks["Siege"]["current"] == 1
     assert clocks["Rumor"]["current"] == 0
 
 
-def test_set_moves_clocks_forward_but_never_back(dcc_world):
-    manager = TimeManager(dcc_world)
-    manager.set_time(parse_time("2187-10-26 10:00"))
-    ThreatClockManager(dcc_world).add_clock("Siege", segments=4, advance_on="time")
-    assert "Siege" in manager.set_time(parse_time("2187-10-28 10:00"))
-    manager.set_time(parse_time("2187-10-26 10:00"))
-    assert ThreatClockManager(dcc_world).get_clocks()["Siege"]["current"] == 2
+def test_set_moves_clocks_forward_but_never_back(tithonus):
+    manager = TimeManager(tithonus)
+    manager.set_time(parse_time("2189-10-26 10:00"))
+    ThreatClockManager(tithonus).add_clock("Siege", segments=4, advance_on="time")
+    assert "Siege" in manager.set_time(parse_time("2189-10-28 10:00"))
+    manager.set_time(parse_time("2189-10-26 10:00"))
+    assert ThreatClockManager(tithonus).get_clocks()["Siege"]["current"] == 2
 
 
 # --- The real command ---
 
-def _gm_time(dcc_world, *args):
+def _gm_time(tithonus, *args):
     return subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), *args],
                           capture_output=True, text=True,
-                          env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
+                          env={**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)})
 
 
-def test_command_sets_advances_and_shows(dcc_world):
-    assert _gm_time(dcc_world, "set", "2187-10-26 04:30").returncode == 0
-    result = _gm_time(dcc_world, "advance", "1h", "30m")
+def test_command_sets_advances_and_shows(tithonus):
+    assert _gm_time(tithonus, "set", "2189-10-26 04:30").returncode == 0
+    result = _gm_time(tithonus, "advance", "1h", "30m")
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "06:00 (Dawn), Friday, 26 October 2187" in result.stdout
-    assert "06:00 (Dawn)" in _gm_time(dcc_world).stdout
+    assert "06:00 (Dawn), Monday, 26 October 2189" in result.stdout
+    assert "06:00 (Dawn)" in _gm_time(tithonus).stdout
 
 
-def test_command_explains_a_bad_duration(dcc_world):
-    _gm_time(dcc_world, "set", "2187-10-26 04:30")
-    result = _gm_time(dcc_world, "advance", "a while")
+def test_command_explains_a_bad_duration(tithonus):
+    _gm_time(tithonus, "set", "2189-10-26 04:30")
+    result = _gm_time(tithonus, "advance", "a while")
     assert result.returncode == 1
     assert "Can't read the duration" in result.stderr
 
 
 # --- Moving with --takes ---
 
-def _move(dcc_world, *args):
+def _move(tithonus, *args):
     return subprocess.run(["bash", str(ROOT / "tools" / "gm-session.sh"), "move", *args],
                           capture_output=True, text=True,
-                          env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
+                          env={**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)})
 
 
-def _overview(dcc_world):
-    return json.loads((Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
+def _overview(tithonus):
+    return json.loads((Path(tithonus) / "campaigns" / "tithonus"
                        / "campaign-overview.json").read_text())
 
 
 @pytest.fixture
-def bridge(dcc_world):
+def bridge(tithonus):
     """A recorded, described place to move to."""
-    assert LocationManager(dcc_world).add_location(
+    assert LocationManager(tithonus).add_location(
         "The Old Spine Bridge", "over the warehouse district", "A cracked span of old rebar.",
-        exits=[("Warehouse Street Level", "an alley")])
+        exits=[("The Helix Wards#Tank Hall", "an alley")])
     return "The Old Spine Bridge"
 
 
-def test_move_takes_time_then_moves_and_checks_consequences_once(dcc_world, bridge):
-    _gm_time(dcc_world, "set", "2187-10-26 22:00")
-    ConsequenceManager(dcc_world).add_consequence("A drone circles the bridge",
+def test_move_takes_time_then_moves_and_checks_consequences_once(tithonus, bridge):
+    _gm_time(tithonus, "set", "2189-10-26 22:00")
+    ConsequenceManager(tithonus).add_consequence("A drone circles the bridge",
                                                   trigger_type="on_location",
                                                   match="The Old Spine Bridge")
-    result = _move(dcc_world, "The Old Spine Bridge", "--takes", "1h 30m")
+    result = _move(tithonus, "The Old Spine Bridge", "--takes", "1h 30m")
     assert result.returncode == 0, result.stdout + result.stderr
-    overview = _overview(dcc_world)
-    assert overview["game_time"] == "2187-10-26T23:30"
+    overview = _overview(tithonus)
+    assert overview["game_time"] == "2189-10-26T23:30"
     assert overview["player_position"]["current_location"] == "The Old Spine Bridge"
     assert result.stdout.count("[FIRED] ") == 1                    # on arrival only
 
 
-def test_move_without_takes_lets_no_time_pass(dcc_world, bridge):
-    _gm_time(dcc_world, "set", "2187-10-26 22:00")
-    assert _move(dcc_world, "The Old Spine Bridge").returncode == 0
-    assert _overview(dcc_world)["game_time"] == "2187-10-26T22:00"
+def test_move_without_takes_lets_no_time_pass(tithonus, bridge):
+    _gm_time(tithonus, "set", "2189-10-26 22:00")
+    assert _move(tithonus, "The Old Spine Bridge").returncode == 0
+    assert _overview(tithonus)["game_time"] == "2189-10-26T22:00"
 
 
-def test_a_bad_travel_time_stops_the_move(dcc_world, bridge):
-    _gm_time(dcc_world, "set", "2187-10-26 22:00")
-    before = _overview(dcc_world)["player_position"]["current_location"]
-    result = _move(dcc_world, "The Old Spine Bridge", "--takes", "a while")
+def test_a_bad_travel_time_stops_the_move(tithonus, bridge):
+    _gm_time(tithonus, "set", "2189-10-26 22:00")
+    before = _overview(tithonus)["player_position"]["current_location"]
+    result = _move(tithonus, "The Old Spine Bridge", "--takes", "a while")
     assert result.returncode != 0
     assert "Can't read the duration" in result.stderr
-    assert _overview(dcc_world)["player_position"]["current_location"] == before
+    assert _overview(tithonus)["player_position"]["current_location"] == before
 
 
-def test_reading_the_game_time(dcc_world):
+def test_reading_the_game_time(tithonus):
     from lib.game_time import current_time, stored_time
     from lib.json_ops import JsonOperations
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     overview = ops.load_json("campaign-overview.json")
     overview.pop("game_time", None)
     ops.save_json("campaign-overview.json", overview)
     assert stored_time(ops) == "" and current_time(ops) is None
-    TimeManager(dcc_world).set_time(parse_time("2187-10-26 04:30"))
-    assert stored_time(ops) == "2187-10-26T04:30"
-    assert current_time(ops) == datetime(2187, 10, 26, 4, 30)
+    TimeManager(tithonus).set_time(parse_time("2189-10-26 04:30"))
+    assert stored_time(ops) == "2189-10-26T04:30"
+    assert current_time(ops) == datetime(2189, 10, 26, 4, 30)
 
 
-def test_a_fired_consequence_comes_back_each_time_time_passes(dcc_world):
-    _gm_time(dcc_world, "set", "2187-10-26 22:00")
-    cm = ConsequenceManager(dcc_world)
-    old = cm.add_consequence("Mordecai calls Carl over", "x", trigger_type="on_fact", match="x")
+def test_a_fired_consequence_comes_back_each_time_time_passes(tithonus):
+    _gm_time(tithonus, "set", "2189-10-26 22:00")
+    cm = ConsequenceManager(tithonus)
+    old = cm.add_consequence("Pell calls Solt over", "x", trigger_type="on_fact", match="x")
     cm.fire(old, reason="the GM")
     new = cm.add_consequence("The lights go out", trigger_type="on_time", match="midnight")
-    out = _gm_time(dcc_world, "advance", "2h", "--through").stdout
-    assert (f"[CHECK] {old} fired and isn't resolved: Mordecai calls Carl over\n"
+    out = _gm_time(tithonus, "advance", "2h", "--through").stdout
+    assert (f"[CHECK] {old} fired and isn't resolved: Pell calls Solt over\n"
             f"  Play it out; once it is: bash tools/gm-consequence.sh resolve {old}") in out
     assert f"[FIRED] {new} The lights go out" in out and f"[CHECK] {new}" not in out
-    assert f"[CHECK] {new} fired and isn't resolved" in _gm_time(dcc_world, "advance", "1m").stdout
+    assert f"[CHECK] {new} fired and isn't resolved" in _gm_time(tithonus, "advance", "1m").stdout
     cm.resolve(old)
-    assert f"[CHECK] {old}" not in _gm_time(dcc_world, "advance", "1m").stdout
+    assert f"[CHECK] {old}" not in _gm_time(tithonus, "advance", "1m").stdout

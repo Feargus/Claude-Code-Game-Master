@@ -33,8 +33,8 @@ def test_check_names_the_problem(sheet, kind, why):
         S.check(sheet, kind)
 
 
-def test_the_sheets_of_the_test_campaign_fit_the_format(dcc_world):
-    campaign = Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"
+def test_the_sheets_of_the_test_campaign_fit_the_format(tithonus):
+    campaign = Path(tithonus) / "campaigns" / "tithonus"
     S.check(json.loads((campaign / "character.json").read_text(encoding="utf-8")), "player")
     for npc in json.loads((campaign / "npcs.json").read_text(encoding="utf-8")).values():
         S.check(npc, "npc")

@@ -1,0 +1,529 @@
+{
+  "The Spindle": {
+    "position": "the zero-gravity hub at the ring's axis",
+    "connections": [
+      {
+        "to": "The Spokes",
+        "path": "the cars, up to the hub"
+      },
+      {
+        "to": "The Well",
+        "path": "a shuttle from the docking berths"
+      }
+    ],
+    "description": "A long, slowly turning cylinder of docking collars, customs gates and visitor suites. There is no up here. Handrails are polished by centuries of hands, and the floodlit berths look out on the black.",
+    "discovered": "2026-11-30T17:25:01.723633+00:00",
+    "aliases": [
+      "the Hub"
+    ],
+    "presence": {
+      "wardens": 4,
+      "heirs": 3,
+      "tenured": 2,
+      "concord": 1,
+      "helix": 1
+    }
+  },
+  "The Spokes": {
+    "position": "six elevator shafts from the Spindle down to the ring floor",
+    "connections": [
+      {
+        "to": "The Keel",
+        "path": "the main spoke's landing, on the uppermost deck"
+      },
+      {
+        "to": "The Wardhouse",
+        "path": "the freight cars at the foot of the main spoke"
+      },
+      {
+        "to": "The Spindle",
+        "path": "the cars, up to the hub"
+      },
+      {
+        "to": "The Crown",
+        "path": "the spoke landings on the Crown"
+      }
+    ],
+    "description": "Six glass-walled elevator columns that drop from the hub to the ring. Weight returns gradually on the ride down, and the Crown opens below like a green bowl. Staff use the freight cars on the outside of the shafts.",
+    "discovered": "2026-11-30T17:25:02.046606+00:00",
+    "presence": {
+      "wardens": 3,
+      "tenured": 2,
+      "concord": 1
+    }
+  },
+  "The Crown": {
+    "position": "the sunlit inner surface of the ring",
+    "connections": [
+      {
+        "to": "The Arbor",
+        "path": "the parkland paths"
+      },
+      {
+        "to": "The Spokes",
+        "path": "the spoke landings on the Crown"
+      },
+      {
+        "to": "The Orrery",
+        "path": "the paths up the rise above the Arbor"
+      },
+      {
+        "to": "The Helix Wards",
+        "path": "down from the estates into the ring floor"
+      }
+    ],
+    "description": "Rolling, manicured parkland under a ribbon of mirrored sunlight, curving up on both sides until it hangs overhead. White estates stand at wide intervals among cypresses and terraced vineyards. The air smells of cut grass and expensive water, and it is almost silent.",
+    "discovered": "2026-11-30T17:25:02.426599+00:00",
+    "presence": {
+      "concord": 5,
+      "wardens": 2,
+      "helix": 2,
+      "tenured": 2,
+      "heirs": 1
+    }
+  },
+  "The Arbor": {
+    "position": "the central garden of the Crown, by its lake",
+    "connections": [
+      {
+        "to": "Strand House",
+        "path": "a gravel path up the ridge from the lake shore"
+      },
+      {
+        "to": "The Crown",
+        "path": "the parkland paths"
+      },
+      {
+        "to": "The Keel",
+        "path": "the service lift in the grotto at the lake's edge, down through the ring floor"
+      }
+    ],
+    "description": "A landscaped garden of grown oaks and glass pavilions around an empty basin of sculpted basalt, where the lake lay that made it the most photographed place on the station. Residents walk here at the hour the mirrors make evening, and keep to the paths from which the basin can't be seen.",
+    "discovered": "2026-11-30T17:25:02.975452+00:00",
+    "presence": {
+      "concord": 5,
+      "wardens": 2,
+      "heirs": 1,
+      "tenured": 1
+    }
+  },
+  "The Orrery": {
+    "position": "a glass dome on a rise above the Arbor, on the Crown",
+    "connections": [
+      {
+        "to": "The Crown",
+        "path": "the paths up the rise above the Arbor"
+      }
+    ],
+    "description": "The Concord's council chamber, a dome of brass ribs and glass. A slow mechanical model of the solar system turns above the voting benches, and every seat has its owner's hull share engraved on it.",
+    "discovered": "2026-11-30T17:25:03.530724+00:00",
+    "presence": {
+      "concord": 5,
+      "wardens": 2,
+      "heirs": 0,
+      "tenured": 0
+    }
+  },
+  "The Helix Wards": {
+    "position": "set into the ring floor beneath the Crown, between the estates and the Keel",
+    "connections": [
+      {
+        "to": "The Crown",
+        "path": "down from the estates into the ring floor"
+      },
+      {
+        "to": "The Keel",
+        "path": "down through the ring floor to the decks"
+      }
+    ],
+    "description": "White corridors, warm lighting and soft voices: a clinic that has made itself look like a spa. The tanks where residents take their turnings line the deeper wards. Below them, behind keycard doors, are the vats where organs are grown.",
+    "discovered": "2026-11-30T17:25:04.032460+00:00",
+    "aliases": [
+      "the Wards"
+    ],
+    "presence": {
+      "helix": 5,
+      "concord": 2,
+      "wardens": 1,
+      "tenured": 1
+    }
+  },
+  "The Keel": {
+    "position": "the counterweight decks under the ring floor",
+    "connections": [
+      {
+        "to": "The Arbor",
+        "path": "the service lift in the grotto at the lake's edge, down through the ring floor"
+      },
+      {
+        "to": "The Wardhouse",
+        "path": "the ramp beside the main spoke"
+      },
+      {
+        "to": "The Spokes",
+        "path": "the main spoke's landing, on the uppermost deck"
+      },
+      {
+        "to": "The Helix Wards",
+        "path": "down through the ring floor to the decks"
+      }
+    ],
+    "description": "Six stacked decks of bunk-stacks, galleys, scrubber plant and shift halls, where the spin is heavy and the ceilings are low. Every hatch has a meter on it. The air is warm and sweetish and never quite fresh.",
+    "discovered": "2026-11-30T17:25:04.582043+00:00",
+    "presence": {
+      "tenured": 4,
+      "wardens": 3,
+      "helix": 1,
+      "concord": 0
+    }
+  },
+  "The Wardhouse": {
+    "position": "on the uppermost Keel deck, beside the main spoke",
+    "connections": [
+      {
+        "to": "The Keel",
+        "path": "the ramp beside the main spoke"
+      },
+      {
+        "to": "The Spokes",
+        "path": "the freight cars at the foot of the main spoke"
+      }
+    ],
+    "description": "The Ringwarden command: holding cells, a sensor room that watches every corridor, and the engineering bays where hull crews suit up. It is clean, cold and always lit.",
+    "discovered": "2026-11-30T17:25:05.107537+00:00",
+    "presence": {
+      "wardens": 5,
+      "concord": 1,
+      "tenured": 0
+    }
+  },
+  "The Mirror Arrays": {
+    "position": "outside the hull, around the ring",
+    "connections": [
+      {
+        "to": "The Wardhouse#Engineering Bay",
+        "path": "the bay airlock, then the line of transit plates along the hull"
+      }
+    ],
+    "description": "The great angled sun mirrors and solar fields that give the Crown its day and the station its power. They are serviced by suited crews on tethers, and a slip there means falling forever.",
+    "discovered": "2026-11-30T17:25:05.594743+00:00",
+    "presence": {
+      "wardens": 3,
+      "tenured": 3
+    }
+  },
+  "The Well": {
+    "position": "Earth, far below",
+    "connections": [
+      {
+        "to": "The Spindle",
+        "path": "a shuttle from the docking berths"
+      }
+    ],
+    "description": "Earth: the blue disc in the Spindle's windows, where the Heirs keep their family offices and where the Tenured came from. Down there is home, exile or a grave.",
+    "discovered": "2026-11-30T17:25:06.099592+00:00",
+    "presence": {
+      "heirs": 5,
+      "tenured": 1,
+      "concord": 0
+    }
+  },
+  "Strand House": {
+    "position": "on the ridge above the Arbor, on the Crown",
+    "connections": [
+      {
+        "to": "The Arbor",
+        "path": "a gravel path up the ridge from the lake shore"
+      }
+    ],
+    "description": "The oldest estate on the station: a long, low villa of pale stone and smoked glass, older than the ring's second spin-up. Its terraces look down on the Arbor lake. The shutters are always half-closed.",
+    "discovered": "2026-11-30T17:39:40.986586+00:00",
+    "presence": {
+      "concord": 5,
+      "wardens": 1,
+      "tenured": 1
+    },
+    "items": []
+  },
+  "The Keel#Scrubber Plant": {
+    "position": "Deck Four of the Keel",
+    "connections": [],
+    "description": "A hall of humming air scrubbers the size of houses, and the crews who feed and clean them. It is hot and loud, and it smells of lye and wet filters. Half the Keel works shifts here.",
+    "discovered": "2026-11-30T17:39:41.311921+00:00"
+  },
+  "The Keel#The Air Bank": {
+    "position": "a converted galley on Deck Five of the Keel",
+    "connections": [],
+    "description": "A galley that is officially a canteen and is really the Tenured's mutual-aid exchange: long tables, tea urns and a handwritten ledger of air credit lent and owed. Nobody talks to Wardens here.",
+    "discovered": "2026-11-30T17:39:41.697376+00:00"
+  },
+  "The Wardhouse#Bunk Row": {
+    "position": "the Warden barracks on the upper Keel",
+    "connections": [],
+    "description": "A corridor of narrow Warden bunks, each with a locker and a slot of a window onto the hull lights. It is a little cleaner and a little colder than the Keel, and a world better.",
+    "discovered": "2026-11-30T17:39:42.226690+00:00",
+    "items": []
+  },
+  "The Spindle#Visitor Suites": {
+    "position": "in the zero-gravity hub",
+    "connections": [],
+    "description": "Padded weightless suites for guests from the well, with soft walls, tethered furniture and a window full of Earth. The Heirs' envoys live here on permits that must be renewed every month.",
+    "discovered": "2026-11-30T17:39:42.751451+00:00"
+  },
+  "The Helix Wards#Tank Hall": {
+    "position": "in the deep wards of the Helix clinic",
+    "connections": [
+      {
+        "to": "The Helix Wards#Pump Room",
+        "path": "a low door behind the tanks, never locked because of the pumps"
+      },
+      {
+        "to": "The Helix Wards#Return Duct",
+        "path": "a grating low in the wall behind the last tank, which opens from inside the duct"
+      },
+      {
+        "to": "The Helix Wards#Ward Desk",
+        "path": "guarded: the treatment corridor, in full sight of the desk"
+      },
+      {
+        "to": "The Helix Wards#Vat Level",
+        "path": "locked: keycard doors at the end of the hall, a physician's card or Netrunning 25"
+      }
+    ],
+    "description": "A long, dim hall of turning tanks. Each is a lit coffin of amber gel in which a Methuselah floats for a week. It is warm, and the heartbeat monitors never stop. The tank beside Aurelio Strand's is an empty steel frame with teeth of glass, and the tiles around it are slick with gel.",
+    "discovered": "2026-11-30T17:39:43.180900+00:00"
+  },
+  "The Arbor#Lake Bed": {
+    "position": "the drained basin of the Arbor lake, on the Crown",
+    "connections": [],
+    "description": "The bowl of the drained Arbor lake: sculpted black basalt, still wet, terraced like an amphitheatre and scattered with dead koi going dull in the light. Far above, the sun mirrors are tilting toward evening, and the curved landscape of the Crown hangs overhead. At the deepest point is a round steel hatch, the drain sump. Along the shore, residents in linen stand and watch the clean-up as if it were an installation.",
+    "discovered": "2026-11-30T17:40:44.496430+00:00",
+    "items": [
+      {
+        "name": "larger koi",
+        "note": "dead, from the Arbor drain strainer",
+        "where": "on the clean-up pile of dead koi"
+      },
+      {
+        "name": "smaller koi",
+        "note": "dead, from the Arbor drain strainer",
+        "where": "on the clean-up pile of dead koi"
+      }
+    ]
+  },
+  "The Arbor#Drain Sump": {
+    "position": "under the lake bed of the Arbor",
+    "connections": [],
+    "description": "The pump chamber under the lake: a tight, dripping space of valves, pipe and a big drain valve wheel, with an access panel that takes a Warden override key. The water went down here.",
+    "discovered": "2026-11-30T17:40:44.821490+00:00"
+  },
+  "The Arbor#Service Lift": {
+    "position": "a grotto at the Arbor lake's edge",
+    "connections": [],
+    "description": "A staff lift disguised as a moss-grown grotto, which drops from the Crown through the ring floor to the upper Keel. Tenured crews and Wardens use it so the residents don't have to see them.",
+    "discovered": "2026-11-30T17:40:45.214677+00:00"
+  },
+  "The Wardhouse#Inquiry Office": {
+    "position": "On the Wardhouse's command deck, behind the sensor room",
+    "connections": [],
+    "description": "A narrow office with a steel desk, two chairs bolted to the deck, and a wall screen that shows whatever the inspector is reading. No window. A teapot on a heating plate, a cup with a cold ring in it, nothing else personal.",
+    "discovered": "2026-12-01T14:25:35.364017+00:00",
+    "items": []
+  },
+  "The Wardhouse#Mess": {
+    "position": "On the Wardhouse's lower deck, by the engineering bays",
+    "connections": [],
+    "description": "Long steel tables bolted in rows under strip lights, a serving hatch, a tea urn that tastes of the pipe. Reconstituted lentils, vat protein seared to look grilled. Shift crews eat here in silence or in shouting.",
+    "discovered": "2026-12-01T14:49:34.629061+00:00"
+  },
+  "The Wardhouse#Engineering Bay": {
+    "position": "On the Wardhouse's lower deck, at the foot of the main spoke, past the mess",
+    "connections": [
+      {
+        "to": "The Mirror Arrays",
+        "path": "the bay airlock, then the line of transit plates along the hull"
+      }
+    ],
+    "description": "A long, high bay where the hull crews suit up: racks of hull suits hanging like flayed skins, locker benches, tether reels on the wall, a work-order board, and at the far end the round grey door of the bay airlock with its pressure meters.",
+    "discovered": "2026-12-01T16:27:52.913501+00:00",
+    "items": [
+      {
+        "name": "Hull suit",
+        "note": "signed out from the engineering bay",
+        "where": "back on its rack"
+      },
+      {
+        "name": "Tether harness",
+        "note": "with two clip lines",
+        "where": "on its hook by the tether reels"
+      },
+      {
+        "name": "Pipe foil",
+        "note": "half a roll left, from Warden stores; the rest is on the Landing Canteen's water main",
+        "where": "in the returns tray of the stores hatch"
+      }
+    ]
+  },
+  "The Wardhouse#Hearing Room": {
+    "position": "On the Wardhouse's command deck, two decks above the engineering bay",
+    "connections": [],
+    "description": "A white, windowless room with a long table on a low dais, a single chair facing it, and a recorder lens in the ceiling. Benches along the back wall for witnesses. The air is a degree colder than the corridor.",
+    "discovered": "2026-12-01T19:05:55.457239+00:00"
+  },
+  "The Wardhouse#Holding Cells": {
+    "position": "on the lowest level of the Wardhouse, past the sensor room",
+    "connections": [],
+    "description": "A short corridor of six cells behind clear, scratched polymer doors, each with a bunk, a steel toilet and an intercom grille. The lights never dim. Every cell has a lens and, when the Wardens want it, sound.",
+    "discovered": "2026-12-03T07:53:07.780910+00:00"
+  },
+  "The Spindle#Charter Switchyard": {
+    "position": "at the docking end of the Spindle, behind a crew hatch off the customs gallery",
+    "connections": [],
+    "description": "A drum-shaped chamber in zero gravity where the brass tubes of the charter post converge from every spoke: hundreds of them, polished and numbered, feeding a great mechanical switching wheel that routes the capsules by engraved address plates. It is older than anything else in the hub, and it ticks.",
+    "discovered": "2026-12-04T07:46:50.359431+00:00",
+    "aliases": [
+      "Switchyard"
+    ]
+  },
+  "The Spokes#Spoke Two Utility Chase": {
+    "position": "inside Spoke Two, behind the freight car rails, from the hub down to the Crown landing",
+    "connections": [],
+    "description": "A square service chase a metre and a half across that runs the length of Spoke Two, from weightlessness at the hub to full weight at the Crown: ladder rungs on one wall, cable trays and conduits on the others, inspection hatches every twenty metres, a red seal light at each pressure bulkhead.",
+    "discovered": "2026-12-04T14:12:36.275985+00:00",
+    "aliases": [
+      "Spoke Two Chase"
+    ]
+  },
+  "The Crown#Spoke Two Service Gallery": {
+    "position": "under the Spoke Two landing on the Crown, at the foot of the utility chase",
+    "connections": [],
+    "description": "A low concrete gallery beneath the Spoke Two landing, where the chase ends and its cables fan out into ducts under the parkland; it smells of soil and cold water, and the footfalls of residents on the landing come down through the ceiling. Full weight.",
+    "discovered": "2026-12-05T08:22:18.678890+00:00"
+  },
+  "The Arbor#East Pavilion": {
+    "position": "on the east shore of the Arbor lake, among the oaks",
+    "connections": [],
+    "description": "A small glass pavilion like a temple, with a curved bench, a tea table and a view of the lake; a single sliding glass door with a pressure seal, from the days when every building on the Crown could be sealed against a breach.",
+    "discovered": "2026-12-06T10:32:27.460797+00:00"
+  },
+  "The Keel#Bunk-Stack Corridor": {
+    "position": "two decks below the Air Bank, under the galleys",
+    "connections": [],
+    "description": "A long low corridor between walls of stacked bunk-pods, curtained, nine high, lit by a strip of failing yellow light. Halfway along, a pressure valve bank in a recessed steel cabinet regulates the air between the bunk decks and the galley deck above; its meters are scratched and its handwheels worn bright by hand.",
+    "discovered": "2026-12-09T18:43:37.822987+00:00"
+  },
+  "The Keel#Landing Canteen": {
+    "position": "on the uppermost Keel deck, where the ramp from the Wardhouse meets the main spoke",
+    "connections": [],
+    "description": "A long counter of dented steel under the curve of the spoke, open on two sides to the landing, with stools bolted to the deck and a griddle that is never quite cool. Shift crews, porters, clerks and off-duty Wardens eat here elbow to elbow, because it is on everyone's way to somewhere else.",
+    "discovered": "2026-12-21T20:32:03.283203+00:00"
+  },
+  "The Keel#Deck Five Shift Hall": {
+    "position": "Deck Five of the Keel, directly under the scrubber plant",
+    "connections": [],
+    "description": "A long low hall where the shifts muster: two hundred standing places painted on the deck in numbered yellow squares, walls of dented lockers, a clock behind wire. A single heavy pressure hatch, thick as a mattress, closes it off from the stairwell and is held open by a latch at its hinge. The hum of the scrubber plant comes down through the ceiling.",
+    "discovered": "2026-12-24T08:49:02.326288+00:00",
+    "aliases": [
+      "Shift Hall"
+    ]
+  },
+  "Strand House#Charter Station": {
+    "position": "behind the narrow papered door off the long hall",
+    "connections": [],
+    "description": "A narrow room without a window, its door papered like the wall of the hall. The brass mouth of post address C-0-3 and the founders' command board fill the end wall: rows of worn brass tongues on which lines I, II and III end, each labelled in a hand two hundred years old. It smells of copper and cold stone, and every few seconds something in the board ticks.",
+    "discovered": "2026-12-24T20:11:34.083894+00:00"
+  },
+  "The Helix Wards#Goods Lock": {
+    "position": "on the lowest level, where the Keel's service shaft ends",
+    "connections": [
+      {
+        "to": "The Helix Wards#Pump Room",
+        "path": "locked: a steel door with a keypad, the orderlies' code or Tech 20"
+      },
+      {
+        "to": "The Helix Wards#Return Duct",
+        "path": "a cleaning flap behind the drum rack, narrow shoulders only"
+      },
+      {
+        "to": "The Helix Wards#Vat Level",
+        "path": "the old organ lift",
+        "blocked": "the lift's gate has been welded shut since the vats were moved: Athletics 25 to break it, and loud"
+      }
+    ],
+    "description": "A steel lock for gel drums, linen and the bins that nobody asks about, tiled halfway up and then given up on. A hand winch, a floor scale, a hatch wheel worn bright. Security: a camera over the inner door, which feeds the ward desk. Enemies: 1 Helix orderly at the scale until midnight, none after. HIDDEN: behind the drum rack a cleaning flap opens into the drained gel return duct (Awareness 25).",
+    "discovered": "2026-12-24T20:21:23.756454+00:00"
+  },
+  "The Helix Wards#Vat Level": {
+    "position": "below the Tank Hall, behind keycard doors",
+    "connections": [
+      {
+        "to": "The Helix Wards#Tank Hall",
+        "path": "locked: keycard doors at the end of the hall, a physician's card or Netrunning 25"
+      },
+      {
+        "to": "The Helix Wards#Goods Lock",
+        "path": "the old organ lift",
+        "blocked": "the lift's gate has been welded shut since the vats were moved: Athletics 25 to break it, and loud"
+      },
+      {
+        "to": "The Helix Wards#Ward Desk",
+        "path": "hidden: a physician's stair behind the wall of screens, Awareness 25 to spot"
+      }
+    ],
+    "description": "Rows of closed white vats, each with a name on a strip of paper and a second name under it, half rubbed out. It is cold, and the light comes on by itself. Security: ICE on the door lock (Netrunning 25). Valuables: the register that Helix keeps of compatible donors in the Keel, the one the census is meant to complete.",
+    "discovered": "2026-12-24T20:21:30.965515+00:00",
+    "items": [
+      {
+        "name": "donor register",
+        "note": "every compatible donor in the Keel, by name",
+        "concealed": true,
+        "where": "in the drawer under the last vat"
+      }
+    ]
+  },
+  "The Helix Wards#Return Duct": {
+    "position": "in the wall between the Goods Lock and the Tank Hall",
+    "connections": [
+      {
+        "to": "The Helix Wards#Goods Lock",
+        "path": "a cleaning flap behind the drum rack, narrow shoulders only"
+      },
+      {
+        "to": "The Helix Wards#Tank Hall",
+        "path": "a grating low in the wall behind the last tank, which opens from inside the duct"
+      }
+    ],
+    "description": "A drained gel duct, wide enough for narrow shoulders and slick with old amber. It smells sweet, like fruit kept too long, and it carries every sound from the Tank Hall.",
+    "discovered": "2026-12-24T20:21:34.184357+00:00"
+  },
+  "The Helix Wards#Pump Room": {
+    "position": "between the Goods Lock and the Tank Hall, behind the tanks",
+    "connections": [
+      {
+        "to": "The Helix Wards#Goods Lock",
+        "path": "locked: a steel door with a keypad, the orderlies' code or Tech 20"
+      },
+      {
+        "to": "The Helix Wards#Tank Hall",
+        "path": "a low door behind the tanks, never locked because of the pumps"
+      }
+    ],
+    "description": "A hot, low room full of slow machines: four gel pumps, a heat exchanger, and the thick glass pipes in which amber gel moves like something alive. Valuables: a spare pump bearing in a drawer marked in a neat hand. Hazard: a gel pipe that bursts scalds whoever stands beneath it. No camera: the staff smoke here.",
+    "discovered": "2026-12-24T20:21:41.651849+00:00"
+  },
+  "The Helix Wards#Ward Desk": {
+    "position": "at the head of the treatment corridor, one level above the tanks",
+    "connections": [
+      {
+        "to": "The Helix Wards#Tank Hall",
+        "path": "guarded: the treatment corridor, in full sight of the desk"
+      },
+      {
+        "to": "The Helix Wards#Vat Level",
+        "path": "hidden: a physician's stair behind the wall of screens, Awareness 25 to spot"
+      }
+    ],
+    "description": "A curved white counter under warm light, with a vase and a wall of quiet screens. Every camera and every heartbeat in the Wards ends here. Enemies: 1 Helix orderly and 1 Helix ward guard at all hours. Valuables: the ward list, with every sleeper's tank and waking date.",
+    "discovered": "2026-12-24T20:21:42.053829+00:00"
+  }
+}

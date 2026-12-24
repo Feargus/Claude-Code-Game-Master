@@ -1,0 +1,220 @@
+{
+  "identity": {
+    "name": "Noor Halvorsen",
+    "race": "human",
+    "role": "Ringwarden hull tech",
+    "background": "Born in the Keel to Tenured parents; her contract was bought out by the Ringwardens at 24 for hull work, and she has spent six years on tethers and in ducts. A hiccup on her shift has put her under inquiry, and the logs place her where she was not.",
+    "affiliation": "The Ringwardens",
+    "aliases": [
+      "Noor"
+    ]
+  },
+  "look": {
+    "physique": "female, 31, wiry and spare, shaved scalp, an old tether-burn scar across the neck",
+    "style": "grey Warden coverall over a full-body softsuit liner, tool harness, arc wrench at the hip; smells of sealant and ozone",
+    "presence": "quiet, economical, always glancing at ceilings and seams as if listening to them"
+  },
+  "personality": {
+    "big_five": "O1 C2 E-1 A0 N0",
+    "demeanor": "taciturn, precise, dryly patient",
+    "voice": "short sentences, Keel slang, technical terms used casually",
+    "drive": "to fix a fundamentally broken world",
+    "values": "the seal holds; you don't leave your crew in a breach",
+    "fears": "being sent back down to the Tenure",
+    "mannerisms": "touches the hull with her palm before she trusts a corridor"
+  },
+  "stats": {
+    "attributes": {
+      "STR": 12,
+      "AGI": 14,
+      "DFT": 14,
+      "VIG": 14,
+      "LOG": 15,
+      "ITU": 12,
+      "NRV": 13,
+      "PRS": 9,
+      "EMP": 11
+    },
+    "skills": {
+      "Tech": 7,
+      "Acrobatics": 3,
+      "Investigation": 4,
+      "Awareness": 3,
+      "Netrunning": 3,
+      "Athletics": 2,
+      "Bludgeons": 2,
+      "Composure": 2,
+      "Streetwise": 1,
+      "Medicine": 2,
+      "Brawling": 1,
+      "Throwing": 0,
+      "Evasion": 1,
+      "Guard": 2,
+      "Endurance": 0,
+      "Stealth": 1,
+      "Insight": 3,
+      "Persuasion": 3,
+      "Deception": 1
+    },
+    "luck": {
+      "current": 5,
+      "max": 7
+    },
+    "traits": {
+      "Spin-sense": "never disoriented by zero-g, tumbling or gravity stutters; disadvantage on AGI for delicate work in full spin when tired"
+    },
+    "perks": {
+      "Reading the Seams": "+2 Insight against someone hiding something under pressure; -2 Composure when she is the one being watched and judged",
+      "For the Record": "+2 Persuasion when she has physical evidence or a written log to show; -2 Deception",
+      "Paid in Repairs": "+2 Persuasion with anyone she has mended something for; -2 Persuasion with those who have never needed anything mended",
+      "The Obvious Question": "+2 Insight when she asks outright what nobody else dares to ask; -2 Deception for the rest of that talk",
+      "Under Glass": "+2 Composure where the doors are locked; -2 Awareness wherever there is sky above her",
+      "One Pick Short": "+2 Tech with makeshift tools and the wrong parts; -2 Tech on anything new enough to be under warranty"
+    }
+  },
+  "body": {
+    "zones": {
+      "head": {
+        "wounds": 0
+      },
+      "chest": {
+        "wounds": 0
+      },
+      "groin": {
+        "wounds": 0
+      },
+      "left_arm": {
+        "wounds": 0
+      },
+      "right_arm": {
+        "wounds": 1
+      },
+      "left_leg": {
+        "wounds": 0
+      },
+      "right_leg": {
+        "wounds": 0
+      }
+    },
+    "armor": [
+      {
+        "name": "Warden softsuit liner",
+        "dr": 0,
+        "zones": {
+          "head": {
+            "boxes": 1,
+            "damage": 0
+          },
+          "chest": {
+            "boxes": 1,
+            "damage": 0
+          },
+          "groin": {
+            "boxes": 1,
+            "damage": 0
+          },
+          "left_arm": {
+            "boxes": 1,
+            "damage": 1
+          },
+          "right_arm": {
+            "boxes": 1,
+            "damage": 1
+          },
+          "left_leg": {
+            "boxes": 1,
+            "damage": 0
+          },
+          "right_leg": {
+            "boxes": 1,
+            "damage": 0
+          }
+        }
+      }
+    ],
+    "cyberware": [
+      {
+        "name": "grip implant",
+        "zone": "right_arm",
+        "boxes": 2,
+        "damage": 0,
+        "effect": "Holds what it has closed on until it is told to let go"
+      }
+    ]
+  },
+  "items": {
+    "gear": [
+      {
+        "name": "Warden coverall"
+      },
+      {
+        "name": "comm"
+      },
+      {
+        "name": "Warden ID"
+      },
+      {
+        "name": "bunk keycard"
+      },
+      {
+        "name": "Override key",
+        "note": "Noor's own Warden override key, cut after the hearing on 15 June; locked by Deputy Commander Feyre since the evening of 16 June: its light is out and no hatch answers it"
+      },
+      {
+        "name": "Arc wrench",
+        "note": "heavy hull wrench, can deliver a stunning shock; empty since the fight in the Helix Wards on 23 June, until it is charged again"
+      },
+      {
+        "name": "tool harness"
+      },
+      {
+        "name": "torch"
+      },
+      {
+        "name": "Deposition recorder",
+        "concealed": true,
+        "note": "Solt's own, lent to Noor on 16 June: a flat grey disc the size of a coin, without a transmitter. It holds the voices of the two Wardens who planted the copper in Noor's locker, and has about seven hours of room left"
+      },
+      {
+        "name": "talk wire",
+        "concealed": true,
+        "note": "a spool of thin cable with a throat microphone, from Bram; it runs down the service shaft to him, and nobody can listen in without cutting it"
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Strand's invitation",
+        "note": "card from Aurelio Strand: heavy cream paper, brown ink, antique hand"
+      }
+    ]
+  },
+  "possessions": {
+    "credits": 21,
+    "lodging": [
+      "a Warden bunk on the upper Keel"
+    ]
+  },
+  "progress": {
+    "level": 6,
+    "xp": 4650,
+    "practice": {
+      "Intimidation": 2,
+      "Deception": 1,
+      "Investigation": 8,
+      "Stealth": 2,
+      "Persuasion": 6,
+      "Streetwise": 2,
+      "Awareness": 5,
+      "Insight": 1,
+      "Tech": 7,
+      "Brawling": 4,
+      "Guard": 1,
+      "Bludgeons": 6,
+      "Evasion": 5
+    }
+  },
+  "status": {
+    "state": "alive",
+    "conditions": []
+  }
+}

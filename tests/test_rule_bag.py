@@ -12,6 +12,7 @@ from lib import world_rules as wr
 from lib.consequence_manager import ConsequenceManager
 from lib.json_ops import JsonOperations
 from lib.time_manager import TimeManager
+from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -50,12 +51,13 @@ class Fixed:
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     (Path(ops.world_state_dir) / "factions.json").unlink()   # no faction bag drawing too
     wr.define(ops, [JOB, SEA, MELT, MISTAKES])
     overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"
+    overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
     return ops
 
@@ -90,13 +92,13 @@ def test_put_take_and_refill(ops):
     assert back["after"] == {"clean": 2, "trouble": 1} and wr.load_state(ops)["world"]["The Job"]["drawn"] == []
 
 
-def test_a_bag_drawn_by_itself_and_its_effects(dcc_world, ops):
-    cm = ConsequenceManager(dcc_world)
+def test_a_bag_drawn_by_itself_and_its_effects(tithonus, ops):
+    cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("The ice shelf goes on the news", "a collapse",
                              trigger_type="on_rule", match="The Melt:COLLAPSE")
     import random
     random.seed(4)
-    manager = TimeManager(dcc_world)
+    manager = TimeManager(tithonus)
     manager.advance(720 * 24 * 60, through_all=True)                         # two years: two draws
     draws = [r for r in manager.rule_changes if r["rule"] == "The Melt"]
     assert len(draws) == 2 and all(len(d["draws"]) == 1 for d in draws)   # each at its moment
@@ -126,14 +128,16 @@ def test_a_counter_adds_tokens(ops):
     ({"results": {"clean": {"text": "x"}}}, "one result for each kind of token: clean, trouble"),
     ({"results": {"clean": {"text": "x"}, "trouble": {}}}, "the result of 'trouble' needs a 'text'"),
 ])
-def test_a_wrong_bag_is_refused(dcc_world, change, why):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def test_a_wrong_bag_is_refused(tithonus, change, why):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     with pytest.raises(wr.RulesError, match=why):
         wr.define(ops, [{**JOB, **change}])
 
 
-def test_a_tokens_effect_names_a_bag_and_its_kinds(dcc_world):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
+def test_a_tokens_effect_names_a_bag_and_its_kinds(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    still(ops.world_state_dir)
     for effect, why in (({"tokens": "The Job", "add": {"luck": 1}}, "The Job has no tokens luck"),
                         ({"tokens": "Sea level", "add": {"x": 1}}, "no bag 'Sea level'"),
                         ({"tokens": "The Job", "add": {"trouble": 0}}, "N 1 or more")):
@@ -142,24 +146,24 @@ def test_a_tokens_effect_names_a_bag_and_its_kinds(dcc_world):
             wr.define(ops, [JOB, SEA, wrong])
 
 
-def test_bags_in_the_brief_the_cards_and_the_summary(dcc_world, ops):
+def test_bags_in_the_brief_the_cards_and_the_summary(tithonus, ops):
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "The Melt")))
     assert text.startswith("The Melt (bag: 6 calm year, 3 warm year, 1 collapse, drawn put back, "
                            "held by the world; " + wr.HIDDEN)
     assert "  Drawn by itself every 360d of game time." in text
     assert 'Command: gm-rule.sh draw "The Melt" [N]; put|take "The Melt" <kind> N' in text
-    rule_bag.put(ops, "The Job", "Bone Garden", "trouble", 1)
+    rule_bag.put(ops, "The Job", "The Orrery", "trouble", 1)
     from lib.cards import Cards
-    assert "Rule here: The Job: 2 clean, 2 trouble (bag)" in Cards(ops).location_card("Bone Garden")
-    assert wr.check_values(ops, "location:Bone Garden", {"The Job": {"clean": 5}}) == [
+    assert "Rule here: The Job: 2 clean, 2 trouble (bag)" in Cards(ops).location_card("The Orrery")
+    assert wr.check_values(ops, "location:The Orrery", {"The Job": {"clean": 5}}) == [
         ("The Job", {"tokens": {"clean": 5}})]
     player_bag = {**JOB, "name": "Nerve", "held_by": "player"}
     wr.define(ops, [player_bag])
     assert "Nerve: 2 clean, 1 trouble" in wr.summary(ops)
 
 
-def test_the_command(dcc_world, ops):
-    env = dict(os.environ, GM_WORLD_STATE_BASE=dcc_world)
+def test_the_command(tithonus, ops):
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
 
     def run(*words):
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-rule.sh"), *words],

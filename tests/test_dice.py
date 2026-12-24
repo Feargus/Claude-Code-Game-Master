@@ -75,12 +75,12 @@ def test_a_roll_needs_its_meaning_before_it_falls(isolated_world_state):
         assert out.returncode != 0 and out.stdout == ""
 
 
-def test_each_roll_goes_to_the_campaigns_dice_log(dcc_world, monkeypatch):
-    monkeypatch.setenv("GM_WORLD_STATE_BASE", dcc_world)
+def test_each_roll_goes_to_the_campaigns_dice_log(tithonus, monkeypatch):
+    monkeypatch.setenv("GM_WORLD_STATE_BASE", tithonus)
     out = subprocess.run([sys.executable, str(DICE), "1d6", "--for", "home on 1-4"],
                          capture_output=True, text=True)
     total = int(out.stdout.split()[0])
-    log = (Path(dcc_world) / "campaigns" / "dungeon-crawler-carl" / "dice.log").read_text()
+    log = (Path(tithonus) / "campaigns" / "tithonus" / "dice.log").read_text()
     stamp, game, dice, meaning = log.rstrip("\n").split("\t")
     assert game.startswith("game ") and dice == f"1d6 = {total}" and meaning == "for: home on 1-4"
 

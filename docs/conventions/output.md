@@ -93,9 +93,9 @@ waits and in the reason it fired with (`trigger_words`, `lib/consequence_manager
 |---|---|---|
 | `on_clock` | `clock Sealing at 2/3` | the same |
 | `on_location` | `at The Saffron House` | the same |
-| `on_npc` | `Mordecai is here` | the same |
+| `on_npc` | `Wren is here` | the same |
 | `on_time` | `it is dusk (19:00–20:59)` | the same |
-| `on_death` | `Carl dies` | `Carl died (shot)` |
+| `on_death` | `Wren dies` | `Wren died (shot)` |
 | `on_learn` | `the street learns f12`, `anyone learns about Wren` | `the street learned f12: <its text>` |
 | `on_rule` | `Hunger of Ilaria at 4`, `Addiction of Wren is hooked` | `Hunger of Ilaria went from 3 to 4` |
 | `on_fact` | the GM's own text | `fact f43: <its text>` |

@@ -1,0 +1,122 @@
+{
+  "concord": {
+    "name": "The Concord",
+    "kind": "oligarchic council",
+    "description": "The council of Methuselahs that owns Tithonus outright: three hundred and nine immortals, each with a vote weighted by their share of the hull.",
+    "impulses": [
+      "To never die, and to keep the station exactly as it is, forever",
+      "To blame anyone but themselves for what is failing"
+    ],
+    "values": [
+      "Continuity above all: nothing changes without a vote, and votes take years",
+      "Nobody from the well comes aboard uninvited"
+    ],
+    "tags": [
+      "owners"
+    ],
+    "ties": {
+      "helix": "Indispensable servants who have grown too clever. A motion to nationalise the patents has been tabled for forty years."
+    },
+    "leader": "npc:Councillor Emerentia Lusk",
+    "successor": "npc:Aurelio Strand"
+  },
+  "helix": {
+    "name": "Helix Perpetua",
+    "aliases": [
+      "Helix"
+    ],
+    "kind": "longevity megacorp",
+    "description": "The clinic that keeps the Methuselahs alive. It holds the patents on every turning, grown organ and memory backup, and its doctors know more about the owners' bodies than the owners do.",
+    "impulses": [
+      "To make the Methuselahs need it more each year",
+      "To own the treatments, and eventually the patients"
+    ],
+    "values": [
+      "No patient dies on the table where anyone can see; the brand is eternity"
+    ],
+    "tags": [
+      "corp"
+    ],
+    "ties": {
+      "concord": "Patients who think they are owners. Every turning makes them more dependent, and Helix is starting to write the terms."
+    }
+  },
+  "wardens": {
+    "name": "The Ringwardens",
+    "aliases": [
+      "Wardens"
+    ],
+    "kind": "security and engineering contractor",
+    "description": "The station's police, engineers and customs service in one contracted body. They keep the hull sealed and the Keel quiet, and they are paid by the Concord.",
+    "impulses": [
+      "To keep order and the hull whole, whatever that takes",
+      "To make sure the malfunctions are not blamed on them"
+    ],
+    "values": [
+      "The seal comes first: a breach outranks any resident"
+    ],
+    "tags": [
+      "police",
+      "engineers"
+    ],
+    "ties": {
+      "tenured": "The Keel is the Wardens' beat: a workforce to keep docile, searched, counted and billed."
+    },
+    "assets": [
+      {
+        "name": "Sensor Room",
+        "note": "every corridor camera on the station ends there"
+      }
+    ]
+  },
+  "tenured": {
+    "name": "The Tenured",
+    "kind": "workers' underground",
+    "description": "The indentured staff of the Keel, and the quiet network among them: a mutual-aid society that shares air credit, hides runaways and keeps a ledger of grievances.",
+    "impulses": [
+      "To survive the Tenure and get out alive, or get the debt cancelled",
+      "To protect their own from the Wardens and the Helix organ lists"
+    ],
+    "values": [
+      "Nobody informs on a bunkmate",
+      "No blood on the Crown: violence brings purges"
+    ],
+    "tags": [
+      "workers"
+    ],
+    "ties": {
+      "wardens": "Boots in the corridors and the hands of the debt. Some Wardens came up from the Keel, and a few still look the other way.",
+      "helix": "The clinic buys out contracts for organs. A name on the Helix list is a death sentence that is paid off in full."
+    },
+    "job": {
+      "action": "expose",
+      "power": "Covert",
+      "rival": "concord",
+      "note": "Aurelio Strand's confession in his own voice, on Solt's recorder, to be played in every galley before the Jubilee",
+      "faction": "tenured",
+      "plot": "The Air Strike",
+      "clock": "Air Strike",
+      "how": "Mother Oduya, across her open ledger: this is the job that the seven nights were for",
+      "offered_at": "2189-06-22T06:55",
+      "due_at": "2189-06-24T13:55"
+    }
+  },
+  "heirs": {
+    "name": "The Heirs",
+    "kind": "family offices",
+    "description": "The Earthside descendants of the Methuselahs. They are old themselves, waiting a century for an inheritance that never comes, and their agents aboard are diplomats, lawyers and fixers.",
+    "impulses": [
+      "To inherit, which means someone up here has to finally die",
+      "To get a foothold on the station through a vote, a share or a contract"
+    ],
+    "values": [
+      "Never be seen to touch a Methuselah: an heir who kills is disinherited by law"
+    ],
+    "tags": [
+      "dynasty"
+    ],
+    "ties": {
+      "concord": "Parents and great-grandparents who refuse to die. The Heirs court them in public and wait in private."
+    }
+  }
+}

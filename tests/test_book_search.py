@@ -188,7 +188,7 @@ def test_the_commands_read_the_book(camp):
     assert lore.returncode == 0 and lore.stdout.rstrip().endswith("cobbled street."), lore.stderr
 
 
-def test_a_campaign_without_a_book_is_sent_to_the_facts(dcc_world):
+def test_a_campaign_without_a_book_is_sent_to_the_facts(tithonus):
     r = _run("gm-search.sh", "the ferry")
     assert r.returncode == 1 and r.stderr.startswith("[ERROR] This campaign has no book to search")
     assert 'gm-note.sh find --like "the ferry"' in r.stderr

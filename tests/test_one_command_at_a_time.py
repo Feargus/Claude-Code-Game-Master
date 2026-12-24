@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CAMPAIGN = "dungeon-crawler-carl"
+CAMPAIGN = "tithonus"
 COMMANDS = 12
 
 
@@ -31,32 +31,32 @@ def _fact_texts(world):
     return [f["fact"] for f in facts if isinstance(f, dict)]
 
 
-def test_commands_started_together_all_record_their_fact(dcc_world):
-    started = [_start(dcc_world, "gm-note.sh", f"At once, fact {n}.",
+def test_commands_started_together_all_record_their_fact(tithonus):
+    started = [_start(tithonus, "gm-note.sh", f"At once, fact {n}.",
                       "--secret", "--nowhere") for n in range(COMMANDS)]
     results = [(p.communicate(timeout=120), p.returncode) for p in started]
     for (out, err), code in results:
         assert code == 0 and "[SUCCESS] Recorded f" in out, out + err
     ids = [out.split("[SUCCESS] Recorded ")[1].split()[0] for (out, _), _ in results]
     assert len(set(ids)) == COMMANDS                            # no id given twice
-    texts = _fact_texts(dcc_world)
+    texts = _fact_texts(tithonus)
     assert all(f"At once, fact {n}." in texts for n in range(COMMANDS))
 
 
-def test_a_command_gives_up_after_waiting_and_changes_nothing(dcc_world):
-    locks = Path(dcc_world) / "locks"
+def test_a_command_gives_up_after_waiting_and_changes_nothing(tithonus):
+    locks = Path(tithonus) / "locks"
     locks.mkdir(exist_ok=True)
     with open(locks / f"{CAMPAIGN}.lock", "w") as held:         # another command, still running
         fcntl.flock(held, fcntl.LOCK_EX)
-        code, out, err = _run(dcc_world, "gm-note.sh", "Never recorded.",
+        code, out, err = _run(tithonus, "gm-note.sh", "Never recorded.",
                               "--secret", "--nowhere", GM_LOCK_WAIT="1")
         assert code == 1 and "Another command" in err and out == "", out + err
-        assert "Never recorded." not in _fact_texts(dcc_world)
+        assert "Never recorded." not in _fact_texts(tithonus)
         # gm-recall.sh changes no records: it neither waits nor makes others wait.
-        code, out, err = _run(dcc_world, "gm-recall.sh", "status", GM_LOCK_WAIT="1")
+        code, out, err = _run(tithonus, "gm-recall.sh", "status", GM_LOCK_WAIT="1")
         assert code == 0 and "Another command" not in err, out + err
-        code, out, err = _run(dcc_world, "gm-note.sh", "--help", GM_LOCK_WAIT="1")      # nor does help
+        code, out, err = _run(tithonus, "gm-note.sh", "--help", GM_LOCK_WAIT="1")      # nor does help
         assert code == 0, err
-    code, out, err = _run(dcc_world, "gm-note.sh", "Recorded afterwards.",
+    code, out, err = _run(tithonus, "gm-note.sh", "Recorded afterwards.",
                           "--secret", "--nowhere", GM_LOCK_WAIT="1")
     assert code == 0, out + err                                  # the lock went with its holder

@@ -15,7 +15,7 @@ from lib.location_manager import LocationManager
 from lib.note_manager import NoteManager
 
 ROOT = Path(__file__).resolve().parent.parent
-CAMPAIGN = "dungeon-crawler-carl"
+CAMPAIGN = "tithonus"
 HOUSE = "The Gilt House"
 KITCHENS = f"{HOUSE}#The Kitchens"
 SALON = f"{HOUSE}#The Salon"
@@ -28,7 +28,7 @@ def _camp(world) -> Path:
 def _house(world):
     lm = LocationManager(world)
     assert lm.add_location(HOUSE, "off the promenade", "A house of silk and mirrors.",
-                           exits=[("Warehouse Street Level", "the promenade")])
+                           exits=[("The Helix Wards#Tank Hall", "the promenade")])
     assert lm.add_location(KITCHENS, "below the salon", "Copper pots and a scrubbed table.")
     assert lm.add_location(SALON, "the ground floor", "Low couches, a dais.")
 
@@ -50,28 +50,28 @@ def test_the_names():
     assert not sites.comparable(SALON, HOUSE) and not sites.comparable(SALON, "The Docks#The Salon")
 
 
-def test_a_location_needs_its_site_and_one_level(dcc_world, capsys):
-    lm = LocationManager(dcc_world)
+def test_a_location_needs_its_site_and_one_level(tithonus, capsys):
+    lm = LocationManager(tithonus)
     assert not lm.add_location("Nowhere#Room", "x", "y")
     assert "No site 'Nowhere'" in capsys.readouterr().err
-    _house(dcc_world)
+    _house(tithonus)
     assert not lm.add_location(f"{KITCHENS}#Pantry", "x", "y")
     assert 'one "#" at most' in capsys.readouterr().err
     assert lm.add_location("The Iron House", "x", "A forge.", exits=[(HOUSE, "a yard")])
     assert lm.add_location("The Iron House#The Kitchens", "x", "Soot and stew.")  # every House may
 
 
-def test_locations_of_a_site_are_compared_by_their_own_names(dcc_world, capsys):
+def test_locations_of_a_site_are_compared_by_their_own_names(tithonus, capsys):
     """The site's name in front of each location would make them all look alike, the more
     the longer it is: a hall and an attic are two rooms. One room under two names is
     still refused, and a location is compared only with the others of its site."""
-    lm, site = LocationManager(dcc_world), "Warehouse Street Level"
+    lm, site = LocationManager(tithonus), "The Mirror Arrays"
     for room in ("Hall", "Attic", "Cellar", "Vault", "Study", "Loading Dock", "Office"):
         assert lm.add_location(f"{site}#{room}", "inside", f"The {room}."), capsys.readouterr().err
     for again, there in (("Loading Docks", "Loading Dock"), ("Old Cellar", "Cellar")):
         assert not lm.add_location(f"{site}#{again}", "inside", "The same room.")
         assert f"is close to location:{site}#{there}." in capsys.readouterr().err
-    assert lm.add_location("Bone Garden#Loading Dock", "inside", "Another dock.")
+    assert lm.add_location("The Orrery#Loading Dock", "inside", "Another dock.")
 
 
 @pytest.mark.parametrize("a, b, apart", [
@@ -92,58 +92,58 @@ def test_a_number_a_letter_or_a_direction_tells_places_apart(a, b, apart):
     assert sites.comparable(a, b) is not apart
 
 
-def test_a_location_is_found_by_its_own_name_and_in_a_fact(dcc_world):
-    _house(dcc_world)
-    nm = NoteManager(dcc_world)
-    fid = nm.add_fact("Carl stole a ladle in The Kitchens.", at="The Kitchens")
-    fact = json.loads((_camp(dcc_world) / "facts.json").read_text())[-1]
+def test_a_location_is_found_by_its_own_name_and_in_a_fact(tithonus):
+    _house(tithonus)
+    nm = NoteManager(tithonus)
+    fid = nm.add_fact("Solt stole a ladle in The Kitchens.", at="The Kitchens")
+    fact = json.loads((_camp(tithonus) / "facts.json").read_text())[-1]
     assert fact["id"] == fid and fact["at"] == f"location:{KITCHENS}"
     assert f"location:{KITCHENS}" in fact["about"]
     assert [f["id"] for f in nm.find(at=HOUSE)] == [fid]                # the site holds it
     assert nm.find(at=SALON) == []
 
 
-def test_a_move_within_the_site_prints_its_own_lines_and_connects_nothing(dcc_world):
-    _house(dcc_world)
-    subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "set", "2187-10-26 22:00"],
-                   capture_output=True, cwd=ROOT, env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
-    r = _move(dcc_world, "The Kitchens")
+def test_a_move_within_the_site_prints_its_own_lines_and_connects_nothing(tithonus):
+    _house(tithonus)
+    subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "set", "2189-10-26 22:00"],
+                   capture_output=True, cwd=ROOT, env={**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)})
+    r = _move(tithonus, "The Kitchens")
     assert r.returncode == 0, r.stderr
     assert r.stdout.startswith(f"[SUCCESS] Moved to {KITCHENS}\n")
     assert f"\n{HOUSE}: A house of silk and mirrors." in r.stdout        # the site card
     assert r.stdout.rstrip().endswith("The Kitchens: Copper pots and a scrubbed table.")
-    r = _move(dcc_world, "The Salon", "--takes", "1m")
+    r = _move(tithonus, "The Salon", "--takes", "1m")
     assert r.returncode == 0, r.stderr
     lines = [line for line in r.stdout.splitlines() if line]
     assert lines[0].startswith(f"[SUCCESS] Moved to {SALON}, ")
     assert lines[-1] == "The Salon: Low couches, a dais." and HOUSE + ":" not in r.stdout
 
 
-def test_a_trigger_on_the_site_fires_in_its_locations(dcc_world):
-    _house(dcc_world)
-    cm = ConsequenceManager(dcc_world)
-    house = cm.add_consequence("The Matron sends for Carl", trigger_type="on_location", match=HOUSE)
+def test_a_trigger_on_the_site_fires_in_its_locations(tithonus):
+    _house(tithonus)
+    cm = ConsequenceManager(tithonus)
+    house = cm.add_consequence("The Matron sends for Solt", trigger_type="on_location", match=HOUSE)
     salon = cm.add_consequence("Music starts", trigger_type="on_location", match=SALON)
-    r = _move(dcc_world, "The Kitchens")
+    r = _move(tithonus, "The Kitchens")
     assert f"[FIRED] {house} " in r.stdout and salon not in r.stdout
-    assert f"[FIRED] {salon} " in _move(dcc_world, "The Salon").stdout
+    assert f"[FIRED] {salon} " in _move(tithonus, "The Salon").stdout
 
 
-def test_connect_finds_both_places_as_show_does(dcc_world, capsys):
+def test_connect_finds_both_places_as_show_does(tithonus, capsys):
     """gm-location.sh connect looks both places up: a location in a site by its full or
     its own name, a place by an alias. It joins two locations of a site (its layout),
     a location and a place outside its site, or two sites."""
-    _house(dcc_world)
-    lm = LocationManager(dcc_world)
+    _house(tithonus)
+    lm = LocationManager(tithonus)
     assert lm.add_location("The Iron House", "across the canal", "A forge.", aliases=["the Forge"],
-                           exits=[("Bone Garden", "the canal path")])
+                           exits=[("The Orrery", "the canal path")])
     assert lm.connect_locations(KITCHENS, "The Salon", "a service door")
-    assert lm.connect_locations("The Kitchens", "Warehouse Street Level", "the coal chute")
+    assert lm.connect_locations("The Kitchens", "The Helix Wards#Tank Hall", "the coal chute")
     assert lm.connect_locations("the Forge", SALON, "a bridge over the canal")
-    places = json.loads((_camp(dcc_world) / "locations.json").read_text())
+    places = json.loads((_camp(tithonus) / "locations.json").read_text())
     assert {"to": SALON, "path": "a service door"} in places[KITCHENS]["connections"]
     assert {"to": KITCHENS, "path": "a service door"} in places[SALON]["connections"]
-    assert {"to": KITCHENS, "path": "the coal chute"} in places["Warehouse Street Level"]["connections"]
+    assert {"to": KITCHENS, "path": "the coal chute"} in places["The Helix Wards#Tank Hall"]["connections"]
     assert {"to": "The Iron House", "path": "a bridge over the canal"} in places[SALON]["connections"]
     capsys.readouterr()
     assert not lm.connect_locations("The Pantry", HOUSE, "a hatch")
@@ -152,27 +152,27 @@ def test_connect_finds_both_places_as_show_does(dcc_world, capsys):
     assert "can't be connected to itself" in capsys.readouterr().err
     r = subprocess.run(["bash", str(ROOT / "tools" / "gm-location.sh"), "connections", "The Kitchens"],
                        capture_output=True, text=True, cwd=ROOT,
-                       env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
+                       env={**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)})
     assert r.returncode == 0, r.stderr
     assert r.stdout.startswith(f"Exits of {KITCHENS}: {SALON} (a service door); "
-                               "Warehouse Street Level (the coal chute)")
+                               "The Helix Wards#Tank Hall (the coal chute)")
 
 
-def test_a_move_records_no_exit(dcc_world):
+def test_a_move_records_no_exit(tithonus):
     """Exits are the world's, written with `connect`: going from one place to another
     makes none, whether a way between them is recorded or not."""
-    _house(dcc_world)
-    lm = LocationManager(dcc_world)
-    assert lm.set_description("Warehouse Street Level", "Loading bays and broken crates.")
-    assert lm.set_description("Warehouse Rooftop", "Tar paper and a water tank.")
-    assert lm.connect_locations("The Kitchens", "Warehouse Street Level", "the coal chute")
-    before = json.loads((_camp(dcc_world) / "locations.json").read_text())
-    subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "set", "2187-10-26 22:00"],
-                   capture_output=True, cwd=ROOT, env={**os.environ, "GM_WORLD_STATE_BASE": str(dcc_world)})
-    for there in ("The Kitchens", "Warehouse Street Level", "The Kitchens", "Warehouse Rooftop", HOUSE):
-        r = _move(dcc_world, there, "--takes", "5m")
+    _house(tithonus)
+    lm = LocationManager(tithonus)
+    assert lm.set_description("The Helix Wards#Tank Hall", "Broken tanks and wet tiles.")
+    assert lm.set_description("The Crown", "Lawns, and a hedge clipped flat.")
+    assert lm.connect_locations("The Kitchens", "The Helix Wards#Tank Hall", "the coal chute")
+    before = json.loads((_camp(tithonus) / "locations.json").read_text())
+    subprocess.run(["bash", str(ROOT / "tools" / "gm-time.sh"), "set", "2189-10-26 22:00"],
+                   capture_output=True, cwd=ROOT, env={**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)})
+    for there in ("The Kitchens", "The Helix Wards#Tank Hall", "The Kitchens", "The Crown", HOUSE):
+        r = _move(tithonus, there, "--takes", "5m")
         assert r.returncode == 0, r.stderr
-    assert json.loads((_camp(dcc_world) / "locations.json").read_text()) == before
+    assert json.loads((_camp(tithonus) / "locations.json").read_text()) == before
 
 
 def test_the_list_shows_each_sites_locations_under_it():

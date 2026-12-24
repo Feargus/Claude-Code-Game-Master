@@ -52,16 +52,16 @@ def test_only_the_times_ahead_of_the_game_time_count(text, now, named):
     assert times_named(text, now) == named
 
 
-def test_a_fact_that_names_a_time_gives_the_clock_command(dcc_world, capsys):
-    TimeManager(dcc_world).set_time(datetime(2091, 11, 14, 12, 0))
-    PlotManager(dcc_world).add("Nausicaa", "find her", another=True)
-    nm = NoteManager(dcc_world)
+def test_a_fact_that_names_a_time_gives_the_clock_command(tithonus, capsys):
+    TimeManager(tithonus).set_time(datetime(2091, 11, 14, 12, 0))
+    PlotManager(tithonus).add("Nausicaa", "find her", another=True)
+    nm = NoteManager(tithonus)
     fid = nm.add_fact("Sable wants the girl and the chip by Thursday noon.", plots=["Nausicaa"])
     out = capsys.readouterr().out
     assert (f'[CHECK] {fid} names a time (Thursday noon): if it is a deadline or a meeting '
             f'with no clock yet: bash tools/gm-clock.sh add "<name>" 1 --due '
             f'"YYYY-MM-DD HH:MM" --consequence "<what happens then>" --plot "Nausicaa"') in out
-    ThreatClockManager(dcc_world).add_clock("Hand-over", 1, due_at=datetime(2091, 11, 15, 12, 0))
+    ThreatClockManager(tithonus).add_clock("Hand-over", 1, due_at=datetime(2091, 11, 15, 12, 0))
     capsys.readouterr()
     nm.add_fact("Sable still wants the chip by Thursday noon.")       # a clock is due then
     fid = nm.add_fact("Sable wants the chip at 12:00 tomorrow and the girl at 18:30.")

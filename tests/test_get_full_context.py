@@ -10,35 +10,35 @@ def _context(world):
     return SessionManager(world).get_full_context()
 
 
-def test_context_includes_active_character(dcc_world):
-    assert "Tandy" in _context(dcc_world)
+def test_context_includes_active_character(tithonus):
+    assert "Noor Halvorsen" in _context(tithonus)
 
 
-def test_a_consequence_in_no_plot_is_listed_there(dcc_world):
+def test_a_consequence_in_no_plot_is_listed_there(tithonus):
     from lib.consequence_manager import ConsequenceManager
-    cid = ConsequenceManager(dcc_world).add_consequence("The bouncer remembers", "Carl comes back")
-    ctx = _context(dcc_world)
+    cid = ConsequenceManager(tithonus).add_consequence("The bouncer remembers", "Solt comes back")
+    ctx = _context(tithonus)
     assert "--- IN NO PLOT ---" in ctx
-    assert f"  {cid[:4]} waits for: Carl comes back.\n    Then: The bouncer remembers." in ctx
+    assert f"  {cid[:4]} waits for: Solt comes back.\n    Then: The bouncer remembers." in ctx
 
 
-def test_the_brief_lists_only_consequences_a_fact_triggers(dcc_world):
+def test_the_brief_lists_only_consequences_a_fact_triggers(tithonus):
     """The scripts fire the rest themselves and print them then; one that fired and
     isn't resolved comes back when time passes (test_time.py), not in the brief."""
     from lib.consequence_manager import ConsequenceManager
-    cm = ConsequenceManager(dcc_world)
+    cm = ConsequenceManager(tithonus)
     cm.add_consequence(
-        "The bouncer remembers", "when Carl is back at the club",
-        triggers=[{"type": "on_location", "match": "Floor 2 Junction"},
-                  {"type": "on_npc", "match": "Mordecai"}])
+        "The bouncer remembers", "when Solt is back at the club",
+        triggers=[{"type": "on_location", "match": "The Mirror Arrays"},
+                  {"type": "on_npc", "match": "Pell Mardi"}])
     fired = cm.add_consequence("The alarm wakes the floor", "someone trips the wire",
                                trigger_type="on_fact", match="someone trips the wire")
-    cm.fire(fired, reason="Carl did")
-    ctx = _context(dcc_world)
+    cm.fire(fired, reason="Solt did")
+    ctx = _context(tithonus)
     assert "The bouncer remembers" not in ctx and "The alarm wakes the floor" not in ctx
 
 
-def test_the_location_card_lists_no_consequences(dcc_world):
+def test_the_location_card_lists_no_consequences(tithonus):
     """One waiting here fires by itself on a move; one that fired comes back when
     time passes."""
     from pathlib import Path
@@ -46,13 +46,13 @@ def test_the_location_card_lists_no_consequences(dcc_world):
     from lib.cards import Cards
     from lib.consequence_manager import ConsequenceManager
     from lib.json_ops import JsonOperations
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / "dungeon-crawler-carl"))
-    cm = ConsequenceManager(dcc_world)
-    cid = cm.add_consequence("Hekla's patrol arrives", "Carl comes back here",
-                             triggers=[{"type": "on_location", "match": "Warehouse Street Level"}])
-    assert "Hekla's patrol arrives" not in "\n".join(Cards(ops).location_card("Warehouse Street Level"))
-    cm.fire(cid, reason="Carl came back")
-    assert "Hekla's patrol arrives" not in "\n".join(Cards(ops).location_card("Warehouse Street Level"))
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    cm = ConsequenceManager(tithonus)
+    cid = cm.add_consequence("A ward patrol arrives", "Solt comes back here",
+                             triggers=[{"type": "on_location", "match": "The Helix Wards#Tank Hall"}])
+    assert "A ward patrol arrives" not in "\n".join(Cards(ops).location_card("The Helix Wards#Tank Hall"))
+    cm.fire(cid, reason="Solt came back")
+    assert "A ward patrol arrives" not in "\n".join(Cards(ops).location_card("The Helix Wards#Tank Hall"))
 
 
 def test_the_brief_cuts_only_the_hidden_facts_of_a_plot(tmp_path):

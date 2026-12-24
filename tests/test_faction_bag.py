@@ -13,18 +13,20 @@ from lib import rule_bag
 from lib import world_rules as wr
 from lib.factions import FactionError, FactionManager, known
 from lib.json_ops import JsonOperations
+from tests.campaign_helpers import bare_factions
 
-CAMPAIGN = "dungeon-crawler-carl"
+CAMPAIGN = "tithonus"
 
 
 @pytest.fixture
-def ops(dcc_world):
-    ops = JsonOperations(str(Path(dcc_world) / "campaigns" / CAMPAIGN))
+def ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / CAMPAIGN))
+    bare_factions(ops.world_state_dir)
     FactionManager(ops).create("Meridian Group", "A security firm.", aliases=["Meridian"])
     overview = ops.load_json("campaign-overview.json")
-    overview["game_time"] = "2187-10-26T04:30"
+    overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
-    return ops                                            # 5 factions: the fixture's 4 + Meridian
+    return ops                                            # 6 factions: the campaign's 5 + Meridian
 
 
 def _stored(ops):
@@ -33,18 +35,18 @@ def _stored(ops):
 
 def test_the_bag_follows_the_factions(ops):
     rule = wr.find_rule(ops, fr.BAG)
-    ids = ["crawlers", "system", "showrunners", "npcs", "meridian-group"]
+    ids = ["concord", "helix", "wardens", "tenured", "heirs", "meridian-group"]
     # 3 of each faction's own and 1 job token; the people a faction's share; 2 blanks each
     assert rule["tokens"] == {**dict.fromkeys(ids, 3), **{f"job:{f}": 1 for f in ids},
-                              "people": 4, "blank": 12, "joker": 1}
-    assert rule["draw_every"] == "660m"                   # 6 h + 25 h / 5 = 11 h
-    assert rule["top_up"] == {"below": 24, "add": {**dict.fromkeys(ids, 1), "people": 1, "blank": 3},
+                              "people": 4, "blank": 14, "joker": 1}
+    assert rule["draw_every"] == "610m"                   # 6 h + 25 h / 6
+    assert rule["top_up"] == {"below": 28, "add": {**dict.fromkeys(ids, 1), "people": 1, "blank": 3},
                               "if_none": ["joker", *(f"job:{f}" for f in ids)]}
     wr.check_rule({k: v for k, v in rule.items() if k != "repo"})        # a valid bag
     FactionManager(ops).create("Grey Hands", "Pickpockets.", fid="grey")
     rule = wr.find_rule(ops, fr.BAG)
     assert rule["tokens"]["grey"] == 3 and rule["tokens"]["job:grey"] == 1
-    assert rule["draw_every"] == "610m"                   # 6 h + 25 h / 6
+    assert rule["draw_every"] == "574m"                   # 6 h + 25 h / 7
 
 
 def test_no_faction_may_take_a_token_kinds_id(ops):
@@ -68,38 +70,38 @@ def test_a_drawn_faction_owes_a_turn_and_playing_it_settles_it(ops):
     owed = fr.owed(ops)
     kinds = [d["kind"] for d in report["draws"]]
     assert [o["kind"] for o in owed] == [k for k in kinds if k != "blank"]
-    assert all(o["at"] == "2187-10-26T04:30" for o in owed)
+    assert all(o["at"] == "2189-10-26T04:30" for o in owed)
     first = next(o["kind"] for o in owed if o["kind"] in known(ops))
     lines = "\n".join(fr.owed_lines(ops))
     assert "FACTION TURNS OWED" in lines and f"turn --only {first}" in lines
     done = ft.run(ops, [{"faction": first, "action": "build", "power": "Covert"}],
                   random.Random(1), only=first)
-    assert done[-1].startswith("(This was the turn owed since 2187-10-26 04:30: give its facts")
-    assert '--when "2187-10-26 04:30"' in done[-1]
+    assert done[-1].startswith("(This was the turn owed since 2189-10-26 04:30: give its facts")
+    assert '--when "2189-10-26 04:30"' in done[-1]
     assert len(fr.owed(ops)) == len(owed) - 1
 
 
 def test_the_bag_refills_before_it_runs_low(ops):
     rule_bag.draw(ops, fr.BAG, "world", count=40, rng=random.Random(2))
     tokens = _stored(ops)["tokens"]
-    assert sum(tokens.values()) >= 23                      # topped up below 24, never empty
+    assert sum(tokens.values()) >= 27                      # topped up below 28, never empty
     assert tokens["joker"] <= 1
 
 
-def test_time_draws_the_bag_without_stopping(ops, dcc_world):
+def test_time_draws_the_bag_without_stopping(ops, tithonus):
     from lib.time_manager import TimeManager
-    manager = TimeManager(dcc_world)
-    manager.advance(3 * 24 * 60, through_all=True)         # three days: 6 draws at 11 h
-    assert len(_stored(ops)["drawn"]) == 6
+    manager = TimeManager(tithonus)
+    manager.advance(3 * 24 * 60, through_all=True)         # three days: 7 draws at 10 h 10 m
+    assert len(_stored(ops)["drawn"]) == 7
     assert not any(s for m in manager.moments for s in m["stops"]
                    if s[0] == "rule" and s[1][0] == fr.BAG)
 
 
-def test_the_owed_turns_are_in_the_brief(ops, dcc_world):
+def test_the_owed_turns_are_in_the_brief(ops, tithonus):
     from lib.session_manager import SessionManager
     rule_bag.draw(ops, fr.BAG, "world", count=6, rng=random.Random(4))
     assert fr.owed(ops)
-    assert "FACTION TURNS OWED" in SessionManager(dcc_world).get_full_context()
+    assert "FACTION TURNS OWED" in SessionManager(tithonus).get_full_context()
 
 
 def test_a_new_faction_gets_its_full_share_at_once(ops):
@@ -116,12 +118,12 @@ def test_each_turn_drawn_is_a_do_line_with_its_command(ops):
     from datetime import datetime
 
     from lib.time_stops import brief, owed_lines
-    at = datetime(2187, 10, 26, 5, 40)
+    at = datetime(2189, 10, 26, 5, 40)
     report = {"rule": fr.BAG, "holder": "world", "known": False,
               "draws": [{"kind": "blank"}, {"kind": "meridian-group", "owed": True}]}
     assert brief(ops, report) == ""                        # not in the routine timeline
     assert owed_lines(ops, [{"at": at, "rules": [report]}]) == [
-        "[DO] Meridian Group owes a turn (drawn Fri 26 Oct 05:40); narrate what the character would "
+        "[DO] Meridian Group owes a turn (drawn Mon 26 Oct 05:40); narrate what the character would "
         "notice of it: bash tools/gm-faction.sh turn --only meridian-group (how: gm-factions)"]
     blanks = {**report, "draws": [{"kind": "blank"}]}
     assert owed_lines(ops, [{"at": at, "rules": [blanks]}]) == []
@@ -129,9 +131,9 @@ def test_each_turn_drawn_is_a_do_line_with_its_command(ops):
                                 {"kind": "people", "owed": True}]}
     lines = owed_lines(ops, [{"at": at, "rules": [jobs]}])
     assert lines == [
-        "[DO] Meridian Group has a job for the character (drawn Fri 26 Oct 05:40); when a moment fits: "
+        "[DO] Meridian Group has a job for the character (drawn Mon 26 Oct 05:40); when a moment fits: "
         "bash tools/gm-faction.sh job offer meridian-group (how: gm-factions)",
-        "[DO] Someone the character knows wants something (an ask) (drawn Fri 26 Oct 05:40); when a "
+        "[DO] Someone the character knows wants something (an ask) (drawn Mon 26 Oct 05:40); when a "
         "moment fits: bash tools/gm-faction.sh ask (how: gm-factions)"]
 
 
@@ -139,7 +141,7 @@ def _owe(ops, *kinds):
     """Faction turns owed, as the bag leaves them: drawn at 05:40."""
     state = ops.load_json("rule-state.json") or {}
     bag = state.setdefault("world", {}).setdefault(fr.BAG, {})
-    bag["owed"] = [{"kind": k, "at": "2187-10-26T05:40"} for k in kinds]
+    bag["owed"] = [{"kind": k, "at": "2189-10-26T05:40"} for k in kinds]
     ops.save_json("rule-state.json", state)
     return fr.owed(ops)
 
@@ -151,7 +153,7 @@ def test_on_a_journey_a_job_or_an_ask_waits_for_the_arrival(ops):
     report = {"rule": fr.BAG, "holder": "world", "known": False,
               "draws": [{"kind": "job:meridian-group", "owed": True}, {"kind": "people", "owed": True},
                         {"kind": "meridian-group", "owed": True}]}
-    lines = owed_lines(ops, [{"at": datetime(2187, 10, 26, 5, 40), "rules": [report]}], journey=True)
+    lines = owed_lines(ops, [{"at": datetime(2189, 10, 26, 5, 40), "rules": [report]}], journey=True)
     assert len(lines) == 1 and lines[0].startswith("[DO] Meridian Group owes a turn")
 
 
@@ -161,16 +163,16 @@ def test_a_turn_still_owed_comes_back_a_job_at_a_move(ops):
     from lib.time_stops import still_owed_lines
     before = _owe(ops, "meridian-group", "job:meridian-group")
     assert still_owed_lines(ops, before) == [
-        "[DO] Still owed: Meridian Group owes a turn (drawn Fri 26 Oct 05:40); narrate what the character "
+        "[DO] Still owed: Meridian Group owes a turn (drawn Mon 26 Oct 05:40); narrate what the character "
         "would notice of it: bash tools/gm-faction.sh turn --only meridian-group (how: gm-factions)"]
     fr.settle(ops, "meridian-group")                           # played: it doesn't come back
     assert still_owed_lines(ops, before) == []
 
 
-def test_the_owed_command(ops, dcc_world):
+def test_the_owed_command(ops, tithonus):
     import os
     import subprocess
-    env = dict(os.environ, GM_WORLD_STATE_BASE=str(dcc_world))
+    env = dict(os.environ, GM_WORLD_STATE_BASE=str(tithonus))
     tool = Path(__file__).resolve().parent.parent / "tools" / "gm-faction.sh"
 
     def run(*words):
@@ -179,4 +181,4 @@ def test_the_owed_command(ops, dcc_world):
     assert run("owed") == "No faction turn is owed.\n"
     _owe(ops, "meridian-group", "job:meridian-group")
     assert [ln[:40] for ln in run("owed").splitlines()] == [
-        "[DO] Meridian Group owes a turn (drawn F", "[DO] Meridian Group has a job for the ch"]
+        "[DO] Meridian Group owes a turn (drawn M", "[DO] Meridian Group has a job for the ch"]
