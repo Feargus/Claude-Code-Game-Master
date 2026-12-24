@@ -22,6 +22,24 @@ def test_wounds_survive_a_simulated_resume(dcc_world):
     assert c["taken"] == 1 and c["notes"] == ["right arm disabled"]
 
 
+def test_the_brief_shows_the_fight_while_it_is_on(dcc_world):
+    from lib.session_manager import SessionManager
+
+    def brief():
+        return SessionManager(dcc_world).get_full_context()
+    m = CombatManager(dcc_world)
+    assert "A FIGHT IS ON" not in brief()
+    m.start()
+    assert "A FIGHT IS ON" in brief() and "no enemies yet" in brief()
+    m.add_combatant("corp guard 1", 2)
+    m.wound("corp guard 1", 1, note="right arm disabled")
+    text = brief()
+    assert "corp guard 1: ●○ (right arm disabled)" in text
+    assert text.index("A FIGHT IS ON") < text.index("--- PLOTS")
+    m.end()
+    assert "A FIGHT IS ON" not in brief()
+
+
 def test_wounds_stop_at_the_limit_and_mark_defeated(dcc_world):
     m = CombatManager(dcc_world)
     m.start()

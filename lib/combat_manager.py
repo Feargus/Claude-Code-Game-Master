@@ -2,7 +2,8 @@
 """
 Persisted fight state: each enemy's wounds, notes and conditions.
 
-Kept in `combat_state.json` so a fight survives turns, compaction and resume.
+Kept in `combat_state.json` so a fight survives turns, compaction and resume: the
+brief shows it while it is on.
 Fights are OPTIONAL: a narrated skirmish that never calls `start` still works.
 
 Each enemy instance has its own line ("street thug 1", "street thug 2") with the
@@ -32,6 +33,10 @@ class CombatManager(EntityManager):
 
     def _save(self, data: dict[str, Any]) -> bool:
         return self.json_ops.save_json(self.combat_file, data)
+
+    def running(self) -> bool:
+        """Whether a fight is on."""
+        return bool(self._load().get('active'))
 
     def start(self) -> dict[str, Any]:
         """A new, empty fight. Refused (ValueError) while one with enemies is
@@ -201,10 +206,9 @@ class CombatManager(EntityManager):
         return lines
 
     def header(self) -> str:
-        data = self._load()
-        if not data.get('active'):
+        if not self.running():
             return "No fight running."
-        if not data.get('combatants'):
+        if not self._load().get('combatants'):
             return f"A fight has begun, with no enemies yet: {ADD_ENEMY}"
         return "\n".join(["FIGHT", *self.fighter_lines()])
 

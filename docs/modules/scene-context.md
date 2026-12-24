@@ -14,6 +14,8 @@ commands that change the scene (`lib/cards.py`). It is ordered by plot, because 
 are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in order:
 
 - **header**: the world's name, the place and the game time.
+- **A FIGHT IS ON**, while one is: each enemy with its wounds, notes and conditions
+  (`gm-combat.sh`), so that a session that starts in the middle of a fight goes on there.
 - **PLOTS**, every open plot, most pressing first (`plot_manager.plot_order`): where it
   stands (its one sentence), whose goal it is, its sketches (named, not built), its clocks,
   its consequences waiting for a recorded fact (`on_fact`; the scripts fire the others

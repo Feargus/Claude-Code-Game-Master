@@ -70,7 +70,7 @@ Complete steps 1 to 3 before presenting the scene.
 ```bash
 bash tools/gm-session.sh context
 ```
-It has the plots (with their clocks, the consequences to play out or to recognise, and secrets), the character, the world's rules, the newest facts, the scene, location and time. Read and internalize ALL of it.
+It has a fight that is on, the plots (with their clocks, the consequences to play out or to recognise, and secrets), the character, the world's rules, the newest facts, the scene, location and time. Read and internalize ALL of it.
 
 The brief's LATEST lists the newest facts not shown above it. For more, filter, usually by two things: `bash tools/gm-note.sh find --about "npc:<who>" --at "<where>"`, or `--plot "<plot>"`, `--held-by "<who>"`; `gm-note.sh show <id>` for one in full. Never read `facts.json` or the other campaign files yourself.
 
