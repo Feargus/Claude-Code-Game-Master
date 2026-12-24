@@ -1,5 +1,6 @@
 """The Claude Code settings: long output reaches the GM whole, and the one hook is the check
 before a shell command that the tools' output is read whole (test_read_output_whole.py).
+The actor has a hook of its own, in its own file (test_mind.py).
 Nothing runs after a turn: recall reads the facts directly, so nothing needs refreshing."""
 
 import json
@@ -25,4 +26,5 @@ def test_settings_have_one_hook():
     assert entry["matcher"] == "Bash"
     [hook] = entry["hooks"]
     assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/read-output-whole.py"'
-    assert sorted(p.name for p in (ROOT / ".claude" / "hooks").glob("*.py")) == ["read-output-whole.py"]
+    assert sorted(p.name for p in (ROOT / ".claude" / "hooks").glob("*.py")) == [
+        "actor-reads-one-mind.py", "read-output-whole.py"]

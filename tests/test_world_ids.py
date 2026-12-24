@@ -44,6 +44,8 @@ def test_unknown_is_refused_with_close_matches(ids):
     assert cid == "" and "did you mean: npc:Pell Mardi" in error
     cid, error = ids.resolve("The Orery")
     assert cid == "" and "location:The Orrery" in error
+    cid, error = ids.resolve("npc:Maren Solt")          # part of a name
+    assert cid == "" and "did you mean: npc:Inspector Maren Solt?" in error
     cid, error = ids.resolve("Zzyzx")
     assert cid == "" and "did you mean" not in error
 

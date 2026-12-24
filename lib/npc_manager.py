@@ -546,6 +546,12 @@ def build_parser():
         p.add_argument('name', help="who")
     p = sub.add_parser('show', help="the whole sheet, and what they know and feel about the character")
     p.add_argument('name', help="who")
+    p = sub.add_parser('mind', help="the world as they know it, for the one who plays them",
+                       description="The world as they know it: who they are, all they know, what they "
+                                   "believe wrongly as if it were so, and the place as they see it. Read "
+                                   "by the actor who plays them, never by you: it says nothing of what "
+                                   "they don't know, nor who else is here.")
+    p.add_argument('name', help="who")
     p = sub.add_parser('list', help="every NPC, by faction and then by surname")
     p.add_argument('--location', metavar="place", help="only those usually found there")
     sub.add_parser('party', help="who is in the party")
@@ -574,6 +580,15 @@ def main():
         if text is None:
             sys.exit(1)
         print("\n".join([text, *book_lines(manager, args.name)]))
+    elif args.action == 'mind':
+        from mind import mind
+        key = manager._npc_key(args.name)
+        if not key:
+            sys.exit(1)
+        if is_dead(manager._npcs()[key]):
+            print(f"[ERROR] {key} is dead: nobody plays them any more.", file=sys.stderr)
+            sys.exit(1)
+        print(mind(manager.json_ops, key))
     elif args.action == 'create':
         from world_ids import needs_short_name, short_name_example
         if args.aliases and args.no_alias:

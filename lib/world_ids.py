@@ -138,8 +138,8 @@ class WorldIds:
                 choices[normalize_entity_name(key) or key.lower()] = f"{kind}:{key}"
         query = normalize_entity_name(text) or text.lower()
         close = difflib.get_close_matches(query, list(choices), n=3, cutoff=0.75)
-        # A first name or part of a key ("Ilse" for "Doc Ilse Varga") counts too.
-        close += [n for n in choices if query and query in n.split() and n not in close]
+        # Part of a key ("Ilse" or "Ilse Varga" for "Doc Ilse Varga") counts too.
+        close += [n for n in choices if query and set(query.split()) <= set(n.split()) and n not in close]
         return f"; did you mean: {', '.join(choices[n] for n in close[:3])}?" if close else ""
 
     def close_names(self, name: str, kind: str) -> list[str]:

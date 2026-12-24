@@ -25,6 +25,18 @@ too, in adjectives, and the newest one counts. A person's card, printed when the
 (`lib/cards.py`), puts it together: how to play them, what they know that the character doesn't,
 what they believe wrongly, and which of the lies they told or have seen through.
 
+## Their own view
+
+An NPC can be played by an agent of their own, the actor (`.claude/agents/actor.md`), so that nobody
+acts on what only the GM knows. All it gets of the records is `gm-npc.sh mind "<name>"`
+(`lib/mind.py`): the sheet, the factions they belong to, the world's own words, every fact they
+hold, what they feel, and the place as anyone in it sees it. What they believe wrongly stands
+there like the rest; a fact about them that they don't know is missing without a sign, and so is
+who else is in the scene, since the character may be hiding there. What they see and hear at the
+moment the GM tells the actor, who answers with what they say, do and want. A hook
+(`.claude/hooks/actor-reads-one-mind.py`, set in the agent's own file) refuses the actor every other
+command.
+
 ## Where they are
 
 `places.usual` says where someone is usually found. Whether they are *here* is decided only by the
