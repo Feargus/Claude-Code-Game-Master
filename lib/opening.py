@@ -413,7 +413,7 @@ EOF
   time          the start, as gm-time.sh set takes it; left out if it is set already
   place         a new one needs a position and a description, one on record only its name (and a description, if it has none yet)
   exits         as the place; the position may be left out ("next to <the place>"). Once any place is on record, a new place needs an exit to one. A room or an alley of the place needs no path
-  npcs          a new one needs who, and aliases if the name has several words ([]: there is no shorter one); one on record only the name. Left out: attitude if they have none, character_knows for a stranger. Also: location, where they are usually found, if not here (a list), or "nowhere": true; "present": false, not in the scene; any other field of the sheet (want, need, values, fears, goal, ...)
+  npcs          a new one needs who, and aliases if the name has several words ([]: there is no shorter one); one on record only the name. Left out: attitude if they have none, character_knows for a stranger. Also: location, where they are usually found, if not here (a list), or "nowhere": true; "present": false, not in the scene; any other field of the sheet (drive, values, fears, ...)
   plot          one on record: its name alone, with "hook" beside it. Kinds: {", ".join(PLOT_KINDS)}
   developments  what has happened by the start, with the fields of gm-session.sh world-tick --help; they belong to this plot unless they name another
 "another": true in an entry says that a new place or person whose name is close to one on record is someone or somewhere else.""")

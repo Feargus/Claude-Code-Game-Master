@@ -8,7 +8,7 @@ they can rely on the structure.
 
     identity     name, aliases, race, role, background, affiliation, factions (memberships)
     look         physique, style, presence
-    personality  big_five, demeanor, voice, mannerisms, tells, want, values, fears
+    personality  big_five, demeanor, voice, mannerisms, tells, drive, values, fears
     stats        attributes, skills, traits, perks, luck (the player only); the world's
                  own rules (Bleed and the like) are kept apart: world_rules.py
     body         the player: zones, armor, cyberware
@@ -55,7 +55,7 @@ SECTIONS: dict[str, dict[str, str]] = {
                  "factions": LIST},          # memberships: [{"id": "lull", "secret": true}] (factions.py)
     "look": {"physique": TEXT, "style": TEXT, "presence": TEXT},
     "personality": {"big_five": TEXT, "demeanor": TEXT, "voice": TEXT, "mannerisms": TEXT,
-                    "tells": TEXT, "want": TEXT, "values": TEXT, "fears": TEXT},
+                    "tells": TEXT, "drive": TEXT, "values": TEXT, "fears": TEXT},
     "stats": {"attributes": DICT, "skills": DICT, "traits": DICT, "perks": DICT,
               "luck": DICT},
     "body": {"zones": DICT, "wounds": INT, "armor": LIST, "cyberware": LIST},
@@ -243,21 +243,24 @@ def drawn(name: str) -> list[str]:
 
 
 def to_give(name: str, npc: dict[str, Any]) -> list[str]:
-    """What the GM still has to give someone before playing them, a line with its command
-    ([] if nothing): a look, a voice and a want to a mere sketch, and to anyone the habits
-    drawn for them."""
+    """What the GM still has to give someone before playing them, each a line with its
+    command ([] if nothing): a look, a voice and a drive to a mere sketch, a drive to anyone
+    else without one, and to everyone the habits drawn for them."""
     personality = npc.get("personality") or {}
     missing = [habit for habit in drawn(name) if not personality.get(habit)]
     habits = [f"a {HABITS[habit]}" for habit in missing]
     flags = "".join(f' --{habit} "..."' for habit in missing)
     command = f'bash tools/gm-npc.sh set "{name}"'
     if personality or npc.get("look"):
-        return [f"by lot they also have {' and '.join(habits)}: {command}{flags}"] if missing else []
-    *first, last = ["a look", "a voice", "a want", *habits]
+        lines = [f"by lot they also have {' and '.join(habits)}: {command}{flags}"] if missing else []
+        if not personality.get("drive"):
+            lines.append(f'no drive yet, what they strive for all their life: {command} --drive "..."')
+        return lines
+    *first, last = ["a look", "a voice", "a drive", *habits]
     none = ", ".join(f"no {word}" for habit, word in HABITS.items() if habit not in missing)
     return [f'only a sketch: before the player deals with them, give them {", ".join(first)} and {last}'
             f'{f" (by lot {none})" if none else ""}, and what they hide, a fact only they hold: '
-            f'{command} --physique "..." --voice "..." --want "..."{flags}']
+            f'{command} --physique "..." --voice "..." --drive "..."{flags}']
 
 
 def item_name(raw: Any) -> str:
@@ -358,7 +361,7 @@ TEXT_FIELDS = {
     "big-five": ("personality", "big_five"), "demeanor": ("personality", "demeanor"),
     "voice": ("personality", "voice"), "mannerisms": ("personality", "mannerisms"),
     "tells": ("personality", "tells"),
-    "want": ("personality", "want"), "values": ("personality", "values"),
+    "drive": ("personality", "drive"), "values": ("personality", "values"),
     "fears": ("personality", "fears"),
 }
 
@@ -372,7 +375,8 @@ FIELD_HELP = {
     "demeanor": "personality: how they are with others", "voice": "personality: how they talk",
     "mannerisms": "personality: a habit that means nothing and shows at any time",
     "tells": "personality: what gives them away when they lie or hide something",
-    "want": "personality: what they want",
+    "drive": "personality: what they strive for all their life (power, riches, fame, being close "
+             "to someone), whatever they are doing today",
     "values": "personality: what they hold to", "fears": "personality: what they are afraid of",
 }
 

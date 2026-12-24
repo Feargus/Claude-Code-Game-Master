@@ -26,10 +26,10 @@ Enter → describe the entrance and the visible ways on → explore → fights a
 
 1. **Check the connection:** `bash tools/gm-location.sh connections "<Site>#<Location>"`. Does it exist? Is it locked, hidden, blocked or guarded?
 2. **Handle the obstacle:** a key, a code, or the roll named in the connection. A hidden connection must be found first, with the roll it names; then `connect` gives it new words, without "hidden". A blocked one is cleared first, then `unblock`.
-3. **Move:** `bash tools/gm-session.sh move "<Site>#<Location>" --takes <time>` (its own name alone will do while it is the only one). Only ever to a connected location. Arriving from outside prints the site's card; a move within it prints only the location's description and connections.
+3. **Move:** `bash tools/gm-session.sh move "<Site>#<Location>" --takes <time>` (its own name alone will do while it is the only one; `--together` when everyone in the scene comes along). Only ever to a connected location. Arriving from outside prints the site's card; a move within it prints only the location's description and connections.
 4. **Describe** in 2–4 sentences: what's there and the ways on the player can see. Never mention what is still hidden.
 
-When the site changes (a guard down, a door blown, an alarm raised), persist it: `bash tools/gm-location.sh describe` for the location, `block "<a>" "<b>" "<why>"` / `unblock` for a connection closed or opened, or a consequence or clock for what follows.
+When the site changes (a guard down, a door blown, an alarm raised), persist it: `bash tools/gm-location.sh describe "<Site>#<Location>" --add "<what is different now>"` for the location, `block "<a>" "<b>" "<why>"` / `unblock` for a connection closed or opened, or a consequence or clock for what follows.
 
 ## Reward a site win
 

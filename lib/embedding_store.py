@@ -47,10 +47,10 @@ def _hash(text: str) -> str:
 
 
 def npc_text(name: str, sheet: dict) -> str:
-    """Who someone is, in a line: name, role, background, what they want."""
+    """Who someone is, in a line: name, role, background, what drives them."""
     identity = sheet.get("identity") or {}
     parts = [identity.get("role"), identity.get("background"),
-             (sheet.get("personality") or {}).get("want")]
+             (sheet.get("personality") or {}).get("drive")]
     return f"{name}: " + "; ".join(str(p) for p in parts if p)
 
 

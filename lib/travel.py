@@ -14,8 +14,9 @@ The output then says what is left of the journey and how to go on. The travel ti
 and hours fit; on the way the character is at no place, with the party alone.
 
 `--through` as in gm-time.sh advance: what doesn't stop the trip. `--around`: the character
-knows what is blocked and goes another way. `--cut`: no trip at all, the story goes on
-there (a new character, a jump).
+knows what is blocked and goes another way. `--together`: everyone in the scene comes along,
+so the scene goes on, as in the next room of a house. `--cut`: no trip at all, the story goes
+on there (a new character, a jump).
 
 What refuses a trip does so before anything changes: a place that isn't recorded or not
 described (the destination, or one on the way), no way on record, a duration or a name that
@@ -53,13 +54,14 @@ class Trip:
     """The way to `goal`, checked; `go` makes the trip as far as it gets and prints it."""
 
     def __init__(self, world_state_dir=None, goal: str = "", takes: str = "", through=None,
-                 through_all: bool = False, around: bool = False, cut: bool = False):
+                 through_all: bool = False, around: bool = False, cut: bool = False,
+                 together: bool = False):
         self.session = SessionManager(world_state_dir)
         self.ops = self.session.json_ops
         self.goal = self.session.check_destination(goal)
         self.places = self.ops.load_json("locations.json") or {}
         self.start = self.session.location()
-        self.takes, self.around, self.cut = takes, around, cut
+        self.takes, self.around, self.cut, self.together = takes, around, cut, together
         if cut and takes:
             raise TravelError("--cut has no journey, so no travel time: let time pass with "
                               "bash tools/gm-time.sh advance.")
@@ -109,7 +111,7 @@ class Trip:
                 if self.clock.stopped:
                     return self._stopped_between(i)
             place = self.goal if i == parts - 1 else self._between(self.legs, i)
-            self.session.place_party(place)
+            self.session.place_party(place, self.together)
             if i < parts - 1:
                 if self._stops_at(place):
                     return self._stopped_at(i, place)
@@ -147,12 +149,19 @@ class Trip:
         return format_duration(self.minutes - gone)
 
     def _go_on(self, left: str) -> str:
-        flags = self.clock.through.args() + (" --around" if self.around else "")
+        flags = (self.clock.through.args() + (" --around" if self.around else "")
+                 + (" --together" if self.together else ""))
         return (f"  To go on: bash tools/gm-session.sh move \"{self.goal}\""
                 + (f" --takes \"{left}\"" if left else "") + flags)
 
+    def _company(self) -> str:
+        """" with Tally and Old Iron": who came along (--together), beside the party."""
+        from scene_manager import _names
+        present = (self.session._scene() or {}).get("present") if self.together else []
+        return f" with {_names(present)}" if present else ""
+
     def _arrived(self) -> None:
-        self._print(f"[SUCCESS] Moved to {self.goal}{self._time()}", self.legs)
+        self._print(f"[SUCCESS] Moved to {self.goal}{self._company()}{self._time()}", self.legs)
         from consequence_manager import print_fired
         print_fired(self._fire())
         self._scene(self.goal)
@@ -176,6 +185,7 @@ class Trip:
         other = ways.find(self.places, place, self.goal, around=True)
         what_now = (
             f"  Another way: {ways.words(other)}: bash tools/gm-session.sh move \"{self.goal}\" --around"
+            + (" --together" if self.together else "")
             + (" --takes \"<travel time>\"" if self.takes else "") if other else
             f"  No other way is on record. Once it is open: bash tools/gm-location.sh unblock "
             f"\"{leg.start}\" \"{leg.end}\"")
@@ -241,6 +251,8 @@ def add_command(sub) -> None:
     add_through(p)
     p.add_argument("--around", action="store_true",
                    help="the character knows what is blocked and goes another way")
+    p.add_argument("--together", action="store_true",
+                   help="everyone in the scene comes along (whoever stays: gm-scene.sh leave first)")
     p.add_argument("--cut", action="store_true",
                    help="no trip, the story goes on there (a new character, a jump)")
     p.set_defaults(run=move)
@@ -250,7 +262,7 @@ def move(args) -> int:
     from cli_output import emit_error
     try:
         Trip(goal=" ".join(args.location), takes=args.takes, **through(args), around=args.around,
-             cut=args.cut).go()
+             cut=args.cut, together=args.together).go()
     except (ValueError, TimeError) as error:       # ValueError: a TravelError, a place that won't do
         return emit_error(error)
     return 0

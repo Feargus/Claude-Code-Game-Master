@@ -230,29 +230,24 @@ class LocationManager(EntityManager):
     def unblock_exit(self, here: str, there: str) -> tuple[str, str, str]:
         return self._set_blocked(here, there, "")
 
-    def set_description(self, name: str, description: str) -> bool:
-        """
-        Replace a location's description with a fuller one (a later visit, or
-        someone talking about the place), written before it is narrated. The
-        old text is printed, so nothing said before is lost by accident.
-        """
+    def set_description(self, name: str, description: str, add: bool = False) -> tuple[str, str, str]:
+        """What a place is like, written before it is narrated: all of it anew, or with
+        `add` one more detail after what is there. Returns (key, the text before, the text
+        now); raises LocationError."""
+        from consequence_manager import sentence
         from world_ids import WorldIds
-        description = str(description or "").strip()
-        if not description:
-            print("[ERROR] An empty description: write what the place is like", file=sys.stderr)
-            return False
+        text = " ".join(str(description or "").split())
+        if not text:
+            raise LocationError("An empty description: write what the place is like.")
         cid, error = WorldIds(self.json_ops).resolve_as(name, ("location",))
         if error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            return False
+            raise LocationError(error)
         key = cid.partition(":")[2]
-        old = (self._get_entity(self.locations_file, key) or {}).get('description') or ''
-        if self._update_entity(self.locations_file, key, {'description': description}):
-            print(f"[SUCCESS] Updated description for {key}")
-            if old:
-                print(f"  It was: {old}")
-            return True
-        return False
+        before = str((self._get_entity(self.locations_file, key) or {}).get("description") or "").strip()
+        now = f"{sentence(before)} {text}" if add and before else text
+        if not self._update_entity(self.locations_file, key, {"description": now}):
+            raise LocationError(f"The description of {key} couldn't be saved.")
+        return key, before, now
 
     def get_location(self, name: str) -> dict[str, Any] | None:
         """A recorded place's data, found as `_key` finds it; None, with the error
@@ -358,9 +353,13 @@ def build_parser():
                    help='a shorter name the story will use ("the Yard")')
     p.add_argument('--no-alias', action='store_true', dest='no_alias', help=argparse.SUPPRESS)
     p.add_argument('--another', action='store_true', help="another place, though it reads like one on record")
-    p = sub.add_parser('describe', help="a fuller description; it replaces the old one, which is printed")
+    p = sub.add_parser(
+        'describe', help="what a place is like: one more detail, or all of it anew",
+        description="What is there every time one comes to a place: one more detail (--add), or all of it "
+                    "anew, which replaces the old text and prints it.")
     p.add_argument('name', metavar="place", help="which")
-    p.add_argument('description', help="what it is like, all of it")
+    p.add_argument('description', nargs='?', metavar="all of it", help="what it is like, all of it anew")
+    p.add_argument('--add', metavar="detail", help="one more detail, after what is there")
     p = sub.add_parser('alias', help="shorter names")
     p.add_argument('name', metavar="place", help="which")
     p.add_argument('aliases', nargs='*', metavar="name", help="each to add")
@@ -441,8 +440,17 @@ def main():
               f"[SUCCESS] Open again {way}")
 
     elif args.action == 'describe':
-        if not manager.set_description(args.name, args.description):
+        try:
+            if bool(args.description) == bool(args.add):
+                raise LocationError("Give what the place is like, all of it, or --add with one more detail.")
+            key, before, now = manager.set_description(args.name, args.add or args.description, bool(args.add))
+        except LocationError as error:
+            print(f"[ERROR] {error}", file=sys.stderr)
             sys.exit(1)
+        if args.add:
+            print(f"[SUCCESS] Added to the description of {key}\n  It is now: {now}")
+        else:
+            print(f"[SUCCESS] Updated description for {key}" + (f"\n  It was: {before}" if before else ""))
 
     elif args.action == 'presence':
         _presence(manager, args)

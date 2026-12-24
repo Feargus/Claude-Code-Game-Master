@@ -93,7 +93,7 @@ def test_the_brief_plays_people_from_their_sheets(world):
     manager.create_npc("Tod", "a mechanic", locations=["The Pens"],
                        fields={"big-five": "O1 C2 E-1 A1 N0", "demeanor": "patient",
                                "physique": "stooped, oil to the elbows", "voice": "dry",
-                               "want": "a way out"})
+                               "drive": "to be left alone"})
     manager.item("Tod", "add", "gear", "wrench")
     manager.item("Tod", "add", "gear", "shiv", concealed=True)
     overview = json.loads((camp / "campaign-overview.json").read_text())
@@ -103,7 +103,7 @@ def test_the_brief_plays_people_from_their_sheets(world):
     brief = SessionManager(ws).get_full_context()
     people = brief[brief.index("--- THE SCENE"):]
     assert "Tod (a mechanic; Big Five O1 C2 E-1 A1 N0; patient):" in people
-    assert "  look: stooped, oil to the elbows" in people and "  wants: a way out" in people
+    assert "  look: stooped, oil to the elbows" in people and "  drive: to be left alone" in people
     assert "  gear: wrench" in people and "shiv" not in people          # concealed
     assert "\ngear: pipe\n" in brief[brief.index("--- CHARACTER"):]             # the sheet in full
 
@@ -183,12 +183,14 @@ def test_the_card_asks_for_what_the_lot_gave_and_shows_when_each_is_seen(world):
     both, neither, tell = _named("mannerisms", "tells"), _named(), _named("tells")
     for name in (both, neither):
         assert manager.create_npc(name, "a cook", nowhere=True)
-    assert "a want, a mannerism and a tell" in card(both)
+    assert "a drive, a mannerism and a tell" in card(both)
     assert '--mannerisms "..." --tells "..."' in card(both)
-    assert "a want (by lot no mannerism, no tell)" in card(neither) and "--tells" not in card(neither)
+    assert "a drive (by lot no mannerism, no tell)" in card(neither) and "--tells" not in card(neither)
     assert manager.create_npc(tell, "a guard", fields={"voice": "hoarse"}, nowhere=True)
     assert f'by lot they also have a tell: bash tools/gm-npc.sh set "{tell}" --tells "..."' in card(tell)
-    manager.set_fields(tell, {"tells": "stops chewing", "mannerisms": "hums"})
+    assert f'no drive yet, what they strive for all their life: bash tools/gm-npc.sh set "{tell}" --drive' in card(tell)
+    manager.set_fields(tell, {"drive": "to be feared", "tells": "stops chewing", "mannerisms": "hums"})
+    assert "  drive: to be feared" in card(tell) and "no drive yet" not in card(tell)
     assert "by lot" not in card(tell)
     assert "  tells (only when they lie or hide something): stops chewing" in card(tell)
     assert "  mannerisms (at any time): hums" in card(tell)

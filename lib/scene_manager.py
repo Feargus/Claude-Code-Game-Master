@@ -3,9 +3,10 @@
 
 The scene list lives in campaign-overview.json next to the location it belongs
 to: {"scene": {"location": "Old Iron's Yard", "present": ["Old Iron", "Tally"]}}.
-Party members are always present and never listed. Every move resets the list,
-so only the party comes along; a list stored for another location counts as
-empty. Location tags only say where an NPC is usually found.
+Party members are always present and never listed. A move resets the list, so
+only the party comes along, unless the scene moves on as it is (gm-session.sh move
+--together); a list stored for another location counts as empty. Location tags
+only say where an NPC is usually found.
 
 Listeners ({"scene": {..., "listening": ["npc:Feyre", "faction:wardens"]}}) hear the
 scene without being in it (gm-scene.sh listen): a bug, a tapped comm, eyes in a
@@ -199,8 +200,8 @@ def build_parser():
     from cli_output import Parser
     parser = Parser(
         "gm-scene.sh", "who is in the current scene.", default="show",
-        notes="The party is always present. Every move begins a new scene with the party alone and no "
-              "listeners. Without a command: show.")
+        notes="The party is always present. A move begins a new scene with the party alone and no "
+              "listeners; with --together everyone here comes along. Without a command: show.")
     sub = parser.add_subparsers(dest="action")
     sub.add_parser("show", help="who is here, and who is usually found here")
     p = sub.add_parser("enter", help="NPCs join the scene; what waited for them fires")

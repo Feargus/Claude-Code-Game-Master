@@ -48,10 +48,11 @@ searches the book by meaning ([book search](rag-stack.md)); without a book it is
 
 Who is here is one helper, `npcs_present` (`lib/entity_manager.py`): party members
 always, plus the NPCs on the **scene list** (`campaign-overview.json` → `scene`), which
-`gm-scene.sh enter` / `leave` keep and every move resets to the party.
+`gm-scene.sh enter` / `leave` keep. A move resets it to the party, or takes everyone along
+(`gm-session.sh move --together`: the scene goes on in the next room).
 A list stored for another location counts as empty. Beside it, the scene's **listeners**
 (`gm-scene.sh listen`: a bug, a tapped comm, eyes in a public place) are default holders of
-every fact recorded there but never present, and every move resets them too. Location tags don't decide
+every fact recorded there but never present; every move leaves them behind. Location tags don't decide
 presence: they say where an NPC is usually found (`npcs_usually_at`, exact,
 case-insensitive), shown in the brief as "Usually found here, not in the scene".
 The cards, the consequence tick and a fact's default holders call it. "The Inn" must

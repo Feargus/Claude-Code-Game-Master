@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.location_manager import LocationManager
+from lib.location_manager import LocationError, LocationManager
 from lib.session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,12 +73,24 @@ def test_describe_replaces_by_alias_and_shows_the_old_text(dcc_world, capsys):
     locations = LocationManager(dcc_world)
     locations.add_location("The Kettle", "two streets down", "A capsule hostel.",
                            aliases=["the Kettle hostel"], exits=[NEAR])
-    capsys.readouterr()
-    assert not locations.set_description("The Kettle", "")
-    assert locations.set_description("the Kettle hostel", "A capsule hostel, eight high.")
-    out = capsys.readouterr().out
-    assert "It was: A capsule hostel." in out
+    with pytest.raises(LocationError, match="empty description"):
+        locations.set_description("The Kettle", "")
+    result = _tool(dcc_world, "gm-location.sh", "describe", "the Kettle hostel", "A capsule hostel, eight high.")
+    assert "It was: A capsule hostel." in result.stdout, result.stdout + result.stderr
     assert _load(dcc_world, "locations.json")["The Kettle"]["description"].endswith("eight high.")
+
+
+def test_describe_adds_one_detail(dcc_world):
+    LocationManager(dcc_world).add_location("The Kettle", "two streets down", "A capsule hostel", exits=[NEAR])
+    whole = "A capsule hostel. The lift is a hole with a rope in it."
+    result = _tool(dcc_world, "gm-location.sh", "describe", "The Kettle", "--add",
+                   "The lift is a hole with a rope in it.")
+    assert f"It is now: {whole}" in result.stdout, result.stdout + result.stderr
+    assert _load(dcc_world, "locations.json")["The Kettle"]["description"] == whole
+    for words in ((), ("All of it.", "--add", "A detail.")):               # one of the two
+        result = _tool(dcc_world, "gm-location.sh", "describe", "The Kettle", *words)
+        assert result.returncode == 1 and "or --add with one more detail" in result.stderr
+    assert _load(dcc_world, "locations.json")["The Kettle"]["description"] == whole
 
 
 def test_a_move_to_an_unknown_place_is_refused_before_time_passes(dcc_world):
@@ -91,6 +103,17 @@ def test_a_move_to_an_unknown_place_is_refused_before_time_passes(dcc_world):
     assert after["game_time"] == before["game_time"] == "2187-10-26T22:00"
     assert after["player_position"] == before["player_position"]
     assert "The Kettle" not in _load(dcc_world, "locations.json")
+
+
+def test_a_room_that_is_not_on_record_is_made_before_the_move(dcc_world):
+    """Going on into a room nobody has recorded: the refusal says how to make it, as a
+    location of this site, which needs no exit."""
+    LocationManager(dcc_world).add_location("The Kettle", "two streets down", "A capsule hostel.", exits=[NEAR])
+    SessionManager(dcc_world).move_party("The Kettle")
+    by_its_name = _tool(dcc_world, "gm-session.sh", "move", "Boiler Room").stderr
+    assert '(a room of The Kettle: "The Kettle#Boiler Room", which needs no --exit)' in by_its_name
+    in_full = _tool(dcc_world, "gm-session.sh", "move", "The Kettle#Boiler Room").stderr
+    assert 'gm-location.sh add "The Kettle#Boiler Room"' in in_full and "--exit" not in in_full
 
 
 def test_a_move_to_an_undescribed_place_is_refused(dcc_world):

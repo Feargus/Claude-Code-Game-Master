@@ -437,7 +437,7 @@ def build_parser():
               "background": "..."},
  "look": {"physique": "...", "style": "...", "presence": "..."},
  "personality": {"big_five": "O1 C-1 E1 A0 N1", "demeanor": "...", "voice": "...", "mannerisms": "...",
-                 "tells": "...", "want": "...", "values": "...", "fears": "..."},
+                 "tells": "...", "drive": "...", "values": "...", "fears": "..."},
  "stats": {"attributes": {"STR": 11, "AGI": 14}, "skills": {"Piloting": 4}, "luck": 7,
            "traits": {"<name>": "<what it does>"}},
  "untrained": ["<a common skill they lack>"],

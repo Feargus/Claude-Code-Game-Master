@@ -51,8 +51,8 @@ def test_big_five_is_ocean_with_signed_numbers():
 def test_set_fields_by_flag_and_clear_with_empty():
     sheet = S.blank("npc", "Ro")
     assert S.set_fields(sheet, {"style": "apron, broth steam", "big-five": "o0 c2 e1 a1 n-1",
-                                "want": "to keep the street fed"}) == [
-        "look.style", "personality.big_five", "personality.want"]
+                                "drive": "to keep the street fed"}) == [
+        "look.style", "personality.big_five", "personality.drive"]
     assert sheet["personality"]["big_five"] == "O0 C2 E1 A1 N-1"
     S.set_fields(sheet, {"style": ""})
     assert "look" not in sheet

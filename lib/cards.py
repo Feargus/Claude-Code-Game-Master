@@ -315,7 +315,7 @@ class Cards:
         for label, value in (("voice", personality.get("voice")),
                              ("mannerisms (at any time)", personality.get("mannerisms")),
                              ("tells (only when they lie or hide something)", personality.get("tells")),
-                             ("wants", personality.get("want")),
+                             ("drive", personality.get("drive")),
                              ("fears", personality.get("fears"))):
             if value:
                 lines.append(f"  {label}: {value}")

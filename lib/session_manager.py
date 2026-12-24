@@ -40,15 +40,19 @@ class SessionManager(EntityManager):
         """The key of a place the party may move to. Raises ValueError for a place
         that isn't recorded, or has no description: a place is written to disk
         before it is narrated (gm-location.sh add / describe)."""
+        import sites
         from world_ids import WorldIds
         name = str(location or "").strip()
         cid, error = WorldIds(self.json_ops).resolve_as(name, ("location",))
         if error:
-            raise ValueError(
-                f"{error.rstrip('.')}. A new place is added before the party goes there: "
-                f"bash tools/gm-location.sh add \"{name}\" \"<where it is>\" "
-                f"\"<what it is like, a sentence or two>\" --exit \"<a place on record>\" "
-                f"\"<how one gets there>\", then move.")
+            add = (f"bash tools/gm-location.sh add \"{name}\" \"<where it is>\" "
+                   f"\"<what it is like, a sentence or two>\"")
+            way = ' --exit "<a place on record>" "<how one gets there>"'
+            here = sites.site_of(self.location())
+            room = (f" (a room of {here}: \"{here}#{name}\", which needs no --exit)"
+                    if here and not sites.in_site(name) else "")
+            raise ValueError(f"{error.rstrip('.')}. A new place is added before the party goes there: "
+                             f"{add}{'' if sites.in_site(name) else way}{room}, then move.")
         key = cid.partition(":")[2]
         place = (self.json_ops.load_json("locations.json") or {}).get(key) or {}
         if not str(place.get("description") or "").strip():
@@ -62,15 +66,19 @@ class SessionManager(EntityManager):
         pos = (self.json_ops.load_json(self.campaign_file) or {}).get("player_position") or {}
         return (pos.get("current_location") or "") if isinstance(pos, dict) else ""
 
-    def place_party(self, key: str) -> None:
+    def place_party(self, key: str, together: bool = False) -> None:
         """Put the party at a recorded place, by its key. A new scene starts with only the
-        party (gm-scene.sh enter adds others). A trip there: travel.py."""
+        party (gm-scene.sh enter adds others), or `together` with everyone who was in the
+        scene it left; listeners stay behind. A trip there: travel.py."""
         campaign = self.json_ops.load_json(self.campaign_file) or {}
         before = self.location()
         campaign.setdefault("player_position", {}).update(
             previous_location=before or None, current_location=key)
         if key.lower() != before.lower():
-            campaign["scene"] = {"location": key, "present": []}
+            left = campaign.get("scene") or {}
+            here = str(left.get("location", "")).lower() == before.lower()    # else a stale list
+            campaign["scene"] = {"location": key,
+                                 "present": list(left.get("present") or []) if together and here else []}
         self.json_ops.save_json(self.campaign_file, campaign)
 
     def move_party(self, location: str) -> str:

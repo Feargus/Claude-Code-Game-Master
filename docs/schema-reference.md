@@ -76,7 +76,7 @@ optional: they are filled in when play needs them.
 |---|---|
 | `identity` | `name`, `aliases`, `race`, `role`, `background`, `affiliation`, `factions` |
 | `look` | `physique`, `style`, `presence` |
-| `personality` | `big_five`, `demeanor`, `voice`, `mannerisms`, `tells`, `want`, `values`, `fears` |
+| `personality` | `big_five`, `demeanor`, `voice`, `mannerisms`, `tells`, `drive`, `values`, `fears` |
 | `stats` | `attributes` (nine die sizes: STR, AGI, DFT, VIG, LOG, ITU, NRV, PRS, EMP), `skills`, `traits`, `perks`, and the character's `luck` |
 | `body` | the character: `zones` with their wounds; everyone else: `wounds`, how many take them out. Also `armor`, `cyberware` |
 | `items` | `gear` (worn or within reach), `inventory` (packed away) |
@@ -94,7 +94,7 @@ A kind of enemy has only `identity`, `look`, `stats`, `body` and `items`.
                  "factions": [{"id": "houses"}]},
     "look": {"physique": "male, 50s, broad, a broken nose", "style": "a good coat, worn thin"},
     "personality": {"big_five": "O-1 C2 E0 A1 N0", "voice": "slow and polite",
-                    "mannerisms": "turns his ring", "want": "a quiet door"},
+                    "mannerisms": "turns his ring", "drive": "a quiet life"},
     "stats": {"attributes": {"STR": 14, "default": 11}, "skills": {"Brawling": 3}},
     "body": {"wounds": 3},
     "items": {"gear": [{"name": "cosh", "note": "lead-filled, his father's", "concealed": true}]},

@@ -6,8 +6,9 @@ word, and is filled in when play needs more.
 
 ## The sheet: who they are and how to play them
 
-- **Look and personality:** what others see, the Big Five, a voice, what they want, fear and
-  value. A mere sketch says on its card what it still needs before the character deals with them.
+- **Look and personality:** what others see, the Big Five, a voice, what drives them all their
+  life, what they fear and value. A mere sketch says on its card what it still needs before the
+  character deals with them.
 - **Mannerisms and tells:** a mannerism is a habit that means nothing and shows at any time; a
   tell gives someone away, and shows only when they lie or hide something. Who has which is drawn
   by lot (`drawn` in `lib/sheet.py`), so a habit the player notices can be either.

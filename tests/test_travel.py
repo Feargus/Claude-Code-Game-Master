@@ -239,6 +239,28 @@ def test_what_refuses_a_trip_does_so_before_it_begins(world):
     assert _stands(camp) == before[0]
 
 
+def test_together_the_scene_goes_on_in_the_next_place(world):
+    """Into the next room, or along on a trip: who was in the scene is in it still, also
+    where the trip stops. Listeners stay behind."""
+    ws, camp = world
+    (camp / "npcs.json").write_text(json.dumps({n: {"identity": {"name": n}} for n in ("Tally", "Osk", "Ro")}))
+
+    def scene():
+        return json.loads((camp / "campaign-overview.json").read_text(encoding="utf-8"))["scene"]
+
+    _run("gm-scene.sh", "enter", "Tally", "Osk")
+    ConsequenceManager(ws).add_consequence("The toll man wants a word", trigger_type="on_location", match=STAIR)
+    out = _move(FLOORS, "--takes", "20m", "--together")
+    assert out.startswith(f"[STOPPED] At {STAIR}") and f'move "{FLOORS}" --takes "10m" --together' in out
+    assert scene() == {"location": STAIR, "present": ["Tally", "Osk"]}
+    _run("gm-scene.sh", "leave", "Osk")
+    _run("gm-scene.sh", "listen", "Ro")
+    out = _move(BOOTH, "--together")
+    assert out.startswith(f"[SUCCESS] Moved to {BOOTH} with Tally\n")
+    assert scene() == {"location": BOOTH, "present": ["Tally"]}
+    assert _move(STAIR).startswith(f"[SUCCESS] Moved to {STAIR}\n") and scene()["present"] == []
+
+
 def test_a_cut_goes_there_without_a_trip(world):
     """A new character, a jump in the story: no way, nothing on it, no time."""
     ws, camp = world

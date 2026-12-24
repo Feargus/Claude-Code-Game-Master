@@ -278,7 +278,7 @@ if any part is refused:
 bash tools/gm-session.sh opening <<'EOF'
 {
   "time": "<YYYY-MM-DD HH:MM>",
-  "place": {"name": "<the place>", "position": "<where it is>", "description": "<what it is like>"},
+  "place": {"name": "<the place>", "position": "<where it is>", "description": "<what is there every time one comes, not the moment>"},
   "exits": [{"name": "<a place of the frame>", "path": "<how one gets there>"},
             {"name": "<what you can see>", "position": "<where it is>", "path": "<how one gets there>",
              "description": "<what it is like, a sentence or two>", "aliases": ["<short name>"]},
@@ -315,7 +315,7 @@ and facts, and the place's card lists it.
 
 **Give every NPC on the stage a look and a personality** in the opening (the PC gets
 theirs at `/create-character`): `physique`, `style`, `presence`, `big_five` and `voice`
-(`CLAUDE.md`, "An NPC's or the player's sheet fields", says what goes into each); `want` and
+(`CLAUDE.md`, "An NPC's or the player's sheet fields", says what goes into each); `drive` and
 `fears` too if you know them. Ground them in the bible. Leave out `mannerisms` and `tells`:
 they are drawn by lot, and the cards say who has which.
 Only the people on this stage: the rest get theirs when they walk on
