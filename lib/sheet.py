@@ -33,6 +33,7 @@ The places a sheet lives: the player in character.json, NPCs in npcs.json and
 mobs in mobs.json (both keyed by name; identity.name is the same name).
 """
 
+import argparse
 import random
 import re
 import sys
@@ -352,7 +353,7 @@ def from_npc(npc: dict[str, Any]) -> dict[str, Any]:
 # ---------- editing: the text fields every `set` command takes ----------
 
 # command-line flag -> (section, field). Used by gm-player.sh set and gm-npc.sh
-# create/set, so both take the same flags.
+# create/set, so both take the same flags (create all but HABITS).
 TEXT_FIELDS = {
     "race": ("identity", "race"), "role": ("identity", "role"),
     "background": ("identity", "background"), "affiliation": ("identity", "affiliation"),
@@ -381,11 +382,21 @@ FIELD_HELP = {
 }
 
 
-def add_field_flags(parser) -> None:
-    """--race, --physique, --big-five ... on a tool's parser (cli_output.Parser)."""
+def add_field_flags(parser, habits: bool = True) -> None:
+    """--race, --physique, --big-five ... on a tool's parser (cli_output.Parser). Without
+    `habits` the help leaves out HABITS, and habits_given says why one can't be given."""
     group = parser.add_options("[--<field> <text>]...", 'Fields of the sheet ("" clears one):')
     for flag, (_, field) in TEXT_FIELDS.items():
-        group.add_argument(f"--{flag}", dest=f"field_{field}", metavar="text", help=FIELD_HELP[flag])
+        known = habits or flag not in HABITS
+        group.add_argument(f"--{flag}", dest=f"field_{field}", metavar="text",
+                           help=FIELD_HELP[flag] if known else argparse.SUPPRESS)
+
+
+def habits_given(fields: dict[str, str]) -> str:
+    """What is wrong when a new NPC comes with a mannerism or a tell; '' if nothing."""
+    given = " and ".join(f"--{habit}" for habit in HABITS if habit in fields)
+    return given and (f"A lot decides who has a mannerism and who a tell: create them without {given}. "
+                      f"Their card says which they have, with the command that adds it.")
 
 
 def fields_from_args(args) -> dict[str, str]:

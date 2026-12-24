@@ -250,8 +250,8 @@ class Parser(argparse.ArgumentParser):
             apart = {id(a) for g in groups for a in g._group_actions}
             blocks = [self.format_usage().rstrip(), _fill(self.description or "")]
             blocks += ["\n".join(_explained(a) for a in self._shown() if id(a) not in apart)]
-            blocks += ["\n".join([_fill(g.title), *(_explained(a) for a in g._group_actions)])
-                       for g in groups]
+            blocks += ["\n".join([_fill(g.title), *(_explained(a) for a in g._group_actions
+                                                    if a.help != argparse.SUPPRESS)]) for g in groups]
             last = ""
         blocks += [_fill(self.epilog or ""), _fill(last)]
         return "\n\n".join(b for b in blocks if b) + "\n"

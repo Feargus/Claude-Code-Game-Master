@@ -491,7 +491,7 @@ def build_parser():
     p.add_argument('--secret-faction', action='append', default=[], dest='secret_factions', metavar="faction",
                    help="a faction they belong to in secret: only its members know")
     p.add_argument('--another', action='store_true', help="someone else, though they read like an NPC on record")
-    sheet_mod.add_field_flags(p)
+    sheet_mod.add_field_flags(p, habits=False)
     p = sub.add_parser('set', help="fill in or change fields of the sheet")
     p.add_argument('name', help="who")
     sheet_mod.add_field_flags(p)
@@ -581,10 +581,13 @@ def main():
                   f"and rolls find people only by a name they know. Never a family name "
                   f"others share. If there is none: --no-alias.", file=sys.stderr)
             sys.exit(1)
+        fields = sheet_mod.fields_from_args(args)
+        if refusal := sheet_mod.habits_given(fields):
+            print(f"[ERROR] {refusal}", file=sys.stderr)
+            sys.exit(1)
         joins = _faction_ids(manager, args.faction, args.secret_factions)   # checked first
         if not manager.create_npc(args.name, args.role, args.attitude, locations=args.locations,
-                                  nowhere=args.nowhere, aliases=args.aliases,
-                                  fields=sheet_mod.fields_from_args(args),
+                                  nowhere=args.nowhere, aliases=args.aliases, fields=fields,
                                   another=args.another):
             sys.exit(1)
         _join(manager, args.name, joins)

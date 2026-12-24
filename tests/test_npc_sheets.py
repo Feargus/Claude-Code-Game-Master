@@ -2,6 +2,7 @@
 regard the player is a fact they hold; the brief's scene plays them from their sheet."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -170,6 +171,24 @@ def test_who_has_a_mannerism_or_a_tell_is_drawn_by_lot():
     assert set(lots) == {(), ("mannerisms",), ("tells",), ("mannerisms", "tells")}
     assert all(200 < n < 300 for n in lots.values())
     assert drawn("Ruth Okonedo") == drawn("Ruth Okonedo")
+
+
+def test_a_new_npc_comes_without_the_habits_the_lot_decides(world):
+    """The help of `create` doesn't offer them, and one given all the same is refused with
+    the reason; `set` takes them, once the card has said who has which."""
+    ws, camp = world
+
+    def npc(*words):
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "npc_manager.py"), *words],
+                              capture_output=True, text=True, env={**os.environ, "GM_WORLD_STATE_BASE": ws})
+
+    assert "--voice" in npc("create", "--help").stdout and "--tells" not in npc("create", "--help").stdout
+    refused = npc("create", "Tod", "a cook", "--nowhere", "--voice", "hoarse", "--tells", "stops chewing")
+    assert refused.returncode == 1 and "A lot decides" in refused.stderr and "without --tells" in refused.stderr
+    assert _npcs(camp) == {}
+    assert npc("create", "Tod", "a cook", "--nowhere", "--voice", "hoarse").returncode == 0
+    assert npc("set", "Tod", "--tells", "stops chewing").returncode == 0
+    assert _npcs(camp)["Tod"]["personality"] == {"voice": "hoarse", "tells": "stops chewing"}
 
 
 def test_the_card_asks_for_what_the_lot_gave_and_shows_when_each_is_seen(world):
