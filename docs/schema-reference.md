@@ -83,7 +83,7 @@ optional: they are filled in when play needs them.
 | `possessions` | `credits`, `vehicles`, `lodging`, `stashes` |
 | `places` | `usual`: where an NPC is usually found |
 | `progress` | `level`, `xp`, `practice` |
-| `status` | `state` (alive or dead), `cause`, `died_at`, `died_game_time`, `conditions`, `party_member`, `former_player_character` |
+| `status` | `state` (alive or dead), `cause`, `died_at`, `died_game_time`, `death_fact` (the id of the fact that records it), `conditions`, `party_member`, `former_player_character` |
 
 A kind of enemy has only `identity`, `look`, `stats`, `body` and `items`.
 

@@ -89,6 +89,26 @@ def _skills(given: dict[str, Any], untrained: list[str], campaign_dir=None) -> d
     return skills
 
 
+def _answers_from(npc: dict[str, Any]) -> dict[str, Any]:
+    """A canon NPC's sheet as an interview's answers. An NPC's numbers name the rest with
+    `default`, and a skill can be negative; a character's sheet lists all nine
+    attributes, and a skill they lack is left off it."""
+    data = sheet_mod.from_npc(npc)
+    stats = data.get("stats")
+    if not stats:
+        return data
+    attributes = dict(stats.get("attributes") or {})
+    if "default" in attributes:
+        rest = attributes.pop("default")
+        attributes = {a: attributes.get(a, rest) for a in ATTRIBUTES}
+    skills = dict(stats.get("skills") or {})
+    skills = {**dict.fromkeys(common_skills(), skills.pop("default", 0)), **skills}
+    data["stats"] = {**stats, "attributes": attributes,
+                     "skills": {name: value for name, value in skills.items() if value >= 0}}
+    data["untrained"] = [name for name in common_skills() if skills[name] < 0]
+    return data
+
+
 def _named(given: Any, what: str) -> dict[str, str]:
     """Traits and perks: {"name": "what it does"}."""
     if not given:
@@ -189,8 +209,10 @@ class CharacterCreator(EntityManager):
             if not resolved:
                 return {"success": False, "error": f'no NPC named "{canon}" in this campaign'}
             npc = (self.json_ops.load_json("npcs.json") or {})[resolved]
-            data = sheet_mod.merge(sheet_mod.from_npc(npc), data)
+            data = sheet_mod.merge(_answers_from(npc), data)
             data["identity"]["name"] = resolved
+            learned = (data.get("stats") or {}).get("skills") or {}      # the interview's win
+            data["untrained"] = [n for n in data.get("untrained") or [] if n not in learned]
 
         try:
             character, warnings = build_character(data, self.campaign_dir)

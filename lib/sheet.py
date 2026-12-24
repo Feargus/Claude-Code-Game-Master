@@ -65,7 +65,7 @@ SECTIONS: dict[str, dict[str, str]] = {
     "places": {"usual": LIST},
     "progress": {"level": INT, "xp": INT, "practice": DICT},
     "status": {"state": TEXT, "cause": TEXT, "died_at": TEXT, "died_game_time": TEXT,
-               "conditions": LIST, "party_member": BOOL,
+               "death_fact": TEXT, "conditions": LIST, "party_member": BOOL,
                "former_player_character": BOOL},
 }
 
