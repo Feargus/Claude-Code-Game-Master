@@ -76,14 +76,14 @@ optional: they are filled in when play needs them.
 |---|---|
 | `identity` | `name`, `aliases`, `race`, `role`, `background`, `affiliation`, `factions` |
 | `look` | `physique`, `style`, `presence` |
-| `personality` | `big_five`, `demeanor`, `voice`, `mannerisms`, `tells`, `want`, `need`, `values`, `fears` |
+| `personality` | `big_five`, `demeanor`, `voice`, `mannerisms`, `tells`, `want`, `values`, `fears` |
 | `stats` | `attributes` (nine die sizes: STR, AGI, DFT, VIG, LOG, ITU, NRV, PRS, EMP), `skills`, `traits`, `perks`, and the character's `luck` |
 | `body` | the character: `zones` with their wounds; everyone else: `wounds`, how many take them out. Also `armor`, `cyberware` |
 | `items` | `gear` (worn or within reach), `inventory` (packed away) |
 | `possessions` | `credits`, `vehicles`, `lodging`, `stashes` |
 | `places` | `usual`: where an NPC is usually found |
 | `progress` | `level`, `xp`, `practice` |
-| `status` | `state` (alive or dead), `cause`, `died_at`, `died_game_time`, `conditions`, `goal`, `party_member`, `former_player_character` |
+| `status` | `state` (alive or dead), `cause`, `died_at`, `died_game_time`, `conditions`, `party_member`, `former_player_character` |
 
 A kind of enemy has only `identity`, `look`, `stats`, `body` and `items`.
 

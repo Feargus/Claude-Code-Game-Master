@@ -316,12 +316,10 @@ class Cards:
                              ("mannerisms (at any time)", personality.get("mannerisms")),
                              ("tells (only when they lie or hide something)", personality.get("tells")),
                              ("wants", personality.get("want")),
-                             ("goal", status.get("goal")),
                              ("fears", personality.get("fears"))):
             if value:
                 lines.append(f"  {label}: {value}")
-        for label, value in (("needs", personality.get("need")),
-                             ("values", personality.get("values")),
+        for label, value in (("values", personality.get("values")),
                              ("affiliation", identity.get("affiliation"))):
             if value:
                 lines.append(f"  {label}: {value}")

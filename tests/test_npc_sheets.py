@@ -69,12 +69,12 @@ def test_set_items_party_and_show(world, capsys):
     ws, camp = world
     manager = NPCManager(ws)
     manager.create_npc("Tod", "a mechanic", nowhere=True)
-    assert manager.set_fields("tod", {"tells": "wipes his hands when he lies", "goal": "get out"})
+    assert manager.set_fields("tod", {"tells": "wipes his hands when he lies"})
     assert manager.item("Tod", "add", "gear", "torque wrench: on loan from Ruth")
     assert manager.item("Tod", "add", "inventory", "a chip", concealed=False)
     assert manager.set_party("Tod", True)
     sheet = _npcs(camp)["Tod"]
-    assert sheet["status"] == {"goal": "get out", "party_member": True}
+    assert sheet["status"] == {"party_member": True}
     assert sheet["items"] == {"gear": [{"name": "torque wrench", "note": "on loan from Ruth"}],
                               "inventory": [{"name": "a chip"}]}
     assert not manager.item("Tod", "add", "gear", "torque wrench (on loan from Ruth)")
@@ -93,7 +93,7 @@ def test_the_brief_plays_people_from_their_sheets(world):
     manager.create_npc("Tod", "a mechanic", locations=["The Pens"],
                        fields={"big-five": "O1 C2 E-1 A1 N0", "demeanor": "patient",
                                "physique": "stooped, oil to the elbows", "voice": "dry",
-                               "want": "a way out", "need": "to forgive himself"})
+                               "want": "a way out"})
     manager.item("Tod", "add", "gear", "wrench")
     manager.item("Tod", "add", "gear", "shiv", concealed=True)
     overview = json.loads((camp / "campaign-overview.json").read_text())
@@ -105,7 +105,6 @@ def test_the_brief_plays_people_from_their_sheets(world):
     assert "Tod (a mechanic; Big Five O1 C2 E-1 A1 N0; patient):" in people
     assert "  look: stooped, oil to the elbows" in people and "  wants: a way out" in people
     assert "  gear: wrench" in people and "shiv" not in people          # concealed
-    assert "  needs: to forgive himself" in people                     # the card shows all (no --full)
     assert "\ngear: pipe\n" in brief[brief.index("--- CHARACTER"):]             # the sheet in full
 
 
@@ -140,11 +139,11 @@ def test_a_person_can_start_as_a_sketch(world):
     ws, camp = world
     manager = NPCManager(ws)
     assert not manager.create_npc("Ruth Okonedo")              # who is she?
-    assert manager.create_npc("Ruth Okonedo", fields={"goal": "pass the ones others would fail"},
+    assert manager.create_npc("Ruth Okonedo", fields={"background": "passed the ones others would fail"},
                               aliases=["Ruth"])
     sheet = manager._npcs()["Ruth Okonedo"]
     assert "personality" not in sheet and "look" not in sheet
-    assert sheet["status"] == {"goal": "pass the ones others would fail"}
+    assert sheet["identity"]["background"] == "passed the ones others would fail"
     todo = 'gm-npc.sh set "Ruth Okonedo" --physique "..." --voice'    # there and on her card
     card = "\n".join(Cards(manager.json_ops).npc_card("Ruth Okonedo"))
     assert "only a sketch" in card and todo in card and todo in manager.show("Ruth Okonedo")

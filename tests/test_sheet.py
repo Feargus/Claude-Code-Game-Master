@@ -51,8 +51,8 @@ def test_big_five_is_ocean_with_signed_numbers():
 def test_set_fields_by_flag_and_clear_with_empty():
     sheet = S.blank("npc", "Ro")
     assert S.set_fields(sheet, {"style": "apron, broth steam", "big-five": "o0 c2 e1 a1 n-1",
-                                "goal": "keep the street fed"}) == [
-        "look.style", "personality.big_five", "status.goal"]
+                                "want": "to keep the street fed"}) == [
+        "look.style", "personality.big_five", "personality.want"]
     assert sheet["personality"]["big_five"] == "O0 C2 E1 A1 N-1"
     S.set_fields(sheet, {"style": ""})
     assert "look" not in sheet
@@ -80,7 +80,7 @@ def test_a_player_becomes_an_npc_and_an_npc_a_player():
     assert "luck" not in npc["stats"] and npc["status"]["former_player_character"] is True
     assert npc["body"]["wounds"] == 3 and "luck" in player["stats"]      # the original is untouched
     base = S.from_npc({"identity": {"name": "Tod"}, "look": {"style": "oil"},
-                       "places": {"usual": ["The Pens"]}, "status": {"goal": "x"}})
+                       "places": {"usual": ["The Pens"]}, "status": {"party_member": True}})
     assert set(base) == {"identity", "look"}
 
 

@@ -8,7 +8,7 @@ they can rely on the structure.
 
     identity     name, aliases, race, role, background, affiliation, factions (memberships)
     look         physique, style, presence
-    personality  big_five, demeanor, voice, mannerisms, tells, want, need, values, fears
+    personality  big_five, demeanor, voice, mannerisms, tells, want, values, fears
     stats        attributes, skills, traits, perks, luck (the player only); the world's
                  own rules (Bleed and the like) are kept apart: world_rules.py
     body         the player: zones, armor, cyberware
@@ -19,8 +19,7 @@ they can rely on the structure.
     places       NPCs: usual (where they are usually found)
     progress     the player: level, xp, practice
     status       state (alive or dead), cause, died_at, died_game_time, conditions,
-                 goal (what they're after right now), party_member,
-                 former_player_character
+                 party_member, former_player_character
 
 What a person knows, feels, has done and hides is not on the sheet: those are
 facts (`gm-note.sh`).
@@ -56,7 +55,7 @@ SECTIONS: dict[str, dict[str, str]] = {
                  "factions": LIST},          # memberships: [{"id": "lull", "secret": true}] (factions.py)
     "look": {"physique": TEXT, "style": TEXT, "presence": TEXT},
     "personality": {"big_five": TEXT, "demeanor": TEXT, "voice": TEXT, "mannerisms": TEXT,
-                    "tells": TEXT, "want": TEXT, "need": TEXT, "values": TEXT, "fears": TEXT},
+                    "tells": TEXT, "want": TEXT, "values": TEXT, "fears": TEXT},
     "stats": {"attributes": DICT, "skills": DICT, "traits": DICT, "perks": DICT,
               "luck": DICT},
     "body": {"zones": DICT, "wounds": INT, "armor": LIST, "cyberware": LIST},
@@ -65,7 +64,7 @@ SECTIONS: dict[str, dict[str, str]] = {
     "places": {"usual": LIST},
     "progress": {"level": INT, "xp": INT, "practice": DICT},
     "status": {"state": TEXT, "cause": TEXT, "died_at": TEXT, "died_game_time": TEXT,
-               "conditions": LIST, "goal": TEXT, "party_member": BOOL,
+               "conditions": LIST, "party_member": BOOL,
                "former_player_character": BOOL},
 }
 
@@ -359,9 +358,8 @@ TEXT_FIELDS = {
     "big-five": ("personality", "big_five"), "demeanor": ("personality", "demeanor"),
     "voice": ("personality", "voice"), "mannerisms": ("personality", "mannerisms"),
     "tells": ("personality", "tells"),
-    "want": ("personality", "want"), "need": ("personality", "need"),
-    "values": ("personality", "values"), "fears": ("personality", "fears"),
-    "goal": ("status", "goal"),
+    "want": ("personality", "want"), "values": ("personality", "values"),
+    "fears": ("personality", "fears"),
 }
 
 
@@ -375,9 +373,7 @@ FIELD_HELP = {
     "mannerisms": "personality: a habit that means nothing and shows at any time",
     "tells": "personality: what gives them away when they lie or hide something",
     "want": "personality: what they want",
-    "need": "personality: what they need, known to them or not",
     "values": "personality: what they hold to", "fears": "personality: what they are afraid of",
-    "goal": "what they are after now",
 }
 
 

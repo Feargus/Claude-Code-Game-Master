@@ -78,7 +78,7 @@ class NPCManager(EntityManager):
         """Create an NPC sheet. Returns True on success, False on failure (printed).
 
         A sheet can start as a sketch: a name and any few fields (a role, a
-        goal, a fear), filled in when play needs the person. At least one field
+        fear), filled in when play needs the person. At least one field
         is needed, so the record says who they are.
 
         `role`: who they are in a few words. `attitude`: their attitude towards
@@ -88,7 +88,7 @@ class NPCManager(EntityManager):
         where they are usually found (known places), if anywhere; `nowhere` says
         so explicitly. `aliases`: shorter names the story will use, each checked.
         `fields`: any further text fields by flag name (sheet.TEXT_FIELDS), e.g.
-        a goal, a fear, a look, the Big Five. A name close to an existing NPC's
+        a fear, a look, the Big Five. A name close to an existing NPC's
         (world_ids.close_names) is refused unless `another` says it is someone else.
         """
         from world_ids import WorldIds, close_name_refusal
@@ -119,9 +119,9 @@ class NPCManager(EntityManager):
             sheet["places"] = {"usual": places}
             sheet_mod.check(sheet, "npc")
             if not any(sheet.get(sec) for sec in ("look", "personality")) and \
-                    set(sheet["identity"]) <= {"name", "aliases"} and not sheet.get("status"):
+                    set(sheet["identity"]) <= {"name", "aliases"}:
                 errors.append(f"Say who {name} is in at least one field: a role (\"a fixer\"), "
-                              f"or e.g. --goal, --fears, --background, --physique.")
+                              f"or e.g. --fears, --background, --physique.")
         except sheet_mod.SheetError as problem:
             errors.append(str(problem))
         if not errors and not another:            # someone like this exists (recall.py)
@@ -470,7 +470,7 @@ def build_parser():
     sub = parser.add_subparsers(dest='action')
     p = sub.add_parser(
         'create', help="a new NPC; a name and one field are enough",
-        description="A new NPC. A name and one field are enough (a role, a goal, a fear): a sketch, "
+        description="A new NPC. A name and one field are enough (a role, a fear): a sketch, "
                     "filled in when play needs it.",
         notes='gm-npc.sh create "Mother Sable" "runs the ferry" "fond, wary" --location "The Quay" '
               "--alias Sable")

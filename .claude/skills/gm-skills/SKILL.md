@@ -180,7 +180,7 @@ A failed roll never means that nothing happens. **The goal is denied, and the co
 | | −1 to −10 | −11 to −20 | Below −20 |
 |---|---|---|---|
 | **Physical** | A named cost: position lost, footing, noise made, a tool or supply spent. Further down, a resource spent and attention drawn. | Minor harm. | Real harm. With lethal, telegraphed stakes, this can be a death-gate hit. Reserve that for earned, signposted danger. |
-| **Social** | Refused, and their attitude shifts or a bystander notices. Further down, attitude turns negative and a concrete price is paid: a favor burned, a term worsened, something taken. | They act against you. How that looks comes from the NPC's own goals and power, and sometimes it's ugly. | Hostile, and word spreads. |
+| **Social** | Refused, and their attitude shifts or a bystander notices. Further down, attitude turns negative and a concrete price is paid: a favor burned, a term worsened, something taken. | They act against you. How that looks comes from what the NPC wants and can do, and sometimes it's ugly. | Hostile, and word spreads. |
 | **Information** | Partial and misleading in a way that matters. Further down, nothing usable, and the asking costs: time burned, a lead gone cold, an opportunity closed while you dug. | A wrong conclusion believed true. | It triggers a ward or alerts whoever owns the secret. |
 
 - Failed lockpick? The pick breaks inside. Now you need the key or a louder way.
@@ -191,7 +191,7 @@ What goes wrong leaves a new situation, with a choice in it. What goes on from t
 
 **The same try doesn't come again for free.** The roll reopens when the situation really changes: new leverage, new information, another approach, or a price paid. A softer ask is the same ask, and a door the fiction leaves open has its price.
 
-**A refusal spends what was on the table.** If the player was bargaining for lives, cargo, passage or mercy, this is where it is lost, not later. Record the person's new attitude, and a changed aim (`gm-npc.sh set "<name>" --goal "..."`), so that refusals add up as wins do.
+**A refusal spends what was on the table.** If the player was bargaining for lives, cargo, passage or mercy, this is where it is lost, not later. Record the person's new attitude, so that refusals add up as wins do.
 
 **A failed information roll misreads the world; it never changes it.** Investigation, Awareness, Insight, Tactics and every other roll that reads a situation work on what is already true. Failure means missing it, getting part of it, or believing something wrong about it, never a new fact that makes the world harder than it was. If something the roll could reveal isn't decided yet, decide it before rolling (with the stakes), and record it then: the truth as a fact (`--secret` if nobody knows it yet), the misreading as a version of it the character holds (`--holders player --truth wrong --version-of <id>`). Example of what not to do: a failed Tactics roll against a war-machine, after which the machine gains a hidden coolant reserve so that the plan fails.
 

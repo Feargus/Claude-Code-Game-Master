@@ -148,7 +148,7 @@ Load `gm-factions` and play a full turn: `gm-faction.sh turn`, with one action f
 
 ### The people
 
-Then propose a few SMALL developments grounded in the plots, clocks, consequences and NPC goals. Each development is something that **has happened** off-screen, so it is always a fact. If it also sets something in motion, add a consequence with a real trigger (who or where it waits for), and/or a clock for a time limit. What is only going to happen, with nothing that has happened behind it yet (the Board raises its toll next week), is no development: add it after the tick with `gm-consequence.sh add`, with `--fact` to commit to the fact it will be:
+Then propose a few SMALL developments grounded in the plots, clocks, consequences and what people want. Each development is something that **has happened** off-screen, so it is always a fact. If it also sets something in motion, add a consequence with a real trigger (who or where it waits for), and/or a clock for a time limit. What is only going to happen, with nothing that has happened behind it yet (the Board raises its toll next week), is no development: add it after the tick with `gm-consequence.sh add`, with `--fact` to commit to the fact it will be:
 
 ```bash
 bash tools/gm-session.sh world-tick <<'EOF'
