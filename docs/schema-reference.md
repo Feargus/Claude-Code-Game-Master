@@ -257,7 +257,8 @@ What waits to happen (`lib/consequence_manager.py`, `gm-consequence.sh`). How it
       ]
     }
   ],
-  "resolved": [   (played out: as above, with "resolved": "ISO timestamp")
+  "resolved": [   (played out, or without "fired": dropped while it waited; as above, with
+                   "resolved": "ISO timestamp")
   ],
 
   "removed": [   (waiting consequences removed with their clock: gm-clock.sh remove)

@@ -1090,7 +1090,7 @@ Examples:
     p.add_argument("id", help="the consequence (c12)")
     p.add_argument("--by", dest="by_fact", metavar="fact id", help="the recorded fact that it waited for")
     p.add_argument("--reason", metavar="text", help="or what happened")
-    p = sub.add_parser("resolve", help="it has fired and been played out")
+    p = sub.add_parser("resolve", help="it has fired and been played out, or nothing brings it about any more")
     p.add_argument("id", help="the consequence")
     p = sub.add_parser("rearm", help="it has fired and waits again: the moment was wrong, or it may recur")
     p.add_argument("id", help="the consequence")
