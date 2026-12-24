@@ -259,9 +259,10 @@ def suggest_for_plot(notes, plot_key: str, limit: int = 3) -> list[dict]:
 SAME_MEANING = 0.70     # measured: a person re-described scored 0.63-0.74 against the
                         # original; different people at most 0.67, typically 0.37. Watch for
                         # doubles that get through.
-SAME_SITE_MEANING = 0.75  # measured: the rooms of one site, plainly different, 0.62-0.72 against
-                          # each other (they share where they are and what they are like); a
-                          # first guess above them
+SAME_SITE_MEANING = 0.80  # measured: the rooms of one site, plainly different, up to 0.79 against
+                          # each other (they share where they are and what they are like). A room
+                          # described again in other words scored 0.59-0.81, so few of those are
+                          # caught; a close name still is (world_ids.close_names).
 
 
 def close_in_meaning(json_ops, kind: str, text: str, among=None, needed=None):

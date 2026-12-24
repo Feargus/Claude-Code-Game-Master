@@ -35,8 +35,9 @@ question: "have we met a clown?" finds "Pagliacci took off his makeup and wept".
 - **Suggestions:** `gm-plot.sh add` lists the recorded facts closest to the new plot; once
   play has begun, `gm-npc.sh create` and `gm-location.sh add` refuse a record that reads like
   an existing one (similarity 0.70 or more; a person re-described scored 0.63 to 0.74,
-  different people at most 0.65; a room of a site against the other rooms of its site 0.75,
-  since they share where they are and what they are like) unless `--another` is given.
+  different people at most 0.65; a room of a site against the other rooms of its site 0.80,
+  since they share where they are and what they are like, and plainly different ones score
+  up to 0.79) unless `--another` is given.
 - **The check as a fact is recorded** (`lib/recall_notes.py`): the new fact is compared
   with the `on_fact` triggers (0.65: each consequence it may trigger, with the command to
   fire it; nothing fires by itself), the open plots (0.45, clearly the best), the people
