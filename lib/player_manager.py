@@ -20,6 +20,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sheet as sheet_mod
 from entity_manager import EntityManager
 
+OWNED = {"lodging": "where they live", "vehicles": "what they drive or fly",
+         "stashes": "a place where they keep things, and what lies there"}
+
 
 class PlayerManager(EntityManager):
     """The active campaign's player character."""
@@ -77,16 +80,20 @@ class PlayerManager(EntityManager):
 
     # ---------- fields ----------
 
-    def set_fields(self, values: dict[str, str]) -> dict[str, Any]:
-        """Text fields of the sheet (identity, look, personality), by flag name."""
+    def set_fields(self, values: dict[str, str], owned: dict[str, list[str]] | None = None) -> dict[str, Any]:
+        """Text fields of the sheet (identity, look, personality), by flag name, and what they
+        own without carrying it (`owned`: OWNED), each as its whole new list."""
         char = self._sheet()
         if not char:
             return {'success': False}
-        if not values:
+        if not values and not owned:
             return self._refuse("Give at least one field, e.g. --style \"...\" "
-                                f"(fields: {', '.join(sheet_mod.TEXT_FIELDS)}).")
+                                f"(fields: {', '.join([*sheet_mod.TEXT_FIELDS, *OWNED])}).")
         try:
-            changed = sheet_mod.set_fields(char, values)
+            changed = sheet_mod.set_fields(char, values) if values else []
+            for field, things in (owned or {}).items():
+                sheet_mod.section(char, "possessions")[field] = [t for t in map(str.strip, things) if t]
+                changed.append(field)
             sheet_mod.check(char, "player")
         except sheet_mod.SheetError as error:
             return self._refuse(str(error))
@@ -455,8 +462,12 @@ EOF""")
     p.add_argument('--replace', action='store_true',
                    help="they take the story over from the character before, whose sheet goes to fallen/")
     sub.add_parser('show', help="the whole sheet")
-    p = sub.add_parser('set', help="fill in or change fields of the sheet")
+    p = sub.add_parser('set', help="fill in or change fields of the sheet, or where they live")
     sheet_mod.add_field_flags(p)
+    group = p.add_options("[--lodging <text>]... [--vehicles <text>]... [--stashes <text>]...",
+                          'What they own without carrying it, all of it anew, an option for each ("" for nothing):')
+    for flag, what in OWNED.items():
+        group.add_argument(f'--{flag}', action='append', metavar="text", help=what)
     p = sub.add_parser('alias', help="shorter names the story uses for them")
     p.add_argument('aliases', nargs='*', metavar="name", help="each to add")
     p.add_argument('--remove', action='append', metavar="name", default=[], help="one to take off")
@@ -533,7 +544,8 @@ def main():
         print(text)
         return
     if args.action == 'set':
-        result = manager.set_fields(sheet_mod.fields_from_args(args))
+        result = manager.set_fields(sheet_mod.fields_from_args(args),
+                                    {field: getattr(args, field) for field in OWNED if getattr(args, field) is not None})
     elif args.action == 'alias':
         result = manager.change_aliases(args.aliases, args.remove)
     elif args.action == 'xp':

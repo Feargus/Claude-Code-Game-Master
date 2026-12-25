@@ -184,7 +184,8 @@ class Brief:
 
     def _belongings(self, belongs, more_hint: str, unplotted: bool = False) -> list[str]:
         """The lines under one plot: its clocks, the consequences waiting for a
-        recorded fact, and what the character doesn't know of it, what fits the scene first.
+        recorded fact, and what the character doesn't know of it: what fits the scene first,
+        and last what only the dead knew, which can still come out (a letter, their room).
         `belongs(plots)` says whether a record with that `plots` list is in it."""
         lines = []
         clocks = {n: c for n, c in (self.json_ops.load_json("threat-clocks.json") or {}).items()
@@ -206,6 +207,7 @@ class Brief:
         unknown = self._scene().rank([f for f in self._facts_newest_first()
                                       if self._unknown_to_character(f)
                                       and belongs(f.get("plots") or [])])
+        unknown.sort(key=lambda f: bool(f["holders"]) and not self._living(f["holders"]))
         if unknown:
             lines.append(f"  {self._character_name()} doesn't know:")
             for f in unknown[:self.SECRETS_PER_PLOT]:
@@ -249,16 +251,25 @@ class Brief:
         return (isinstance(holders, list) and not {"player", "public"} & set(holders)
                 and not fact_file.is_state(f))
 
+    def _living(self, holders: list[str]) -> list[str]:
+        """The holders who are alive; a faction, the street and everyone always are."""
+        from entity_manager import is_dead
+        npcs = self.json_ops.load_json("npcs.json") or {}
+        return [h for h in holders if not (h.startswith("npc:") and is_dead(npcs.get(h[4:]) or {}))]
+
     def _fact_line(self, f: dict) -> str:
-        """`fN <text>` with who knows it when only others do; marks it printed."""
+        """`fN <text>` with who knows it when only others do (of the living, if one is); marks
+        it printed."""
         self.shown_ids.add(f.get("id"))
         self.shown_texts.append(f.get("fact", ""))
         text = fact_text(f, self._character_name()).replace("[HIDDEN FROM PLAYER] ", "")
         holders = f.get("holders")
         if self._unknown_to_character(f) and holders:
             from world_rules import holder_name
-            names = [holder_name(self.json_ops, h) for h in holders]
-            text += f" ({', '.join(names)} {'knows' if len(names) == 1 else 'know'})"
+            living = self._living(holders)
+            names = [holder_name(self.json_ops, h) for h in living or holders]
+            verb = ("knows" if len(names) == 1 else "know") if living else "knew, dead"
+            text += f" ({', '.join(names)} {verb})"
         return f"{f.get('id')} {text}"
 
     def _scene(self):

@@ -20,7 +20,8 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
   stands (its one sentence), whose goal it is, its sketches (named, not built), its clocks,
   its consequences waiting for a recorded fact (`on_fact`; the scripts fire the others
   themselves and print them then), and **what the character doesn't know of it**: secrets
-  and facts only others hold, up to five, newest first, each with who knows it, then the
+  and facts only others hold, up to five, those that fit the scene best first and what only the
+  dead knew last, each with who knows it, then the
   `gm-note.sh find --plot … --hidden` for the rest. What the character knows is not listed
   per plot: the plot's sentence says it, and LATEST shows what just happened. The secrets
   are what the GM must not forget, and can't search for without knowing they exist.

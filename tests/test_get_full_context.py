@@ -87,3 +87,21 @@ def test_the_brief_cuts_only_the_hidden_facts_of_a_plot(tmp_path):
     assert "term-14" in ctx
     assert all(f"c{i:02d} waits for: later.\n    Then: event {i}." in ctx for i in range(12))
     assert "Night kept the ledger." in ctx and "Dawn closed it." not in ctx
+
+
+def test_what_only_the_dead_knew_comes_last(tithonus):
+    """It can still come out (a letter, a search of their room), so it stays on the list, but
+    not in the place of what somebody alive knows. In the fixture Sergeant Kaine is dead."""
+    from lib.note_manager import NoteManager
+    notes = NoteManager(tithonus)
+
+    def of_the_plot() -> str:
+        return _context(tithonus).partition("Bank Eleven (")[2].partition("--- IN NO PLOT")[0]
+    known = {"holders": ["npc:Sergeant Idris Kaine"], "plots": ["Bank Eleven"], "check": False}
+    key = notes.add_fact("Kaine left a key in the Tank Hall of the Helix Wards.", **known)
+    assert f"{key} Kaine left a key in the Tank Hall of the Helix Wards. (Sergeant Idris Kaine knew, dead)" in of_the_plot()
+    shared = notes.add_fact("The key fits bank eleven.", **{**known, "holders": ["npc:Sergeant Idris Kaine", "npc:Marta Quill"]})
+    assert f"{shared} The key fits bank eleven. (Marta Quill knows)" in of_the_plot()
+    for n in range(5):
+        notes.add_fact(f"Marta Quill signed for bearing number {n}.", **{**known, "holders": ["npc:Marta Quill"]})
+    assert key not in of_the_plot()

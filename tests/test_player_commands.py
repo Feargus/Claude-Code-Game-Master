@@ -68,3 +68,16 @@ def test_loot_and_items_take_a_short_name_and_a_note(tithonus):
     refused = _run(tithonus, "gm-player.sh", "loot", "--items", "Lighter", "a chip (Kuroda-Brandt, encrypted)")
     assert refused.returncode == 1 and "name is short" in refused.stderr
     assert _sheet(tithonus) == sheet
+
+
+def test_the_character_moves_house(tithonus):
+    """What they own without carrying it: each option one thing, and given again the list is new."""
+    before = _credits(tithonus)
+    assert _run(tithonus, "gm-player.sh", "set", "--lodging", "a room above the Air Bank").returncode == 0
+    _run(tithonus, "gm-player.sh", "set", "--stashes", "a locker on Deck Five: spare tools", "--stashes", "Yusra's back room")
+    owned = _sheet(tithonus)["possessions"]
+    assert owned["lodging"] == ["a room above the Air Bank"] and _credits(tithonus) == before
+    assert owned["stashes"] == ["a locker on Deck Five: spare tools", "Yusra's back room"]
+    assert "lodging: a room above the Air Bank" in _run(tithonus, "gm-player.sh", "show").stdout
+    _run(tithonus, "gm-player.sh", "set", "--lodging", "")
+    assert _sheet(tithonus)["possessions"]["lodging"] == []
