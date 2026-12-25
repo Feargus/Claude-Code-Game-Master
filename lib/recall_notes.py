@@ -153,7 +153,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
                            f"({score:.2f}) → {effects.get(cid, '')}")
                 out.append(f"    If it does: bash tools/gm-consequence.sh fire {cid} --by {fid}")
         out += _happened(campaign_dir, fid, v, vectors, events, named, store, log)
-        out += _judged(fid, v, vectors, cases, ruleset, log)
+        out += _judged(fact, v, vectors, cases, ruleset, log)
         if not fact.get("plots"):
             ranked = sorted(((float(v @ vectors[f"plot:{k}"]), k) for k in plots
                              if f"plot:{k}" in vectors), reverse=True)
@@ -235,11 +235,15 @@ def _happened(campaign_dir, fid, v, vectors, events, named, store, log) -> list[
     return out
 
 
-def _judged(fid, v, vectors, cases, ruleset, log) -> list[str]:
+def _judged(fact, v, vectors, cases, ruleset, log) -> list[str]:
     """The case written for a world rule that a new fact reads most like, from
     CASE_NOTE: how the rule is judged there, with the command to change it if this
-    fact does."""
-    ranked = sorted(((float(v @ vectors[k]), k) for k in cases if k in vectors), reverse=True)
+    fact does. Standing is how the factions regard the character, so what they have no
+    part in and don't know of (a faction's turn) is no case of it."""
+    import world_rules
+    fid, theirs = fact["id"], {"player", "public"} & {*(fact.get("about") or []), *(fact.get("holders") or [])}
+    ranked = sorted(((float(v @ vectors[k]), k) for k in cases if k in vectors
+                     and (theirs or not k.startswith(f"case:{world_rules.STANDING}:"))), reverse=True)
     if not ranked or ranked[0][0] < LOG_FLOOR:
         return []
     score, key = ranked[0]
@@ -247,7 +251,6 @@ def _judged(fid, v, vectors, cases, ruleset, log) -> list[str]:
     log.append(f"{fid} case {name}:{number} {score:.2f}")
     if score < CASE_NOTE:
         return []
-    import world_rules
     rule = next(r for r in ruleset.get("rules") or [] if isinstance(r, dict) and r.get("name") == name)
     how = world_rules.HOW[rule["block"]].format(name=name)
     if world_rules._kinds(rule) in ("the player", "the world"):

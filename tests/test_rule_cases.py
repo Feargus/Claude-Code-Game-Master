@@ -203,6 +203,19 @@ def test_a_new_fact_that_reads_like_a_case_names_it(tithonus, capsys):
     assert "reads like a case" not in capsys.readouterr().out
 
 
+def test_what_the_character_has_no_part_in_is_no_case_of_standing(tithonus, capsys):
+    """A faction's turn, as the street hears of it."""
+    from lib.note_manager import NoteManager
+    wr.define(_ops(tithonus), [{"name": "Standing", "block": "counter", "held_by": "faction", "range": [-5, 5], "start": 0,
+                                "summary": "How a faction regards the character.", "when": "They hear of it.",
+                                "cases": [{"case": "The character mends a crew's pump in the night", "then": "+1"}]}])
+    notes = NoteManager(tithonus)
+    for holders, named in ((["street"], False), (["street", "player"], True)):
+        capsys.readouterr()
+        notes.add_fact(f"Somebody mended a crew's pump in the night, says {holders[-1]}.", holders=holders, nowhere=True)
+        assert ("reads like a case of Standing" in capsys.readouterr().out) == named
+
+
 def test_a_case_from_play_is_not_named_after_a_fact(tithonus, capsys):
     """A case kept from play is one of the story's own events, and whatever happens around
     the same people and places reads like it: a new fact is compared only with the cases
