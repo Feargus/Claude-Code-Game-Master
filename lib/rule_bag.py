@@ -187,7 +187,7 @@ def draw(json_ops, raw_rule, raw_holder=None, count: int = 1, rng=None,
     report = {"rule": rule["name"], "holder": holder, "draws": [], "empty": ""}
     for _ in range(count):
         stored = dict(world_rules.entry(json_ops, rule, holder))
-        tokens = dict(stored["tokens"])
+        tokens = {k: n for k, n in stored["tokens"].items() if k in rule["tokens"]}    # not of a kind that is gone
         pool = [k for k, n in tokens.items() for _ in range(n)]
         if not pool:
             report["empty"] = rule.get("when_empty") or "The bag is empty."
@@ -195,7 +195,7 @@ def draw(json_ops, raw_rule, raw_holder=None, count: int = 1, rng=None,
         kind = pool[rng.randint(0, len(pool) - 1)]
         if rule["draw"] == "keep out":
             tokens[kind] -= 1
-        result = rule["results"].get(kind) or {"text": f"{kind}: no such kind any more; nothing happens."}
+        result = rule["results"][kind]
         if result.get("owed"):
             stored["owed"] = list(stored.get("owed") or []) + [
                 {"kind": kind, "at": world_rules._now_game(json_ops) or ""}]

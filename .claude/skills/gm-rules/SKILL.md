@@ -686,10 +686,10 @@ RULES:
   It is kept to two decimals beside the whole number the card, the results and the log
   use; a change by hand sets the whole number and wins.
 - **Faction turns**: a bag held by the world that drives the factions as game time
-  passes. Per faction: 3 tokens of its own, 1 job token and 2 blanks; the character's
-  people have a faction's share, 4 `people` tokens and 2 blanks; and a joker. One is
-  drawn every 6 h + 25 h ÷ the number of factions, topped up (one of each faction's, one
-  people, half as many blanks, a joker or a job token that ran out) when fewer than 4 per
+  passes. Per faction: 3 tokens of its own and 1 job token; the character's
+  people have a faction's share, 4 `people` tokens; and a joker. One is
+  drawn every 2 h + 6 h ÷ the number of factions, topped up (one of each faction's, one
+  people, a joker or a job token that ran out) when fewer than 3 per
   faction and the people remain; a faction created in play gets its share at once. A
   drawn faction owes a turn, its job token a job (`gm-faction.sh job offer`), a people
   token an ask (`gm-faction.sh ask`), a joker a full turn: each is a `[DO]` line at the

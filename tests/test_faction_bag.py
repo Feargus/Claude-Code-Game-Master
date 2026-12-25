@@ -35,17 +35,17 @@ def _stored(ops):
 def test_the_bag_follows_the_factions(ops):
     rule = wr.find_rule(ops, fr.BAG)
     ids = ["concord", "helix", "wardens", "tenured", "heirs", "meridian-group"]
-    # 3 of each faction's own and 1 job token; the people a faction's share; 2 blanks each
+    # 3 of each faction's own and 1 job token; the people a faction's share
     assert rule["tokens"] == {**dict.fromkeys(ids, 3), **{f"job:{f}": 1 for f in ids},
-                              "people": 4, "blank": 14, "joker": 1}
-    assert rule["draw_every"] == "610m"                   # 6 h + 25 h / 6
-    assert rule["top_up"] == {"below": 28, "add": {**dict.fromkeys(ids, 1), "people": 1, "blank": 3},
+                              "people": 4, "joker": 1}
+    assert rule["draw_every"] == "180m"                   # 2 h + 6 h / 6
+    assert rule["top_up"] == {"below": 21, "add": {**dict.fromkeys(ids, 1), "people": 1},
                               "if_none": ["joker", *(f"job:{f}" for f in ids)]}
     wr.check_rule({k: v for k, v in rule.items() if k != "repo"})        # a valid bag
     FactionManager(ops).create("Grey Hands", "Pickpockets.", fid="grey")
     rule = wr.find_rule(ops, fr.BAG)
     assert rule["tokens"]["grey"] == 3 and rule["tokens"]["job:grey"] == 1
-    assert rule["draw_every"] == "574m"                   # 6 h + 25 h / 7
+    assert rule["draw_every"] == "171m"                   # 2 h + 6 h / 7
 
 
 def test_no_faction_may_take_a_token_kinds_id(ops):
@@ -62,13 +62,22 @@ def test_top_up_counts_what_is_in_the_bag():
     assert rule_bag.top_up(rule, tokens) == {}             # 7 is not fewer than 5
 
 
+def test_a_kind_that_is_gone_isn_t_drawn_any_more(ops):
+    """A faction that is no more leaves its tokens in the stored bag: the next draw drops them."""
+    state = ops.load_json("rule-state.json") or {}
+    state.setdefault("world", {})[fr.BAG] = {"tokens": {"gone": 50, "heirs": 1, "joker": 0}, "drawn": []}
+    ops.save_json("rule-state.json", state)
+    report = rule_bag.draw(ops, fr.BAG, "world", rng=random.Random(4))
+    assert [d["kind"] for d in report["draws"]] == ["heirs"] and "gone" not in _stored(ops)["tokens"]
+
+
 def test_a_drawn_faction_owes_a_turn_and_playing_it_settles_it(ops):
     wr.find_rule(ops, fr.BAG)
     rng = random.Random(4)
     report = rule_bag.draw(ops, fr.BAG, "world", count=12, rng=rng)
     owed = fr.owed(ops)
     kinds = [d["kind"] for d in report["draws"]]
-    assert [o["kind"] for o in owed] == [k for k in kinds if k != "blank"]
+    assert [o["kind"] for o in owed] == kinds
     assert all(o["at"] == "2189-10-26T04:30" for o in owed)
     first = next(o["kind"] for o in owed if o["kind"] in known(ops))
     lines = "\n".join(fr.owed_lines(ops))
@@ -82,15 +91,15 @@ def test_a_drawn_faction_owes_a_turn_and_playing_it_settles_it(ops):
 def test_the_bag_refills_before_it_runs_low(ops):
     rule_bag.draw(ops, fr.BAG, "world", count=40, rng=random.Random(2))
     tokens = _stored(ops)["tokens"]
-    assert sum(tokens.values()) >= 27                      # topped up below 28, never empty
+    assert sum(tokens.values()) >= 20                      # topped up below 21, never empty
     assert tokens["joker"] <= 1
 
 
 def test_time_draws_the_bag_without_stopping(ops, tithonus):
     from lib.time_manager import TimeManager
     manager = TimeManager(tithonus)
-    manager.advance(3 * 24 * 60, through_all=True)         # three days: 7 draws at 10 h 10 m
-    assert len(_stored(ops)["drawn"]) == 7
+    manager.advance(8 * 60, through_all=True)              # a night: a draw every 3 h
+    assert len(_stored(ops)["drawn"]) == 2
     assert not any(s for m in manager.moments for s in m["stops"]
                    if s[0] == "rule" and s[1][0] == fr.BAG)
 
@@ -104,11 +113,10 @@ def test_the_owed_turns_are_in_the_brief(ops, tithonus):
 
 def test_a_new_faction_gets_its_full_share_at_once(ops):
     rule_bag.draw(ops, fr.BAG, "world", count=3, rng=random.Random(2))
-    before = dict(_stored(ops)["tokens"])
     m = FactionManager(ops)
     m.create("Grey Hands", "Pickpockets.", fid="grey")
     after = _stored(ops)["tokens"]
-    assert after["grey"] == 3 and after["job:grey"] == 1 and after["blank"] == before["blank"] + 2
+    assert after["grey"] == 3 and after["job:grey"] == 1
     assert "grey gets its share of the bag" in m.notes[-1]
 
 
@@ -118,14 +126,12 @@ def test_each_turn_drawn_is_a_do_line_with_its_command(ops):
     from lib.time_stops import brief, owed_lines
     at = datetime(2189, 10, 26, 5, 40)
     report = {"rule": fr.BAG, "holder": "world", "known": False,
-              "draws": [{"kind": "blank"}, {"kind": "meridian-group", "owed": True}]}
+              "draws": [{"kind": "meridian-group", "owed": True}]}
     assert brief(ops, report) == ""                        # not in the routine timeline
     assert owed_lines(ops, [{"at": at, "rules": [report]}]) == [
         "[DO] Meridian Group owes a turn (drawn Mon 26 Oct 05:40): ask the agent `faction`, \"You decide "
         "for Meridian Group.\", then bash tools/gm-faction.sh turn --only meridian-group; narrate only "
         "what the character would notice of it (how: gm-factions)"]
-    blanks = {**report, "draws": [{"kind": "blank"}]}
-    assert owed_lines(ops, [{"at": at, "rules": [blanks]}]) == []
     jobs = {**report, "draws": [{"kind": "job:meridian-group", "owed": True},
                                 {"kind": "people", "owed": True}]}
     lines = owed_lines(ops, [{"at": at, "rules": [jobs]}])

@@ -225,21 +225,18 @@ class FactionManager:
 
     def _into_bag(self, fid: str) -> None:
         """A new faction gets its full share of the faction bag at once, as if it had
-        been there from the start: 3 tokens of its own, 1 job token
-        and 2 blanks. A bag never drawn yet holds them already (its start is built from
-        the factions)."""
+        been there from the start: 3 tokens of its own and 1 job token. A bag never drawn
+        yet holds them already (its start is built from the factions)."""
         import faction_rules
         import rule_bag
         import world_rules
         if faction_rules.BAG not in (world_rules.load_state(self.json_ops).get("world") or {}):
             return
         for kind, n in ((fid, faction_rules.OWN_TOKENS),
-                        (faction_rules.job_kind(fid), faction_rules.JOB_TOKENS),
-                        (faction_rules.BLANK, faction_rules.BLANKS)):
+                        (faction_rules.job_kind(fid), faction_rules.JOB_TOKENS)):
             rule_bag.put(self.json_ops, faction_rules.BAG, "world", kind, n, cause="a new faction")
         self.notes.append(f"{faction_rules.BAG}: {fid} gets its share of the bag, "
-                          f"{faction_rules.OWN_TOKENS} tokens, a job token and "
-                          f"{faction_rules.BLANKS} blanks.")
+                          f"{faction_rules.OWN_TOKENS} tokens and a job token.")
 
     def _checked_aliases(self, name: str, fid: str, aliases) -> list[str]:
         aliases = list(dict.fromkeys(a.strip() for a in aliases if a.strip()))
@@ -631,7 +628,7 @@ def _print_join(done: dict[str, Any], secret) -> None:
 
 def _check_id(fid: str) -> str:
     import faction_rules
-    if fid in (faction_rules.BLANK, faction_rules.JOKER, faction_rules.PEOPLE):
+    if fid in (faction_rules.JOKER, faction_rules.PEOPLE):
         raise FactionError(f"'{fid}' is a kind of token in the faction bag; give the faction "
                            f"another id with --id.")
     if not ID_RE.match(fid):

@@ -9,12 +9,13 @@ everywhere.
   the same both ways.
 - Faction turns: a bag held by the world that drives the factions as game time
   passes. Per faction it holds 3 tokens of its
-  own, 1 job token (`job:<id>`) and 2 blanks; the character's people have a
-  faction's share too, 4 `people` tokens and 2 blanks; and there is a joker. One is
-  drawn every 6 h + 25 h ÷ the number of factions, without replacement; with fewer
-  than 4 tokens per faction and the people left it gets one of each faction's, one
-  people, half as many blanks, and a joker and a faction's job token if it has none
-  left. Every drawn token but a blank is owed, played at the next pause: a faction
+  own and 1 job token (`job:<id>`); the character's people have a
+  faction's share too, 4 `people` tokens; and there is a joker. One is
+  drawn every 2 h + 6 h ÷ the number of factions, without replacement: two or three in a
+  session, which covers about eight hours. With fewer
+  than 3 tokens per faction and the people left it gets one of each faction's, one
+  people, and a joker and a faction's job token if it has none
+  left. Every drawn token is owed, played at the next pause: a faction
   token a turn (`gm-faction.sh turn --only`), a job token a job offered to the
   character (`gm-faction.sh job offer`), a people token an ask (`gm-faction.sh ask`,
   faction_jobs.py), a joker a full turn. Its tokens and pace follow the factions
@@ -66,9 +67,9 @@ _RULES = [
      "repo": True},
 ]
 BAG = "Faction turns"
-BLANK, JOKER, PEOPLE = "blank", "joker", "people"   # the bag's other kinds: no faction may take these ids
+JOKER, PEOPLE = "joker", "people"          # the bag's other kinds: no faction may take these ids
 JOB = "job:"                               # a faction's job token: "job:<id>"
-OWN_TOKENS, JOB_TOKENS, BLANKS = 3, 1, 2   # per faction, and per the people (4 people tokens)
+OWN_TOKENS, JOB_TOKENS = 3, 1              # per faction, and per the people (4 people tokens)
 
 
 def job_kind(fid: str) -> str:
@@ -84,25 +85,24 @@ NAMES = {r["name"].lower() for r in _RULES} | {BAG.lower()}
 def bag_rule(table: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """The faction bag for these factions ({id: record})."""
     n = len(table)
-    minutes = round((6 + 25 / n) * 60)
+    minutes = round((2 + 6 / n) * 60)
     results = {fid: {"text": f"{row.get('name', fid)} takes a turn.", "owed": True}
                for fid, row in table.items()}
     results.update({job_kind(fid): {"text": f"{row.get('name', fid)} has a job for the character.",
                                     "owed": True} for fid, row in table.items()})
     results[PEOPLE] = {"text": "Someone the character knows wants something of them.", "owed": True}
-    results[BLANK] = {"text": "Nothing stirs."}
     results[JOKER] = {"text": "Every faction takes a turn at once.", "owed": True}
     jobs = [job_kind(fid) for fid in table]
     return {"name": BAG, "block": "bag", "held_by": ["world"], "known": False,
             "tokens": {**dict.fromkeys(table, OWN_TOKENS), **dict.fromkeys(jobs, JOB_TOKENS),
-                       PEOPLE: OWN_TOKENS + JOB_TOKENS, BLANK: BLANKS * (n + 1), JOKER: 1},
+                       PEOPLE: OWN_TOKENS + JOB_TOKENS, JOKER: 1},
             "draw": "keep out", "draw_every": f"{minutes}m", "results": results,
-            "top_up": {"below": 4 * (n + 1),
-                       "add": {**dict.fromkeys(table, 1), PEOPLE: 1, BLANK: (n + 1) // 2},
+            "top_up": {"below": 3 * (n + 1),
+                       "add": {**dict.fromkeys(table, 1), PEOPLE: 1},
                        "if_none": [JOKER, *jobs]},
             "summary": "Who acts next: a drawn faction owes a turn, its job token a job offered "
                        "to the character, a people token an ask from someone the character "
-                       "knows, a joker a turn for all, a blank nothing.",
+                       "knows, a joker a turn for all.",
             "when": "By itself as game time passes; play what is owed at the next pause.",
             "repo": True}
 

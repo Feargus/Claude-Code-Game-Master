@@ -39,8 +39,10 @@ WEEK = {"name": "Week", "block": "budget", "held_by": "player", "summary": "A we
 
 @pytest.fixture
 def ops(tithonus):
+    """The campaign with nothing that moves by itself, the faction bag included."""
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     still(ops.world_state_dir)
+    (Path(ops.world_state_dir) / "factions.json").unlink()
     overview = ops.load_json("campaign-overview.json")
     overview["game_time"] = START.strftime("%Y-%m-%dT%H:%M")
     ops.save_json("campaign-overview.json", overview)
@@ -75,7 +77,6 @@ def test_the_moment_is_when_the_time_step_first_changes_it(ops):
 
 
 def test_walking_from_moment_to_moment_ends_where_one_jump_does(tithonus, ops):
-    (Path(ops.world_state_dir) / "factions.json").unlink()    # no faction bag drawing too
     wr.define(ops, [_counter("Rust", start=0, rate={"by": 1, "every": "5h"})])
     end, moment, steps = START + timedelta(days=2), START, 0
     while True:
@@ -110,7 +111,6 @@ def test_a_time_clock_says_when_it_reaches_its_next_segment(tithonus, ops):
 
 
 def test_the_time_of_day_counts_only_when_a_consequence_waits_on_it(tithonus, ops):
-    (Path(ops.world_state_dir) / "factions.json").unlink()    # nothing else waits on time
     assert next_time_of_day(START, []) is None
     assert next_time_of_day(START, ["Morning"]) == (datetime(2189, 10, 26, 7, 0), "Morning")
     assert next_time_of_day(START, ["dusk", "dawn"]) == (datetime(2189, 10, 26, 5, 0), "Dawn")
@@ -237,7 +237,9 @@ def test_a_misspelt_name_is_refused_before_time_passes(tithonus, quiet):
 
 def test_off_screen_does_not_stop_but_keeps_its_do_now(tithonus, ops):
     from lib import time_stops
+    from lib.factions import FactionManager
     from lib.time_manager import TimeManager
+    FactionManager(ops).create("The Tenured", "The indentured staff.", fid="tenured")
     wr.define(ops, [GRUDGE])
     wr.change(ops, "Grudge", "faction:tenured", to=0)
     cm = ConsequenceManager(tithonus)
