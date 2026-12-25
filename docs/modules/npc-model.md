@@ -93,6 +93,25 @@ where the character is.
 Thugs, guards and drones are interchangeable: a kind of enemy is one sheet without a personality
 in `mobs.json` (`gm-mob.sh`), and each of them in a fight has a line of its own (`gm-combat.sh`).
 
+## Enemies who come back
+
+In a fight an enemy is a number of wounds, each with a zone; one in a limb disables it. What
+stays of that after the fight depends on whether they have a name (`lib/combat_manager.py`):
+
+- **With a name,** the wounds go onto their body as they fall (`body.fought`): a disabled limb is
+  critical, elsewhere they count as they are. They heal like everybody's. Whoever got away is
+  asked what they do next, and what becomes of a critical wound: it heals, or chrome takes its
+  place (`gm-body.sh cyberware … --replaces`). Chrome counts on top of the wounds that take them
+  out, and lets them do one new thing.
+- **Without one,** they are forgotten, but for one at most: `gm-combat.sh end` asks the GM whether
+  one of them is alive and won't forget the character. `gm-npc.sh create … --was "<line>"
+  --remembers "<what the character did to them>"` gives that one a name, the stats of their kind,
+  their side, their wounds and the memory, a fact only they hold. From then on their actor decides
+  when they come back, and the memory can be what makes them
+  [the antagonist](#what-they-are-after-now).
+
+There are no ranks and no dice in it: the chrome is the whole upgrade.
+
 ## Related
 
 - [Names and ids](entity-graph.md): how an NPC is found by any of their names

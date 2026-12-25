@@ -34,7 +34,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 HALF_LIFE_DAYS = {1: 2, 2: 4, 3: 8}        # bruise, injured, critical; before care
 LUCK_HALF_LIFE_DAYS = 7
 REST, FIRST_AID, DOCTOR = 2, 2, 2          # how much faster the time counts
-CRITICAL = 3
 
 
 def _care_factor(part: dict[str, Any]) -> int:
@@ -46,7 +45,7 @@ def _care_factor(part: dict[str, Any]) -> int:
 def _can_heal(part: dict[str, Any]) -> bool:
     import body
     care = part.get("care") or []
-    return part["wounds"] < CRITICAL or body.DOCTOR in care or body.SUPPLIED in care
+    return part["wounds"] < body.CRITICAL or body.DOCTOR in care or body.SUPPLIED in care
 
 
 def heal_zone(part: dict[str, Any], days: float, rng) -> int:

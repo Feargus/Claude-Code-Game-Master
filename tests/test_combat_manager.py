@@ -1,4 +1,4 @@
-"""Tests for the fight tracker: each enemy's wounds and notes survive a resume."""
+"""Tests for the fight tracker: each enemy's wounds, where they fell and notes survive a resume."""
 
 from lib.combat_manager import CombatManager
 from lib.json_ops import JsonOperations
@@ -16,11 +16,11 @@ def test_wounds_survive_a_simulated_resume(tithonus):
     m = CombatManager(tithonus)
     m.start()
     m.add_combatant("corp guard 1", 2)
-    m.wound("corp guard 1", 1, note="right arm disabled")
+    m.wound("corp guard 1", "right arm", 1, note="his baton is gone")
     # New manager instance = fresh load from disk (simulates resume/compaction).
     resumed = CombatManager(tithonus)
     c = resumed._find(resumed._load(), "corp guard 1")
-    assert c["taken"] == 1 and c["notes"] == ["right arm disabled"]
+    assert c["taken"] == 1 and c["zones"] == {"right_arm": 1} and c["notes"] == ["his baton is gone"]
 
 
 def test_the_brief_shows_the_fight_while_it_is_on(tithonus_fight):
@@ -30,7 +30,7 @@ def test_the_brief_shows_the_fight_while_it_is_on(tithonus_fight):
         return SessionManager(tithonus_fight).get_full_context()
     text = brief()
     assert text.index("--- A FIGHT IS ON") < text.index("--- PLOTS")
-    assert "\n  ward guard 2, Helix Perpetua [rolls as Helix ward guard]: ●○○ (a slow round in the hip" in text
+    assert "\n  ward guard 2, Helix Perpetua [rolls as Helix ward guard]: ●○○ (left leg disabled, a slow round" in text
     m = CombatManager(tithonus_fight)
     m.end()
     assert "A FIGHT IS ON" not in brief()
@@ -43,8 +43,8 @@ def test_wounds_stop_at_the_limit_and_mark_defeated(tithonus):
     m.start()
     m.add_combatant("rat 1", 1)
     m.add_combatant("rat 2", 1)
-    assert m.wound("rat 1", 5)["taken"] == 1
-    assert "rat 1: ●, out" in m.header()
+    assert m.wound("rat 1", "chest", 5)["taken"] == 1
+    assert "rat 1: ●, out (hit in the chest)" in m.header()
     assert m.end()["defeated"] == ["rat 1"]
 
 
@@ -52,15 +52,15 @@ def test_header_shows_boxes_notes_and_conditions(tithonus):
     m = CombatManager(tithonus)
     m.start()
     m.add_combatant("ganger 1", 2)
-    m.wound("ganger 1", note="left leg disabled")
+    m.wound("ganger 1", "left_leg", note="he curses")
     m.set_condition("ganger 1", "add", "prone")
-    assert "ganger 1: ●○ (left leg disabled, prone)" in m.header()
+    assert "ganger 1: ●○ (left leg disabled, he curses, prone)" in m.header()
 
 
 def test_unknown_enemy_is_none(tithonus):
     m = CombatManager(tithonus)
     m.start()
-    assert m.wound("nobody") is None
+    assert m.wound("nobody", "chest") is None
 
 
 def test_end_clears_state(tithonus):
@@ -83,7 +83,7 @@ def test_start_refuses_while_a_fight_is_running(tithonus):
     m.start()                                    # an empty fight may be started again
     m.add_combatant("rat 1", 1)
     m.add_combatant("rat 2", 1)
-    m.wound("rat 1", 1)
+    m.wound("rat 1", "head", 1)
     with pytest.raises(ValueError, match="A fight is running \\(rat 1, rat 2\\)"):
         m.start()
     tool = Path(__file__).resolve().parent.parent / "tools" / "gm-combat.sh"
@@ -115,18 +115,20 @@ def test_each_command_says_what_it_did(tithonus):
         "[SUCCESS] rat 2 joins the fight (2 wounds take them out)")
     assert run("condition", "rat 2", "add", "prone").stdout.splitlines() == [
         "[SUCCESS] prone added to rat 2", "  rat 1: ○", "  rat 2: ○○ (prone)", companion]
-    assert run("wound", "rat 1").stdout.splitlines()[0] == "[SUCCESS] rat 1: 1 of 1 wounds, out"
-    missing = run("wound", "rat 3")
+    assert run("wound", "rat 1", "chest").stdout.splitlines()[0] == "[SUCCESS] rat 1: 1 of 1 wounds, out"
+    assert "[ERROR] Unknown zone 'tail'" in run("wound", "rat 2", "tail").stderr
+    missing = run("wound", "rat 3", "chest")
     assert missing.returncode == 1 and "'rat 3' isn't in the fight (in it: rat 1, rat 2)" in missing.stderr
     ended = run("end").stdout.splitlines()
-    assert ended == ["[SUCCESS] The fight is over. Taken out: rat 1; +10 XP"]
+    assert ended[0] == "[SUCCESS] The fight is over. Taken out: rat 1; +10 XP"
+    assert len(ended) == 2 and ended[1].startswith("[CHECK] Is one of the nameless (rat 1, rat 2) still alive")
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     sheet = ops.load_json("character.json")
     sheet["progress"]["xp"] = 4899                       # one short of the next level
     ops.save_json("character.json", sheet)
     run("start")
     run("add-enemy", "rat 3", "1")
-    run("wound", "rat 3")
+    run("wound", "rat 3", "chest")
     assert run("end").stdout.splitlines()[1].startswith("[DO] Growth due (1 level)")
 
 
@@ -159,7 +161,7 @@ def test_a_kind_of_enemy_belongs_to_a_faction_and_the_fight_says_whose(tithonus)
     m.add_combatant("tower guard 2", sheet="tower guard")
     m.add_combatant("a hired blade", 1, faction="heirs")
     assert "tower guard 1, The Tenured [rolls as tower guard]: ○○" in m.header()
-    m.wound("tower guard 1", 2)
+    m.wound("tower guard 1", "chest", 2)
     out = m.end()
     assert out["sides"] == {"tenured": {"in": ["tower guard 1", "tower guard 2"],
                                          "down": ["tower guard 1"]},

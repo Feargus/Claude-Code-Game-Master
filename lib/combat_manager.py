@@ -8,16 +8,26 @@ brief shows it while it is on.
 Fights are OPTIONAL: a narrated skirmish that never calls `start` still works.
 
 Each enemy instance has its own line ("street thug 1", "street thug 2") with the
-number of wounds that takes it out, from its sheet. Notes record disabled parts
-("right arm disabled"). The player's wounds live on the sheet (`gm-body.sh`).
+number of wounds that takes it out, from its sheet, and where it was hit: a wound in a limb
+disables it. The player's wounds live on the sheet (`gm-body.sh`).
+
+An enemy with a name (`npc` on the line) is somebody after the fight too: its wounds go onto
+their sheet as they fall (body.fought), and the chrome they have counts on top of the wounds
+that take them out. The nameless are forgotten when the fight ends, but for one at most who
+won't forget the character: that one gets a name (`gm-npc.sh create --was`, `becomes`), and so
+an actor, who decides when they come back.
 """
 
+import contextlib
+import copy
+import io
 import sys
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import body
 from entity_manager import EntityManager
 
 ADD_ENEMY = 'bash tools/gm-combat.sh add-enemy "<name>" --as "<NPC or mob>"'
@@ -48,7 +58,9 @@ class CombatManager(EntityManager):
             raise ValueError(
                 f"A fight is running ({', '.join(running)}). Add to it with add-enemy, or end "
                 f"it first: gm-combat.sh end (it pays XP for those taken out).")
-        data = {'active': True, 'combatants': []}
+        import facts
+        newest = max((facts.number(f) for f in facts.load(self.json_ops)), default=0)
+        data = {'active': True, 'combatants': [], 'after': newest}     # the facts there were before it
         self._save(data)
         return data
 
@@ -76,19 +88,38 @@ class CombatManager(EntityManager):
             data = self.start()
         if self._find(data, name):
             raise ValueError(f"There is already a line '{name}'; number them ('{name} 2').")
-        combatant = {'name': name, 'wounds': int(wounds), 'taken': 0,
-                     'notes': [], 'conditions': []}
-        if sheet is not None:
-            combatant['as'] = sheet
-        if sides:
-            combatant['factions'] = sides
-        data.setdefault('combatants', []).append(combatant)
+        line = self._line(name, int(wounds), sheet, sides)
+        data.setdefault('combatants', []).append(line)
         self._save(data)
-        return combatant
+        return line
+
+    def _line(self, name: str, wounds: int, sheet: str | None, sides: list[str]) -> dict[str, Any]:
+        """A new enemy's line; for one with a name, who it is and what hurts them already."""
+        line = {'name': name, 'wounds': wounds, 'taken': 0, 'zones': {}, 'notes': [], 'conditions': []}
+        if npc := self._npc(sheet or '') or self._npc(name):
+            line['npc'] = npc
+            if before := body.hurt(self._npcs()[npc]):
+                line['before'] = before
+        if sheet is not None:
+            line['as'] = sheet
+        if sides:
+            line['factions'] = sides
+        return line
+
+    def _npcs(self) -> dict[str, Any]:
+        return self.json_ops.load_json("npcs.json") or {}
+
+    def _npc(self, name: str) -> str:
+        """The living NPC called so, or ''."""
+        from entity_manager import is_dead
+        from world_ids import WorldIds
+        cid = WorldIds(self.json_ops).resolve_as(name, ("npc",))[0] if name else ""
+        key = cid.partition(":")[2]
+        return key if key and not is_dead(self._npcs()[key]) else ""
 
     def _from_sheet(self, sheet: str) -> tuple[int, list[str]]:
-        """(wounds, factions it fights for) from an NPC's or a mob's sheet: a mob's
-        faction, an NPC's open memberships. Raises ValueError."""
+        """(wounds that take it out, factions it fights for) from an NPC's or a mob's sheet:
+        its chrome counts on top; a mob's faction, an NPC's open memberships. Raises ValueError."""
         from factions import memberships
         from skill_contest import ContestError, find_sheet
         try:
@@ -101,7 +132,7 @@ class CombatManager(EntityManager):
         if not isinstance(wounds, int) or wounds < 1:
             raise ValueError(f"'{sheet}' has no wounds on its sheet; set them with "
                              f"gm-npc.sh stats / gm-mob.sh stats --wounds N.")
-        return wounds, [m["id"] for m in memberships(found) if not m.get("secret")]
+        return wounds + body.chrome_boxes(found), [m["id"] for m in memberships(found) if not m.get("secret")]
 
     def _find(self, data, name):
         for c in data.get('combatants', []):
@@ -109,16 +140,23 @@ class CombatManager(EntityManager):
                 return c
         return None
 
-    def wound(self, name: str, count: int = 1, note: str | None = None) -> dict[str, Any] | None:
-        """Deal wounds. A note records what they did, e.g. "right arm disabled"."""
-        data = self._load()
+    def wound(self, name: str, zone: str, count: int = 1, note: str | None = None) -> dict[str, Any] | None:
+        """Deal wounds to a zone; those of someone with a name go onto their sheet too. A note
+        says what else they did. Raises BodyError for a zone that isn't one."""
+        zone, data = body.zone_key(zone), self._load()
         c = self._find(data, name)
         if c is None:
             return None
         c['taken'] = min(c['wounds'], c['taken'] + count)
+        zones = c.setdefault('zones', {})
+        zones[zone] = zones.get(zone, 0) + count
         if note:
             c['notes'].append(note)
         self._save(data)
+        if c.get('npc'):
+            npcs = self._npcs()
+            body.fought(npcs[c['npc']], zone, count)
+            self.json_ops.save_json("npcs.json", npcs)
         return c
 
     def set_condition(self, name: str, action: str, condition: str) -> dict[str, Any] | None:
@@ -144,13 +182,20 @@ class CombatManager(EntityManager):
                 side['in'].append(c['name'])
                 if c['taken'] >= c['wounds']:
                     side['down'].append(c['name'])
+        nameless = [c for c in data.get('combatants', []) if not c.get('npc')]
+        named = [c['npc'] for c in data.get('combatants', []) if c.get('npc')]
         summary = {
             'combatants': [c['name'] for c in data.get('combatants', [])],
             'defeated': [c['name'] for c in defeated],
             'xp': 0,
             'sides': sides,
+            'nameless': [] if data.get('became') else [c['name'] for c in nameless],
+            'named': named,
+            'after': data.get('after', 0),
         }
-        self._save({})  # clear — the fight is over
+        # The fight is over. Its nameless stay on record until the next one, for `becomes`.
+        self._save({'last': {'combatants': nameless, **({'became': data['became']} if data.get('became') else {})}}
+                   if nameless else {})
         if defeated and self.json_ops.load_json("character.json"):
             from growth import add_xp, fight_xp
             character = self.json_ops.load_json("character.json")
@@ -163,6 +208,92 @@ class CombatManager(EntityManager):
             summary['growth_due'] = result['due']
         return summary
 
+    # ---------- a nameless one gets a name ----------
+
+    def nameless(self, name: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        """(everything on record, the fight, the line) of a nameless enemy of the fight that is
+        on, or else of the last one. Raises ValueError."""
+        data = self._load()
+        fight = data if data.get('combatants') else data.get('last') or {}
+        line = self._find(fight, name)
+        if line is None or line.get('npc'):
+            others = ", ".join(c['name'] for c in fight.get('combatants') or [] if not c.get('npc'))
+            raise ValueError(f"No nameless enemy '{name}' in the last fight" + (f" (there were: {others})." if others else "."))
+        if fight.get('became'):
+            raise ValueError(f"{fight['became']} got their name out of this fight, and it is one at most. For "
+                             f"someone else you need, leave out --was and --remembers.")
+        return data, fight, line
+
+    def becomes(self, name: str, npc: str, memory: str) -> list[str]:
+        """The nameless enemy `name` is `npc` from now on, a sheet just made: it gets the stats of
+        its kind, its side, the wounds of the fight, and `memory`, a fact only they hold. Returns
+        what came along and what the GM does next."""
+        import aims
+        from factions import FactionError, FactionManager
+        from note_manager import NoteManager
+        from skill_contest import find_sheet
+        data, fight, line = self.nameless(name)
+        npcs = self._npcs()
+        sheet = npcs[npc]
+        kind = find_sheet(self.campaign_dir, line['as']) if line.get('as') else {}
+        if kind.get('stats'):
+            sheet['stats'] = copy.deepcopy(kind['stats'])
+        sheet.setdefault('body', {})['wounds'] = line['wounds']
+        for zone, count in (line.get('zones') or {}).items():
+            body.fought(sheet, zone, count)
+        self.json_ops.save_json("npcs.json", npcs)
+        line['npc'] = fight['became'] = npc
+        self._save(data)
+        sides = FactionManager(self.json_ops)
+        for fid in line.get('factions') or []:
+            with contextlib.suppress(FactionError):         # a member already: --faction said so
+                sides.join(fid, f"npc:{npc}")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            fact = NoteManager(self.base_dir).add_fact(memory, holders=[f"npc:{npc}"], about=[f"npc:{npc}", "player"])
+        names = self._faction_names()
+        came = [*(["the stats of their kind"] if kind.get('stats') else []), f"{line['wounds']} wounds take them out",
+                *(names.get(fid, fid) for fid in line.get('factions') or []), *self._hits(line), f"remembers {fact}"]
+        return [f"  They were {line['name']}: {', '.join(came)}", *aims.ask(self.json_ops, npc)]
+
+    def after_the_nameless(self, names: list[str]) -> list[str]:
+        """Whether one of them won't forget the character, for the GM to judge."""
+        import sheet as sheet_mod
+        player = sheet_mod.name(self.json_ops.load_json("character.json") or {})
+        if not names or not player:
+            return []
+        return [f"[CHECK] Is one of the nameless ({', '.join(names)}) still alive, and won't forget {player}: maimed, "
+                f"made a fool of, the last one left? Mostly nobody is; never more than one. If so, give them a name, "
+                f"and they keep what they were: bash tools/gm-npc.sh create \"<name>\" \"<who they are>\" \"<how they regard "
+                f"{player}>\" --alias \"<short name>\" --was \"<which of them>\" --remembers \"<what {player} did to "
+                f"them, by name>\""]
+
+    def after_the_named(self, npcs: list[str], after: int) -> list[str]:
+        """Those with a name who aren't there any more: what they do next, unless their actor
+        said so since the fight began (`after`, the newest fact before it)."""
+        import aims
+        from entity_manager import npcs_present
+        overview = self.json_ops.load_json("campaign-overview.json") or {}
+        where = (overview.get("player_position") or {}).get("current_location", "")
+        here = npcs_present(self._npcs(), where, overview.get("scene"))
+        away = [npc for npc in npcs if npc not in here]
+        return aims.farewell(self.json_ops, aims.since(self.json_ops, away, after), gone=True)
+
+    # ---------- showing ----------
+
+    @staticmethod
+    def _hits(c: dict[str, Any]) -> list[str]:
+        """Where an enemy was hit: "right arm disabled", "hit in the chest"."""
+        return [f"{zone.replace('_', ' ')} disabled" if zone in body.LIMBS else f"hit in the {zone}"
+                for zone in c.get('zones') or {}]
+
+    @staticmethod
+    def _brings(c: dict[str, Any], npcs: dict[str, Any]) -> list[str]:
+        """What someone with a name brings into the fight: chrome and what it does, old wounds."""
+        chrome = ((npcs.get(c.get('npc')) or {}).get("body") or {}).get("cyberware") or []
+        return [item["name"] + (f": {item['effect']}" if item.get("effect") else "") for item in chrome] \
+            + ([f"hurt before the fight: {c['before']}"] if c.get('before') else [])
+
     def _faction_names(self) -> dict[str, str]:
         import factions
         return {fid: f.get('name', fid) for fid, f in factions.known(self.json_ops).items()}
@@ -170,25 +301,25 @@ class CombatManager(EntityManager):
     def _companion_lines(self) -> list[str]:
         """Who stands with the character: the party, and anyone else there who is hurt and no
         enemy, each with their wounds."""
-        import body
         from entity_manager import is_party_member, npcs_present
-        enemies = {str(c.get(field, '')).lower() for c in self._load().get('combatants') or [] for field in ('as', 'name')}
+        enemies = {c.get('npc') for c in self._load().get('combatants') or []}
         overview = self.json_ops.load_json("campaign-overview.json") or {}
         where = (overview.get("player_position") or {}).get("current_location", "")
-        here = npcs_present(self.json_ops.load_json("npcs.json") or {}, where, overview.get("scene"))
+        here = npcs_present(self._npcs(), where, overview.get("scene"))
         with_them = [f"{name} ({body.hurt(sheet) or 'unhurt'})" for name, sheet in here.items()
-                     if name.lower() not in enemies and (is_party_member(sheet) or body.hurt(sheet))]
+                     if name not in enemies and (is_party_member(sheet) or body.hurt(sheet))]
         return [f"  With the character: {', '.join(with_them)}"] if with_them else []
 
     def fighter_lines(self) -> list[str]:
-        """One indented line per enemy: who they fight for, their wounds as boxes,
-        their notes and conditions; then who stands with the character."""
-        lines = []
+        """One indented line per enemy: who they fight for, their wounds as boxes, where they
+        were hit, their notes and conditions, and what someone with a name brings; then who
+        stands with the character."""
+        lines, npcs = [], self._npcs()
         names = self._faction_names()
         for c in self._load().get('combatants') or []:
             boxes = '●' * c['taken'] + '○' * (c['wounds'] - c['taken'])
             out = ', out' if c['taken'] >= c['wounds'] else ''
-            extra = ', '.join(c['notes'] + c['conditions'])
+            extra = ', '.join(self._hits(c) + c['notes'] + c['conditions'] + self._brings(c, npcs))
             sheet = f" [rolls as {c['as']}]" if c.get('as') and c['as'].lower() != c['name'].lower() else ""
             side = "".join(f", {names.get(fid, fid)}" for fid in c.get('factions') or [])
             lines.append(f"  {c['name']}{side}{sheet}: {boxes}{out}" + (f" ({extra})" if extra else ""))
@@ -245,8 +376,9 @@ def build_parser():
     p.add_argument('--faction', metavar="faction", help="who it fights for, if its sheet says none")
     p = sub.add_parser('wound', help="an enemy is wounded")
     p.add_argument('name', help="which one")
+    p.add_argument('zone', help=f"where it lands: {', '.join(body.ZONES)}; a limb is disabled by it")
     p.add_argument('count', type=int, nargs='?', default=1, metavar="wounds", help="how many (1)")
-    p.add_argument('--note', metavar="text", help='what it does to them ("right arm disabled")')
+    p.add_argument('--note', metavar="text", help='what else it does to them ("his knife is gone")')
     p = sub.add_parser('condition', help="an enemy's condition comes or goes")
     p.add_argument('name', help="which one")
     p.add_argument('op', choices=['add', 'remove'], help="whether it comes or goes")
@@ -267,13 +399,13 @@ def main():
     actions = {
         'start': lambda: m.start(),
         'add-enemy': lambda: m.add_combatant(args.name, args.wounds, args.sheet, args.faction),
-        'wound': lambda: m.wound(args.name, args.count, args.note),
+        'wound': lambda: m.wound(args.name, args.zone, args.count, args.note),
         'condition': lambda: m.set_condition(args.name, args.op, args.condition),
         'end': lambda: m.end(),
     }
     try:
         out = actions[args.action]()
-    except ValueError as error:
+    except (ValueError, body.BodyError) as error:
         sys.exit(emit_error(str(error)))
     if out is None:
         names = ", ".join(c['name'] for c in m._load().get('combatants') or []) or "nobody yet"
@@ -294,7 +426,8 @@ def _report(m: CombatManager, args, out) -> list[str]:
             lines.append(f"[DO] Growth due ({due} level{'s' if due > 1 else ''}): at the next "
                          f"quiet moment (rest, sleep, time alone), gm-growth. Don't tell the "
                          f"player.")
-        return lines + m.after_fight_lines(out.get('sides') or {})
+        return lines + m.after_fight_lines(out['sides']) + m.after_the_named(out['named'], out['after']) \
+            + m.after_the_nameless(out['nameless'])
     if args.action == 'add-enemy':
         first = (f"[SUCCESS] {out['name']} joins the fight ({out['wounds']} wound"
                  f"{'s' if out['wounds'] != 1 else ''} take them out)")

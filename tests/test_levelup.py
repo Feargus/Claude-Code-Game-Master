@@ -88,8 +88,8 @@ def test_ending_a_fight_pays_for_each_enemy_taken_out(campaign, isolated_world_s
     combat.add_combatant("Mastiff", 6)
     combat.add_combatant("thug 1", 2)
     combat.add_combatant("thug 2", 2)
-    combat.wound("Mastiff", 6)
-    combat.wound("thug 1", 2)                                         # thug 2 got away
+    combat.wound("Mastiff", "chest", 6)
+    combat.wound("thug 1", "head", 2)                                 # thug 2 got away
     summary = combat.end()
     assert summary["xp"] == 360 + 40 and summary["growth_due"] == 2
     assert _sheet(campaign)["progress"]["xp"] == 400

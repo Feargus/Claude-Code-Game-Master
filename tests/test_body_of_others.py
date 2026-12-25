@@ -81,10 +81,8 @@ def test_who_has_no_body_to_hit(ops, tithonus):
     fight = CombatManager(tithonus)
     fight.start()
     fight.add_combatant("the big one", 3)
-    fight.add_combatant("Dov, armed", 3)
-    state = ops.load_json("combat_state.json")
-    state["combatants"][1]["as"] = DOV
-    ops.save_json("combat_state.json", state)
+    run("gm-npc.sh", "stats", DOV, "--attr", "default=10", "--wounds", "3")
+    fight.add_combatant("Dov, armed", sheet=DOV)
     code, said = run("gm-body.sh", "hit", "chest", "--of", DOV)
     assert code == 1 and "is an enemy in this fight" in said and 'gm-combat.sh wound "Dov, armed"' in said
 

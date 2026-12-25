@@ -14,7 +14,10 @@
       "as": "Helix ward guard",
       "factions": [
         "helix"
-      ]
+      ],
+      "zones": {
+        "chest": 3
+      }
     },
     {
       "name": "ward guard 2",
@@ -29,7 +32,10 @@
       "as": "Helix ward guard",
       "factions": [
         "helix"
-      ]
+      ],
+      "zones": {
+        "left_leg": 1
+      }
     },
     {
       "name": "orderly",
@@ -43,7 +49,10 @@
       "as": "Helix orderly",
       "factions": [
         "helix"
-      ]
+      ],
+      "zones": {
+        "chest": 2
+      }
     }
   ]
 }

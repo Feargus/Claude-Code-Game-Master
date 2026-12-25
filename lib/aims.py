@@ -174,15 +174,46 @@ def _due(json_ops, names, party: bool = False) -> list[str]:
 def parting(json_ops, names, gone: bool = False) -> list[str]:
     """The [DO] line for people the party leaves behind, or (`gone`) who leave the scene; []
     if none of them has been through anything new."""
-    asked = _due(json_ops, names)
+    return farewell(json_ops, _due(json_ops, names), gone)
+
+
+def since(json_ops, names, number: int) -> list[str]:
+    """Those of `names` who are alive and have no aim newer than the fact of that number."""
+    aims, npcs = current(fact_file.load(json_ops)), json_ops.load_json("npcs.json") or {}
+    return [name for name in names if name in npcs and not is_dead(npcs[name])
+            and fact_file.number(aims.get(f"npc:{name}") or {}) <= number]
+
+
+def farewell(json_ops, asked: list[str], gone: bool = False) -> list[str]:
+    """The [DO] line to ask each of `asked`, and what else to ask whoever is badly hurt."""
     if not asked:
         return []
     who = " and ".join([", ".join(asked[:-1]), asked[-1]] if len(asked) > 1 else asked)
     verb = ("has gone" if len(asked) == 1 else "have gone") if gone else \
         ("stays behind" if len(asked) == 1 else "stay behind")
     return [f"[DO] {who} {verb}. Ask the actor of each who may come into the story again: "
-            f"\"{QUESTION}\" Then, for each: bash tools/gm-npc.sh aim \"<name>\" \"<what they want>\" "
-            f"--step \"<what they do about it>\" --due \"YYYY-MM-DD HH:MM\""]
+            f"\"{QUESTION}\" Then, for each: {_record('<name>')}", *_badly_hurt(json_ops, asked)]
+
+
+def ask(json_ops, name: str) -> list[str]:
+    """The [DO] line for one person, whatever has happened since they were last asked."""
+    return [f"[DO] Ask the actor of {name}: \"{QUESTION}\" Then: {_record(name)}", *_badly_hurt(json_ops, [name])]
+
+
+def _record(name: str) -> str:
+    return (f"bash tools/gm-npc.sh aim \"{name}\" \"<what they want>\" --step \"<what they do about it>\" "
+            f"--due \"YYYY-MM-DD HH:MM\"")
+
+
+def _badly_hurt(json_ops, names) -> list[str]:
+    """What else to ask those with a critical wound: they decide what becomes of it, and
+    chrome is how an enemy comes back stronger."""
+    import body
+    npcs = json_ops.load_json("npcs.json") or {}
+    return [f"  {name}'s {part} is badly hurt; ask that too: \"Do you let your {part} heal, or have chrome put in "
+            f"overnight, and what?\" If chrome: bash tools/gm-body.sh cyberware \"<what it is>\" {zone} 2 "
+            f"{'--replaces ' if zone in body.LIMBS else ''}--effect \"<the one new thing it lets them do>\" --of \"{name}\""
+            for name in names for zone in body.critical(npcs[name]) for part in [zone.replace("_", " ")]]
 
 
 # ---------- showing ----------

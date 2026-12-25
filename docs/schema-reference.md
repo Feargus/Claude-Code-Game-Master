@@ -26,7 +26,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── world-bible.json         # what the world is and how it is told
 ├── ruleset.json             # the world's own rules
 ├── rule-state.json          # where each of those stands, per holder
-├── combat_state.json        # the fight, only while there is one
+├── combat_state.json        # the fight while there is one, then its nameless enemies until the next
 ├── improvised-skills.md     # skills invented in play
 ├── world-tick-log.json      # what /gm world added, so that it can be taken back
 ├── fallen/                  # sheets of characters whose story is over

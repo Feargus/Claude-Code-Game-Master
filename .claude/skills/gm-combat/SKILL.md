@@ -56,13 +56,13 @@ bash tools/gm-body.sh hit left_arm 2 --of "Inspector Solt"
 
 Narrate what it prints: armor that took the blow, chrome that broke, the wound and its effect. `gm-body.sh show` shows the whole body. Healing comes by itself (below, "Healing"); armor and chrome: `gm-body.sh repair`. What a companion is wearing or has built in goes on record the same way (`gm-body.sh armor|cyberware … --of`). Tell their actor what has hit them: whether they fight on, fall back or hide it is theirs.
 
-**Enemies:** each wound counts toward their total. A wound to a limb also disables that limb: record it as a note.
+**Enemies:** each wound counts toward their total, and one to a limb also disables that limb.
 
 ```
-bash tools/gm-combat.sh wound "street thug 1" 1 --note "right arm disabled"
+bash tools/gm-combat.sh wound "street thug 1" right_arm 1
 ```
 
-At their total they are out of the fight: dead, unconscious or fled, as the fiction suggests.
+At their total they are out of the fight: dead, unconscious or fled, as the fiction suggests. **One with a name** keeps the wounds after the fight, and the chrome they have counts on top of the wounds that take them out. The fight's line says what it does: use it.
 
 ## What wounds do
 
@@ -86,7 +86,7 @@ Wounds heal by themselves as game time passes: the time commands work it out, on
 - **It goes faster with care,** each of these doubling the pace: lying still (asleep, or in a hospital bed: `gm-time.sh advance 8h --rest`); first aid; a doctor's treatment on top. A doctor's treatment while resting heals eight times as fast as a wound left alone.
 - **First aid or treatment is a Medicine contest:** one for all the zones treated, against the difficulty of the worst wound (bruise 15, injured 20, critical 25), at −1 for each further zone (several things at once). Anyone may give first aid, the character to themselves too; a **doctor** is someone whose profession it is, back alley or hospital, and their treatment counts double again. Modifiers come from the fiction, as always (a clinic's equipment, a dark alley, shaking hands). On a success: `gm-body.sh treat <zone>... [--doctor] [--with "<item>"]`; it says how long it takes (5 minutes a bruise, 15 an injury, 30 a critical wound, an hour at most), pass that time. The care lasts until the zone has healed or is wounded again.
 - **A critical wound needs more:** it heals only after a doctor's treatment, or first aid with a medpack or the like from the items of anyone there (`--with "medpack"`, used up). Without, it stays critical.
-- **Destroyed never heals:** it needs a replacement, chrome or vat-grown.
+- **Destroyed never heals:** it needs a replacement, chrome (`gm-body.sh cyberware … --replaces`) or vat-grown.
 - **Luck** comes back by itself too, a point at a time, over weeks; rest doesn't speed it.
 
 ## Death
@@ -100,3 +100,5 @@ bash tools/gm-combat.sh end
 ```
 
 A fight is won by any means, not only by killing: driving the enemy off, an escape, a trick. `end` pays XP for every enemy taken out by itself; driving them off or escaping is an achievement (`gm-growth`). For each faction whose people fought, `end` asks about the two things a fight can change: its Standing (once it learns of it) and its presence here.
+
+**Enemies who come back.** Whoever lives goes on living. The actor of one with a name says what they do next, and what becomes of a ruined arm: healed, or chrome. One of the nameless may get a name after the fight, one at most, and **you don't look for one:** most are glad to be alive and stay out of the character's way. It takes someone with a reason that will still hold next week: maimed, made a fool of before their own people, the last one left of a crew. Then they are a person like any other: they come back when their actor says so, in days rather than weeks, and you play them for who they have become, not as the same thug again.

@@ -74,7 +74,7 @@ class NPCManager(EntityManager):
 
     def create_npc(self, name: str, role: str = "", attitude: str | None = None,
                    locations=None, nowhere: bool = False, aliases=None,
-                   fields: dict[str, str] | None = None, another: bool = False) -> bool:
+                   fields: dict[str, str] | None = None, another: bool = False, hint: bool = True) -> bool:
         """Create an NPC sheet. Returns True on success, False on failure (printed).
 
         A sheet can start as a sketch: a name and any few fields (a role, a
@@ -90,6 +90,7 @@ class NPCManager(EntityManager):
         `fields`: any further text fields by flag name (sheet.TEXT_FIELDS), e.g.
         a fear, a look, the Big Five. A name close to an existing NPC's
         (world_ids.close_names) is refused unless `another` says it is someone else.
+        `hint`: whether to point at what they may have witnessed here.
         """
         from world_ids import WorldIds, close_name_refusal
         places, errors = self._usual_places(locations)
@@ -145,7 +146,8 @@ class NPCManager(EntityManager):
             print(f"[NOTE] {name} has no short name now, and facts and triggers find people "
                   f"only by a name they know: bash tools/gm-npc.sh alias \"{name}\" "
                   f"\"<short name>\"")
-        self._witness_hint(name)
+        if hint:
+            self._witness_hint(name)
         return True
 
     def _first_feeling(self, name: str, attitude: str) -> str:
@@ -454,6 +456,24 @@ def _faction_ids(manager, open_ones, secret_ones) -> list[tuple[str, bool]]:
         sys.exit(1)
 
 
+def _was_an_enemy(args):
+    """The fight that `create --was` takes someone from, checked before anything is made; None
+    without it. Exits 1 if it won't do."""
+    if not args.was and not args.remembers:
+        return None
+    from combat_manager import CombatManager
+    fight = CombatManager()
+    try:
+        if not (args.was and str(args.remembers or "").strip()):
+            raise ValueError("--was and --remembers go together: who they were in the fight, and what the character "
+                             "did to them.")
+        fight.nameless(args.was)
+    except ValueError as error:
+        print(f"[ERROR] {error}", file=sys.stderr)
+        sys.exit(1)
+    return fight
+
+
 def _join(manager, name: str, joins) -> None:
     from factions import FactionError, FactionManager, _print_join
     m = FactionManager(manager.json_ops)
@@ -472,6 +492,33 @@ def death_fact(args) -> dict[str, Any]:
     return {k: v for k, v in {"at": args.at, "nowhere": args.nowhere, "when": args.when,
                               "holders": args.holders, "also": args.also,
                               "secret": args.secret}.items() if v}
+
+
+def create_command(manager: "NPCManager", args) -> None:
+    """`create`: a new NPC; exits 1 if it won't do."""
+    from world_ids import needs_short_name, short_name_example
+    if args.aliases and args.no_alias:
+        print("[ERROR] Give --alias or --no-alias, not both.", file=sys.stderr)
+        sys.exit(1)
+    if not args.aliases and not args.no_alias and needs_short_name(args.name):
+        print(f"[ERROR] '{args.name}' needs --alias: the shorter name the story will use "
+              f"(e.g. --alias \"{short_name_example(args.name)}\"), since facts, triggers "
+              f"and rolls find people only by a name they know. Never a family name "
+              f"others share. If there is none: --no-alias.", file=sys.stderr)
+        sys.exit(1)
+    fields = sheet_mod.fields_from_args(args)
+    if refusal := sheet_mod.habits_given(fields):
+        print(f"[ERROR] {refusal}", file=sys.stderr)
+        sys.exit(1)
+    joins = _faction_ids(manager, args.faction, args.secret_factions)   # checked first
+    fight = _was_an_enemy(args)
+    if not manager.create_npc(args.name, args.role, args.attitude, locations=args.locations,
+                              nowhere=args.nowhere, aliases=args.aliases, fields=fields,
+                              another=args.another, hint=not fight):
+        sys.exit(1)
+    _join(manager, args.name, joins)
+    if fight:
+        print("\n".join(fight.becomes(args.was, args.name, args.remembers)))
 
 
 def aim_command(manager: "NPCManager", args) -> None:
@@ -551,6 +598,13 @@ def build_parser():
     p.add_argument('--secret-faction', action='append', default=[], dest='secret_factions', metavar="faction",
                    help="a faction they belong to in secret: only its members know")
     p.add_argument('--another', action='store_true', help="someone else, though they read like an NPC on record")
+    group = p.add_options("[--was <enemy> --remembers <text>]",
+                          "An enemy who had no name in the fight that is on, or in the last one, and won't forget "
+                          "the character. They keep the stats of their kind, their side and their wounds. One for "
+                          "each fight at most:")
+    group.add_argument('--was', metavar="enemy", help='their line in the fight ("street thug 2")')
+    group.add_argument('--remembers', metavar="text",
+                       help="what the character did to them, by name: a fact only they hold")
     sheet_mod.add_field_flags(p, habits=False)
     p = sub.add_parser('set', help="fill in or change fields of the sheet")
     p.add_argument('name', help="who")
@@ -685,26 +739,7 @@ def main():
             sys.exit(1)
         print(mind(manager.json_ops, key))
     elif args.action == 'create':
-        from world_ids import needs_short_name, short_name_example
-        if args.aliases and args.no_alias:
-            print("[ERROR] Give --alias or --no-alias, not both.", file=sys.stderr)
-            sys.exit(1)
-        if not args.aliases and not args.no_alias and needs_short_name(args.name):
-            print(f"[ERROR] '{args.name}' needs --alias: the shorter name the story will use "
-                  f"(e.g. --alias \"{short_name_example(args.name)}\"), since facts, triggers "
-                  f"and rolls find people only by a name they know. Never a family name "
-                  f"others share. If there is none: --no-alias.", file=sys.stderr)
-            sys.exit(1)
-        fields = sheet_mod.fields_from_args(args)
-        if refusal := sheet_mod.habits_given(fields):
-            print(f"[ERROR] {refusal}", file=sys.stderr)
-            sys.exit(1)
-        joins = _faction_ids(manager, args.faction, args.secret_factions)   # checked first
-        if not manager.create_npc(args.name, args.role, args.attitude, locations=args.locations,
-                                  nowhere=args.nowhere, aliases=args.aliases, fields=fields,
-                                  another=args.another):
-            sys.exit(1)
-        _join(manager, args.name, joins)
+        create_command(manager, args)
     elif args.action == 'attitude':
         from note_manager import NoteManager, fact_text
         notes = NoteManager()

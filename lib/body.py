@@ -3,7 +3,7 @@
 Wounds, armor and cyberware: the body section of a sheet (sheet.py). The character has one,
 and so has everyone else with a name who is hurt on their side: a companion, a friend
 (`--of "<npc>"`), by the same rules. Enemies in a fight are only a number of wounds
-(combat_manager.py).
+(combat_manager.py); what it does to one with a name stays on theirs (`fought`).
 
 Everything that can break is a row of boxes. A wound fills a box; a full row stops
 working. The sheet stores how many boxes are filled.
@@ -35,7 +35,9 @@ from json_ops import JsonOperations
 
 ZONES = ("head", "chest", "groin", "left_arm", "right_arm", "left_leg", "right_leg")
 FATAL = ("head", "chest", "groin")
+LIMBS = ("left_arm", "right_arm", "left_leg", "right_leg")
 FLESH_BOXES = 4
+CRITICAL = 3
 EFFECTS = {1: "bruise, no effect", 2: "injured", 3: "critical, nearly unusable", 4: "destroyed"}
 FIRST_AID, DOCTOR, SUPPLIED = "first aid", "doctor", "supplied"   # a zone's care
 TREAT_MINUTES = {1: 5, 2: 15, 3: 30}       # per zone, by its wound; one session at most
@@ -126,6 +128,27 @@ def hit(sheet: dict[str, Any], zone: str, wounds: int, rng=random) -> list[str]:
             stopped = ", stopped working" if not _left(target) else ""
             events.append(f"{target['name']} took the wound, {_left(target)} left{stopped}")
     return events
+
+
+def fought(sheet: dict[str, Any], zone: str, wounds: int) -> None:
+    """What a fight leaves on an enemy with a name, who is only a number of wounds in it: a
+    limb is disabled by the first one, so it is critical; elsewhere they count as they are,
+    short of the fourth, since a death is recorded by itself (gm-npc.sh kill)."""
+    part = body(sheet)[zone]
+    now = CRITICAL if zone in LIMBS else min(CRITICAL, part["wounds"] + wounds)
+    part["wounds"] = max(now, part["wounds"])          # a limb lost long ago stays lost
+    part.pop("care", None)
+
+
+def critical(sheet: dict[str, Any]) -> list[str]:
+    """The zones that are nearly unusable, and could be healed or replaced."""
+    zones = (sheet.get("body") or {}).get("zones") or {}
+    return [zone for zone in ZONES if (zones.get(zone) or {}).get("wounds") == CRITICAL]
+
+
+def chrome_boxes(sheet: dict[str, Any]) -> int:
+    """How many wounds their chrome can still take."""
+    return sum(_left(item) for item in _items(sheet, "cyberware"))
 
 
 def heal(sheet: dict[str, Any], zone: str, wounds: int) -> list[str]:
@@ -241,12 +264,22 @@ def add_armor(sheet: dict[str, Any], name: str, zones: list[str], dr: int = 0) -
 
 
 def add_cyberware(sheet: dict[str, Any], name: str, zone: str, boxes: int,
-                  effect: str = "") -> list[str]:
+                  effect: str = "", replaces: bool = False) -> list[str]:
+    """New chrome in a zone. One that `replaces` a limb takes its wounds away with it, and what
+    was built into it."""
+    zone = zone_key(zone)
     if _find_item(sheet, name):
         raise BodyError(f"'{name}' is already on the sheet. Remove it first, or pick another name.")
-    item = {"name": name, "zone": zone_key(zone), "boxes": boxes, "damage": 0, "effect": effect}
-    _section(sheet).setdefault("cyberware", []).append(item)
-    return [f"{name} installed in the {item['zone']}"]
+    if replaces and zone not in LIMBS:
+        raise BodyError(f"Chrome replaces a limb ({', '.join(LIMBS)}), not the {zone}: leave out --replaces.")
+    items = _section(sheet).setdefault("cyberware", [])
+    gone = [item for item in items if replaces and item["zone"] == zone]
+    if replaces:
+        body(sheet)[zone] = {"wounds": 0}
+        items[:] = [item for item in items if item not in gone]
+    items.append({"name": name, "zone": zone, "boxes": boxes, "damage": 0, "effect": effect})
+    return [f"{name} {'replaces' if replaces else 'installed in'} the {zone}",
+            *(f"{item['name']} went with the old one" for item in gone)]
 
 
 def remove(sheet: dict[str, Any], name: str) -> list[str]:
@@ -384,15 +417,13 @@ class Bodies:
             raise BodyError(f"{who} is dead.")
         if change and (line := self._enemy(who)):
             raise BodyError(f"{who} is an enemy in this fight, a number of wounds: "
-                            f"bash tools/gm-combat.sh wound \"{line}\" <N> --note \"<what it does>\".")
+                            f"bash tools/gm-combat.sh wound \"{line}\" <zone> <N>.")
         return who, self.npcs[who]
 
     def _enemy(self, who: str) -> str:
         """The line of the fight that is this person, or ''."""
-        for line in (self.ops.load_json("combat_state.json") or {}).get("combatants") or []:
-            if who.lower() in (str(line.get("as", "")).lower(), line["name"].lower()):
-                return line["name"]
-        return ""
+        lines = (self.ops.load_json("combat_state.json") or {}).get("combatants") or []
+        return next((line["name"] for line in lines if line.get("npc") == who), "")
 
     def kits(self) -> list[dict[str, Any]]:
         """The sheets of those whose medpack may be used: the character, and whoever is there."""
@@ -454,6 +485,8 @@ def build_parser():
     p.add_argument("zone", help="where it is built in")
     p.add_argument("boxes", help="how many wounds stop it working")
     p.add_argument("--effect", metavar="text", default="", help="what it does")
+    p.add_argument("--replaces", action="store_true",
+                   help="it takes the limb's place: the wounds there are gone, and so is what was built into it")
     p = sub.add_parser("repair", help="armor or cyberware is whole again")
     p.add_argument("name", help="which")
     p = sub.add_parser("remove", help="armor taken off, or cyberware taken out")
@@ -480,7 +513,7 @@ def run(args: argparse.Namespace, rng=random) -> str:
         "note": lambda: note(sheet, args.zone, args.text),
         "armor": lambda: add_armor(sheet, args.name, args.zones, _whole_number(args.dr, 0)),
         "cyberware": lambda: add_cyberware(sheet, args.name, args.zone,
-                                           _whole_number(args.boxes, 1), args.effect),
+                                           _whole_number(args.boxes, 1), args.effect, args.replaces),
         "repair": lambda: repair(sheet, args.name),
         "remove": lambda: remove(sheet, args.name),
     }
