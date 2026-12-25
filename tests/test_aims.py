@@ -144,8 +144,8 @@ def test_the_list_has_everyone_s_aim_and_whom_to_ask(tithonus, ops):
     aims.set_aim(ops, HESSA, WANTS, GOES, due_in=600)
     out = run("gm-npc.sh", "aim").splitlines()
     assert out[0].startswith(f"{HESSA}: {WANTS} (f") and out[1].startswith("  next, by 10:41")
-    assert out[-1].startswith("None yet, or something has happened since: ")
-    assert SOLT in out[-1] and HESSA not in out[-1]
+    [since] = [line for line in out if line.startswith("None yet, or something has happened since: ")]
+    assert SOLT in since and HESSA not in since
 
 
 def test_the_command(tithonus, ops):

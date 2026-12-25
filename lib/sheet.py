@@ -260,7 +260,7 @@ def to_give(name: str, npc: dict[str, Any]) -> list[str]:
     *first, last = ["a look", "a voice", "a drive", *habits]
     none = ", ".join(f"no {word}" for habit, word in HABITS.items() if habit not in missing)
     return [f'only a sketch: before the player deals with them, give them {", ".join(first)} and {last}'
-            f'{f" (by lot {none})" if none else ""}, and what they hide, a fact only they hold: '
+            f'{f" (by lot {none})" if none else ""}: '
             f'{command} --physique "..." --voice "..." --drive "..."{flags}']
 
 

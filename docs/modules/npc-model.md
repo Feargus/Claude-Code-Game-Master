@@ -20,7 +20,7 @@ word, and is filled in when play needs more.
 ## Facts: what they know, feel and hide
 
 None of that is on the sheet. What someone knows is the facts they hold, and those their
-factions hold. What they hide is a fact only they hold. How they regard the character is a fact
+factions hold. What they hide is a fact only they hold (below). How they regard the character is a fact
 too, in adjectives, and what they are after now is another: of both the newest one counts. A
 person's card, printed when they enter the scene
 (`lib/cards.py`), puts together what the GM needs: who they are and how they look, what they know
@@ -44,6 +44,23 @@ One actor stays with its person until the scene ends, so it remembers the conver
 continues an agent in the background, and the GM's reply would be over before the answer is there;
 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` in `.claude/settings.json` makes the GM wait. It holds for
 every agent and command in this folder.
+
+## What they keep to themselves, and what ties them
+
+Everyone hides something, and nobody stands alone. An agent, the `secret-keeper`
+(`.claude/agents/secret-keeper.md`, `lib/cast.py`), gives both to the whole cast at once: before a
+campaign's first scene, and when a session ends to whoever has come into the story since. The
+scripts ask for it with a `[DO]` line (the opening, `gm-npc.sh aim`, the brief) until it is done.
+
+- **What someone keeps to themselves** is a fact only they and those in on it know, and it is
+  [sealed](living-world.md#factions-act-by-themselves): the GM sees that there is something, their
+  actor reads what it is. A lot decides whether it is harmless or weighs, so a seal by itself says
+  nothing. What somebody else has noticed of it is a fact of theirs, and the thread to it.
+- **A tie** (family, a debt, an old quarrel) is a fact both know, sealed if nobody else does, and how
+  each regards the other is an attitude.
+
+All of it counts as from before the story, so nothing that waits for someone to learn something
+fires. Whoever takes over an NPC as their character learns what that person kept to themselves.
 
 ## What they are after now
 

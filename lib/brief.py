@@ -47,7 +47,7 @@ class Brief:
     # what belongs to no plot; the character; the world; the scene; then the
     # newest facts not shown above, so the cards don't repeat them.
     SECTIONS = ("header", "fight", "plots", "unplotted",
-                "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns",
+                "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns", "cast",
                 "voice", "scene", "latest")
     SECRETS_PER_PLOT = 5     # what the character doesn't know, newest first
     LATEST = 5               # the newest facts not shown above
@@ -216,10 +216,11 @@ class Brief:
 
     def _section_latest(self) -> list[str]:
         """What just happened, for picking up where play stopped: the newest facts
-        not printed above. The newer ones that were are named by id first, so the
-        order stays readable."""
-        facts = [f for f in self._facts_newest_first()
-                 if not fact_file.is_state(f)]
+        not printed above, unless all are from before the story began. The newer ones that
+        were are named by id first, so the order stays readable."""
+        opened = str((self.json_ops.load_json(self.campaign_file) or {}).get("opened") or "")
+        facts = [f for f in self._facts_newest_first() if not fact_file.is_state(f)]
+        facts = [f for f in facts if str(f.get("game_time") or "") > opened] or facts
         fresh = [f for f in facts if f.get("id") not in self.shown_ids][:self.LATEST]
         if not fresh:
             return []
@@ -379,6 +380,13 @@ class Brief:
         import faction_rules
         owed = faction_rules.owed_lines(self.json_ops)
         return ["", *owed] if owed else []
+
+    def _section_cast(self) -> list[str]:
+        """Who has come into the story and has nothing of their own yet (cast.py): asked for when
+        a session ends, and here if that was forgotten."""
+        import cast
+        lines = cast.do_line(self.json_ops, "Before the first scene")
+        return ["", *lines] if lines else []
 
     # ==================== Private Helpers ====================
 

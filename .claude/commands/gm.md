@@ -124,7 +124,8 @@ Everything that happened is on disk already (persist before narrating). What is 
   time begins: no new events, twists, arrivals or reveals, and no off-screen developments.
 - **The people go on living:** ask the actors of those in the scene, and of the companions, what
   they want now (`CLAUDE.md` → Actors). `bash tools/gm-npc.sh aim` lists what everyone is after,
-  and who has been through something since.
+  and who has been through something since. If it ends with a `[DO]` line, people have come into the
+  story who have nothing of their own yet: ask the agent `secret-keeper` as it says.
 - **The place where you stop** is on record as it is now, since the next time starts from its
   description: `bash tools/gm-location.sh describe "<place>" --add "<one detail>"`, or all of it anew.
 - **`/gm cliffhanger`:** the same, but you may close on a real new development: a twist,

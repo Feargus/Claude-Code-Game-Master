@@ -88,16 +88,15 @@ def _outcome(json_ops, raw: Any, case: str) -> dict[str, Any]:
     """One case of a decision, checked: what happens, and who notices what of it."""
     if not isinstance(raw, dict) or set(raw) - set(OUTCOME):
         raise TurnError(f"\"{case}\" is an object with \"happens\" and \"noticed\".")
-    noticed = raw.get("noticed") or []
-    noticed = [_noticed(json_ops, item, case) for item in (noticed if isinstance(noticed, list) else [noticed])]
-    return {k: v for k, v in {"happens": " ".join(str(raw.get("happens") or "").split()),
-                              "noticed": noticed}.items() if v}
+    seen = raw.get("noticed") or []
+    seen = [noticed(json_ops, item, f"\"noticed\" in \"{case}\"") for item in (seen if isinstance(seen, list) else [seen])]
+    return {k: v for k, v in {"happens": " ".join(str(raw.get("happens") or "").split()), "noticed": seen}.items() if v}
 
 
-def _noticed(json_ops, raw: Any, case: str) -> dict[str, Any]:
-    """What someone notices, checked: {"fact", "holders": [ids], "truth": "partial", if not so}."""
+def noticed(json_ops, raw: Any, where: str) -> dict[str, Any]:
+    """What someone notices of something hidden, checked: {"fact", "holders": [ids], "truth":
+    "partial", if not so}; `where` names the place for the error."""
     from world_ids import WorldIds
-    where = f"\"noticed\" in \"{case}\""
     if not isinstance(raw, dict) or not raw.get("fact") or set(raw) - set(NOTICED):
         raise TurnError(f"{where} is a list of {{\"fact\": \"<what they see or hear>\", \"holders\": "
                         f"\"<who>\", \"truth\": \"partial|wrong\"}}.")

@@ -290,6 +290,8 @@ someone they owe, a rival: from their background and trouble) and their places, 
 `/new-game` Phase E step 2 says; someone from the book has theirs in the book. Then each
 faction's first plot, as Phase E step 3 says: it touches the character only indirectly.
 
+**The cast's secrets and ties:** now ask the agent `secret-keeper`, as the `[DO]` line that `opening` ended with says.
+
 ---
 
 ## Step 6: Open the door

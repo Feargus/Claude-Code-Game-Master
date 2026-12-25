@@ -325,7 +325,7 @@ class NoteManager:
                  also=None, truth=None, version_of=None, at=None, nowhere: bool = False,
                  auto_at: bool = True, plots=None,
                  when=None, by=None, first_line: bool = True, unaware=(),
-                 sealed: bool = False) -> str:
+                 sealed: bool = False, private=None, news: bool = True) -> str:
         """Record a fact. Returns its id, or "" on failure. Everything but the
         text is given by name (a fact has no category: facts.py).
 
@@ -353,7 +353,9 @@ class NoteManager:
         a version of its truth; the fact keeps the telling under `told`. `first_line`:
         False when the caller prints the first line (a beat for all its facts, a
         death); the [CHECK] line then names the fact. `sealed`: the GM isn't to read it
-        (facts.shown).
+        (facts.shown). `private`: what its first holder keeps to themselves, a list of
+        who else is in on it (cast.py). `news`: False for what was so before the story came to
+        it: nobody learns it now, so no on_learn fires.
         """
         about_ids, _, errors = self._about(fact, about, not_about)
         where, more = self._where(at, nowhere, auto_at)
@@ -409,8 +411,7 @@ class NoteManager:
             entry['told'] = [{'to': [h for h in holder_ids if h != teller], 'by': teller}]
         if plot_keys:
             entry['plots'] = plot_keys
-        if sealed:
-            entry['sealed'] = True
+        entry |= {k: v for k, v in {'sealed': sealed or None, 'private': private}.items() if v is not None}
         game_time = happened or stored_time(self.json_ops)
         if game_time:
             entry['game_time'] = game_time
@@ -441,7 +442,7 @@ class NoteManager:
         for note in version_notes:
             print(f"[NOTE] {note}")
         from consequence_manager import print_fired
-        print_fired(self._learned(fact_id, entry, holder_ids))
+        print_fired(self._learned(fact_id, entry, holder_ids if news else []))
         if check:
             self.check([fact_id])
         return fact_id

@@ -97,21 +97,23 @@ class Mind:
     def _known(self) -> list[str]:
         """Every fact they hold, oldest first, under its day."""
         from factions import knows
-        from time_manager import derive_date
         held = [f for f in self.facts if f.get("fact") and knows(self.id, f.get("holders"), self.npcs)
-                and not (f.get("attitude") or (f.get("aim") and f["holders"][0] == self.id))]
-        if not held:
-            return []
-        lines = ["What you know, oldest first. It is told from outside: you are in it by name."]
-        opened, day = str(self.overview.get("opened") or ""), None
-        for f in sorted(held, key=lambda f: (f.get("game_time") or "", fact_file.number(f))):
+                and not (f.get("attitude") or (("aim" in f or "private" in f) and f["holders"][0] == self.id))]
+        return ["What you know, oldest first. It is told from outside: you are in it by name.",
+                *self._by_day(held, self._aside)] if held else []
+
+    def _by_day(self, facts: list[dict[str, Any]], aside) -> list[str]:
+        """Facts as lines, oldest first, under their day, each with what `aside` adds to it."""
+        from time_manager import derive_date
+        lines, opened, day = [], str(self.overview.get("opened") or ""), None
+        for f in sorted(facts, key=lambda f: (f.get("game_time") or "", fact_file.number(f))):
             when = f.get("game_time") or ""
             moment = datetime.strptime(when, STORED_FORMAT) if when > opened else None
             under = derive_date(moment) if moment else "From before"
             if under != day:
                 lines.append(f"{under}:")
                 day = under
-            lines.append(f"- {f'{moment:%H:%M} ' if moment else ''}{f['fact']}{self._aside(f)}")
+            lines.append(f"- {f'{moment:%H:%M} ' if moment else ''}{f['fact']}{aside(f)}")
         return lines
 
     def _street(self) -> list[str]:
@@ -123,12 +125,17 @@ class Mind:
                 *(f"- {f['fact']}{self._aside(f)}" for f in talk)] if talk else []
 
     def _aside(self, fact: dict[str, Any]) -> str:
-        """What they know of a fact beyond its text: that it isn't so, who told them, and
-        whom they told."""
+        """What they know of a fact beyond its text: that it isn't so, that someone keeps it
+        quiet, who told them, and whom they told."""
+        from cast import keeps
         said = []
         if fact.get("truth") and fact_file.seen_through(fact, self.facts, self.mine):
             said.append("not so, as you know" if fact["truth"] == "wrong" else
                         "not the whole of it, as you know")
+        if (owner := keeps(fact)) and owner != self.id:
+            said.append(f"{self._name(owner)} keeps this quiet")
+        elif fact.get("sealed") and not owner:
+            said.append("hardly anyone knows this")
         for told in fact.get("told") or []:
             if told.get("by") == self.id:
                 said.append("you told " + ", ".join(self._name(who) for who in told["to"]))
@@ -161,7 +168,7 @@ class Person(Mind):
 
     def parts(self) -> list[list[str]]:
         return [self._self(), self._sides(), self._world(), self._known(), self._street(),
-                self._feelings(), self._aim(), self._now()]
+                self._kept(), self._feelings(), self._aim(), self._now()]
 
     # ---------- who they are ----------
 
@@ -228,6 +235,17 @@ class Person(Mind):
             lines += [f"  How it sees {self._name('faction:' + other)}: {tie}"
                       for other, tie in (side.get("ties") or {}).items()]
         return lines
+
+    def _kept(self) -> list[str]:
+        """What they keep to themselves (cast.py), and who else they know to be in on it."""
+        from cast import keeps
+        lines = []
+        for f in self.facts:
+            if keeps(f) == self.id:
+                others = " and ".join(self._name(who) for who in f["private"])
+                shared = f" ({others} {'know' if len(f['private']) > 1 else 'knows'} it too)" if others else ""
+                lines.append(f"- {f['fact']}{shared}{self._aside(f)}")
+        return ["What you keep to yourself:", *lines] if lines else []
 
     def _feelings(self) -> list[str]:
         from note_manager import current_attitudes

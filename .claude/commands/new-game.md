@@ -326,6 +326,10 @@ sentence: who they are to the character, and what anyone like them would know): 
 becomes a fact the character holds, on that person's card, and the narration
 introduces them by it the first time their name comes up.
 
+**The cast's secrets and ties.** `opening` ends with a `[DO]` line: before you narrate, ask the agent `secret-keeper`
+as it says, and wait. It gives everyone something they keep to themselves, which you don't get to read, and ties them
+to each other.
+
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 
 When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>" --exit "<place>" "<how one gets there>"`.
@@ -370,6 +374,7 @@ cases, and write the ones they approve (Phase C step 1).
 - [ ] the opening written with `gm-session.sh opening` (one place, exits, the people there,
       the main plot from the character's trouble and its hook, the premise and secrets, the
       opponent's clock, the start time)
+- [ ] the cast's secrets and ties (the agent `secret-keeper`)
 
 ## ERROR RECOVERY
 - Campaign exists → switch / rename / recreate.

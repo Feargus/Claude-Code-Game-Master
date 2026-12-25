@@ -478,7 +478,9 @@ def aim_command(manager: "NPCManager", args) -> None:
     import facts as fact_file
     from time_manager import parse_duration, parse_time
     if not args.name:
-        print("\n".join(aims.everyone(manager.json_ops)))
+        import cast
+        print("\n".join([*aims.everyone(manager.json_ops), *cast.do_line(
+            manager.json_ops, "When the session ends, before your farewell")]))
         return
     if not args.text:
         if args.step or args.due or args.due_in:
@@ -501,8 +503,23 @@ def aim_command(manager: "NPCManager", args) -> None:
         print("[NOTE] The step names the character, so time stops for it.")
 
 
+SECRETS_HELP = """gm-npc.sh secrets <<'EOF'
+{
+  "private": [{"who": "<npc>", "fact": "<what they keep to themselves>",
+               "at": "<a place on record, if it can be found at one>", "also": ["<who else is in on it>"],
+               "noticed": [{"fact": "<what somebody has seen or heard of it>", "truth": "partial|wrong",
+                            "holders": "street|npc:<name>|faction:<name>"}]}],
+  "ties": [{"between": ["<npc>", "<npc>"], "fact": "<what is or was between them>",
+            "known": ["<who else knows it: street, npc:<name>, faction:<name>>"],
+            "regards": {"<npc>": "<adjectives>", "<npc>": "<adjectives>"}}]
+}
+EOF
+"at" and "also" may be left out, "known" too: then only the two know of the tie, and it is sealed.
+"truth" is left out when what somebody noticed is so."""
+
+
 def build_parser():
-    from cli_output import Parser
+    from cli_output import JSON_AFTER, Parser
     from stat_block import add_stat_options
     parser = Parser(
         "gm-npc.sh", "NPCs: everyone in the world but the character.",
@@ -605,6 +622,15 @@ def build_parser():
                                    "by the actor who plays them, never by you: it says nothing of what "
                                    "they don't know, nor who else is here.")
     p.add_argument('name', help="who")
+    p = sub.add_parser('cast', help="what is on record of the people, for the agent who gives them their secrets",
+                       description="What is on record of those who have nothing of their own yet, sealed facts "
+                                   "too, and who else there is; or everything on one person. Read by the agent "
+                                   "who gives the cast what they keep to themselves, never by you.")
+    p.add_argument('name', nargs='?', default="", help="one person")
+    p = sub.add_parser('secrets', help="what people keep to themselves, and what ties them, from the agent who gives it",
+                       description="What people keep to themselves, sealed, and what ties them to each other. "
+                                   "Written by the agent who gives the cast their secrets.", notes=SECRETS_HELP)
+    p.add_argument('given', nargs='?', metavar="JSON", default="-", help=JSON_AFTER)
     p = sub.add_parser('list', help="every NPC, by faction and then by surname")
     p.add_argument('--location', metavar="place", help="only those usually found there")
     sub.add_parser('party', help="who is in the party")
@@ -633,6 +659,20 @@ def main():
         if text is None:
             sys.exit(1)
         print("\n".join([text, *book_lines(manager, args.name)]))
+    elif args.action == 'cast':
+        from cast import view
+        key = manager._npc_key(args.name) if args.name else ""
+        if args.name and not key:
+            sys.exit(1)
+        print(view(manager.json_ops, key))
+    elif args.action == 'secrets':
+        from cast import give
+        from cli_output import emit_error, json_input
+        try:
+            people, ties = give(manager.json_ops, json_input(args.given, "the secrets"))
+        except ValueError as error:
+            sys.exit(emit_error(error))
+        print(f"[SUCCESS] Recorded something of their own for {len(people)}, and {ties} ties")
     elif args.action == 'mind':
         from mind import mind
         key = manager._npc_key(args.name)

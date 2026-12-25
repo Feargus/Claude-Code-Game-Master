@@ -38,7 +38,8 @@ and when to start, so it fits them: `gm-session.sh opening` (`lib/opening.py`) m
 the stage through the normal tools, all or nothing, and refuses once a session has
 ended. Every campaign starts with its main plot, the character's trouble from the
 interview made concrete; its hook is the plot's first beat, and the people and places it names without a record are its horizon, shown with
-the plot in the brief.
+the plot in the brief. Before the first scene an agent gives the whole cast something they keep to themselves
+and ties them to each other ([what an NPC carries](../modules/npc-model.md#what-they-keep-to-themselves-and-what-ties-them)).
 
 ## Related
 

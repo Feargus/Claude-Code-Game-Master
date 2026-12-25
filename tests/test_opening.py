@@ -189,6 +189,7 @@ def test_cli(world):
     r = run()
     assert r.returncode == 0, r.stdout + r.stderr
     assert "[SUCCESS] The opening is set up" in r.stdout
+    assert "[DO] Before you narrate the first scene: ask the agent `secret-keeper`" in r.stdout
     r = run()
     assert r.returncode == 1 and "set up already" in r.stderr
 

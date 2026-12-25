@@ -92,6 +92,23 @@ def test_a_canon_character_takes_what_the_npc_knew(camp):
     assert ids.present() == ["player"]
 
 
+def test_what_was_sealed_opens_for_whoever_takes_over_someone_who_knew_it(camp):
+    """What Tod keeps to himself, and what Benno let him in on, are the player's now."""
+    ws, directory = camp
+    assert CharacterCreator().create({"identity": {"name": "Lullaby"}})["success"]
+    notes = NoteManager(str(ws))
+    own = notes.add_fact("Tod Brask writes poems.", holders=["npc:Tod Brask"], sealed=True, private=[])
+    shared = notes.add_fact("Benno waters the gin.", holders=["npc:Benno", "npc:Tod Brask"], sealed=True,
+                            private=["npc:Tod Brask"])
+    other = notes.add_fact("Benno sleeps in the Pens.", holders=["npc:Benno"], sealed=True, private=[])
+    result = CharacterCreator().create({}, canon="tod", replace=True)
+    facts = _facts(directory)
+    assert ["sealed" in facts[f] for f in (own, shared, other)] == [False, False, True]
+    assert facts[shared]["private"] == ["player"]
+    told = "\n".join(result["warnings"])
+    assert "Tod Brask writes poems." in told and "waters the gin" in told and "sleeps in the Pens" not in told
+
+
 def test_a_new_character_after_a_death_starts_knowing_nothing(camp):
     ws, directory = camp
     CharacterCreator().create({"identity": {"name": "Lullaby"}})

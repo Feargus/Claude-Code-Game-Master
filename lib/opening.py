@@ -423,10 +423,12 @@ EOF
 
 
 def set_up(args) -> int:
+    import cast
     from cli_output import emit_error, json_input
+    opening = Opening()
     try:
-        result = Opening().apply(json_input(args.opening, "the opening"))
+        result = opening.apply(json_input(args.opening, "the opening"))
     except ValueError as error:                  # an OpeningError, or no valid JSON
         return emit_error(error)
-    print(summary(result))
+    print("\n".join([summary(result), *cast.do_line(opening.json_ops, "Before you narrate the first scene")]))
     return 0

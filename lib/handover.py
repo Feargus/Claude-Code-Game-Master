@@ -81,10 +81,12 @@ def move_id(json_ops, old: str, new: str) -> list[str]:
     facts = fact_file.load(json_ops)
     changed = 0
     for fact in facts:
-        for field in ("holders", "about"):
+        for field in ("holders", "about", "private"):
             if old in (fact.get(field) or []):
                 fact[field] = _swap(fact[field], old, new)
                 changed += 1
+        if new == "player" and new in (fact.get("holders") or []) and fact.pop("sealed", None):
+            notes.append(f"{fact['id']} was sealed, and the character knows it: let the player know. {fact['fact']}")
     if changed:
         fact_file.save(json_ops, facts)
 

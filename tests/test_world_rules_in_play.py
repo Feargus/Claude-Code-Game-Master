@@ -48,7 +48,7 @@ def _brief(tithonus) -> str:
 
 def _rules_section(brief: str) -> str:
     rest = brief.split("--- YOUR WORLD'S RULES (follow exactly) ---", 1)[1]
-    return rest.split("\n--- ", 1)[0]
+    return rest.split("\n\n", 1)[0]
 
 
 def test_the_brief_shows_the_rules_once(tithonus, ops):
