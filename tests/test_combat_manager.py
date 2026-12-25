@@ -105,15 +105,16 @@ def test_each_command_says_what_it_did(tithonus):
 
     def run(*words):
         return subprocess.run(["bash", str(tool), *words], capture_output=True, text=True, env=env)
+    companion = "  With the character: Inspector Maren Solt (unhurt)"
     assert run("header").stdout == "No fight running.\n"
     assert run("start").stdout.startswith("[SUCCESS] A fight has begun; add each enemy: bash tools/")
     assert run("header").stdout.startswith("A fight has begun, with no enemies yet")
     assert run("add-enemy", "rat 1", "1").stdout.splitlines() == [
-        "[SUCCESS] rat 1 joins the fight (1 wound take them out)", "  rat 1: ○"]
+        "[SUCCESS] rat 1 joins the fight (1 wound take them out)", "  rat 1: ○", companion]
     assert run("add-enemy", "rat 2", "2").stdout.splitlines()[0] == (
         "[SUCCESS] rat 2 joins the fight (2 wounds take them out)")
     assert run("condition", "rat 2", "add", "prone").stdout.splitlines() == [
-        "[SUCCESS] prone added to rat 2", "  rat 1: ○", "  rat 2: ○○ (prone)"]
+        "[SUCCESS] prone added to rat 2", "  rat 1: ○", "  rat 2: ○○ (prone)", companion]
     assert run("wound", "rat 1").stdout.splitlines()[0] == "[SUCCESS] rat 1: 1 of 1 wounds, out"
     missing = run("wound", "rat 3")
     assert missing.returncode == 1 and "'rat 3' isn't in the fight (in it: rat 1, rat 2)" in missing.stderr

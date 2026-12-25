@@ -347,7 +347,8 @@ class Cards:
             lines.append(f"  gear: {', '.join(visible)}")
         if status.get("conditions"):
             lines.append(f"  conditions: {', '.join(status['conditions'])}")
-        return lines
+        import body
+        return lines + [f"  {line}" for line in body.on_record(npc)]
 
     # ---------- the whole scene ----------
 

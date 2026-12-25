@@ -14,6 +14,10 @@ word, and is filled in when play needs more.
   by lot (`drawn` in `lib/sheet.py`), so a habit the player notices can be either.
 - **Attributes, skills, wounds:** written before their first roll or fight, on the scale of the
   examples in `gm-skills` (`mobs.json`). A roll with someone who has none is refused, and says so.
+- **The body:** as an enemy someone is out after a number of wounds. On the character's side, a
+  companion above all, they have a body like [the character's](player-character.md#harm): zones,
+  armor, chrome and the same healing (`gm-body.sh ... --of "<npc>"`). Their actor feels the wounds.
+  Whoever isn't with the character has them seen to on their own.
 - **Items:** in their gear (seen, unless concealed) or packed away.
 - **Factions:** their memberships, some of them secret.
 

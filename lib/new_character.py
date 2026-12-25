@@ -216,6 +216,8 @@ class CharacterCreator(EntityManager):
 
         try:
             character, warnings = build_character(data, self.campaign_dir)
+            if canon:
+                body.take_over(character, npc)
             from world_ids import check_player_aliases
             aliases = check_player_aliases(
                 self.json_ops, character, "aliases" in (data.get("identity") or {}),

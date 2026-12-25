@@ -44,6 +44,8 @@ ABILITIES = {"STR": "strength", "AGI": "agility", "DFT": "deft hands", "VIG": "s
              "EMP": "empathy"}
 AVERAGE, STRONG, WEAK = 10, 13, 7      # die sizes: an average person, and from where it shows
 SKILLED = 3                            # the skills worth naming
+WOUND_FELT = ("bruised: it hurts, nothing more", "injured: it is hard to use", "badly wounded: you can hardly use it",
+              "destroyed: gone, or useless for good")
 
 # What a laid-out place says to the GM alone comes after what can be seen (site-architect).
 GM_NOTES = re.compile(r"\s*\b(?:Security|Enemies|Hazards?|Valuables|HIDDEN)\s*:.*", re.DOTALL)
@@ -192,7 +194,7 @@ class Person(Mind):
                 ("Fears", "fears")):
             if value := sheet_mod.get(sheet, "personality", field):
                 lines.append(f"{label}: {value}")
-        lines += self._abilities() + self._carried()
+        lines += self._abilities() + self._carried() + self._body()
         if state := sheet_mod.conditions(sheet):
             lines.append(f"How you are: {', '.join(state)}")
         if usual := sheet_mod.get(sheet, "places", "usual"):
@@ -219,6 +221,18 @@ class Person(Mind):
                  ("In your bags", sheet_mod.items(self.sheet, "inventory")))
         return [f"{label}: " + "; ".join(i["name"] + (f" ({i['note']})" if i.get("note") else "")
                                          for i in things) for label, things in found if things]
+
+    def _body(self) -> list[str]:
+        """Their wounds, and what they have in them and on them against more (body.py)."""
+        own = self.sheet.get("body") or {}
+        zones = [(zone.replace("_", " "), part) for zone, part in (own.get("zones") or {}).items() if part.get("wounds")]
+        wounds = [f"{zone} {WOUND_FELT[min(part['wounds'], len(WOUND_FELT)) - 1]}" + (f" ({part['note']})" if part.get("note") else "")
+                  for zone, part in zones]
+        chrome = [item["name"] + (f" in the {item['zone'].replace('_', ' ')}" if item.get("zone") else "")
+                  + (", broken" if item.get("damage", 0) >= item.get("boxes", 1) else "") for item in own.get("cyberware") or []]
+        found = (("Your wounds", wounds), ("Armor you wear", [item["name"] for item in own.get("armor") or []]),
+                 ("Chrome in you", chrome))
+        return [f"{label}: {'; '.join(things)}" for label, things in found if things]
 
     def _sides(self) -> list[str]:
         """The factions they belong to, as a member knows them."""

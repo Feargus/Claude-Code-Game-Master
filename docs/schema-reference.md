@@ -79,7 +79,7 @@ optional: they are filled in when play needs them.
 | `look` | `physique`, `style`, `presence` |
 | `personality` | `big_five`, `demeanor`, `voice`, `mannerisms`, `tells`, `drive`, `values`, `fears` |
 | `stats` | `attributes` (nine die sizes: STR, AGI, DFT, VIG, LOG, ITU, NRV, PRS, EMP), `skills`, `traits`, `perks`, and the character's `luck` |
-| `body` | the character: `zones` with their wounds; everyone else: `wounds`, how many take them out. Also `armor`, `cyberware` |
+| `body` | `zones` with their wounds and care: the character's, and those of anyone hurt on their side; `wounds`: how many take someone out as an enemy. Also `armor`, `cyberware` |
 | `items` | `gear` (worn or within reach), `inventory` (packed away) |
 | `possessions` | `credits`, `vehicles`, `lodging`, `stashes` |
 | `places` | `usual`: where an NPC is usually found |

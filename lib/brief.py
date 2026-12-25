@@ -351,7 +351,8 @@ class Brief:
             return lines
         lines.append("")
         lines.append(f"--- PARTY MEMBERS (with {self._character_name()} wherever they go) ---")
-        lines.append(", ".join(party))
+        from body import hurt
+        lines.append(", ".join(name + (f" ({hurt(npcs[name])})" if hurt(npcs[name]) else "") for name in party))
         return lines
 
     def _section_scene(self) -> list[str]:

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Persisted fight state: each enemy's wounds, notes and conditions.
+Persisted fight state: each enemy's wounds, notes and conditions. Companions, and anyone else
+hurt on the character's side, have a body of their own (body.py) and are listed with it.
 
 Kept in `combat_state.json` so a fight survives turns, compaction and resume: the
 brief shows it while it is on.
@@ -166,9 +167,22 @@ class CombatManager(EntityManager):
         import factions
         return {fid: f.get('name', fid) for fid, f in factions.known(self.json_ops).items()}
 
+    def _companion_lines(self) -> list[str]:
+        """Who stands with the character: the party, and anyone else there who is hurt and no
+        enemy, each with their wounds."""
+        import body
+        from entity_manager import is_party_member, npcs_present
+        enemies = {str(c.get(field, '')).lower() for c in self._load().get('combatants') or [] for field in ('as', 'name')}
+        overview = self.json_ops.load_json("campaign-overview.json") or {}
+        where = (overview.get("player_position") or {}).get("current_location", "")
+        here = npcs_present(self.json_ops.load_json("npcs.json") or {}, where, overview.get("scene"))
+        with_them = [f"{name} ({body.hurt(sheet) or 'unhurt'})" for name, sheet in here.items()
+                     if name.lower() not in enemies and (is_party_member(sheet) or body.hurt(sheet))]
+        return [f"  With the character: {', '.join(with_them)}"] if with_them else []
+
     def fighter_lines(self) -> list[str]:
         """One indented line per enemy: who they fight for, their wounds as boxes,
-        their notes and conditions."""
+        their notes and conditions; then who stands with the character."""
         lines = []
         names = self._faction_names()
         for c in self._load().get('combatants') or []:
@@ -178,7 +192,7 @@ class CombatManager(EntityManager):
             sheet = f" [rolls as {c['as']}]" if c.get('as') and c['as'].lower() != c['name'].lower() else ""
             side = "".join(f", {names.get(fid, fid)}" for fid in c.get('factions') or [])
             lines.append(f"  {c['name']}{side}{sheet}: {boxes}{out}" + (f" ({extra})" if extra else ""))
-        return lines
+        return lines + self._companion_lines() if lines else []
 
     def after_fight_lines(self, sides: dict) -> list[str]:
         """For each faction whose people were in the fight: who, who is down, and the
@@ -216,7 +230,8 @@ class CombatManager(EntityManager):
 def build_parser():
     from cli_output import Parser
     parser = Parser("gm-combat.sh", "a fight's state: each enemy's wounds, notes and conditions.",
-                    notes="The character's own wounds: gm-body.sh. The rolls: gm-skill-contest.sh.")
+                    notes="The wounds of the character and of those on their side: gm-body.sh. The rolls: "
+                          "gm-skill-contest.sh.")
     sub = parser.add_subparsers(dest='action')
     sub.add_parser('start', help="a fight begins")
     p = sub.add_parser('add-enemy', help="an enemy joins, one line for each",

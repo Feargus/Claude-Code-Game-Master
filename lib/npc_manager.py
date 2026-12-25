@@ -379,6 +379,8 @@ class NPCManager(EntityManager):
             lines.append(f"also called: {', '.join(sheet_mod.aliases(npc))}")
         from factions import known
         lines += sheet_mod.describe(npc, {fid: f.get("name", fid) for fid, f in known(self.json_ops).items()})
+        import body
+        lines += body.on_record(npc)
         lines += sheet_mod.to_give(key, npc)
         if is_party_member(npc):
             lines.append("party member")

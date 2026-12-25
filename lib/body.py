@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-Wounds, armor and cyberware on the player's sheet: its body section (sheet.py).
+Wounds, armor and cyberware: the body section of a sheet (sheet.py). The character has one,
+and so has everyone else with a name who is hurt on their side: a companion, a friend
+(`--of "<npc>"`), by the same rules. Enemies in a fight are only a number of wounds
+(combat_manager.py).
 
 Everything that can break is a row of boxes. A wound fills a box; a full row stops
 working. The sheet stores how many boxes are filled.
@@ -19,6 +22,7 @@ The GM says where a hit lands and how many wounds it deals; this script does the
 """
 
 import argparse
+import copy
 import random
 import sys
 from pathlib import Path
@@ -136,12 +140,13 @@ def heal(sheet: dict[str, Any], zone: str, wounds: int) -> list[str]:
 
 
 def treat(sheet: dict[str, Any], zones: list[str], doctor: bool = False,
-          supply: str = "") -> list[str]:
+          supply: str = "", kits=()) -> list[str]:
     """Care after a successful Medicine contest (the GM rolls it first: one contest for
     all the zones, against the worst wound's difficulty, −1 for each further zone):
     first aid, or with `doctor` a doctor's treatment, which includes it. A critical
     wound heals only after a doctor's treatment or first aid with `supply`, a medpack
-    or the like from the character's items, which is used up. The care lasts until
+    or the like, which is used up: theirs, or that of someone who is there (`kits`:
+    their sheets). The care lasts until
     the zone has healed or is wounded again. Returns the lines, the last one the time
     to pass."""
     keys = list(dict.fromkeys(zone_key(z) for z in zones))
@@ -162,7 +167,7 @@ def treat(sheet: dict[str, Any], zones: list[str], doctor: bool = False,
                         f"(--with \"<item>\", used up).")
     events = []
     if supply:
-        events.append(f"{_use_up(sheet, supply)} used up")
+        events.append(f"{_use_up([sheet, *kits], supply)} used up")
     care = [FIRST_AID] + ([DOCTOR] if doctor else []) + ([SUPPLIED] if supply else [])
     for zone in keys:
         have = parts[zone].get("care") or []
@@ -174,18 +179,19 @@ def treat(sheet: dict[str, Any], zones: list[str], doctor: bool = False,
     return events
 
 
-def _use_up(sheet: dict[str, Any], name: str) -> str:
-    """Remove one item of that name from the character's gear or inventory."""
-    items = sheet.get("items") or {}
-    for where in ("gear", "inventory"):
-        row = items.get(where) or []
-        for i, item in enumerate(row):
-            label = item.get("name") if isinstance(item, dict) else str(item)
-            if str(label).lower() == name.strip().lower():
-                del row[i]
-                return str(label)
-    raise BodyError(f"The character has no '{name}' (gm-player.sh item add gear \"{name}\" first, "
-                    f"if they have one).")
+def _use_up(sheets: list[dict[str, Any]], name: str) -> str:
+    """Remove one item of that name from the gear or inventory of the first who has one."""
+    for sheet in sheets:
+        items = sheet.get("items") or {}
+        for where in ("gear", "inventory"):
+            row = items.get(where) or []
+            for i, item in enumerate(row):
+                label = item.get("name") if isinstance(item, dict) else str(item)
+                if str(label).lower() == name.strip().lower():
+                    del row[i]
+                    return str(label)
+    raise BodyError(f"Nobody here has a '{name}' (if someone does, first: gm-player.sh item add gear "
+                    f"\"{name}\", or gm-npc.sh item \"<npc>\" add gear \"{name}\").")
 
 
 def repair(sheet: dict[str, Any], name: str) -> list[str]:
@@ -323,12 +329,100 @@ def show(sheet: dict[str, Any]) -> str:
     return "\n".join([picture(sheet), *details(sheet)])
 
 
+def hurt(sheet: dict[str, Any]) -> str:
+    """The wounded zones and broken chrome in one line, '' for someone unhurt."""
+    line = summary(sheet)
+    return "" if line == "unhurt" else line
+
+
+def on_record(sheet: dict[str, Any]) -> list[str]:
+    """What stands on someone's sheet of their body, a line each: wounds, care, armor, chrome.
+    Nothing for someone whose body never mattered yet."""
+    if not any((sheet.get("body") or {}).get(part) for part in ("zones", "armor", "cyberware")):
+        return []
+    own = {"body": copy.deepcopy(sheet["body"])}
+    return [*([f"hurt: {hurt(own)}"] if hurt(own) else []), *details(own)]
+
+
+def take_over(sheet: dict[str, Any], former: dict[str, Any]) -> None:
+    """Someone becomes the player's character: the body stays theirs, wounds and care, armor and
+    chrome, but for a piece the interview gave anew by the same name."""
+    was = copy.deepcopy(former.get("body") or {})
+    body(sheet).update(was.get("zones") or {})
+    for kind in ("armor", "cyberware"):
+        row = _section(sheet).setdefault(kind, [])
+        given = {item["name"].lower() for item in row}
+        row += [item for item in was.get(kind) or [] if item["name"].lower() not in given]
+
+
+# --- Whose body ---
+
+class Bodies:
+    """The sheets a command may change: the character's and everyone else's."""
+
+    def __init__(self, json_ops):
+        self.ops = json_ops
+        self.character = json_ops.load_json("character.json") or {}
+        self.npcs = json_ops.load_json("npcs.json") or {}
+        self.before = copy.deepcopy((self.character, self.npcs))
+
+    def find(self, name: str, change: bool = True) -> tuple[str, dict[str, Any]]:
+        """(who, their sheet) by name, the character without one. To `change` it, they are alive
+        and no enemy in the fight that is on. Raises BodyError."""
+        import sheet as sheet_mod
+        from entity_manager import is_dead
+        from world_ids import WorldIds
+        cid, error = WorldIds(self.ops).resolve_as(name, ("player", "npc")) if name else ("player", "")
+        if error:
+            raise BodyError(error)
+        if cid == "player":
+            if not self.character:
+                raise BodyError("No character yet.")
+            return sheet_mod.name(self.character) or "The character", self.character
+        who = cid.partition(":")[2]
+        if change and is_dead(self.npcs[who]):
+            raise BodyError(f"{who} is dead.")
+        if change and (line := self._enemy(who)):
+            raise BodyError(f"{who} is an enemy in this fight, a number of wounds: "
+                            f"bash tools/gm-combat.sh wound \"{line}\" <N> --note \"<what it does>\".")
+        return who, self.npcs[who]
+
+    def _enemy(self, who: str) -> str:
+        """The line of the fight that is this person, or ''."""
+        for line in (self.ops.load_json("combat_state.json") or {}).get("combatants") or []:
+            if who.lower() in (str(line.get("as", "")).lower(), line["name"].lower()):
+                return line["name"]
+        return ""
+
+    def kits(self) -> list[dict[str, Any]]:
+        """The sheets of those whose medpack may be used: the character, and whoever is there."""
+        from entity_manager import npcs_present
+        overview = self.ops.load_json("campaign-overview.json") or {}
+        where = (overview.get("player_position") or {}).get("current_location", "")
+        return [self.character, *npcs_present(self.npcs, where, overview.get("scene")).values()]
+
+    def save(self) -> None:
+        for name, now, was in zip(("character.json", "npcs.json"), (self.character, self.npcs), self.before, strict=True):
+            if now != was:
+                self.ops.save_json(name, now)
+
+
+def _death(who: str, sheet: dict[str, Any], character: bool) -> list[str]:
+    """The [DO] line for a fourth wound in head, chest or groin."""
+    if not any(body(sheet)[zone]["wounds"] >= FLESH_BOXES for zone in FATAL):
+        return []
+    return [f"[DO] {who} is dead, before you narrate it: bash tools/" + (
+        "gm-player.sh kill --cause \"<how>\", then load gm-death" if character else
+        f"gm-npc.sh kill \"{who}\" --cause \"<how>\"")]
+
+
 # --- The command line ---
 
 def build_parser():
     from cli_output import Parser
     parser = Parser(
-        "gm-body.sh", "the character's wounds, armor and cyberware, each a row of boxes.",
+        "gm-body.sh", "wounds, armor and cyberware, each a row of boxes: the character's, or anyone's "
+        "who is hurt on their side.",
         notes=f"Zones: {', '.join(ZONES)}.\n"
               "Wounds in a zone: 1 bruised, 2 injured, 3 nearly unusable, 4 destroyed. They heal by "
               "themselves as game time passes, faster with care (treat).")
@@ -364,6 +458,9 @@ def build_parser():
     p.add_argument("name", help="which")
     p = sub.add_parser("remove", help="armor taken off, or cyberware taken out")
     p.add_argument("name", help="which")
+    for p in dict.fromkeys(sub.choices.values()):
+        p.add_argument("--of", metavar="npc", default="", help="whose body, if not the character's: a "
+                                                               "companion's, a friend's")
     return parser
 
 
@@ -372,17 +469,14 @@ def run(args: argparse.Namespace, rng=random) -> str:
     campaign_dir = CampaignManager().get_active_campaign_dir()
     if campaign_dir is None:
         raise BodyError("No active campaign.")
-    ops = JsonOperations(str(campaign_dir))
-    sheet = ops.load_json("character.json")
-    if not sheet:
-        raise BodyError("No character yet.")
-
+    bodies = Bodies(JsonOperations(str(campaign_dir)))
+    who, sheet = bodies.find(args.of, change=args.action != "show")
     if args.action == "show":
-        return show(sheet)
+        return "\n".join([*([who] if args.of else []), show(sheet)])
     actions = {
         "hit": lambda: hit(sheet, args.zone, _whole_number(args.wounds, 1), rng),
         "heal": lambda: heal(sheet, args.zone, _whole_number(args.wounds, 1)),
-        "treat": lambda: treat(sheet, args.zones, args.doctor, args.supply),
+        "treat": lambda: treat(sheet, args.zones, args.doctor, args.supply, bodies.kits()),
         "note": lambda: note(sheet, args.zone, args.text),
         "armor": lambda: add_armor(sheet, args.name, args.zones, _whole_number(args.dr, 0)),
         "cyberware": lambda: add_cyberware(sheet, args.name, args.zone,
@@ -390,10 +484,12 @@ def run(args: argparse.Namespace, rng=random) -> str:
         "repair": lambda: repair(sheet, args.name),
         "remove": lambda: remove(sheet, args.name),
     }
-    events = actions[args.action]()
-
-    ops.save_json("character.json", sheet)
-    return "\n".join([*events, "", picture(sheet)])
+    first, *more = actions[args.action]()
+    bodies.save()
+    done = [f"[SUCCESS] {who}: {first}", *(f"  {event}" for event in more)]
+    if args.action == "hit":
+        done += _death(who, sheet, sheet is bodies.character)
+    return "\n".join([*done, "", picture(sheet)])
 
 
 def main() -> int:

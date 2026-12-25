@@ -22,6 +22,8 @@ bash tools/gm-combat.sh add-enemy "Rook" --as "Rook"
 
 Contests use the sheet's name ("street thug"), not the numbered line; the fight shows each line's sheet, and the faction it fights for (from the sheet, or `add-enemy … --faction <id>`). An enemy without stats gets them first, as [Rolling](../gm-skills/SKILL.md#rolling) describes. For interchangeable enemies, look for a kind that fits (`gm-mob.sh list`, `--faction <id>` for whose people they are); if none does, make one now, fitted to the scene (`CLAUDE.md`, the stats row).
 
+**Companions need no line,** nor does anyone else who fights on the character's side: they have a body of their own (Wounds, below), and the fight's overview lists them with it. Their actors say what they try, they roll with their own stats, and enemies go for them as they do for the character.
+
 ## Order
 
 There is no initiative roll. The GM decides who acts when, from the situation.
@@ -45,13 +47,14 @@ Sorted by [advantage or modifier](../gm-skills/SKILL.md#advantage-or-modifier).
 
 A hit deals **1 + quality ÷ 5 wounds**, rounded down: quality 0–4 is 1 wound, 5–9 is 2, 10–14 is 3. Weapons don't change this.
 
-**The player:** the script applies armor and cyberware itself, and prints what happened.
+**The character, and anyone with a name who is hurt on their side** (a companion above all): a body with zones. The script applies armor and cyberware itself, and prints what happened.
 
 ```
 bash tools/gm-body.sh hit chest 2
+bash tools/gm-body.sh hit left_arm 2 --of "Inspector Solt"
 ```
 
-Narrate what it prints: armor that took the blow, chrome that broke, the wound and its effect. `gm-body.sh show` shows the whole body. Healing comes by itself (below, "Healing"); armor and chrome: `gm-body.sh repair`.
+Narrate what it prints: armor that took the blow, chrome that broke, the wound and its effect. `gm-body.sh show` shows the whole body. Healing comes by itself (below, "Healing"); armor and chrome: `gm-body.sh repair`. What a companion is wearing or has built in goes on record the same way (`gm-body.sh armor|cyberware … --of`). Tell their actor what has hit them: whether they fight on, fall back or hide it is theirs.
 
 **Enemies:** each wound counts toward their total. A wound to a limb also disables that limb: record it as a note.
 
@@ -63,7 +66,7 @@ At their total they are out of the fight: dead, unconscious or fled, as the fict
 
 ## What wounds do
 
-Each zone of the player's body takes four wounds. Wounds absorbed by armor or chrome don't count.
+Each zone of a body takes four wounds. Wounds absorbed by armor or chrome don't count.
 
 | Wounds in a zone | Effect |
 |---|---|
@@ -72,23 +75,23 @@ Each zone of the player's body takes four wounds. Wounds absorbed by armor or ch
 | 3 | Critical: nearly unusable, but still there. Only very basic use: no weapon or tool use with that arm, no running on that leg (only limping), no clear thinking (head), no cardio or exertion (chest). Rolls that need more aren't possible; basic use still has the disadvantage. |
 | 4 | Destroyed. An arm or leg is severed or useless for good. Head, chest or groin: **dead**. |
 
-A wound is the character's own state, so it's always a disadvantage, never a modifier.
+A wound is a person's own state, so it's always a disadvantage, never a modifier.
 
 **A missing or destroyed limb** (four wounds in an arm or leg, or lost before the story) works the same way, for good: **disadvantage** on every roll that would use it, on the attribute that depends on it most (as for wound 2). On top of that, some actions are simply **impossible**, or fail without a roll: one-handed, there is no two-handed lift, no climbing a rope hand over hand, no reloading a pump shotgun while holding on; one-legged, no running. Decide which before the roll, as the stakes. It is never a modifier. Chrome that replaces the limb ends both, for as long as it works.
 
 ## Healing
 
-Wounds heal by themselves as game time passes: the time commands work it out, one box at a time, from the worst down, and print what healed in the timeline ("The character's body and luck"). Narrate it when the character would notice: a bruise faded, the arm working again. Never heal by hand, except to correct a mistake (`gm-body.sh heal`).
+Wounds heal by themselves as game time passes: the time commands work it out, one box at a time, from the worst down, and print what healed, the character's and that of whoever is with them. Narrate it when the character would notice: a bruise faded, the arm working again. Never heal by hand, except to correct a mistake (`gm-body.sh heal`). All of this holds for companions too (`--of "<npc>"`); someone who isn't with the character has their wounds seen to on their own.
 
 - **It goes faster with care,** each of these doubling the pace: lying still (asleep, or in a hospital bed: `gm-time.sh advance 8h --rest`); first aid; a doctor's treatment on top. A doctor's treatment while resting heals eight times as fast as a wound left alone.
 - **First aid or treatment is a Medicine contest:** one for all the zones treated, against the difficulty of the worst wound (bruise 15, injured 20, critical 25), at −1 for each further zone (several things at once). Anyone may give first aid, the character to themselves too; a **doctor** is someone whose profession it is, back alley or hospital, and their treatment counts double again. Modifiers come from the fiction, as always (a clinic's equipment, a dark alley, shaking hands). On a success: `gm-body.sh treat <zone>... [--doctor] [--with "<item>"]`; it says how long it takes (5 minutes a bruise, 15 an injury, 30 a critical wound, an hour at most), pass that time. The care lasts until the zone has healed or is wounded again.
-- **A critical wound needs more:** it heals only after a doctor's treatment, or first aid with a medpack or the like from the character's items (`--with "medpack"`, used up). Without, it stays critical.
+- **A critical wound needs more:** it heals only after a doctor's treatment, or first aid with a medpack or the like from the items of anyone there (`--with "medpack"`, used up). Without, it stays critical.
 - **Destroyed never heals:** it needs a replacement, chrome or vat-grown.
 - **Luck** comes back by itself too, a point at a time, over weeks; rest doesn't speed it.
 
 ## Death
 
-The fourth wound in head, chest or groin kills. There is no dying state and no rescue roll; the earlier wounds and armor damage were the warning. When the player dies: `bash tools/gm-player.sh kill --cause "<how>"` first, then load `gm-death` (the Death Protocol).
+The fourth wound in head, chest or groin kills. There is no dying state and no rescue roll; the earlier wounds and armor damage were the warning. It holds for a companion as for the character. The hit says what to do first: `gm-npc.sh kill` for a companion; for the character `gm-player.sh kill`, then load `gm-death` (the Death Protocol).
 
 ## End
 

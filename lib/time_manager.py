@@ -315,8 +315,8 @@ def print_moments(manager: "TimeManager") -> None:
         print_fired([c])
     healed = [f"  {describe(m['at'])}: {line}" for m in manager.moments for line in m.get("healed") or []]
     if healed:
-        print("\nThe character's body and luck (narrate it when they'd notice: a bruise faded, "
-              "a stiff arm working again):")
+        print("\nWhat healed, the character's where no name is given (narrate it when they'd notice: a bruise "
+              "faded, a stiff arm working again):")
         print("\n".join(healed))
     for m in full:
         # the first line gave the time it stopped

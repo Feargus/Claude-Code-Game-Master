@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The character's body and luck recover as game time passes.
+"""Bodies recover as game time passes, and the character's luck.
 
 Every missing point comes back on a half-life: within a time Δt it does with
 probability 1 − 2^(−Δt/T). That is memoryless, so one long time step and many short
@@ -14,8 +14,11 @@ ones give the same odds, and it works with whole numbers. It runs at every time 
   after a doctor's treatment or first aid with a medpack or the like; without it, it
   stays critical. A destroyed zone never heals. The care ends when the zone has
   healed or is wounded again.
-- **Luck:** each spent point comes back on its own, half-life LUCK_HALF_LIFE_DAYS;
-  rest doesn't speed it up.
+- **Everyone else** heals by the same rules, a companion above all, and rests when the
+  character does. Whoever isn't with the character has their wounds seen to on their own, as
+  by a doctor, and nothing is said of it.
+- **Luck** (the character's alone): each spent point comes back on its own, half-life
+  LUCK_HALF_LIFE_DAYS; rest doesn't speed it up.
 
 The numbers are first guesses, to revise in play.
 """
@@ -66,28 +69,60 @@ def heal_zone(part: dict[str, Any], days: float, rng) -> int:
 
 
 def recover(json_ops, before, after, resting: bool = False, rng=None) -> list[str]:
-    """Let the time from `before` to `after` pass for the character's body and luck;
-    saves the sheet. Returns what came back, a line each."""
-    import body
+    """Let the time from `before` to `after` pass for every body and the character's luck;
+    saves the sheets. Returns what came back where the character sees it, a line each: theirs,
+    then "<name>, left arm: …" for those who are with them."""
     from entity_manager import is_dead
     if before is None or after <= before:
         return []
-    sheet = json_ops.load_json("character.json") or {}
-    if not sheet or is_dead(sheet):
-        return []
     rng = rng or random
     days = (after - before).total_seconds() / 86400
+    lines, sheet = [], json_ops.load_json("character.json") or {}
+    if sheet and not is_dead(sheet):
+        lines = _heal(sheet, days * (REST if resting else 1), rng) + _luck(sheet, days, rng)
+        if lines:
+            json_ops.save_json("character.json", sheet)
+    return lines + _others(json_ops, days, resting, rng)
+
+
+def _wounded(sheet: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """The zones with a wound that can heal."""
+    import body
+    return [(zone, part) for zone, part in ((sheet.get("body") or {}).get("zones") or {}).items()
+            if 0 < part.get("wounds", 0) < body.FLESH_BOXES]
+
+
+def _heal(sheet: dict[str, Any], days: float, rng) -> list[str]:
+    """One body heals: "left arm: injured → bruised" for each zone that got better."""
     lines = []
-    for zone, part in ((sheet.get("body") or {}).get("zones") or {}).items():
-        if not 0 < part.get("wounds", 0) < body.FLESH_BOXES:
-            continue
+    for zone, part in _wounded(sheet):
         was = part["wounds"]
-        if heal_zone(part, days * (REST if resting else 1) * _care_factor(part), rng):
-            now = part["wounds"]
-            lines.append(f"{zone.replace('_', ' ')}: {_word(was)} → {_word(now)}")
-    lines += _luck(sheet, days, rng)
-    if lines:
-        json_ops.save_json("character.json", sheet)
+        if heal_zone(part, days * _care_factor(part), rng):
+            lines.append(f"{zone.replace('_', ' ')}: {_word(was)} → {_word(part['wounds'])}")
+    return lines
+
+
+def _others(json_ops, days: float, resting: bool, rng) -> list[str]:
+    """Everyone else's wounds; the lines are of those who are with the character."""
+    import body
+    from entity_manager import is_dead, npcs_present
+    npcs = json_ops.load_json("npcs.json") or {}
+    hurt = {name: sheet for name, sheet in npcs.items()
+            if isinstance(sheet, dict) and not is_dead(sheet) and _wounded(sheet)}
+    if not hurt:
+        return []
+    overview = json_ops.load_json("campaign-overview.json") or {}
+    where = (overview.get("player_position") or {}).get("current_location", "")
+    here = npcs_present(npcs, where, overview.get("scene"))
+    lines = []
+    for name, sheet in hurt.items():
+        if name in here:
+            lines += [f"{name}, {line}" for line in _heal(sheet, days * (REST if resting else 1), rng)]
+            continue
+        for _, part in _wounded(sheet):
+            part["care"] = [body.FIRST_AID, body.DOCTOR]
+        _heal(sheet, days, rng)
+    json_ops.save_json("npcs.json", npcs)
     return lines
 
 

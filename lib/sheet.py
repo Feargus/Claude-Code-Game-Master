@@ -515,7 +515,7 @@ def describe(sheet: dict[str, Any], names: dict[str, str] | None = None,
     if stats.get("luck"):
         lines.append(f"luck: {stats['luck'].get('current')}/{stats['luck'].get('max')}")
     if "wounds" in (sheet.get("body") or {}):
-        lines.append(f"wounds: {sheet['body']['wounds']}")
+        lines.append(f"as an enemy, taken out by: {sheet['body']['wounds']} wounds")
     for place in ITEM_PLACES:
         listed = items(sheet, place)
         if listed:

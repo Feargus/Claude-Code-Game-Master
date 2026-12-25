@@ -53,7 +53,7 @@ def test_a_critical_wound_needs_a_doctor_or_a_medpack():
     assert lines[0] == "medpack used up" and sheet["items"]["gear"] == [{"name": "knife"}]
     assert body.body(sheet)["head"]["care"] == ["first aid", "supplied"]
     assert lines[-1].startswith("It takes 60 minutes")                 # 30 + 30 + 15, at most 60
-    with pytest.raises(body.BodyError, match="no 'medpack'"):
+    with pytest.raises(body.BodyError, match="Nobody here has a 'medpack'"):
         body.treat(_sheet(head=3) | {"items": {}}, ["head"], supply="medpack")
 
 

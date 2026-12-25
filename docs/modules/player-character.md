@@ -15,7 +15,9 @@ things. Balance is not checked.
 
 There are no hit points. The body has seven zones with four wounds each, under armor and
 cyberware (`gm-body.sh`, `lib/body.py`). The fourth wound in the head, chest or groin kills. Wounds
-and spent luck come back as time passes, faster at rest and with care (`lib/body_time.py`).
+and spent luck come back as time passes, faster at rest and with care (`lib/body_time.py`). Companions,
+and anyone else hurt on the character's side, have the same body ([what an NPC
+carries](npc-model.md#the-sheet-who-they-are-and-how-to-play-them)).
 
 ## Growth: XP, levels, skills that learn
 
