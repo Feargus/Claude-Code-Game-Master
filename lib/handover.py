@@ -172,7 +172,7 @@ def hand_over(json_ops, outgoing: dict[str, Any] | None, canon: str | None,
             scene["present"] = [n for n in scene["present"] if n != canon]
             json_ops.save_json("campaign-overview.json", overview)
         import aims
-        if step := aims.drop_step(json_ops, f"npc:{canon}"):     # the player decides now
-            notes.append(f"What {canon} was about to do no longer comes by itself: {step}")
+        if plans := aims.drop_steps(json_ops, f"npc:{canon}"):     # the player decides now
+            notes.append(f"What {canon} was about to do no longer comes by itself: {plans}")
         notes += move_id(json_ops, f"npc:{canon}", "player")
     return notes

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What people are after now, and the next step they take (gm-npc.sh aim).
+"""What people are after now, and the one or two steps they take next (gm-npc.sh aim).
 
 When a scene ends, its people go on living. The actor who has just played someone says what
 they want now and what they do about it (.claude/agents/actor.md), so an aim comes from what
@@ -8,9 +8,9 @@ attitude: a fact flagged `aim`, held by them alone, and the newest one counts. T
 shows it to the GM, and their own view (mind.py) to whoever plays them next.
 
 A step has a time, so it is a clock with one segment and the consequence waiting on it; the
-aim's `clock` names it. It happens off-screen, unless it names the character: then time
-stops for it. What comes of it is decided when it falls due. A new aim takes a step that
-hasn't come yet away, and so does the person's death.
+aim's `clock` names the first, its `then` the second. It happens off-screen, unless it names
+the character: then time stops for it. What comes of it is decided when it falls due. A new
+aim takes the steps that haven't come yet away, and so does the person's death.
 
 `parting` is the moment to ask: the party leaves people behind, or someone leaves the scene.
 """
@@ -43,20 +43,21 @@ def current(facts: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return newest
 
 
-def step(json_ops, aim: dict[str, Any] | None) -> dict[str, str] | None:
-    """The step of an aim that is still to come: {"clock", "by": its time in words, "what",
-    "id": the consequence}, or None."""
+def step_clocks(aim: dict[str, Any] | None) -> list[str]:
+    """The clocks of an aim's steps, come already or not."""
+    return [name for name in ((aim or {}).get("clock"), (aim or {}).get("then")) if name]
+
+
+def steps(json_ops, aim: dict[str, Any] | None) -> list[dict[str, str]]:
+    """The steps of an aim that are still to come, the next one first: {"clock", "by": its time
+    in words, "what", "id": the consequence} for each."""
     from threat_clocks import ThreatClockManager, outcomes
     clocks = json_ops.load_json("threat-clocks.json") or {}
-    name = (aim or {}).get("clock") or ""
-    clock = clocks.get(name)
-    if not clock or int(clock.get("current", 0)) >= int(clock.get("max", 1)):
-        return None
-    waiting = outcomes(json_ops.load_json("consequences.json") or {}, clocks).get(name)
-    if not waiting:
-        return None
-    return {"clock": name, "by": ThreatClockManager.due_text(clock).removeprefix(", due "),
-            "what": waiting[0]["consequence"], "id": waiting[0]["id"]}
+    waiting = outcomes(json_ops.load_json("consequences.json") or {}, clocks)
+    theirs = {name: clocks[name] for name in step_clocks(aim) if name in clocks and name in waiting}
+    return [{"clock": name, "by": ThreatClockManager.due_text(clock).removeprefix(", due "),
+             "what": waiting[name][0]["consequence"], "id": waiting[name][0]["id"]}
+            for name, clock in ThreatClockManager.by_urgency(theirs)]
 
 
 # ---------- a new aim ----------
@@ -66,12 +67,11 @@ def _base(json_ops) -> str:
     return str(Path(json_ops.world_state_dir).parent.parent)
 
 
-def set_aim(ops, who: str, text: str, what: str = "", due_at=None,
-            due_in: int | None = None, plots=None) -> dict[str, Any]:
-    """Record what someone is after now and, with `what`, their next step, due at `due_at` or
-    in `due_in` minutes. Returns {"who", "fact", "step" (as `step`, or None), "stops": whether
-    time stops for it, "dropped": the step before that no longer comes}; raises ValueError
-    and changes nothing."""
+def set_aim(ops, who: str, text: str, planned=(), plots=None) -> dict[str, Any]:
+    """Record what someone is after now and the one or two steps they take: `planned`, (what they
+    do, when: a time, or how many minutes from now) for each. Returns {"who", "fact", "steps" (as
+    `steps`), "stops": those that time stops for, by consequence, "dropped": what they were about
+    to do and no longer do}; raises ValueError and changes nothing."""
     from game_time import current_time
     from note_manager import NoteManager
     from plot_manager import resolve_plots
@@ -82,43 +82,52 @@ def set_aim(ops, who: str, text: str, what: str = "", due_at=None,
         raise ValueError(error)
     key = cid[len("npc:"):]
     sheet = (ops.load_json("npcs.json") or {})[key]
-    text, what = " ".join(str(text or "").split()), " ".join(str(what or "").split())
-    timed = due_at is not None or due_in is not None
-    now = current_time(ops)
+    text, planned = " ".join(str(text or "").split()), _checked(planned, current_time(ops))
     if is_dead(sheet):
         raise ValueError(f"{key} is dead and wants nothing any more.")
     if len(text.split()) < 3:
         raise ValueError(f"An aim is a sentence, by name and in the third person, not \"{text}\".")
-    if what and not timed:
-        raise ValueError("A step needs a time: --due \"YYYY-MM-DD HH:MM\", or --due-in 2d.")
-    if timed and not what:
-        raise ValueError("A time is for a step: --step \"<what they do then>\".")
-    if due_at is not None and now is not None and due_at <= now:
-        raise ValueError(f"{due_at:%Y-%m-%d %H:%M} is past already: it is {now:%Y-%m-%d %H:%M}.")
     keys, errors = resolve_plots(ops, plots)
     if errors:
         raise ValueError(" ".join(errors))
     import antagonist
     if (against := antagonist.find(ops)) and against[1] == key and against[0] not in keys:
         keys.append(against[0])                 # what the antagonist does belongs to their plot
-    dropped = drop_step(ops, cid)
-    stops = "player" in ids.mentioned(what)
-    clock = _start(_base(ops), key, sheet, text, what, keys, not stops,
-                   due_at=due_at, due_in_minutes=due_in) if what else ""
-    about = [cid, *(i for i in ids.mentioned(f"{text} {what}") if i != cid)]
-    fid = NoteManager(_base(ops)).record_state("aim", cid, text, about, **({"clock": clock} if clock else {}),
-                             **({"plots": keys} if keys else {}))
-    return {"who": key, "fact": fid, "stops": bool(what) and stops, "dropped": dropped,
-            "step": step(ops, fact_file.by_id(fact_file.load(ops), fid))}
+    dropped = drop_steps(ops, cid)
+    with_character = [what for what, _ in planned if "player" in ids.mentioned(what)]
+    names: list[str] = []
+    for _ in planned:
+        names.append(_clock_name(key, sheet, [*(ops.load_json("threat-clocks.json") or {}), *names], names))
+    for name, (what, when) in zip(names, planned, strict=True):
+        _start(_base(ops), name, text, what, when, keys, offscreen=what not in with_character)
+    about = [cid, *(i for i in ids.mentioned(" ".join([text, *(what for what, _ in planned)])) if i != cid)]
+    fid = NoteManager(_base(ops)).record_state("aim", cid, text, about, **dict(zip(("clock", "then"), names, strict=False)),
+                                               **({"plots": keys} if keys else {}))
+    coming = steps(ops, fact_file.by_id(fact_file.load(ops), fid))
+    return {"who": key, "fact": fid, "steps": coming, "dropped": dropped,
+            "stops": [s["id"] for s in coming if s["what"] in with_character]}
 
 
-def _start(world_state_dir: str, key: str, sheet: dict[str, Any], aim: str, what: str, plots: list[str],
-           offscreen: bool, **due) -> str:
-    """The step's clock, with the consequence it brings. Returns the clock's name."""
+def _checked(planned, now) -> list[tuple[str, Any]]:
+    """The steps, tidied; ValueError if one won't do."""
+    out = [(" ".join(str(what or "").split()), when) for what, when in planned or ()]
+    if len(out) > 2:
+        raise ValueError(f"One or two steps, not {len(out)}: what comes after them is decided when they have come.")
+    if any(not what or when is None for what, when in out):
+        raise ValueError("Each step needs its time, and each time its step: --step \"<what they do>\" --due "
+                         "\"YYYY-MM-DD HH:MM\" (or --due-in 2d), in the same order.")
+    for _, when in out:
+        if not isinstance(when, int) and now is not None and when <= now:
+            raise ValueError(f"{when:%Y-%m-%d %H:%M} is past already: it is {now:%Y-%m-%d %H:%M}.")
+    return out
+
+
+def _start(world_state_dir: str, name: str, aim: str, what: str, when, plots: list[str], offscreen: bool) -> None:
+    """A step's clock, with the consequence it brings."""
     from consequence_manager import ConsequenceManager
     from threat_clocks import ThreatClockManager
     clocks = ThreatClockManager(world_state_dir)
-    name = _clock_name(key, sheet, clocks.get_clocks())
+    due = {"due_in_minutes": when} if isinstance(when, int) else {"due_at": when}
     clocks.add_clock(name, 1, text=aim, plots=plots or None, **due)
     said = io.StringIO()
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(said):
@@ -127,29 +136,31 @@ def _start(world_state_dir: str, key: str, sheet: dict[str, Any], aim: str, what
     if not made:
         clocks.remove_clock(name)
         raise ValueError(said.getvalue().replace("[ERROR] ", "").strip())
-    return name
 
 
-def _clock_name(key: str, sheet: dict[str, Any], taken) -> str:
-    """"Tolland's Aim", by the shortest name the story uses for them."""
+def _clock_name(key: str, sheet: dict[str, Any], taken, first=()) -> str:
+    """"Tolland's Aim", by the shortest name the story uses for them; "Tolland's Aim 2" for the
+    second step, after the `first`."""
     from threat_clocks import check_name
-    short = min([key, *sheet_mod.aliases(sheet)], key=len)
-    for name in (f"{short}'s Aim", f"{key.split()[-1]}'s Aim", f"{key.split()[-1][:20]}'s Aim 2"):
+    short, last = min([key, *sheet_mod.aliases(sheet)], key=len), key.split()[-1]
+    for name in (*(f"{name} 2" for name in first), *(() if first else (f"{short}'s Aim", f"{last}'s Aim")),
+                 f"{last[:20]}'s Aim 2", f"{last[:20]}'s Aim 3"):
         with contextlib.suppress(ValueError):
             if check_name(name).lower() not in {t.lower() for t in taken}:
                 return name
     raise ValueError(f"No name is free for the clock of {key}'s step.")
 
 
-def drop_step(json_ops, cid: str) -> str:
-    """Take away what someone was about to do, and its clock. Returns what no longer comes
+def drop_steps(json_ops, cid: str) -> str:
+    """Take away what someone was about to do, and its clocks. Returns what no longer comes
     ('' if nothing was still to come)."""
+    from consequence_manager import sentence
     from threat_clocks import ThreatClockManager
-    aim = current(fact_file.load(json_ops)).get(cid) or {}
-    coming = step(json_ops, aim)
-    if aim.get("clock"):
-        ThreatClockManager(_base(json_ops)).remove_clock(aim["clock"])
-    return coming["what"] if coming else ""
+    aim = current(fact_file.load(json_ops)).get(cid)
+    coming = " ".join(sentence(s["what"]) for s in steps(json_ops, aim))
+    for name in step_clocks(aim):
+        ThreatClockManager(_base(json_ops)).remove_clock(name)
+    return coming
 
 
 # ---------- whom to ask ----------
@@ -202,7 +213,7 @@ def ask(json_ops, name: str) -> list[str]:
 
 def _record(name: str) -> str:
     return (f"bash tools/gm-npc.sh aim \"{name}\" \"<what they want>\" --step \"<what they do about it>\" "
-            f"--due \"YYYY-MM-DD HH:MM\"")
+            f"--due \"YYYY-MM-DD HH:MM\" [--step \"<the second>\" --due \"...\"]")
 
 
 def _badly_hurt(json_ops, names) -> list[str]:
@@ -219,11 +230,10 @@ def _badly_hurt(json_ops, names) -> list[str]:
 # ---------- showing ----------
 
 def lines(json_ops, aim: dict[str, Any]) -> list[str]:
-    """An aim and the step still to come, for the GM."""
-    out = [f"{aim['fact']} ({aim['id']})"]
-    if coming := step(json_ops, aim):
-        out.append(f"  next, by {coming['by']}: {coming['what']} ({coming['id']})")
-    return out
+    """An aim and the steps still to come, for the GM."""
+    return [f"{aim['fact']} ({aim['id']})",
+            *(f"  {'then' if i else 'next'}, by {coming['by']}: {coming['what']} ({coming['id']})"
+              for i, coming in enumerate(steps(json_ops, aim)))]
 
 
 def everyone(json_ops) -> list[str]:

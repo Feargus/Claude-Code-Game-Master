@@ -10,6 +10,7 @@ about the player, remembers or hides is not on the sheet: it is facts they hold
 import contextlib
 import io
 import sys
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 
@@ -331,9 +332,9 @@ class NPCManager(EntityManager):
             return {'success': False, 'error': 'failed to save'}
         from scene_manager import SceneManager
         SceneManager(self.base_dir).leave([key], strict=False)
-        from aims import drop_step
-        if step := drop_step(self.json_ops, f"npc:{key}"):
-            self.death_lines += f"[NOTE] What {key} was about to do no longer comes: {step}\n"
+        from aims import drop_steps
+        if plans := drop_steps(self.json_ops, f"npc:{key}"):
+            self.death_lines += f"[NOTE] What {key} was about to do no longer comes: {plans}\n"
 
         from consequence_manager import ConsequenceManager
         fired = ConsequenceManager(self.base_dir).fire_event(
@@ -532,7 +533,7 @@ def aim_command(manager: "NPCManager", args) -> None:
             manager.json_ops, "When the session ends, before your farewell")]))
         return
     if not args.text:
-        if args.step or args.due or args.due_in:
+        if args.steps or args.times:
             raise ValueError("Say what they want first: gm-npc.sh aim \"<name>\" \"<what they want>\" --step ….")
         key = manager._npc_key(args.name)
         if not key:
@@ -540,16 +541,15 @@ def aim_command(manager: "NPCManager", args) -> None:
         aim = aims.current(fact_file.load(manager.json_ops)).get(f"npc:{key}")
         print("\n".join(aims.lines(manager.json_ops, aim)) if aim else "No aim recorded.")
         return
-    done = aims.set_aim(manager.json_ops, args.name, args.text, args.step,
-                        due_at=parse_time(args.due) if args.due else None,
-                        due_in=parse_duration(args.due_in) if args.due_in else None, plots=args.plots)
-    step = done["step"]
-    print(f"[SUCCESS] Recorded aim {done['fact']}"
-          + (f"; the step is clock {step['clock']} (due {step['by']}), which brings {step['id']}" if step else ""))
+    times = [parse_time(when) if at else parse_duration(when) for at, when in args.times]
+    done = aims.set_aim(manager.json_ops, args.name, args.text,
+                        list(zip_longest(args.steps, times)), plots=args.plots)
+    print(f"[SUCCESS] Recorded aim {done['fact']}")
+    for step in done["steps"]:
+        stops = "; it names the character, so time stops for it" if step["id"] in done["stops"] else ""
+        print(f"  by {step['by']}: {step['id']} (clock {step['clock']}){stops}")
     if done["dropped"]:
         print(f"[NOTE] No longer comes: {done['dropped']}")
-    if done["stops"]:
-        print("[NOTE] The step names the character, so time stops for it.")
 
 
 SECRETS_HELP = """gm-npc.sh secrets <<'EOF'
@@ -615,21 +615,25 @@ def build_parser():
     p.add_argument('name', help="who")
     p.add_argument('adjectives', nargs='?', help='one or more, comma separated ("fond, exasperated")')
     p.add_argument('--towards', metavar="npc", default='player', help="whom, if not the character")
-    p = sub.add_parser('aim', help="what they are after now, and the next step they take",
-                       description="What they are after now, in their actor's words, and the next step they "
-                                   "take. A fact only they hold; the newest counts. The step is a clock: "
+    p = sub.add_parser('aim', help="what they are after now, and the one or two steps they take next",
+                       description="What they are after now, in their actor's words, and the one or two steps they "
+                                   "take next. A fact only they hold; the newest counts. A step is a clock: "
                                    "it happens off-screen when it is due, unless it names the character "
-                                   "(then time stops for it). A new aim takes a step away that hasn't come "
+                                   "(then time stops for it). A new aim takes the steps away that haven't come "
                                    "yet. Without the text: show it; without a name: everyone's.",
                        notes='gm-npc.sh aim "Hessa Tolland" "Hessa wants the copper on record under her crews\' '
                              'names." --step "Hessa goes round the other crew leads and tells them where to look." '
-                             '--due "2189-06-18 18:00"')
+                             '--due "2189-06-18 18:00" --step "Hessa puts the list on the shift lead\'s desk." '
+                             '--due "2189-06-20 07:00"')
     p.add_argument('name', nargs='?', help="who")
     p.add_argument('text', nargs='?', metavar="aim", help="what they want, by name and in the third person")
-    p.add_argument('--step', default='', metavar="what they do", help="what they do about it next; it needs a time")
-    when = p.add_mutually_exclusive_group()
-    when.add_argument('--due', metavar="time", help='when the step comes: "YYYY-MM-DD HH:MM"')
-    when.add_argument('--due-in', dest='due_in', metavar="duration", help="or how long from now (3d, 12h)")
+    group = p.add_options("[--step <what they do> --due <time>]...",
+                          "What they do about it, one or two steps, each with its time, in the same order:")
+    group.add_argument('--step', dest='steps', action='append', metavar="what they do", default=[], help="a step")
+    group.add_argument('--due', dest='times', action='append', metavar="time", default=[],
+                       type=lambda when: (True, when), help='when it comes: "YYYY-MM-DD HH:MM"')
+    group.add_argument('--due-in', dest='times', action='append', metavar="duration", default=[],
+                       type=lambda when: (False, when), help="or how long from now (3d, 12h)")
     p.add_argument('--plot', action='append', dest='plots', metavar="plot", help="a plot it belongs to")
     p = sub.add_parser('stats', help="attributes, skills and wounds: set them, or show them")
     p.add_argument('name', help="who")

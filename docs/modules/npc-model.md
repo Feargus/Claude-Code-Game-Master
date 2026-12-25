@@ -71,14 +71,15 @@ fires. Whoever takes over an NPC as their character learns what that person kept
 When the party leaves people behind, or someone leaves the scene, the output names those who have
 been through something, and the GM asks the actor who has just played them what they want now and
 what they do about it (`gm-npc.sh aim`, `lib/aims.py`). So their plans come from what they know, not
-from the GM's. The step they take is a [clock](living-world.md): it falls due off-screen, and the GM
-decides what comes of it as of any other intention; time stops for it only if it names the
-character. The next time they appear, their actor reads the aim as their own.
+from the GM's. The one or two steps they take are [clocks](living-world.md), each with its own time:
+a step falls due off-screen, and the GM decides what comes of it as of any other intention; time
+stops for it only if it names the character. The next time they appear, their actor reads the aim as
+their own.
 
 One person may become **the antagonist** (`lib/antagonist.py`): someone the character wronged, or who
 can't have their way beside the character, and who works against them from then on. They own an open
 plot of the kind `antagonist`, there is never more than one, and `gm-plot.sh add` asks for the
-recorded fact they hold it for. They are asked for the next step whenever one has played out, not
+recorded fact they hold it for. They are asked again whenever their steps have played out, not
 only when a scene with them ends. Usually it is their own actor who says that it has come to that.
 
 ## Where they are

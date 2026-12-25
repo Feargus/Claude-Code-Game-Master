@@ -7,8 +7,8 @@ fact about the character that this person holds, how the character wronged them,
 two can't both have their way. Someone who has only just come along has none.
 
 Everyone else is asked what they want next when a scene with them ends (aims.py). The
-antagonist is asked whenever a step of theirs has played out, whether the character was
-there or not: `next_step` is that reminder, given when the step is resolved, as time
+antagonist is asked whenever the steps they named have played out, whether the character was
+there or not: `next_step` is that reminder, given when the last one is resolved, as time
 passes, and in the brief. Their steps belong to their plot, so the plot check covers them.
 """
 
@@ -77,23 +77,23 @@ def next_step(json_ops) -> list[str]:
     position = overview.get("player_position") or {}
     here = position.get("current_location", "") if isinstance(position, dict) else ""
     aim = aims.current(fact_file.load(json_ops)).get(f"npc:{name}")
-    if name in npcs_present(npcs, here, overview.get("scene")) or aims.step(json_ops, aim) \
+    if name in npcs_present(npcs, here, overview.get("scene")) or aims.steps(json_ops, aim) \
             or _playing_out(json_ops, aim):
         return []
     player = sheet_mod.name(json_ops.load_json("character.json") or {}) or "the character"
     return [f"[DO] {name}, the antagonist, has no next step. Ask their actor: \"You are {name}. <Where and "
             f"when; what came of your last step, as far as you know.> What do you do next against {player}? "
             f"One or two steps, and by when.\" Then: bash tools/gm-npc.sh aim \"{name}\" \"<what they want now>\" "
-            f"--step \"<what they do next>\" --due \"YYYY-MM-DD HH:MM\""]
+            f"--step \"<what they do next>\" --due \"YYYY-MM-DD HH:MM\" [--step \"<the second>\" --due \"...\"]"]
 
 
 def _playing_out(json_ops, aim: dict[str, Any] | None) -> bool:
-    """Whether the aim's step has fallen due and isn't resolved yet."""
+    """Whether a step of the aim has fallen due and isn't resolved yet."""
+    from aims import step_clocks
     from threat_clocks import clock_of
-    name = (aim or {}).get("clock")
-    return bool(name) and any(
-        c.get("fired") and any(clock_of(t)[0] == name for t in c.get("triggers") or [])
-        for c in (json_ops.load_json("consequences.json") or {}).get("active", []))
+    theirs = step_clocks(aim)
+    return any(c.get("fired") and any(clock_of(t)[0] in theirs for t in c.get("triggers") or [])
+               for c in (json_ops.load_json("consequences.json") or {}).get("active", []))
 
 
 def view(json_ops, name: str, player: str) -> list[str]:

@@ -85,8 +85,8 @@ nobody acts on what only you know. Never write the words or decisions of a perso
   `(OoC: a lie: …)` is recorded as the version it is; `(OoC: I can't know: …)` slipped into your message, and stays out
   of the scene; `(OoC: set against them: …)` may make an antagonist (The living world).
 - **Whoever stays behind goes on living.** When a scene ends, the script says whom to ask what they want now and what
-  they do about it, and how to record it: their actor's answer in short, never changed to suit the plot. When their step
-  falls due, it is an intention like any other: roll if someone stands against it, record what came of it for everyone
+  they do about it, and how to record it: their actor's answer in short, never changed to suit the plot. When a step of
+  theirs falls due, it is an intention like any other: roll if someone stands against it, record what came of it for everyone
   who took part, and let the character come across it.
 
 ## Dice

@@ -275,8 +275,8 @@ class Person(Mind):
         lines = antagonist.view(self.json_ops, self.key, self.player)
         if aim := aims.current(self.facts).get(self.id):
             lines.append(f"What you are after now: {aim['fact']}")
-            if coming := aims.step(self.json_ops, aim):
-                lines.append(f"What you mean to do about it, by {coming['by']}: {coming['what']}")
+            lines += [f"{'Then' if i else 'What you mean to do about it'}, by {coming['by']}: {coming['what']}"
+                      for i, coming in enumerate(aims.steps(self.json_ops, aim))]
         return lines
 
     # ---------- here and now ----------

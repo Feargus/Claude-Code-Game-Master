@@ -157,9 +157,9 @@ class Brief:
         import aims
         out = {}
         for who, aim in aims.current(fact_file.load(self.json_ops)).items():
-            coming = aims.step(self.json_ops, aim)
-            if coming and coming["clock"] in clocks:
-                out[coming["clock"]] = f"{who.partition(':')[2]} by {coming['by']}"
+            for coming in aims.steps(self.json_ops, aim):
+                if coming["clock"] in clocks:
+                    out[coming["clock"]] = f"{who.partition(':')[2]} by {coming['by']}"
         return out
 
     def _belongings(self, belongs, more_hint: str, unplotted: bool = False) -> list[str]:

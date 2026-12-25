@@ -97,16 +97,19 @@ def test_their_actor_reads_whom_they_work_against_and_why(tithonus, ops):
 
 # ---------- one step after the other ----------
 
-def test_they_are_asked_again_whenever_a_step_has_played_out(tithonus, ops):
+def test_they_are_asked_again_whenever_their_steps_have_played_out(tithonus, ops):
     out = run("gm-plot.sh", "add", "Struck Off", "--goal", GOAL, "--owner", FEYRE, "--kind", "antagonist",
               "--because", reason(tithonus))
     assert ASKED in out and f'gm-npc.sh aim "{FEYRE}"' in out                      # the first step
-    done = aims.set_aim(ops, FEYRE, "Feyre wants Noor's contract reviewed.",
-                        "Feyre puts Noor's file before the commander.", due_in=600)
-    assert ops.load_json("threat-clocks.json")[done["step"]["clock"]]["plots"] == ["Struck Off"]
-    assert ASKED not in run("gm-time.sh", "advance", "1h")                         # a step is to come
-    assert ASKED not in run("gm-time.sh", "advance", "12h")                        # it comes: play it out
-    assert ASKED in run("gm-consequence.sh", "resolve", done["step"]["id"])
+    first, second = aims.set_aim(ops, FEYRE, "Feyre wants Noor's contract reviewed.", [
+        ("Feyre puts Noor's file before the commander.", 600), ("Feyre writes to the Tenured.", 1500)])["steps"]
+    clocks = ops.load_json("threat-clocks.json")
+    assert clocks[first["clock"]]["plots"] == clocks[second["clock"]]["plots"] == ["Struck Off"]
+    assert ASKED not in run("gm-time.sh", "advance", "1h")                         # two steps are to come
+    assert ASKED not in run("gm-time.sh", "advance", "12h")                        # the first one: play it out
+    assert ASKED not in run("gm-consequence.sh", "resolve", first["id"])           # the second is still to come
+    assert ASKED not in run("gm-time.sh", "advance", "12h")
+    assert ASKED in run("gm-consequence.sh", "resolve", second["id"])
     assert ASKED in run("gm-time.sh", "advance", "1h")                             # until it is done
     assert ASKED in SessionManager(tithonus).get_full_context()
 
