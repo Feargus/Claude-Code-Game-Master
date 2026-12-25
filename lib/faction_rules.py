@@ -9,13 +9,13 @@ everywhere.
   the same both ways.
 - Faction turns: a bag held by the world that drives the factions as game time
   passes. Per faction it holds 3 tokens of its
-  own and 1 job token (`job:<id>`); the character's people have a
-  faction's share too, 4 `people` tokens; and there is a joker. One is
+  own, 1 job token (`job:<id>`) and 2 blanks; the character's people have a
+  faction's share too, 4 `people` tokens and 2 blanks; and there is a joker. One is
   drawn every 2 h + 6 h ÷ the number of factions, without replacement: two or three in a
   session, which covers about eight hours. With fewer
-  than 3 tokens per faction and the people left it gets one of each faction's, one
-  people, and a joker and a faction's job token if it has none
-  left. Every drawn token is owed: a faction token a turn, a joker a turn of every faction
+  than 4 tokens per faction and the people left it gets one of each faction's, one
+  people, half as many blanks, and a joker and a faction's job token if it has none
+  left. Every drawn token but a blank is owed: a faction token a turn, a joker a turn of every faction
   at once, a job token a job offered to the character (`gm-faction.sh job offer`), a people
   token an ask (`gm-faction.sh ask`, faction_jobs.py). However many turns are owed, the GM
   gets one message (`owed_lines`), each faction is asked once for all of its own, and
@@ -69,9 +69,9 @@ _RULES = [
      "repo": True},
 ]
 BAG = "Faction turns"
-JOKER, PEOPLE = "joker", "people"          # the bag's other kinds: no faction may take these ids
+BLANK, JOKER, PEOPLE = "blank", "joker", "people"   # the bag's other kinds: no faction may take these ids
 JOB = "job:"                               # a faction's job token: "job:<id>"
-OWN_TOKENS, JOB_TOKENS = 3, 1              # per faction, and per the people (4 people tokens)
+OWN_TOKENS, JOB_TOKENS, BLANKS = 3, 1, 2   # per faction, and per the people (4 people tokens)
 WAITS = timedelta(days=1)                  # how long a job or an ask waits for its moment
 
 
@@ -94,18 +94,19 @@ def bag_rule(table: dict[str, dict[str, Any]]) -> dict[str, Any]:
     results.update({job_kind(fid): {"text": f"{row.get('name', fid)} has a job for the character.",
                                     "owed": True} for fid, row in table.items()})
     results[PEOPLE] = {"text": "Someone the character knows wants something of them.", "owed": True}
+    results[BLANK] = {"text": "Nothing stirs."}
     results[JOKER] = {"text": "Every faction takes a turn at once.", "owed": True}
     jobs = [job_kind(fid) for fid in table]
     return {"name": BAG, "block": "bag", "held_by": ["world"], "known": False,
             "tokens": {**dict.fromkeys(table, OWN_TOKENS), **dict.fromkeys(jobs, JOB_TOKENS),
-                       PEOPLE: OWN_TOKENS + JOB_TOKENS, JOKER: 1},
+                       PEOPLE: OWN_TOKENS + JOB_TOKENS, BLANK: BLANKS * (n + 1), JOKER: 1},
             "draw": "keep out", "draw_every": f"{minutes}m", "results": results,
-            "top_up": {"below": 3 * (n + 1),
-                       "add": {**dict.fromkeys(table, 1), PEOPLE: 1},
+            "top_up": {"below": 4 * (n + 1),
+                       "add": {**dict.fromkeys(table, 1), PEOPLE: 1, BLANK: (n + 1) // 2},
                        "if_none": [JOKER, *jobs]},
             "summary": "Who acts next: a drawn faction owes a turn, its job token a job offered "
                        "to the character, a people token an ask from someone the character "
-                       "knows, a joker a turn for all.",
+                       "knows, a joker a turn for all, a blank nothing.",
             "when": "By itself as game time passes; play what is owed at the next pause.",
             "repo": True}
 

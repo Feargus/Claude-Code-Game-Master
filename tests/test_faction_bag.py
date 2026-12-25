@@ -35,11 +35,11 @@ def _stored(ops):
 def test_the_bag_follows_the_factions(ops):
     rule = wr.find_rule(ops, fr.BAG)
     ids = ["concord", "helix", "wardens", "tenured", "heirs", "meridian-group"]
-    # 3 of each faction's own and 1 job token; the people a faction's share
+    # 3 of each faction's own and 1 job token; the people a faction's share; 2 blanks each
     assert rule["tokens"] == {**dict.fromkeys(ids, 3), **{f"job:{f}": 1 for f in ids},
-                              "people": 4, "joker": 1}
+                              "people": 4, "blank": 14, "joker": 1}
     assert rule["draw_every"] == "180m"                   # 2 h + 6 h / 6
-    assert rule["top_up"] == {"below": 21, "add": {**dict.fromkeys(ids, 1), "people": 1},
+    assert rule["top_up"] == {"below": 28, "add": {**dict.fromkeys(ids, 1), "people": 1, "blank": 3},
                               "if_none": ["joker", *(f"job:{f}" for f in ids)]}
     wr.check_rule({k: v for k, v in rule.items() if k != "repo"})        # a valid bag
     FactionManager(ops).create("Grey Hands", "Pickpockets.", fid="grey")
@@ -77,7 +77,7 @@ def test_a_drawn_faction_owes_a_turn_and_playing_it_settles_it(ops):
     report = rule_bag.draw(ops, fr.BAG, "world", count=12, rng=rng)
     owed = fr.owed(ops)
     kinds = [d["kind"] for d in report["draws"]]
-    assert [o["kind"] for o in owed] == kinds
+    assert [o["kind"] for o in owed] == [k for k in kinds if k != "blank"]
     assert all(o["at"] == "2189-10-26T04:30" for o in owed)
     for fid in known(ops):
         if turns := len(fr.turns_of(ops, fid)):
@@ -89,7 +89,7 @@ def test_a_drawn_faction_owes_a_turn_and_playing_it_settles_it(ops):
 def test_the_bag_refills_before_it_runs_low(ops):
     rule_bag.draw(ops, fr.BAG, "world", count=40, rng=random.Random(2))
     tokens = _stored(ops)["tokens"]
-    assert sum(tokens.values()) >= 20                      # topped up below 21, never empty
+    assert sum(tokens.values()) >= 27                      # topped up below 28, never empty
     assert tokens["joker"] <= 1
 
 
@@ -111,10 +111,11 @@ def test_the_owed_turns_are_in_the_brief(ops, tithonus):
 
 def test_a_new_faction_gets_its_full_share_at_once(ops):
     rule_bag.draw(ops, fr.BAG, "world", count=3, rng=random.Random(2))
+    before = dict(_stored(ops)["tokens"])
     m = FactionManager(ops)
     m.create("Grey Hands", "Pickpockets.", fid="grey")
     after = _stored(ops)["tokens"]
-    assert after["grey"] == 3 and after["job:grey"] == 1
+    assert after["grey"] == 3 and after["job:grey"] == 1 and after["blank"] == before["blank"] + 2
     assert "grey gets its share of the bag" in m.notes[-1]
 
 
@@ -165,7 +166,7 @@ def test_what_is_for_the_character_is_one_message_too(ops):
 def test_a_week_skipped_is_still_one_message(ops, tithonus):
     out = _run(tithonus, "gm-time.sh", "advance", "1w", "--through")
     assert len([line for line in out.splitlines() if line.startswith("[DO]") and "faction" in line]) <= 2
-    assert len(fr.turns_owed(ops)) > 20 and out.count("  Drawn, in order: ") == 1
+    assert len(fr.turns_owed(ops)) > 12 and out.count("  Drawn, in order: ") == 1
     assert all(o["at"] > "2189-11-01T04:30" for o in fr.owed(ops) if fr.aimed(o["kind"]))    # of the last day
 
 

@@ -23,7 +23,7 @@ The action is checked as a faction turn's would be, and kept on the faction's re
 
 A faction never loses its turn: the character can only delay it.
 
-An **ask** is a person's: the bag holds 4 `people` tokens, a
+An **ask** is a person's: the bag holds 4 `people` tokens and 2 blanks more, a
 faction's share. Drawn, it is owed; `gm-faction.sh ask` plays it: one person is
 drawn at random from everyone with an attitude toward the character (hostile ones
 too, and the party), living, and the GM brings their request, in person, by message
