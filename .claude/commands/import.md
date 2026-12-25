@@ -287,10 +287,11 @@ Also put the book's own words (the voice's terms) into the glossary, one line ea
 
 **Around the character:** for a character of their own, add their people (a friend,
 someone they owe, a rival: from their background and trouble) and their places, as
-`/new-game` Phase E step 2 says; someone from the book has theirs in the book. Then each
-faction's first plot, as Phase E step 3 says: it touches the character only indirectly.
+`/new-game` Phase E step 2 says; someone from the book has theirs in the book.
 
-**The cast's secrets and ties:** now ask the agent `secret-keeper`, as the `[DO]` line that `opening` ended with says.
+**What people hide, and what the factions are after:** a faction whose plan the book tells gets it from you,
+`bash tools/gm-faction.sh plan "<faction>"` (`--help` has the fields). Then ask all the agents that the `[DO]` lines at
+the end of `opening` named, in one message: `secret-keeper`, and `faction` for each of the others.
 
 ---
 

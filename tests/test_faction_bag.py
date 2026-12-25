@@ -12,7 +12,7 @@ from lib import faction_rules as fr
 from lib import world_rules as wr
 from lib.factions import FactionError, FactionManager, known
 from lib.json_ops import JsonOperations
-from tests.campaign_helpers import bare_factions
+from tests.campaign_helpers import bare_factions, with_plans
 
 CAMPAIGN = "tithonus"
 
@@ -22,6 +22,7 @@ def ops(tithonus):
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / CAMPAIGN))
     bare_factions(ops.world_state_dir)
     FactionManager(ops).create("Meridian Group", "A security firm.", aliases=["Meridian"])
+    with_plans(ops.world_state_dir)
     overview = ops.load_json("campaign-overview.json")
     overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)

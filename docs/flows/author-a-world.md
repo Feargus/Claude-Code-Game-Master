@@ -22,7 +22,7 @@ distinct; those three do.
 | **B — The bible and the factions** | the answers become the world bible (`gm-bible.sh write`); the factions and their ties; all **shown for approval** with the districts and the world's own rules | play gates on approval |
 | **C — The rules and the frame** | the world's own rules; the factions' power and relations; the districts and landmarks, the world's words. No people yet | — |
 | **D — The character** | the `/create-character` interview: their own concept or one of six roles (never a named person), their trouble in broad strokes, fast or slow (`gm-player.sh create`) | — |
-| **E — The character's world** | Standing; their people and places; each faction's first plot (touching the character only indirectly); where and when to start; `gm-session.sh opening` with the main plot, the character's trouble | — |
+| **E — The character's world** | Standing; their people and places; where and when to start; `gm-session.sh opening` with the main plot, the character's trouble; then agents for what the people hide and what the factions are after | — |
 
 ## The stage, not the planet
 

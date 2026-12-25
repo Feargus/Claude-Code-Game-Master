@@ -408,11 +408,13 @@ EOF
 
 def set_up(args) -> int:
     import cast
+    import faction_rules
     from cli_output import emit_error, json_input
     opening = Opening()
     try:
         result = opening.apply(json_input(args.opening, "the opening"))
     except ValueError as error:                  # an OpeningError, or no valid JSON
         return emit_error(error)
-    print("\n".join([summary(result), *cast.do_line(opening.json_ops, "Before you narrate the first scene")]))
+    print("\n".join([summary(result), *cast.do_line(opening.json_ops, "Before you narrate the first scene"),
+                     *faction_rules.owed_lines(opening.json_ops)]))
     return 0

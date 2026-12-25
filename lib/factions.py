@@ -576,7 +576,7 @@ def _cmd_plan(m, args):
     import faction_plan
     from cli_output import json_input
     name = faction_plan.write(m.json_ops, args.faction, json_input(args.spec, "the plan"))
-    print(f"[SUCCESS] The new plan of {name} is on record")
+    print(f"[SUCCESS] The plan of {name} is on record")
 
 
 def _cmd_turn(m, args):
@@ -828,9 +828,10 @@ def build_parser():
                                    "it; played with turn.", notes=DECIDE_HELP)
     p.add_argument("faction", help="which")
     p.add_argument("decision", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
-    p = sub.add_parser("plan", help="a faction's next plan, once its last one is over, from the one who decides for it",
-                       description="A faction's next plan, once its last one has succeeded or failed. Written by the "
-                                   "agent who decides for it: the script makes the plot, its clock, the signs on the "
+    p = sub.add_parser("plan", help="a faction's plan, when it has none, from the one who decides for it",
+                       description="A faction's plan: the first one, or a new one once the last has succeeded or "
+                                   "failed. Written by the agent who decides for it, or by you when a book or the "
+                                   "player says what it is: the script makes the plot, its clock, the signs on the "
                                    "way and what comes of it; how the faction means to get there is sealed.",
                        notes=PLAN_HELP)
     p.add_argument("faction", help="which")

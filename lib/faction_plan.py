@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""A faction's next plan. When its plot has succeeded or failed, the agent who decides for it
-(.claude/agents/faction.md) makes the one that replaces it, from what the faction knows and
-where it stands after that (its view: mind.py), and hands it to the script:
+"""A faction's plan. The agent who decides for a faction (.claude/agents/faction.md) makes it, from
+what the faction knows and where it stands (its view: mind.py): the first one when the campaign
+opens, or when a new faction comes up, and a new one whenever the last has succeeded or failed.
+It hands the plan to the script:
 
     bash tools/gm-faction.sh plan "The Tallow Court" <<'EOF'
     {"name": "Ferry Rights", "goal": "Every ferry on the river pays the Tallow Court.",
-     "plan": "The Tallow Court buys up the ferrymen's debts through a draper, ...", "steps": 4,
+     "plan": "The Tallow Court buys up the ferrymen's debts through a draper, ...", "steps": 3,
      "signs": [{"after": 1, "fact": "A draper pays good money for old debts.", "truth": "partial"}],
      "then": "Every ferry on the river belongs to the Tallow Court or pays it."}
     EOF
 
 The script makes everything that belongs to a faction's plot, or nothing:
 
-- the plot, which follows the one that ended;
+- the plot, which follows the last one that ended;
 - its plan clock: each successful action for it is a step (faction_turns.py);
 - the plan itself, how the faction means to get there: a fact of its own, sealed (facts.shown);
 - the signs: what others hear when that many steps are done, a fact of theirs from then on;
@@ -49,9 +50,11 @@ def own(json_ops, fid: str, ended: bool = False) -> list[str]:
 
 
 def wanted(json_ops) -> list[str]:
-    """The factions whose plan is over and who have no other: each owes itself a new one."""
+    """The factions that have no plan, once the campaign is open: each is asked for one."""
     import factions
-    return [fid for fid in factions.known(json_ops) if own(json_ops, fid, ended=True) and not own(json_ops, fid)]
+    if not (json_ops.load_json("campaign-overview.json") or {}).get("opened"):
+        return []
+    return [fid for fid in factions.known(json_ops) if not own(json_ops, fid)]
 
 
 def after(json_ops, key: str) -> list[str]:
@@ -77,7 +80,7 @@ def _what_it_knows(json_ops, fid: str, key: str) -> list[str]:
             f"--plot \"{key}\""]
 
 
-# ---------- the new plan ----------
+# ---------- the plan ----------
 
 def write(json_ops, raw_faction, spec: Any) -> str:
     """Check the plan that a faction makes, and record all that belongs to it. Returns the

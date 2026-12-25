@@ -17,7 +17,7 @@ from lib import world_rules as wr
 from lib.factions import FactionManager
 from lib.json_ops import JsonOperations
 from lib.mind import mind
-from tests.campaign_helpers import bare_factions, no_facts, site_here
+from tests.campaign_helpers import bare_factions, no_facts, site_here, with_plans
 
 CAMPAIGN = "tithonus"
 STANDING = {"name": "Standing", "block": "counter", "held_by": "faction", "known": False,
@@ -40,6 +40,7 @@ class Dice:
 def ops(tithonus):
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / CAMPAIGN))
     bare_factions(ops.world_state_dir)
+    with_plans(ops.world_state_dir)
     overview = ops.load_json("campaign-overview.json")
     overview["game_time"] = "2189-10-26T04:30"
     ops.save_json("campaign-overview.json", overview)
@@ -264,6 +265,7 @@ def test_an_offer_nobody_could_make_goes_after_a_day(job):
 
 
 def test_the_character_can_ask_for_work(ops):
+    with_plans(ops.world_state_dir)
     _owe(ops)
     with pytest.raises(fj.JobError, match="job wanted meridian-group"):
         fj.offer(ops, "Meridian")

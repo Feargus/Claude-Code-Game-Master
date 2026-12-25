@@ -21,7 +21,7 @@ everywhere.
   gets one message (`owed_lines`), each faction is asked once for all of its own, and
   `gm-faction.sh turn` plays them in the order they were drawn. A job or an ask waits a day
   for its moment (`let_pass`). The bag's tokens and pace follow the factions there are now.
-  A faction whose plan is over is asked for its next one in the same message (faction_plan.py).
+  A faction without a plan is asked for one in the same message (faction_plan.py).
 
 They are world rules like any other (values in rule-state.json, `gm-rule.sh change`,
 `set`, `rate --toward`, `on_rule`, `--rule-effect`), but defined here, not in the
@@ -215,7 +215,7 @@ def turns_of(json_ops, fid: str) -> list[str]:
 def owed_lines(json_ops) -> list[str]:
     """The one [DO] for what the factions owe: whom to ask, the command that plays the turns,
     and in which order it was drawn; [] if nothing is. A job counts until its offer is written
-    (then it waits for a moment: offer_lines), and a new plan until it is (faction_plan.py)."""
+    (then it waits for a moment: offer_lines); a faction without a plan needs one (faction_plan.py)."""
     import faction_plan
     import factions
     from faction_decisions import FILE, ask
@@ -229,16 +229,17 @@ def owed_lines(json_ops) -> list[str]:
              if fid in (*jobs, *planless) or len(turns_of(json_ops, fid)) != len(decided.get(fid) or [])]
     if len(drawn) + len(planless) > 1:
         head = _listed([_count(n, what) for n, what in ((len(turns), "faction turn"), (len(jobs), "job for the character"),
-                                                        (len(planless), "new plan")) if n]) + " are owed"
+                                                        (len(planless), "plan")) if n]) + " are owed"
     else:
         head = f"{_whose(names, drawn[0]['kind'], alone=True)} (drawn {_drawn(drawn[0])})" if drawn else \
-            f"{names[planless[0]]} needs a new plan"
+            f"{names[planless[0]]} needs a plan"
     play = "bash tools/gm-faction.sh turn; narrate only what the character would notice of it"
     steps = ([ask(asked)] if asked else []) + ([f"then {play}" if asked else f"decided already, so {play}"] if turns else [])
     lines = [f"[DO] {head}: {', '.join(steps)} (how: gm-factions)"]
     if len(drawn) > 1:
         lines.append(f"  Drawn, in order: {', '.join(_whose(names, o['kind']) for o in drawn)}")
-    return lines + [f"  The job of {names[fid]}, when a moment fits: bash tools/gm-faction.sh job offer {fid}" for fid in jobs]
+    lines += [f"  The job of {names[fid]}, when a moment fits: bash tools/gm-faction.sh job offer {fid}" for fid in jobs]
+    return lines + (["  What they are after then: bash tools/gm-plot.sh list"] if planless else [])
 
 
 def _whose(names: dict[str, str], kind: str, alone: bool = False) -> str:

@@ -86,7 +86,7 @@ A plot is someone's goal with progress, or the problem the story turns on (`gm-p
 it, and `gm-plot.sh add --owner` says so when nothing does. Facts, clocks and consequences name the
 plots they belong to, so the brief can show each plot with what pushes it and what is still
 secret, and recall can suggest where a new fact belongs. A plot ends `completed` or `failed`, and
-the plot that replaces it can name it (`--next`); a faction's next one its own agent makes (below). The
+the plot that replaces it can name it (`--next`); a faction's plots its own agent makes (below). The
 command that ends it lists what still waits in it (`PlotManager.waiting`, as `gm-plot.sh show`
 does), and the GM decides for each whether it still comes. What is left waiting goes on, and the
 brief shows it as in no plot.
@@ -115,11 +115,12 @@ owed, and each faction is asked once for all of its own:
    and records the facts. An action that can't be done any more when its turn comes becomes a
    `build`. The GM reads what others noticed, and narrates what of that the character would.
 
-**Its next plan** the faction makes itself (`gm-faction.sh plan`, `lib/faction_plan.py`): when its
-plot has succeeded or failed, it is asked for a new one in the same message, and the agent goes by
-what the faction knows of how it ended. The script makes the plot, its clock, what others hear on the
-way, and what everyone learns when it has worked. The GM reads all that, since it judges when a goal
-is out of reach; how the faction means to get there is a sealed fact.
+**Its plan** the faction makes itself too (`gm-faction.sh plan`, `lib/faction_plan.py`): the first one
+when the campaign opens or the faction comes up, and a new one when its plot has succeeded or failed;
+then the agent goes by what the faction knows of how it ended. Whoever has no plan is asked for one in
+the same message as for the turns. The script makes the plot, its clock, what others hear on the way,
+and what everyone learns when it has worked. The GM reads all that, since it judges when a goal is out
+of reach; how the faction means to get there is a sealed fact.
 
 A **job** for the character and an **ask** come out of the same bag (`lib/faction_jobs.py`). The
 faction's agent writes the offer of a job when it is asked for the faction's turns: what the

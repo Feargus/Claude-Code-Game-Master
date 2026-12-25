@@ -182,7 +182,8 @@ def test_existing_places_npcs_and_plot_are_used_as_they_are(world):
 
 
 def test_cli(world):
-    ws, _ = world
+    ws, camp = world
+    (camp / "factions.json").write_text(json.dumps({"meridian": {"name": "Meridian", "description": "A bank."}}))
     def run():
         return subprocess.run(["bash", str(ROOT / "tools" / "gm-session.sh"), "opening", json.dumps(SPEC)],
                               capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=str(ws)))
@@ -190,6 +191,7 @@ def test_cli(world):
     assert r.returncode == 0, r.stdout + r.stderr
     assert "[SUCCESS] The opening is set up" in r.stdout
     assert "[DO] Before you narrate the first scene: ask the agent `secret-keeper`" in r.stdout
+    assert "[DO] Meridian needs a plan: ask the agent `faction`, \"You decide for Meridian.\"" in r.stdout
     r = run()
     assert r.returncode == 1 and "set up already" in r.stderr
 

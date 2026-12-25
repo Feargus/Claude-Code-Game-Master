@@ -235,17 +235,10 @@ play.
    location card lists them as "usually found here" whenever the story goes there), or
    a part in the opening's clock or consequences. A sketch tied only to "when they are
    in the scene" is forgotten, since nothing brings them into the scene.
-3. **Each faction's first plot**, its plan: written from its values and impulses and
-   where it stands (power, presence, relations, leader), with its plan clock, the true
-   plan as a fact it holds, and its portents, as the `gm-factions` skill says under "A
-   faction's plot". **A faction's plot touches the character only indirectly:** it
-   plays out in a place they know or frequent, or reaches them or their people because
-   it reaches many (a rent rise, a raid on their street, a sweep of their block). It is
-   never aimed at the character; that is the main plot's job.
-4. **Where and when to start:** ask (in a quick world, choose it yourself). Offer a
+3. **Where and when to start:** ask (in a quick world, choose it yourself). Offer a
    fitting default but let them name their own opening — a specific location, scene,
    or point in the timeline — and fit the sketch to it.
-5. **Sketch the opening, then write it** with `gm-session.sh opening`:
+4. **Sketch the opening, then write it** with `gm-session.sh opening`:
    - **the place** you stand in (a street, a room, a deck), with 2–5 **exits** you can see;
      each with a sentence or two of what it is like (written before it is narrated);
    - **2–4 people** there, from step 2 or new: who they are, their attitude towards the
@@ -326,9 +319,10 @@ sentence: who they are to the character, and what anyone like them would know): 
 becomes a fact the character holds, on that person's card, and the narration
 introduces them by it the first time their name comes up.
 
-**The cast's secrets and ties.** `opening` ends with a `[DO]` line: before you narrate, ask the agent `secret-keeper`
-as it says, and wait. It gives everyone something they keep to themselves, which you don't get to read, and ties them
-to each other.
+**What people hide, and what the factions are after.** `opening` ends with `[DO]` lines. Before you narrate, ask all
+the agents they name, in one message, and wait: `secret-keeper` gives everyone something they keep to themselves, which
+you don't get to read, and ties them to each other; `faction`, once for each faction, makes its first plan. Then read
+what the factions are after, `bash tools/gm-plot.sh list`; how they mean to get there is theirs to know.
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 
@@ -370,11 +364,11 @@ cases, and write the ones they approve (Phase C step 1).
 - [ ] the world's own rules (`gm-rule.sh list`)
 - [ ] the frame: factions with power and relations, the districts and landmarks
 - [ ] the `/create-character` interview (`gm-player.sh create`): who, their trouble, fast or slow
-- [ ] the character's world: Standing, their people and places, each faction's first plot
+- [ ] the character's world: Standing, their people and places
 - [ ] the opening written with `gm-session.sh opening` (one place, exits, the people there,
       the main plot from the character's trouble and its hook, the premise and secrets, the
       opponent's clock, the start time)
-- [ ] the cast's secrets and ties (the agent `secret-keeper`)
+- [ ] the cast's secrets and ties (the agent `secret-keeper`) and the factions' first plans (the agent `faction`)
 
 ## ERROR RECOVERY
 - Campaign exists → switch / rename / recreate.

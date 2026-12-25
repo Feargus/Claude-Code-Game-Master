@@ -78,3 +78,14 @@ def bare_factions(campaign):
     _change(campaign, "locations.json", withdraw)
     _change(campaign, "plots.json", lambda plots: {
         k: p for k, p in plots.items() if not str(p.get("owner", "")).startswith("faction:")})
+
+
+def with_plans(campaign):
+    """Every faction is after something already, so none of them is asked for a plan."""
+    factions = json.loads((Path(campaign) / "factions.json").read_text(encoding="utf-8"))
+
+    def plan(plots):
+        busy = {p.get("owner") for p in plots.values()}
+        return {**plots, **{f"Plan of {fid}": {"goal": "to grow", "kind": "background", "status": "open", "involves": [],
+                                               "owner": f"faction:{fid}"} for fid in factions if f"faction:{fid}" not in busy}}
+    _change(campaign, "plots.json", plan)
