@@ -1,7 +1,7 @@
 """The world as one NPC knows it (gm-npc.sh mind, lib/mind.py): what the actor who plays them
 reads. It holds all they know and nothing else, nor any sign that there is more; and the
 actor can run no other command (.claude/hooks/one-view-only.py). A faction's view:
-test_faction_plans.py.
+test_faction_decisions.py.
 """
 
 import json

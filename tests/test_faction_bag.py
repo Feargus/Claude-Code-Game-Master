@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_plans, rule_bag
+from lib import faction_decisions, rule_bag
 from lib import faction_rules as fr
 from lib import world_rules as wr
 from lib.factions import FactionError, FactionManager, known
@@ -81,8 +81,8 @@ def test_a_drawn_faction_owes_a_turn_and_playing_it_settles_it(ops):
     assert all(o["at"] == "2189-10-26T04:30" for o in owed)
     for fid in known(ops):
         if turns := len(fr.turns_of(ops, fid)):
-            faction_plans.plan(ops, fid, [{"action": "build", "power": "Covert"}] * turns)
-    faction_plans.play(ops)
+            faction_decisions.decide(ops, fid, [{"action": "build", "power": "Covert"}] * turns)
+    faction_decisions.play(ops)
     assert [o["kind"] for o in fr.owed(ops)] == [k for k in kinds if fr.aimed(k)]    # those are for the character
 
 
@@ -153,7 +153,7 @@ def test_what_is_for_the_character_is_one_message_too(ops):
         "[DO] When a moment fits, someone the character knows wants something: "
         "bash tools/gm-faction.sh ask (how: gm-factions)"]
     _owe(ops, "job:heirs", "people", "heirs")
-    ops.save_json(faction_plans.FILE, {"job:heirs": {"by": "a letter"}})             # the offer is written
+    ops.save_json(faction_decisions.FILE, {"job:heirs": {"by": "a letter"}})             # the offer is written
     assert fr.offer_lines(ops) == [
         "[DO] Each of these when a moment fits (how: gm-factions):",
         "  The Heirs has a job for the character (it comes: a letter): bash tools/gm-faction.sh job offer heirs",
@@ -170,7 +170,7 @@ def test_a_week_skipped_is_still_one_message(ops, tithonus):
 def test_a_turn_comes_back_until_it_is_played_and_an_offer_at_a_move(ops, tithonus):
     """A small step with nothing new still names the turns; an offer that is written waits for the next move."""
     _owe(ops, "heirs", "job:meridian-group", "people")
-    ops.save_json(faction_plans.FILE, {"job:meridian-group": {"by": "a letter"}})
+    ops.save_json(faction_decisions.FILE, {"job:meridian-group": {"by": "a letter"}})
     out = _run(tithonus, "gm-time.sh", "advance", "10m")
     assert "[DO] The Heirs owes a turn" in out and "has a job" not in out and "wants something" not in out
     out = _run(tithonus, "gm-session.sh", "move", "The Crown")

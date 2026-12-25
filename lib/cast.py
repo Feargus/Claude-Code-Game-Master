@@ -266,7 +266,7 @@ class _Check:
         return ids
 
     def private(self, raw: Any, where: str) -> dict[str, Any]:
-        from faction_plans import noticed
+        from faction_decisions import noticed
         raw = self._entry(raw, "private", where)
         if not raw:
             return {}

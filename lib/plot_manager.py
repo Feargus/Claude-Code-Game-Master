@@ -124,12 +124,12 @@ def _when(stamp: str) -> datetime | None:
         return None
 
 
-def goal_check(key: str, goal: str) -> str:
+def goal_check(key: str, plot: dict[str, Any]) -> str:
     """After `stands`: the goal beside where the plot now stands, so a goal reached
-    or lost ends the plot and gets the one that replaces it."""
-    return (f"[CHECK] Its goal: {goal.rstrip('.')}. If it is reached or lost: bash tools/gm-plot.sh "
-            f"complete|fail \"{key}\" \"<what came of it>\" --next \"<the plot that replaces it, "
-            f"added first>\"")
+    or lost ends the plot and gets the one that replaces it (a faction's its agent makes)."""
+    replaced = "" if str(plot.get("owner")).startswith("faction:") else " --next \"<the plot that replaces it, added first>\""
+    return (f"[CHECK] Its goal: {plot.get('goal', '').rstrip('.')}. If it is reached or lost: bash tools/gm-plot.sh "
+            f"complete|fail \"{key}\" \"<what came of it>\"{replaced}")
 
 
 ACHIEVEMENT = ("[CHECK] If the character brought this about, it is an achievement: bash tools/"
@@ -255,7 +255,7 @@ class PlotManager(EntityManager):
                 close.append(other)
         return close
 
-    def _new_key(self, raw_key: str, another: bool) -> str:
+    def new_key(self, raw_key: str, another: bool = False) -> str:
         """A name for a new plot that no other one has, nor a close one unless `another`."""
         key = check_key(raw_key)
         if taken := find_plot(self.plots(), key):
@@ -284,7 +284,7 @@ class PlotManager(EntityManager):
             kind: str = "main", involves=(), follows: str = "", stands: str = "",
             another: bool = False, because: str = "") -> str:
         """A new plot. Returns its key; raises PlotError."""
-        key, plots = self._new_key(raw_key, another), self.plots()
+        key, plots = self.new_key(raw_key, another), self.plots()
         if kind not in PLOT_KINDS:
             raise PlotError(f"A plot's kind is one of {', '.join(PLOT_KINDS)}, not '{kind}'.")
         if not str(goal or "").strip():
@@ -509,7 +509,7 @@ def main() -> int:
         elif args.action == "stands":
             key, _ = m.set_stands(args.key, args.stands)
             print(f"[SUCCESS] Where {key} stands is updated")
-            print(goal_check(key, m.plots()[key].get("goal", "")))
+            print(goal_check(key, m.plots()[key]))
         elif args.action == "involve":
             have = m.involve(args.key, args.ids, args.remove)
             print(f"{m.key(args.key)} involves: {', '.join(have) or 'nobody yet'}")
@@ -521,7 +521,8 @@ def main() -> int:
                         args.outcome, args.next)
             print(f"[SUCCESS] {key} {args.action}d" if args.action == "complete"
                   else f"[SUCCESS] {key} failed")
-            print("\n".join([ACHIEVEMENT, *loose_ends(m.waiting(key))]))
+            from faction_plan import after
+            print("\n".join([ACHIEVEMENT, *loose_ends(m.waiting(key)), *after(m.json_ops, key)]))
         elif args.action == "show":
             print(m.show(args.key))
         else:

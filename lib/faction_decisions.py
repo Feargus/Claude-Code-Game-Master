@@ -3,7 +3,7 @@
 
 When a faction owes turns (the faction bag, `/gm world`), the GM asks the agent `faction`
 (.claude/agents/faction.md) once for all of them. It reads the faction's view (mind.py) and
-hands its decision to the script, `gm-faction.sh plan`: one action for each turn (a list, for
+hands its decision to the script, `gm-faction.sh decide`: one action for each turn (a list, for
 several), and beforehand, since the dice come after it, what really happens if it succeeds and
 if it fails, and who notices what of it:
 
@@ -33,7 +33,7 @@ import faction_turns
 import facts as fact_file
 from faction_turns import COMPLEX, TurnError
 
-FILE = "faction-plans.json"             # the decisions made and not played yet: {faction id: [decision, ...]}
+FILE = "faction-decisions.json"             # the decisions made and not played yet: {faction id: [decision, ...]}
 CASES = ("success", "failure")
 OUTCOME = ("happens", "noticed")
 NOTICED = ("fact", "holders", "truth")
@@ -49,7 +49,7 @@ def ask(names: list[str]) -> str:
 
 # ---------- the decision ----------
 
-def plan(json_ops, faction: str, spec: Any) -> str:
+def decide(json_ops, faction: str, spec: Any) -> str:
     """Check what a faction does in the turns it owes, one decision or a list of them, and keep
     it until they are played. Returns the faction's name; raises TurnError with what to put
     right."""
@@ -81,6 +81,8 @@ def decision(json_ops, fid: str, spec: Any, funds: bool) -> dict[str, Any]:
     the moment it is played (a later turn: others come first; a job: someone else may do it)."""
     if not isinstance(spec, dict):
         raise TurnError("A decision is one JSON object: {\"action\": ..., \"power\": ..., \"success\": {...}, ...}.")
+    if "goal" in spec:
+        raise TurnError("That is a plan, not what it does in a turn: bash tools/gm-faction.sh plan \"<name>\".")
     fields = [f for f in faction_turns.FIELDS if f != "faction"]
     if unknown := [k for k in spec if k not in (*fields, *CASES)]:
         raise TurnError(f"No field {', '.join(unknown)} (fields: {', '.join((*fields, *CASES))}).")
@@ -141,7 +143,8 @@ def noticed(json_ops, raw: Any, where: str) -> dict[str, Any]:
 
 def play(json_ops, rng=None) -> list[str]:
     """Play every turn that is owed, in the order they were drawn, as decided. Returns the lines
-    for the GM: what someone noticed, and what fired."""
+    for the GM: what someone noticed, and what fired. A turn that fails halfway is still owed, and
+    leaves nothing behind."""
     import faction_rules
     from consequence_manager import fired_lines
     from factions import load
@@ -151,17 +154,18 @@ def play(json_ops, rng=None) -> list[str]:
     if not queue:
         raise TurnError("No faction owes a turn. To have every faction take one now (/gm world): "
                         "bash tools/gm-faction.sh joker")
-    plans = json_ops.load_json(FILE) or {}
+    decided = json_ops.load_json(FILE) or {}
     turns = {fid: len(faction_rules.turns_of(json_ops, fid)) for fid in names}
-    if missing := [names[fid] for fid in names if turns[fid] and len(plans.get(fid) or []) != turns[fid]]:
+    if missing := [names[fid] for fid in names if turns[fid] and len(decided.get(fid) or []) != turns[fid]]:
         raise TurnError(f"No decision yet from {', '.join(missing)}: {ask(missing)}, then run this again.")
     entries, fired = [], []
     for owed in queue:
         acting = list(names) if owed["kind"] == faction_rules.JOKER else [owed["kind"]]
-        came, went_off = _one_turn(json_ops, names, {fid: plans[fid].pop(0) for fid in acting}, owed.get("at", ""), rng)
+        with json_ops.all_or_nothing():
+            came, went_off = _one_turn(json_ops, names, {fid: decided[fid].pop(0) for fid in acting}, owed.get("at", ""), rng)
+            faction_rules.settle(json_ops, owed["kind"])
+            json_ops.save_json(FILE, {fid: left for fid, left in decided.items() if left})
         entries, fired = entries + came, fired + went_off
-        faction_rules.settle(json_ops, owed["kind"])
-        json_ops.save_json(FILE, {fid: left for fid, left in plans.items() if left})
     return _report(queue, entries) + [line for c in fired for line in fired_lines(c)]
 
 
@@ -300,8 +304,10 @@ class _Turn:
                 lines.append(f"HERE: {faction_turns.character(self.json_ops)} is at {r['at']}: narrate what shows.")
         if r["effect"] and "asset" in r:
             lines.append(f"{r['asset']} belongs to {self.names[r['faction']]} now")
-        clock = r.get("clock_after") or {}
-        if clock and clock["current"] >= clock["max"]:
-            lines.append(f"Its plan has succeeded: play out what it brings, then bash tools/gm-plot.sh complete "
-                         f"\"{r['plot']}\" \"<what came of it>\" --next \"<the bigger plot that replaces it>\"")
-        return lines
+        return lines + succeeded(r.get("plot"), r.get("clock_after"))
+
+
+def succeeded(plot: str | None, clock: dict[str, Any] | None) -> list[str]:
+    """A plan whose clock is full now (after a turn, or a job the character did)."""
+    return [f"Its plan has succeeded: play out what it brings, then bash tools/gm-plot.sh complete \"{plot}\" "
+            f"\"<what came of it>\""] if clock and clock["current"] >= clock["max"] else []

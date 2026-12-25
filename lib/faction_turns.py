@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A faction turn: the referee. What each faction does is decided by an agent that knows
-only what the faction knows, and what comes of it is recorded for it (faction_plans.py):
+only what the faction knows, and what comes of it is recorded for it (faction_decisions.py):
 
     [{"faction": "kin", "action": "build", "power": "Political"},
      {"faction": "hardtop", "action": "push", "power": "Economic", "rival": "kin",

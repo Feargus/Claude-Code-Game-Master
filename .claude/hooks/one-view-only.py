@@ -8,6 +8,7 @@ could show them what isn't theirs, or change the records, so it is refused befor
     one-view-only.py actor            bash tools/gm-npc.sh mind "<name>"
     one-view-only.py faction          bash tools/gm-faction.sh mind "<name>"
                                       bash tools/gm-faction.sh plan "<name>" <<'EOF' ... EOF
+                                      bash tools/gm-faction.sh decide "<name>" <<'EOF' ... EOF
                                       bash tools/gm-faction.sh job write "<name>" <<'EOF' ... EOF
     one-view-only.py secret-keeper    bash tools/gm-npc.sh cast ["<name>"]
                                       bash tools/gm-npc.sh secrets <<'EOF' ... EOF
@@ -22,13 +23,13 @@ import sys
 NAME = r"""(?:"[^"$`\\\n]+"|'[^'\n]+'|[\w.-]+)"""
 READS = {"actor": rf"gm-npc\.sh mind {NAME}", "faction": rf"gm-faction\.sh mind {NAME}",
          "secret-keeper": rf"gm-npc\.sh cast(?: {NAME})?"}
-HANDS_IN = {"faction": rf"gm-faction\.sh (?:plan|job write) {NAME}", "secret-keeper": r"gm-npc\.sh secrets"}
+HANDS_IN = {"faction": rf"gm-faction\.sh (?:plan|decide|job write) {NAME}", "secret-keeper": r"gm-npc\.sh secrets"}
 REASON = {
     "actor": "[ERROR] You run one command only: bash tools/gm-npc.sh mind \"<your person's name>\". "
              "Everything else the GM tells you.",
     "faction": "[ERROR] You run these commands only, each by itself: bash tools/gm-faction.sh mind "
-               "\"<your faction>\", then bash tools/gm-faction.sh plan \"<your faction>\" <<'EOF', "
-               "your decision, and a last line EOF; for a job, job write instead of plan.",
+               "\"<your faction>\", then bash tools/gm-faction.sh decide \"<your faction>\" <<'EOF', "
+               "your decision, and a last line EOF; for a new plan, plan instead of decide, and for a job, job write.",
     "secret-keeper": "[ERROR] You run two commands only, each by itself: bash tools/gm-npc.sh cast [\"<name>\"], "
                      "then bash tools/gm-npc.sh secrets <<'EOF', what you give them, and a last line EOF."}
 

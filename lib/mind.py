@@ -338,18 +338,23 @@ class Faction(Mind):
         return out
 
     def _plans(self) -> list[str]:
-        """What it is after: its open plots, and how many steps of each are done. What waits on
-        a plan clock is the GM's: more may hang on it than the faction can know."""
-        clocks = self.json_ops.load_json("threat-clocks.json") or {}
+        """What it is after: its open plots, and how many steps of each are done; without one, how
+        its last plan ended. What waits on a plan clock is the GM's: more may hang on it than the
+        faction can know; and so is what the GM wrote of a plan's end."""
+        from faction_plan import own
+        clocks, plots = self.json_ops.load_json("threat-clocks.json") or {}, self.json_ops.load_json("plots.json") or {}
         lines = []
-        for key, plot in (self.json_ops.load_json("plots.json") or {}).items():
-            if plot.get("owner") != self.id or (plot.get("status") or "open") != "open":
-                continue
-            lines.append(f"What it is after (its plan \"{key}\"): {plot.get('goal', '')}")
+        for key in own(self.json_ops, self.key):
+            lines.append(f"What it is after (its plan \"{key}\"): {plots[key].get('goal', '')}")
             lines += [f"  Done so far: {clock.get('current', 0)} of {clock.get('max', 1)} steps."
                       for clock in clocks.values()
                       if key in (clock.get("plots") or []) and clock.get("advance_on") == "event"]
-        return lines or ["It has no plan yet, only what drives it."]
+        ended = own(self.json_ops, self.key, ended=True)
+        if lines or not ended:
+            return lines or ["It has no plan yet, only what drives it."]
+        last = plots[ended[-1]]
+        return [f"Its plan \"{ended[-1]}\" has {'succeeded' if last['status'] == 'completed' else 'failed'}. "
+                f"What it was after: {last.get('goal', '')}"]
 
     def _strength(self) -> list[str]:
         """How it stands with each other faction, and how strong that one looks from outside."""
@@ -381,19 +386,22 @@ class Faction(Mind):
         return [*about, *self._time(), *self._turns()]
 
     def _turns(self) -> list[str]:
-        """How many turns it has to decide, if it isn't one."""
+        """What it is asked for: a plan, if it has none, the turns to decide, if it isn't one, and
+        a job."""
         import faction_rules
+        from faction_plan import own
         from time_stops import stamp
         turns = faction_rules.turns_of(self.json_ops, self.key)
+        plan = [] if own(self.json_ops, self.key) else ["It needs a plan. That comes first, before anything else."]
         job = self.key in faction_rules.jobs_owed(self.json_ops)
         if len(turns) > 1:
             when = ", ".join(stamp(datetime.strptime(at, STORED_FORMAT)) if at else "?" for at in turns)
             lines = [f"Time has gone by. It has {len(turns)} turns to decide, one action each, in this order: {when}."]
         else:
-            lines = ["It has one turn to decide."] if turns and job else [] if turns or job else [
+            lines = ["It has one turn to decide."] if turns and (job or plan) else [] if turns or job else [
                 "It has no turn to decide at the moment."]
-        return lines + ([f"It has a job to give to {self.player or 'the character'}, the player's character."
-                         f"{self._standing()}"] if job else [])
+        return plan + lines + ([f"It has a job to give to {self.player or 'the character'}, the player's character."
+                                f"{self._standing()}"] if job else [])
 
     def _standing(self) -> str:
         """How it stands with the player's character, in a sentence."""

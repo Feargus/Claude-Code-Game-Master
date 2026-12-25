@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from lib import faction_decisions as fd
 from lib import faction_jobs as fj
-from lib import faction_plans as fp
 from lib import faction_rules as fr
 from lib import faction_turns as ft
 from lib import facts as fact_file
@@ -184,12 +184,12 @@ def test_a_job_is_asked_for_together_with_the_turns(job):
     assert lines[0].count("You decide for Meridian Group.") == 1 and "gm-faction.sh turn" in lines[0]
     assert lines[1] == "  Drawn, in order: Meridian Group, a job of Meridian Group, The Heirs"
     assert "It has one turn to decide." in mind(job, f"faction:{M}")
-    fp.plan(job, "Meridian", {"action": "build", "power": "Covert"})
+    fd.decide(job, "Meridian", {"action": "build", "power": "Covert"})
     fj.write(job, "Meridian", OFFER)
-    fp.plan(job, "heirs", {"action": "build", "power": "Covert"})
+    fd.decide(job, "heirs", {"action": "build", "power": "Covert"})
     assert fr.owed_lines(job)[0].startswith("[DO] 2 faction turns are owed: decided already, so bash")
-    fp.play(job)
-    assert fr.jobs_owed(job) == [M] and f"job:{M}" in job.load_json(fp.FILE)      # the offer still waits
+    fd.play(job)
+    assert fr.jobs_owed(job) == [M] and f"job:{M}" in job.load_json(fd.FILE)      # the offer still waits
 
 
 @pytest.mark.parametrize("change, says", [
@@ -259,7 +259,7 @@ def test_an_offer_nobody_could_make_goes_after_a_day(job):
     """The faction takes a turn of its own instead, and is asked for it anew."""
     fj.write(job, "Meridian", OFFER)
     fr.let_pass(job, datetime(2189, 10, 27, 4, 30))
-    assert [o["kind"] for o in fr.owed(job)] == [M] and job.load_json(fp.FILE) == {}
+    assert [o["kind"] for o in fr.owed(job)] == [M] and job.load_json(fd.FILE) == {}
     assert fr.owed_lines(job)[0].startswith("[DO] Meridian Group owes a turn")
 
 

@@ -110,6 +110,21 @@ class JsonOperations:
             request(filepath.parent)
         return True
 
+    @contextlib.contextmanager
+    def all_or_nothing(self):
+        """Writes that belong together: if anything in the block fails, every file of the
+        campaign goes back to what it was."""
+        before = {p: p.read_bytes() for p in self.world_state_dir.iterdir() if p.is_file()}
+        try:
+            yield
+        except Exception:
+            for p in self.world_state_dir.iterdir():
+                if p.is_file() and p not in before:
+                    p.unlink()
+            for p, data in before.items():
+                p.write_bytes(data)
+            raise
+
     def update_json(self, filename: str, updates: dict, path: list[str] = None) -> bool:
         """
         Update JSON file with partial data

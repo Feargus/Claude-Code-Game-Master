@@ -17,7 +17,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── mobs.json                # kinds of enemy, by name
 ├── locations.json           # places, by name
 ├── factions.json            # factions, by id
-├── faction-plans.json       # what factions have decided to do, until their turn is played
+├── faction-decisions.json   # what factions have decided to do, until their turn is played
 ├── plots.json               # plots, by name
 ├── facts.json               # what happened or is true, and who knows it
 ├── removed-facts.json       # facts the GM took back, with when
@@ -208,9 +208,9 @@ death) can't be removed.
   of its truth). Without `by`, they found it out themselves (a faction's spy).
   `gm-note.sh show` lists them.
 - `sealed` (optional): an agent recorded it, and the GM isn't to read it (what a faction really
-  did, `lib/faction_plans.py`; what someone keeps to themselves, `lib/cast.py`): every command
-  shows `[SEALED]` instead of the text (`facts.shown`). Gone once the player, the street or
-  everyone learns it, or by `gm-note.sh open`.
+  did, `lib/faction_decisions.py`, and how it means to reach its goal, `lib/faction_plan.py`; what
+  someone keeps to themselves, `lib/cast.py`): every command shows `[SEALED]` instead of the text
+  (`facts.shown`). Gone once the player, the street or everyone learns it, or by `gm-note.sh open`.
 - `private` (only on what someone keeps to themselves, its first holder): the ids of who else is in
   on it, often none.
 - `truth` (optional): missing means true; `"partial"` is true but leaves things out;

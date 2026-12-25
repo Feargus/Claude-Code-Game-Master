@@ -115,18 +115,6 @@ class Opening:
                 f"find people only by a name they know; none given for {', '.join(missing)}. "
                 f"Never a family name others share. If there is none: []. Nothing was written.")
 
-    # ---------- all or nothing ----------
-
-    def _snapshot(self) -> dict[str, bytes]:
-        return {p.name: p.read_bytes() for p in self.campaign_dir.iterdir() if p.is_file()}
-
-    def _restore(self, snapshot: dict[str, bytes]) -> None:
-        for p in self.campaign_dir.iterdir():
-            if p.is_file() and p.name not in snapshot:
-                p.unlink()
-        for name, data in snapshot.items():
-            (self.campaign_dir / name).write_bytes(data)
-
     def apply(self, spec: dict[str, Any]) -> dict[str, Any]:
         """Set up the opening. Returns what it made (see `summary`). Raises
         OpeningError and keeps nothing if any part is malformed or refused:
@@ -134,22 +122,18 @@ class Opening:
         self.check(spec)
         self.refuse_if_started()
         self.check_short_names(spec)
-        snapshot = self._snapshot()
         out, err = io.StringIO(), io.StringIO()
         try:
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            with self.json_ops.all_or_nothing(), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 result = self._apply(spec)
-        except Exception as error:
-            self._restore(snapshot)
+        except ValueError as error:
             said = [ln.strip() for ln in (out.getvalue() + err.getvalue()).splitlines()
                     if "[ERROR]" in ln]
             detail = f" ({'; '.join(said)})" if said else ""
-            if isinstance(error, ValueError):
-                # The refusals give the command line's flag; here it is the entry's key.
-                text = f"{str(error).rstrip('.')}{detail}".replace(
-                    "add --another", 'add "another": true to its entry')
-                raise OpeningError(f"{text}. Nothing of the opening was kept.") from error
-            raise
+            # The refusals give the command line's flag; here it is the entry's key.
+            text = f"{str(error).rstrip('.')}{detail}".replace(
+                "add --another", 'add "another": true to its entry')
+            raise OpeningError(f"{text}. Nothing of the opening was kept.") from error
         from note_manager import NOBODY_KNOWS
         result["notes"] = [ln.strip() for ln in out.getvalue().splitlines()
                            if "[NOTE]" in ln or NOBODY_KNOWS in ln

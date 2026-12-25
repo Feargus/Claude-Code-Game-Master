@@ -86,9 +86,10 @@ A plot is someone's goal with progress, or the problem the story turns on (`gm-p
 it, and `gm-plot.sh add --owner` says so when nothing does. Facts, clocks and consequences name the
 plots they belong to, so the brief can show each plot with what pushes it and what is still
 secret, and recall can suggest where a new fact belongs. A plot ends `completed` or `failed`, and
-the plot that replaces it can name it (`--next`). The command that ends it lists what still waits
-in it (`PlotManager.waiting`, as `gm-plot.sh show` does), and the GM decides for each whether it
-still comes. What is left waiting goes on, and the brief shows it as in no plot.
+the plot that replaces it can name it (`--next`); a faction's next one its own agent makes (below). The
+command that ends it lists what still waits in it (`PlotManager.waiting`, as `gm-plot.sh show`
+does), and the GM decides for each whether it still comes. What is left waiting goes on, and the
+brief shows it as in no plot.
 
 People have steps of their own: what someone does about what they are after is a clock with one
 segment, made when a scene with them ends
@@ -106,13 +107,19 @@ owed, and each faction is asked once for all of its own:
    strength in numbers, and the facts it holds. Of the others only what anyone could see: who is
    how present where, and roughly how strong they look; how strong they are in secret, nobody can
    say.
-2. **Its decision** (`gm-faction.sh plan`, `lib/faction_plans.py`) goes to the script and not to the
+2. **Its decision** (`gm-faction.sh decide`, `lib/faction_decisions.py`) goes to the script and not to the
    GM: one action for each turn, and beforehand what really happens if it succeeds and if it
-   fails, and who notices what of it. They wait in `faction-plans.json`.
+   fails, and who notices what of it. They wait in `faction-decisions.json`.
 3. **The turns** (`gm-faction.sh turn`): the script rolls them (`lib/faction_turns.py`) in the order
    they were drawn, each on what the ones before it have changed, moves the numbers and the plans,
    and records the facts. An action that can't be done any more when its turn comes becomes a
    `build`. The GM reads what others noticed, and narrates what of that the character would.
+
+**Its next plan** the faction makes itself (`gm-faction.sh plan`, `lib/faction_plan.py`): when its
+plot has succeeded or failed, it is asked for a new one in the same message, and the agent goes by
+what the faction knows of how it ended. The script makes the plot, its clock, what others hear on the
+way, and what everyone learns when it has worked. The GM reads all that, since it judges when a goal
+is out of reach; how the faction means to get there is a sealed fact.
 
 A **job** for the character and an **ask** come out of the same bag (`lib/faction_jobs.py`). The
 faction's agent writes the offer of a job when it is asked for the faction's turns: what the

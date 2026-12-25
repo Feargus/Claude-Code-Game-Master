@@ -14,7 +14,7 @@ its plan, what they are told, what it pays, who brings it, by when, and what the
      "success": {"happens": "..."}, "failure": {"happens": "..."}}
     EOF
 
-It waits in faction-plans.json for a moment that fits (a day at most: faction_rules.let_pass).
+It waits in faction-decisions.json for a moment that fits (a day at most: faction_rules.let_pass).
 `job offer <id>` makes it: a time clock, `<id> job`, runs to the deadline, which the character
 knows. The offer is a fact of the faction's, so that whoever of its people brings it knows it,
 and what the character isn't told is another, sealed (facts.shown). Then one of:
@@ -26,7 +26,7 @@ and what the character isn't told is another, sealed (facts.shown). Then one of:
     job refused <id>    the character said no: the faction does it itself, at once
 
 What it does itself is what it had decided for that case, rolled and recorded like a turn
-(faction_plans.py). `job wanted <id>`: the character asks a faction for work, and it owes an
+(faction_decisions.py). `job wanted <id>`: the character asks a faction for work, and it owes an
 offer now.
 
 An **ask** is a person's: the bag holds 4 `people` tokens and 2 blanks more, a
@@ -45,7 +45,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import faction_plans
+import faction_decisions
 import faction_rules
 import faction_turns
 import factions
@@ -103,11 +103,11 @@ def write(json_ops, raw_faction, spec: Any) -> str:
     if spec.get("action") not in faction_turns.COMPLEX:
         raise JobError(f"A job is a complex action ({', '.join(faction_turns.COMPLEX)}), not {spec.get('action')}.")
     try:
-        decided = faction_plans.decision(json_ops, fid, {k: v for k, v in spec.items() if k not in told}, funds=False)
+        decided = faction_decisions.decision(json_ops, fid, {k: v for k, v in spec.items() if k not in told}, funds=False)
     except faction_turns.TurnError as error:
         raise JobError(str(error)) from error
-    plans = json_ops.load_json(faction_plans.FILE) or {}
-    json_ops.save_json(faction_plans.FILE, {**plans, faction_rules.job_kind(fid): {
+    written = json_ops.load_json(faction_decisions.FILE) or {}
+    json_ops.save_json(faction_decisions.FILE, {**written, faction_rules.job_kind(fid): {
         **decided, **{k: v for k, v in told.items() if v}}})
     return name
 
@@ -119,18 +119,18 @@ def offer(json_ops, raw_faction) -> list[str]:
     from time_manager import parse_duration
     fid = factions.FactionManager(json_ops).key(raw_faction)
     name, kind = _name(json_ops, fid), faction_rules.job_kind(fid)
-    table, plans = factions.load(json_ops), json_ops.load_json(faction_plans.FILE) or {}
+    table, written = factions.load(json_ops), json_ops.load_json(faction_decisions.FILE) or {}
     if job := table[fid].get("job"):
         raise JobError(f"{name} has a job out already ({job['asks']}): gm-faction.sh job done|failed|refused {fid} first.")
     if fid not in faction_rules.jobs_owed(json_ops):
         raise JobError(f"{name} has no job to give now. If the character asks it for work: bash tools/gm-faction.sh "
                        f"job wanted {fid}")
-    if kind not in plans:
-        raise JobError(f"{name} hasn't written its offer yet: {faction_plans.ask([name])}, then run this again.")
+    if kind not in written:
+        raise JobError(f"{name} hasn't written its offer yet: {faction_decisions.ask([name])}, then run this again.")
     now = current_time(json_ops)
     if now is None:
         raise JobError("The campaign has no game time yet (gm-time.sh set).")
-    job = plans.pop(kind)
+    job = written.pop(kind)
     with contextlib.redirect_stdout(sys.stderr):
         clock = ThreatClockManager(_base(json_ops)).add_clock(
             _clock_name(fid), 1, advance_on="time", due_in_minutes=parse_duration(job["due"]),
@@ -143,7 +143,7 @@ def offer(json_ops, raw_faction) -> list[str]:
     table[fid]["job"] = {**job, "offered_at": now.strftime(STORED_FORMAT), "due_at": clock.get("due_at", ""),
                          **({"hidden": hidden} if hidden else {})}
     json_ops.save_json(factions.FILE, table)
-    json_ops.save_json(faction_plans.FILE, plans)
+    json_ops.save_json(faction_decisions.FILE, written)
     faction_rules.settle(json_ops, kind)
     lines = [f"[SUCCESS] {name} has a job for {_player(json_ops)}. It comes: {job['by']}",
              f"  They are told: {job['asks']}", f"  It pays: {job['pays']}",
@@ -220,7 +220,7 @@ def outcome(json_ops, raw_faction, result: str, rng=None) -> list[str]:
     lines = [f"[SUCCESS] {name}'s job was {'refused' if result == 'refused' else 'not done'}: {name} does it itself."]
     if result == "failed":
         lines += _standing(json_ops, fid, -STANDING_STEP, f"failed {name}'s job")
-    return lines + faction_plans.do_now(json_ops, fid, job, rng)
+    return lines + faction_decisions.do_now(json_ops, fid, job, rng)
 
 
 def _plan_step(json_ops, fid: str, action: dict[str, Any]) -> list[str]:
@@ -233,7 +233,8 @@ def _plan_step(json_ops, fid: str, action: dict[str, Any]) -> list[str]:
     after = faction_turns.advance(json_ops, clock) or {}
     from consequence_manager import fired_lines
     return [f"  Its plan {plot} is one step closer: clock {clock} at {after.get('current')}/{after.get('max')}",
-            *(line for c in after.get("fired") or [] for line in fired_lines(c))]
+            *(line for c in after.get("fired") or [] for line in fired_lines(c)),
+            *(f"  {line}" for line in faction_decisions.succeeded(plot, after))]
 
 
 def _standing(json_ops, fid: str, by: int, why: str) -> list[str]:

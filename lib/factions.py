@@ -565,16 +565,23 @@ def _cmd_mind(m, args):
     print(mind(m.json_ops, f"faction:{m.key(args.faction)}"))
 
 
-def _cmd_plan(m, args):
-    import faction_plans
+def _cmd_decide(m, args):
+    import faction_decisions
     from cli_output import json_input
-    name = faction_plans.plan(m.json_ops, args.faction, json_input(args.decision, "the decision"))
+    name = faction_decisions.decide(m.json_ops, args.faction, json_input(args.decision, "the decision"))
     print(f"[SUCCESS] Decided for {name}")
 
 
+def _cmd_plan(m, args):
+    import faction_plan
+    from cli_output import json_input
+    name = faction_plan.write(m.json_ops, args.faction, json_input(args.spec, "the plan"))
+    print(f"[SUCCESS] The new plan of {name} is on record")
+
+
 def _cmd_turn(m, args):
-    import faction_plans
-    print("\n".join(faction_plans.play(m.json_ops)))
+    import faction_decisions
+    print("\n".join(faction_decisions.play(m.json_ops)))
 
 
 def _cmd_joker(m, args):
@@ -697,7 +704,7 @@ def _tags(given) -> list[str]:
 
 JOB_HELP = """gm-faction.sh job write "<faction>" <<'EOF'
 {
-  "action": "<a complex action>", "power": "...", and what it needs (gm-faction.sh plan --help),
+  "action": "<a complex action>", "power": "...", and what it needs (gm-faction.sh decide --help),
   "asks": "<what the character is told they want done>", "pays": "<what they get for it>",
   "by": "<who brings it, and how>", "due": "2d", "hides": "<what they aren't told>",
   "success": {"happens": "...", "noticed": [...]}, "failure": {"happens": "...", "noticed": [...]}
@@ -707,6 +714,18 @@ EOF
 "hides" is left out when nothing is kept back."""
 
 PLAN_HELP = """gm-faction.sh plan "<faction>" <<'EOF'
+{
+  "name": "<one to three words>", "goal": "<what it is after, a line>",
+  "plan": "<how it means to get there; only the faction knows it>", "steps": <2 to 6>,
+  "signs": [{"after": <steps done by then>, "fact": "<what others hear>", "truth": "partial|wrong",
+             "holders": "street|public|faction:<name>|npc:<name>"}],
+  "then": "<what has changed for everyone once it has worked>"
+}
+EOF
+"truth" is left out when what they hear is so; "holders" left out is the street. Each complex
+action that succeeds for the plan is one step."""
+
+DECIDE_HELP = """gm-faction.sh decide "<faction>" <<'EOF'
 {
   "action": "<action>", "power": "Military|Economic|Political|Covert",
   "rival": "<faction>", "at": "<place>", "asset": "<name>", "who": "<npc>", "plot": "<plot>",
@@ -795,7 +814,7 @@ def build_parser():
     sub.add_parser("list", help="every faction, one line each")
     sub.add_parser("turn", help="play the turns the factions owe, as they have decided them",
                    description="Play every turn that is owed, in the order they were drawn: the script rolls what "
-                               "the agent of each faction has decided (plan), records it, and says what others "
+                               "the agent of each faction has decided, records it, and says what others "
                                "notice of it.")
     sub.add_parser("joker", help="every faction owes a turn now, besides what the bag has drawn (/gm world)")
     p = sub.add_parser("mind", help="the world as a faction knows it, for the one who decides for it",
@@ -803,12 +822,19 @@ def build_parser():
                                    "its strength, who is where, and all it knows. Read by the agent who decides "
                                    "for it, never by you.")
     p.add_argument("faction", help="which")
-    p = sub.add_parser("plan", help="what a faction does in the turns it owes, from the one who decides for it",
+    p = sub.add_parser("decide", help="what a faction does in the turns it owes, from the one who decides for it",
                        description="What a faction does in the turn it owes, and beforehand what comes of it; for "
                                    "several turns a list, in their order. Written by the agent who decides for "
-                                   "it; played with turn.", notes=PLAN_HELP)
+                                   "it; played with turn.", notes=DECIDE_HELP)
     p.add_argument("faction", help="which")
     p.add_argument("decision", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
+    p = sub.add_parser("plan", help="a faction's next plan, once its last one is over, from the one who decides for it",
+                       description="A faction's next plan, once its last one has succeeded or failed. Written by the "
+                                   "agent who decides for it: the script makes the plot, its clock, the signs on the "
+                                   "way and what comes of it; how the faction means to get there is sealed.",
+                       notes=PLAN_HELP)
+    p.add_argument("faction", help="which")
+    p.add_argument("spec", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
     p = sub.add_parser("job", help="a faction's job for the character: the offer, and how it ended",
                        description="A faction's job for the character. The agent who decides for the faction writes "
                                    "the offer (write); you make it when a moment fits (offer), and its deadline "
@@ -849,8 +875,8 @@ COMMANDS = {
     "create": _cmd_create, "set": _cmd_set, "alias": _cmd_alias, "asset": _cmd_asset,
     "join": lambda m, args: _print_join(m.join(args.faction, args.npc, args.secret), args.secret),
     "leave": _cmd_leave, "tie": _cmd_tie, "turn": _cmd_turn, "joker": _cmd_joker,
-    "mind": _cmd_mind, "plan": _cmd_plan, "show": lambda m, args: print(m.show(args.faction)), "list": _cmd_list,
-    "job": _cmd_job, "ask": _cmd_ask, "owed": _cmd_owed,
+    "mind": _cmd_mind, "decide": _cmd_decide, "show": lambda m, args: print(m.show(args.faction)), "list": _cmd_list,
+    "plan": _cmd_plan, "job": _cmd_job, "ask": _cmd_ask, "owed": _cmd_owed,
 }
 
 

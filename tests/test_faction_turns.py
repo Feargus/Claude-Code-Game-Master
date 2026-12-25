@@ -1,6 +1,6 @@
 """The referee of a faction turn (lib/faction_turns.py): one action per faction, all checked,
 rolled against the state at the start of the turn, and every change applied together. Who
-decides them, and what is recorded: test_faction_plans.py."""
+decides them, and what is recorded: test_faction_decisions.py."""
 
 import json
 from pathlib import Path

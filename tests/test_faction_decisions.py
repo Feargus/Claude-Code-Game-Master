@@ -1,6 +1,6 @@
 """What a faction does is decided by an agent that knows only what the faction knows
 (.claude/agents/faction.md): the view it reads (lib/mind.py), its decision and what comes of
-it (lib/faction_plans.py), and the seal on what really happened, which the GM isn't to read
+it (lib/faction_decisions.py), and the seal on what really happened, which the GM isn't to read
 (lib/facts.py)."""
 
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_plans as fp
+from lib import faction_decisions as fd
 from lib import faction_rules as fr
 from lib import facts as fact_file
 from lib import rule_bag
@@ -76,12 +76,12 @@ def owe(ops, *kinds) -> None:
 def decide(ops, spec, faction="heirs") -> str:
     """The faction owes one turn, and this is what it does."""
     owe(ops, faction)
-    return fp.plan(ops, faction, spec)
+    return fd.decide(ops, faction, spec)
 
 
 def succeed(ops, spec, faction="heirs"):
     decide(ops, spec, faction)
-    return "\n".join(fp.play(ops, Dice(6, 1)))
+    return "\n".join(fd.play(ops, Dice(6, 1)))
 
 
 # ---------- what it knows ----------
@@ -163,7 +163,7 @@ def test_what_really_happened_is_the_factions_and_sealed(ops):
 
 def test_a_failure_is_recorded_as_one(ops):
     decide(ops, SPY)
-    lines = "\n".join(fp.play(ops, Dice(1, 6)))
+    lines = "\n".join(fd.play(ops, Dice(1, 6)))
     truth, seen = newest(ops, 2)
     assert truth["fact"] == CAUGHT and seen["holders"] == ["faction:concord"]
     assert "Noticed by The Concord" in lines and CAUGHT not in lines
@@ -214,39 +214,50 @@ def test_what_waits_on_someone_noticing_fires(ops, tithonus):
     waits = ConsequenceManager(tithonus).add_consequence(
         "The Concord changes the locks.", "", trigger_type="on_learn", match="faction:concord learns about faction:concord")
     decide(ops, SPY)
-    assert f"[FIRED] {waits} The Concord changes the locks" in "\n".join(fp.play(ops, Dice(1, 6)))
+    assert f"[FIRED] {waits} The Concord changes the locks" in "\n".join(fd.play(ops, Dice(1, 6)))
 
 
 def test_a_joker_waits_until_all_have_decided(ops):
     owe(ops, "joker")
-    fp.plan(ops, "heirs", BUILD)
+    fd.decide(ops, "heirs", BUILD)
     with pytest.raises(ValueError, match="No decision yet from The Concord, Helix") as error:
-        fp.play(ops)
+        fd.play(ops)
     assert "The Heirs" not in str(error.value) and "You decide for The Concord." in str(error.value)
     for fid in ("concord", "helix", "wardens", "tenured"):
-        fp.plan(ops, fid, BUILD)
-    assert fp.play(ops) == ["[SUCCESS] Played a turn of every faction", "Of 5 more nothing shows."]
+        fd.decide(ops, fid, BUILD)
+    assert fd.play(ops) == ["[SUCCESS] Played a turn of every faction", "Of 5 more nothing shows."]
     assert fr.turns_owed(ops) == []
 
 
 def test_a_decision_is_played_once(ops):
     succeed(ops, SPY)
     with pytest.raises(ValueError, match="No faction owes a turn"):
-        fp.play(ops)
+        fd.play(ops)
     owe(ops, "heirs")
     with pytest.raises(ValueError, match="No decision yet from The Heirs"):
-        fp.play(ops)
+        fd.play(ops)
 
 
 def test_a_decision_the_world_has_overtaken_is_spent_on_strength(ops):
     """The GM isn't told what it was."""
     decide(ops, TAKE)
     put_in_scene(ops.world_state_dir, "Yusra Lind")
-    assert fp.play(ops, Dice(1)) == ["[SUCCESS] Played the turn of The Heirs", "  Nothing of it shows."]
+    assert fd.play(ops, Dice(1)) == ["[SUCCESS] Played the turn of The Heirs", "  Nothing of it shows."]
     assert fr.power(ops, "heirs")["Covert"] == 5
 
 
 # ---------- several turns ----------
+
+def test_a_turn_that_fails_halfway_leaves_nothing_behind(ops, monkeypatch):
+    def fail(*args):
+        raise OSError("no space left")
+    decide(ops, SPY)
+    files = {p.name: p.read_bytes() for p in ops.world_state_dir.iterdir() if p.is_file()}
+    monkeypatch.setattr(fd._Turn, "come_of", fail)               # the powers have changed by then
+    with pytest.raises(OSError):
+        fd.play(ops, Dice(6, 1))
+    assert {p.name: p.read_bytes() for p in ops.world_state_dir.iterdir() if p.is_file()} == files
+
 
 def test_a_faction_with_several_turns_decides_them_all_at_once(ops):
     owe(ops, "heirs", "concord", "joker")
@@ -254,13 +265,13 @@ def test_a_faction_with_several_turns_decides_them_all_at_once(ops):
     assert "turns to decide" not in mind(ops, "faction:helix")                    # one is nothing special
     for wrong in (BUILD, [BUILD], [BUILD] * 3):
         with pytest.raises(ValueError, match="The Heirs has 2 turns to decide, and you gave"):
-            fp.plan(ops, "heirs", wrong)
+            fd.decide(ops, "heirs", wrong)
     with pytest.raises(ValueError, match=r"Turn 2: No field reason"):
-        fp.plan(ops, "heirs", [SPY, {**SPY, "reason": "They pay well."}])
-    assert fp.plan(ops, "heirs", [SPY, BUILD]) == "The Heirs"
+        fd.decide(ops, "heirs", [SPY, {**SPY, "reason": "They pay well."}])
+    assert fd.decide(ops, "heirs", [SPY, BUILD]) == "The Heirs"
     owe(ops)
     with pytest.raises(ValueError, match="has no turn to decide"):
-        fp.plan(ops, "heirs", BUILD)
+        fd.decide(ops, "heirs", BUILD)
 
 
 def test_the_turns_are_rolled_in_the_order_they_were_drawn(ops):
@@ -269,8 +280,8 @@ def test_the_turns_are_rolled_in_the_order_they_were_drawn(ops):
     wr.change(ops, "Covert", "faction:heirs", to=2)
     wr.change(ops, "Covert", "faction:concord", to=0)
     owe(ops, "heirs", "heirs", "heirs", "heirs")
-    fp.plan(ops, "heirs", [SPY, {"action": "build", "power": "Covert"}, SPY, SPY])
-    lines = "\n".join(fp.play(ops, Dice(6, 1, 5, 6, 1, 1)))        # a spy, +2, a spy, +1
+    fd.decide(ops, "heirs", [SPY, {"action": "build", "power": "Covert"}, SPY, SPY])
+    lines = "\n".join(fd.play(ops, Dice(6, 1, 5, 6, 1, 1)))        # a spy, +2, a spy, +1
     assert lines.startswith("[SUCCESS] Played 4 turns, in the order they were drawn\nThe Heirs:\n  Noticed by the street")
     assert lines.count("Noticed by the street") == 2 and "Of 2 more nothing shows." in lines
     assert fr.power(ops, "heirs")["Covert"] == 1 and fr.turns_owed(ops) == []
@@ -283,7 +294,7 @@ def test_the_commands(ops):
         return done.returncode, done.stdout or done.stderr
     assert run("mind", "The Heirs")[1].startswith("You decide for The Heirs, family offices.")
     owe(ops, "heirs", "heirs")
-    assert run("plan", "The Heirs", given=json.dumps([SPY, BUILD])) == (0, "[SUCCESS] Decided for The Heirs\n")
+    assert run("decide", "The Heirs", given=json.dumps([SPY, BUILD])) == (0, "[SUCCESS] Decided for The Heirs\n")
     code, said = run("turn")
     assert code == 0 and said.startswith("[SUCCESS] Played 2 turns")
     code, said = run("turn")
@@ -365,9 +376,10 @@ def refused(command: str) -> bool:
 
 @pytest.mark.parametrize("command", [
     'bash tools/gm-faction.sh mind "The Heirs"',
-    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\n  \"action\": \"build\"\n}\nEOF",
-    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\"action\": \"build\"}\nEOF\n",
+    "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{\n  \"action\": \"build\"\n}\nEOF",
+    "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{\"action\": \"build\"}\nEOF\n",
     "bash tools/gm-faction.sh job write \"The Heirs\" <<'EOF'\n{\"action\": \"take\"}\nEOF",
+    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\"goal\": \"the air\"}\nEOF",
 ])
 def test_it_reads_its_view_and_hands_over_its_decision(command):
     assert not refused(command)
@@ -379,11 +391,11 @@ def test_it_reads_its_view_and_hands_over_its_decision(command):
     "bash tools/gm-faction.sh turn",
     "bash tools/gm-faction.sh job offer heirs",
     "bash tools/gm-faction.sh job done heirs",
-    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-session.sh context",
-    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nls\ncat <<'EOF'\nEOF",
-    "bash tools/gm-faction.sh plan \"The Heirs\" <<EOF\n$(cat CLAUDE.md)\nEOF",
-    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}",
-    "bash tools/gm-faction.sh plan \"The Heirs\"; ls <<'EOF'\n{}\nEOF",
+    "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-session.sh context",
+    "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}\nEOF\nls\ncat <<'EOF'\nEOF",
+    "bash tools/gm-faction.sh decide \"The Heirs\" <<EOF\n$(cat CLAUDE.md)\nEOF",
+    "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}",
+    "bash tools/gm-faction.sh decide \"The Heirs\"; ls <<'EOF'\n{}\nEOF",
 ])
 def test_and_does_nothing_else(command):
     assert refused(command)

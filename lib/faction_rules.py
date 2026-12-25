@@ -21,6 +21,7 @@ everywhere.
   gets one message (`owed_lines`), each faction is asked once for all of its own, and
   `gm-faction.sh turn` plays them in the order they were drawn. A job or an ask waits a day
   for its moment (`let_pass`). The bag's tokens and pace follow the factions there are now.
+  A faction whose plan is over is asked for its next one in the same message (faction_plan.py).
 
 They are world rules like any other (values in rule-state.json, `gm-rule.sh change`,
 `set`, `rate --toward`, `on_rule`, `--rule-effect`), but defined here, not in the
@@ -183,10 +184,10 @@ def brought(json_ops, o: dict[str, str]) -> bool:
 
 def _forget_offers(json_ops, owed_still: set[str]) -> None:
     """The offers written for jobs that nobody owes any more go too."""
-    from faction_plans import FILE
-    plans = json_ops.load_json(FILE) or {}
-    left = {kind: p for kind, p in plans.items() if not job_faction(kind) or kind in owed_still}
-    if left != plans:
+    from faction_decisions import FILE
+    written = json_ops.load_json(FILE) or {}
+    left = {kind: what for kind, what in written.items() if not job_faction(kind) or kind in owed_still}
+    if left != written:
         json_ops.save_json(FILE, left)
 
 
@@ -214,21 +215,24 @@ def turns_of(json_ops, fid: str) -> list[str]:
 def owed_lines(json_ops) -> list[str]:
     """The one [DO] for what the factions owe: whom to ask, the command that plays the turns,
     and in which order it was drawn; [] if nothing is. A job counts until its offer is written
-    (then it waits for a moment: offer_lines)."""
+    (then it waits for a moment: offer_lines), and a new plan until it is (faction_plan.py)."""
+    import faction_plan
     import factions
-    from faction_plans import FILE, ask
+    from faction_decisions import FILE, ask
     names = {fid: row.get("name", fid) for fid, row in factions.known(json_ops).items()}
-    plans, turns = json_ops.load_json(FILE) or {}, turns_owed(json_ops)
-    jobs = [fid for fid in jobs_owed(json_ops) if job_kind(fid) not in plans]
-    if not turns and not jobs:
+    decided, turns, planless = json_ops.load_json(FILE) or {}, turns_owed(json_ops), faction_plan.wanted(json_ops)
+    jobs = [fid for fid in jobs_owed(json_ops) if job_kind(fid) not in decided]
+    if not (turns or jobs or planless):
         return []
     drawn = [o for o in owed(json_ops) if o in turns or job_faction(o["kind"]) in jobs]
-    asked = [name for fid, name in names.items() if fid in jobs or len(turns_of(json_ops, fid)) != len(plans.get(fid) or [])]
-    if len(drawn) == 1:
-        head = f"{_whose(names, drawn[0]['kind'], alone=True)} (drawn {_drawn(drawn[0])})"
+    asked = [name for fid, name in names.items()
+             if fid in (*jobs, *planless) or len(turns_of(json_ops, fid)) != len(decided.get(fid) or [])]
+    if len(drawn) + len(planless) > 1:
+        head = _listed([_count(n, what) for n, what in ((len(turns), "faction turn"), (len(jobs), "job for the character"),
+                                                        (len(planless), "new plan")) if n]) + " are owed"
     else:
-        head = " and ".join(_count(n, what) for n, what in ((len(turns), "faction turn"), (len(jobs), "job for the character"))
-                            if n) + " are owed"
+        head = f"{_whose(names, drawn[0]['kind'], alone=True)} (drawn {_drawn(drawn[0])})" if drawn else \
+            f"{names[planless[0]]} needs a new plan"
     play = "bash tools/gm-faction.sh turn; narrate only what the character would notice of it"
     steps = ([ask(asked)] if asked else []) + ([f"then {play}" if asked else f"decided already, so {play}"] if turns else [])
     lines = [f"[DO] {head}: {', '.join(steps)} (how: gm-factions)"]
@@ -246,6 +250,10 @@ def _whose(names: dict[str, str], kind: str, alone: bool = False) -> str:
     return f"{names[kind]} owes a turn" if alone else names[kind]
 
 
+def _listed(parts: list[str]) -> str:
+    return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
+
+
 def _count(n: int, what: str) -> str:
     first, _, rest = what.partition(" ")
     return f"{n} {what}" if n == 1 else f"{n} {first}s {rest}" if first == "job" else f"{n} {what}s"
@@ -255,10 +263,10 @@ def offer_lines(json_ops) -> list[str]:
     """The one [DO] for what waits for a moment with the character: the offers that are written,
     and asks."""
     import factions
-    from faction_plans import FILE
-    names, plans = factions.known(json_ops), json_ops.load_json(FILE) or {}
-    lines = [f"{names[fid].get('name', fid)} has a job for the character (it comes: {plans[job_kind(fid)]['by']}): "
-             f"bash tools/gm-faction.sh job offer {fid}" for fid in jobs_owed(json_ops) if job_kind(fid) in plans]
+    from faction_decisions import FILE
+    names, written = factions.known(json_ops), json_ops.load_json(FILE) or {}
+    lines = [f"{names[fid].get('name', fid)} has a job for the character (it comes: {written[job_kind(fid)]['by']}): "
+             f"bash tools/gm-faction.sh job offer {fid}" for fid in jobs_owed(json_ops) if job_kind(fid) in written]
     asks = [o for o in owed(json_ops) if o["kind"] == PEOPLE and not brought(json_ops, o)]
     if asks:
         nobody = sum(1 for o in asks if not o.get("who"))

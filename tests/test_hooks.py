@@ -1,7 +1,7 @@
 """The Claude Code settings: long output reaches the GM whole, and the one hook is the check
 before a shell command that the tools' output is read whole (test_read_output_whole.py).
 The agents who know only one side have a hook of their own, in their own files (test_mind.py,
-test_faction_plans.py).
+test_faction_decisions.py).
 Nothing runs after a turn: recall reads the facts directly, so nothing needs refreshing."""
 
 import json
