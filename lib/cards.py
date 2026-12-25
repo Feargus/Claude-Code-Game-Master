@@ -123,6 +123,13 @@ class Cards:
             lines.append(f"  +{rest} more ({hint})")
         return lines
 
+    def _sealed(self, label: str, facts: list, location: str = None) -> list[str]:
+        """The facts the GM isn't to read (facts.shown), by id: those that fit the scene best."""
+        ids = [f["id"] for f in self._ranker(location).rank(facts)] if facts else []
+        more = f" +{len(ids) - PER_LIST} more" if len(ids) > PER_LIST else ""
+        return [f"  {fact_file.SEAL} {label}: {', '.join(ids[:PER_LIST])}{more} (when {self.player} looks "
+                f"into it, first: bash tools/gm-note.sh open <id>)"] if ids else []
+
     # ---------- the location card ----------
 
     def _here(self) -> str:
@@ -187,6 +194,7 @@ class Cards:
         it or one of its locations; then the facts that fit the scene best, those the
         character knows and those they don't, a fact anywhere in the site counting
         as the site's (sites.py)."""
+        import sites
         place = self.locations.get(site)
         lines = []
         if isinstance(place, dict):
@@ -198,7 +206,6 @@ class Cards:
             if exits:
                 from ways import exit_text
                 lines.append("Exits: " + "; ".join(exit_text(c, site) for c in exits))
-            import sites
             inside = [sites.own_name(k) for k in self.locations
                       if sites.in_site(k) and sites.site_of(k) == site]
             if inside:
@@ -216,11 +223,13 @@ class Cards:
         # Not only the facts of the place: whatever fits the scene best, the site's
         # own facts helped by the bonuses (docs/modules/campaign-memory.md). Split by
         # who knows it, so the GM sees at once what the character can draw on.
-        known, hidden = [], []
+        known, hidden, sealed = [], [], []
         for f in self.facts:
             if fact_file.is_state(f):
                 continue
-            if {"player", "public"} & set(f.get("holders") or []):
+            if f.get("sealed"):
+                sealed += [f] if f.get("at") and sites.at(f["at"], site) else []
+            elif {"player", "public"} & set(f.get("holders") or []):
                 known.append(f)
             else:
                 hidden.append(f)
@@ -231,7 +240,7 @@ class Cards:
         lines += self._fact_list(f"fits here, {self.player} doesn't know", hidden,
                                  f'{like} --hidden --at "{site}"', hidden_is_given=True,
                                  location=site, name_shown=False)
-        return lines
+        return lines + self._sealed("here", sealed, site)
 
     def _plots_of(self, cid: str, label: str) -> list[str]:
         """The open plots that involve `cid` or are theirs, most pressing first, one line each: what
@@ -264,12 +273,14 @@ class Cards:
         lines += [f"  rule: {line}" for line in world_rules.holder_lines(self.json_ops, nid)]
         from factions import knowers
         mine = knowers(nid, self.npcs)            # they know what their factions know
-        knows, wrong, better, about, shared = [], [], [], [], 0
+        knows, wrong, better, about, sealed, shared = [], [], [], [], [], 0
         for f in self.facts:
             if fact_file.is_state(f):
                 continue
             holders = f.get("holders") or []
-            if mine & set(holders) or "public" in holders:  # public: known to everyone, them too
+            if f.get("sealed"):
+                sealed += [f] if mine & set(holders) else []
+            elif mine & set(holders) or "public" in holders:  # public: known to everyone, them too
                 if f.get("truth") in ("wrong", "partial"):
                     (better if fact_file.seen_through(f, self.facts, mine)
                      else wrong).append(f)            # play them from what they believe
@@ -288,6 +299,7 @@ class Cards:
                                  f"gm-note.sh find --held-by \"{nid}\" --truth wrong")
         lines += self._fact_list(
             "about them, they don't know", about, f"gm-note.sh find --about \"{nid}\"")
+        lines += self._sealed("known to them, and to their actor", sealed)
         if shared:
             lines.append(f"  + {shared} fact{'s' if shared != 1 else ''} they share with "
                          f"{self.player} (gm-note.sh find --held-by \"{nid}\" --held-by player)")

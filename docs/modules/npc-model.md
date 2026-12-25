@@ -36,8 +36,9 @@ hold, what they feel, and the place as anyone in it sees it. What they believe w
 there like the rest; a fact about them that they don't know is missing without a sign, and so is
 who else is in the scene, since the character may be hiding there. What they see and hear at the
 moment the GM tells the actor, who answers with what they say, do and want. A hook
-(`.claude/hooks/actor-reads-one-mind.py`, set in the agent's own file) refuses the actor every other
-command.
+(`.claude/hooks/one-view-only.py`, set in the agent's own file) refuses the actor every other
+command. What a faction does is decided the same way
+([factions act by themselves](living-world.md#factions-act-by-themselves)).
 
 One actor stays with its person until the scene ends, so it remembers the conversation. Claude Code
 continues an agent in the background, and the GM's reply would be over before the answer is there;

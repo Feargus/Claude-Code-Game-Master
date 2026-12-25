@@ -432,7 +432,8 @@ class ConsequenceManager(EntityManager):
             return [f"could not tell {e.get('fact')}: {error}"]
         if not new:
             return [f"{', '.join(e.get('holders') or [])} knew {e['fact']} already"]
-        lines = [f"{', '.join(new)} now know(s) {e['fact']}"]
+        lines = [f"{', '.join(new)} now know(s) {e['fact']}"
+                 + (f", sealed until now: {notes.opened['fact']}" if notes.opened else "")]
         for c in notes.last_fired:
             lines.append(f"that fired {c['id']}: {c['consequence']}")
             lines += [f"  {line}" for line in c.get('effects_done', [])]
@@ -685,7 +686,7 @@ class ConsequenceManager(EntityManager):
                 print(f"[ERROR] No fact '{by_fact}'", file=sys.stderr)
                 return {}
         if not reason:
-            reason = f"fact {by_fact}: {fact['fact']}" if fact else "fired by the GM"
+            reason = f"fact {by_fact}: {fact_file.shown(fact)}" if fact else "fired by the GM"
         hit = self._stamp_fired(data, c, reason, by_fact)
         self.json_ops.save_json(self.consequences_file, data)
         if by_fact:                                   # the right answer, for tuning

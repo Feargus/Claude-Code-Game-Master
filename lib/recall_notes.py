@@ -350,7 +350,7 @@ def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
     to whoever doesn't hold it, and keep only what is new here; or make this one a
     partial version of it, if they know only part. One from the same scene from
     SCENE_TWIN_NOTE: a scene's moments read alike."""
-    from facts import is_state
+    from facts import is_state, shown
     root = fact.get("version_of") or fid
     ranked = sorted(((float(v @ vectors[f"fact:{k}"]), k) for k, other in facts.items()
                      if number(other) < number(fact) and f"fact:{k}" in vectors
@@ -364,7 +364,7 @@ def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
         known = set(facts[k].get("holders") or [])
         missing = [] if "public" in known else [h for h in fact.get("holders") or []
                                                 if h not in known]
-        out.append(f"[CHECK] {fid} may repeat {k} ({score:.2f}): {facts[k].get('fact', '')}")
+        out.append(f"[CHECK] {fid} may repeat {k} ({score:.2f}): {shown(facts[k])}")
         if missing:
             out.append(f"  If it does, tell it: bash tools/gm-note.sh tell {k} "
                        f"{' '.join(_quoted(h) for h in missing)} --from \"<who told them>\"")

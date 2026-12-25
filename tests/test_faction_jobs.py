@@ -61,8 +61,8 @@ def test_a_strike_moves_the_relations_of_everyone_there(ops):
     fr.add_relation(ops, "tenured", "concord", -5, "a test")       # the Tenured hate the Concord
     fr.add_relation(ops, "heirs", "concord", 5, "a test")     # the Heirs love it
     # Meridian strikes the Concord: 6+3 against 1+3, margin +5: presence 3 → 0, a loss of 3
-    lines = "\n".join(ft.run(ops, [{"faction": "Meridian", "action": "strike", "power": "Military",
-                                    "rival": "concord", "at": _here(ops)}], Dice(6, 1), only="Meridian"))
+    lines = "\n".join(ft.run(ops, {"faction": "Meridian", "action": "strike", "power": "Military",
+                                   "rival": "concord", "at": _here(ops)}, Dice(6, 1)))
     assert _exact(ops, "meridian-group", "concord") == -1             # the victim
     # ΔR = L · P/5 · (1/2 − R(C, B)/5): the Tenured (4, hating it) 3·0.8·1.5 = 3.6,
     # the Heirs (5, its friends) 3·1·(−0.5) = −1.5
@@ -74,11 +74,10 @@ def test_a_strike_moves_the_relations_of_everyone_there(ops):
 
 
 def test_a_neutral_neighbour_is_a_little_pleased_and_a_deal_gains(ops):
-    ft.run(ops, [{"faction": "Meridian", "action": "push", "power": "Economic", "rival": "concord",
-                  "at": _here(ops)}], Dice(6, 1), only="Meridian")      # margin +5: −2 presence
+    ft.run(ops, {"faction": "Meridian", "action": "push", "power": "Economic", "rival": "concord",
+                 "at": _here(ops)}, Dice(6, 1))                         # margin +5: −2 presence
     assert _exact(ops, "meridian-group", "tenured") == pytest.approx(2 * 0.8 * 0.5)
-    ft.run(ops, [{"faction": "Meridian", "action": "deal", "power": "Political", "rival": "tenured"}],
-           Dice(6, 1), only="Meridian")
+    ft.run(ops, {"faction": "Meridian", "action": "deal", "power": "Political", "rival": "tenured"}, Dice(6, 1))
     assert _exact(ops, "meridian-group", "tenured") == pytest.approx(1.8)
 
 

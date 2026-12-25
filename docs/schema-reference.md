@@ -17,6 +17,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── mobs.json                # kinds of enemy, by name
 ├── locations.json           # places, by name
 ├── factions.json            # factions, by id
+├── faction-plans.json       # what factions have decided to do, until their turn is played
 ├── plots.json               # plots, by name
 ├── facts.json               # what happened or is true, and who knows it
 ├── removed-facts.json       # facts the GM took back, with when
@@ -204,7 +205,12 @@ death) can't be removed.
 - `told` (optional): who told it to whom, a list of `{"to": [ids], "by": id, "at":
   location id, "game_time"}`; written by `tell --from` (the teller must hold the fact) and
   by recording with `--from` (`{"to", "by"}`; a version needs the teller to hold a version
-  of its truth). `gm-note.sh show` lists them.
+  of its truth). Without `by`, they found it out themselves (a faction's spy).
+  `gm-note.sh show` lists them.
+- `sealed` (optional): an agent recorded it for its own side (what a faction really did,
+  `lib/faction_plans.py`), and the GM isn't to read it: every command shows `[SEALED]` instead of
+  the text (`facts.shown`). Gone once the player, the street or everyone learns it, or by
+  `gm-note.sh open`.
 - `truth` (optional): missing means true; `"partial"` is true but leaves things out;
   `"wrong"` is plain wrong. `version_of` (optional): the id of the fullest true version
   (needs a `truth`). A version of a version is stored as pointing at its root, so the

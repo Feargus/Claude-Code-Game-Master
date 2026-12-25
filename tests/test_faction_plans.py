@@ -1,0 +1,338 @@
+"""What a faction does is decided by an agent that knows only what the faction knows
+(.claude/agents/faction.md): the view it reads (lib/mind.py), its decision and what comes of
+it (lib/faction_plans.py), and the seal on what really happened, which the GM isn't to read
+(lib/facts.py)."""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from lib import faction_plans as fp
+from lib import facts as fact_file
+from lib import world_rules as wr
+from lib.consequence_manager import ConsequenceManager
+from lib.factions import knows
+from lib.json_ops import JsonOperations
+from lib.mind import mind
+from lib.note_manager import NoteManager
+from tests.campaign_helpers import put_in_scene
+
+ROOT = Path(__file__).resolve().parent.parent
+AGENT = ROOT / ".claude" / "agents" / "faction.md"
+HOOK = ROOT / ".claude" / "hooks" / "one-view-only.py"
+
+BRIBED = "A clerk of the hull committee took scrip from the Heirs for a copy of the minutes."
+SEEN = "The lamps in the committee's records office burned until morning."
+CAUGHT = "The hull committee caught its clerk with a copy of the minutes for the Heirs."
+SPY = {"action": "spy", "power": "Covert", "rival": "The Concord", "at": "The Crown",
+       "success": {"happens": BRIBED, "noticed": [{"fact": SEEN, "truth": "partial"}]},
+       "failure": {"happens": CAUGHT, "noticed": [
+           {"fact": "A clerk of the Concord's had copied the minutes.", "holders": "faction:The Concord"}]}}
+TAKE = {"action": "take", "power": "Covert", "who": "Yusra Lind", "at": "The Well",
+        "success": {"happens": "Two men of the Heirs keep Yusra Lind in the customs shed at the Well.",
+                    "noticed": [{"fact": "The Landing Canteen stayed shut, and nobody knows why.", "truth": "partial"}]},
+        "failure": {"happens": "Two men of the Heirs waited for Yusra Lind at the Well in vain."}}
+
+
+class Dice:
+    """Dice that roll what they are told, in order; of a list the first."""
+    def __init__(self, *rolls):
+        self.rolls = list(rolls)
+
+    def randint(self, low, high):
+        return self.rolls.pop(0)
+
+    def choice(self, given):
+        return given[0]
+
+
+@pytest.fixture
+def ops(tithonus):
+    ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    for power in ("Covert", "Political"):
+        wr.change(ops, power, "faction:heirs", to=4)
+        wr.change(ops, power, "faction:concord", to=4)
+    return ops
+
+
+def newest(ops, n: int) -> list[dict]:
+    return fact_file.load(ops)[-n:]
+
+
+def succeed(ops, spec, faction="heirs"):
+    fp.plan(ops, faction, spec)
+    return "\n".join(fp.play(ops, faction, Dice(6, 1)))
+
+
+# ---------- what it knows ----------
+
+def test_a_faction_knows_what_it_holds_and_nothing_else(ops):
+    npcs = ops.load_json("npcs.json")
+    for fid in ops.load_json("factions.json"):
+        view = mind(ops, f"faction:{fid}")
+        for fact in fact_file.load(ops):
+            if fact_file.is_state(fact):
+                continue
+            if knows(f"faction:{fid}", fact["holders"], npcs):
+                assert fact["fact"] in view, (fid, fact["id"])
+            elif "street" not in fact["holders"]:
+                assert fact["fact"] not in view, (fid, fact["id"])
+
+
+def test_of_the_plans_it_knows_only_its_own(ops):
+    plots = ops.load_json("plots.json")
+    waiting = [c["consequence"] for c in ops.load_json("consequences.json")["active"] if not c.get("fired")]
+    for fid in ops.load_json("factions.json"):
+        view = mind(ops, f"faction:{fid}")
+        for name, plot in plots.items():
+            assert (plot["goal"] in view) == (plot["owner"] == f"faction:{fid}"), (fid, name)
+        assert not [c for c in waiting if c in view], fid
+        assert not re.search(r"\[[A-Z]|\bf\d+\b|\bc\d+\b|gm-\w+\.sh", view), fid
+
+
+def test_how_strong_the_others_are_it_sees_roughly_and_in_secret_not_at_all(ops):
+    before = mind(ops, "faction:heirs")
+    assert re.search(r"^Its strength \(0 to 10\): .*Political 4, Covert 4$", before, re.MULTILINE)
+    [concord] = [x for x in before.splitlines() if x.startswith("- The Concord:")]
+    assert not re.search(r"(Military|Economic|Political|Covert) \d", concord) and "Covert" not in concord
+    wr.change(ops, "Covert", "faction:concord", to=9)
+    assert mind(ops, "faction:heirs") == before
+    wr.change(ops, "Political", "faction:concord", to=9)
+    assert mind(ops, "faction:heirs") != before
+
+
+# ---------- the decision ----------
+
+@pytest.mark.parametrize("change, says", [
+    ({"failure": None}, "what really happens in both cases"),
+    ({"success": {"happens": BRIBED, "noticed": [{"fact": SEEN, "holders": "player"}]}}, "the GM's to say"),
+    ({"success": {"happens": BRIBED, "noticed": [{"fact": SEEN, "holders": "faction:The Moon"}]}}, "The Moon"),
+    ({"success": {"happens": BRIBED, "noticed": [{"fact": SEEN, "truth": "maybe"}]}}, "partial or wrong"),
+    ({"reason": "They pay well."}, "No field reason"),
+    ({"rival": "The Heirs"}, "not its own rival"),
+])
+def test_what_a_decision_must_say(ops, change, says):
+    with pytest.raises(ValueError, match=says):
+        fp.plan(ops, "The Heirs", {**SPY, **change})
+
+
+def test_when_someone_is_taken_somebody_notices(ops):
+    with pytest.raises(ValueError, match="Somebody notices"):
+        fp.plan(ops, "The Heirs", {**TAKE, "success": {"happens": "They have Yusra Lind."}})
+
+
+def test_nobody_is_taken_from_the_characters_side(ops):
+    put_in_scene(ops.world_state_dir, "Yusra Lind")
+    with pytest.raises(ValueError, match="out of reach"):
+        fp.plan(ops, "The Heirs", TAKE)
+
+
+# ---------- the turn ----------
+
+def test_what_really_happened_is_the_factions_and_sealed(ops):
+    lines = succeed(ops, SPY)
+    truth, seen = newest(ops, 2)
+    assert truth["fact"] == BRIBED and truth["sealed"] and truth["holders"] == ["faction:heirs"]
+    assert truth["at"] == "location:The Crown" and truth["plots"] == ["A Seat Aboard"]
+    assert seen["fact"] == SEEN and seen["holders"] == ["street"]
+    assert (seen["truth"], seen["version_of"]) == ("partial", truth["id"])
+    assert "sealed" not in seen
+    assert f"Noticed by the street ({seen['id']}): [PARTIAL; fuller: {truth['id']}] {SEEN}" in lines
+    assert BRIBED not in lines and f"{truth['id']} [SEALED]" in lines
+
+
+def test_a_failure_is_recorded_as_one(ops):
+    fp.plan(ops, "heirs", SPY)
+    lines = "\n".join(fp.play(ops, "heirs", Dice(1, 6)))
+    truth, seen = newest(ops, 2)
+    assert truth["fact"] == CAUGHT and seen["holders"] == ["faction:concord"]
+    assert "Noticed by The Concord" in lines and CAUGHT not in lines
+
+
+def test_a_spy_learns_what_only_the_rival_knew(ops):
+    alone = [f for f in fact_file.load(ops) if f["holders"] == ["faction:concord"]]
+    lines = succeed(ops, SPY)
+    [found] = [f for f in fact_file.load(ops) if f["id"] in {a["id"] for a in alone}
+               and "faction:heirs" in f["holders"]]
+    assert f"{found['fact']} (you found this out)" in mind(ops, "faction:heirs")
+    assert found["id"] not in lines and found["fact"] not in lines
+
+
+@pytest.mark.parametrize("spec, other", [
+    ({"action": "deal", "power": "Political", "rival": "helix",
+      "success": {"happens": "The Heirs and Helix Perpetua share a clerk."},
+      "failure": {"happens": "Helix Perpetua sent the envoy of the Heirs away."}}, "faction:helix"),
+    (TAKE, "npc:Yusra Lind"),
+])
+def test_who_else_was_in_on_it_knows_it_too(ops, spec, other):
+    succeed(ops, spec)
+    [truth] = [f for f in fact_file.load(ops) if f["fact"] == spec["success"]["happens"]]
+    assert truth["holders"] == ["faction:heirs", other]
+
+
+def test_a_quiet_turn_says_so(ops):
+    lines = succeed(ops, {"action": "build", "power": "Economic"})
+    assert lines.splitlines() == ["[SUCCESS] Played the turn of The Heirs", "  Nothing of it shows."]
+
+
+def test_what_everyone_can_see_is_said(ops):
+    lines = succeed(ops, {"action": "push", "power": "Political", "rival": "concord", "at": "The Spindle"})
+    assert "Presence at The Spindle: The Concord 1 → 0" in lines
+    here = succeed(ops, {"action": "reinforce", "power": "Political", "at": "The Helix Wards"})
+    assert "HERE: Noor Halvorsen is at The Helix Wards" in here
+
+
+def test_a_plan_that_succeeds_brings_what_it_was_for(ops):
+    clocks = ops.load_json("threat-clocks.json")
+    clocks["A Seat Aboard"]["current"] = 2                           # of 3
+    ops.save_json("threat-clocks.json", clocks)
+    lines = succeed(ops, SPY)
+    assert "Its plan has succeeded" in lines and "[FIRED]" in lines
+
+
+def test_what_waits_on_someone_noticing_fires(ops, tithonus):
+    waits = ConsequenceManager(tithonus).add_consequence(
+        "The Concord changes the locks.", "", trigger_type="on_learn", match="faction:concord learns about faction:concord")
+    fp.plan(ops, "heirs", SPY)
+    assert f"[FIRED] {waits} The Concord changes the locks" in "\n".join(fp.play(ops, "heirs", Dice(1, 6)))
+
+
+def test_a_full_turn_waits_until_all_have_decided(ops):
+    fp.plan(ops, "heirs", {"action": "build", "power": "Economic"})
+    with pytest.raises(ValueError, match="No decision yet from The Concord, Helix") as error:
+        fp.play(ops)
+    assert "The Heirs" not in str(error.value) and "You decide for The Concord." in str(error.value)
+    for fid in ("concord", "helix", "wardens", "tenured"):
+        fp.plan(ops, fid, {"action": "build", "power": "Economic"})
+    lines = fp.play(ops)
+    assert lines[0] == "[SUCCESS] Played a turn of every faction"
+    assert [x for x in lines if x.endswith(":")] == [
+        "The Concord:", "Helix Perpetua:", "The Ringwardens:", "The Tenured:", "The Heirs:"]
+
+
+def test_a_decision_is_played_once(ops):
+    succeed(ops, SPY)
+    with pytest.raises(ValueError, match="No decision yet from The Heirs"):
+        fp.play(ops, "heirs")
+
+
+def test_a_decision_the_world_has_overtaken_is_made_anew(ops):
+    """The GM isn't told what it was."""
+    fp.plan(ops, "heirs", TAKE)
+    put_in_scene(ops.world_state_dir, "Yusra Lind")
+    with pytest.raises(ValueError, match="No decision yet from The Heirs") as error:
+        fp.play(ops, "heirs")
+    assert "Yusra" not in str(error.value)
+
+
+def test_the_commands(ops):
+    def run(*words, given=None):
+        done = subprocess.run(["bash", str(ROOT / "tools" / "gm-faction.sh"), *words], input=given,
+                              capture_output=True, text=True)
+        return done.returncode, done.stdout or done.stderr
+    assert run("mind", "The Heirs")[1].startswith("You decide for The Heirs, family offices.")
+    assert run("plan", "The Heirs", given=json.dumps(SPY)) == (0, "[SUCCESS] Decided for The Heirs\n")
+    code, said = run("turn", "--only", "heirs")
+    assert code == 0 and said.startswith("[SUCCESS] Played the turn of The Heirs")
+    code, said = run("turn", "--only", "heirs")
+    assert code == 1 and said.startswith("[ERROR] No decision yet from The Heirs")
+
+
+# ---------- the seal ----------
+
+@pytest.fixture
+def sealed(ops, tithonus) -> str:
+    """A fact the Heirs keep to themselves, about the place where the character is."""
+    return NoteManager(tithonus).add_fact(
+        "The Heirs hid a listening bead under the ward desk of the Helix Wards.", holders=["faction:heirs"],
+        at="The Helix Wards", plots=["A Seat Aboard"], sealed=True)
+
+
+def test_no_command_of_the_gms_shows_it(ops, sealed):
+    put_in_scene(ops.world_state_dir, "Ottilie Marchbank")
+    shown = {}
+    for words in (["gm-session.sh", "context"], ["gm-scene.sh"], ["gm-note.sh", "recent", "20"],
+                  ["gm-note.sh", "show", sealed], ["gm-note.sh", "find", "--held-by", "faction:heirs"],
+                  ["gm-note.sh", "find", "--like", "a listening bead under the ward desk"],
+                  ["gm-plot.sh", "show", "A Seat Aboard"], ["gm-faction.sh", "show", "heirs"],
+                  ["gm-npc.sh", "show", "Ottilie Marchbank"], ["gm-location.sh", "show", "The Helix Wards"]):
+        done = subprocess.run(["bash", str(ROOT / "tools" / words[0]), *words[1:]], capture_output=True, text=True)
+        assert done.returncode == 0, (words, done.stderr)
+        assert "listening bead" not in done.stdout.replace("a listening bead under the ward desk", ""), words
+        shown[words[0]] = done.stdout
+    cards = shown["gm-scene.sh"]                       # where it happened, and with who knows it
+    assert f"[SEALED] here: {sealed} " in cards and f"[SEALED] known to them, and to their actor: {sealed} " in cards
+
+
+def test_those_who_know_it_do(ops, sealed):
+    assert "a listening bead" in mind(ops, "Ottilie Marchbank") and "a listening bead" in mind(ops, "faction:heirs")
+
+
+def test_it_is_opened_once_the_character_looks_into_it(ops, tithonus, sealed):
+    notes = NoteManager(tithonus)
+    assert "a listening bead" in notes.open_fact(sealed)["fact"]
+    assert "sealed" not in newest(ops, 1)[0]
+    with pytest.raises(ValueError, match="isn't sealed"):
+        notes.open_fact(sealed)
+
+
+@pytest.mark.parametrize("who, opens", [("player", True), ("street", True), ("faction:concord", False)])
+def test_it_opens_when_the_character_or_the_street_learns_it(ops, tithonus, sealed, who, opens):
+    notes = NoteManager(tithonus)
+    notes.tell(sealed, [who])
+    assert bool(notes.opened) == opens and ("sealed" not in newest(ops, 1)[0]) == opens
+
+
+# ---------- the agent's two commands ----------
+
+def test_the_agent_has_the_hook_and_not_the_gms_instructions():
+    head = AGENT.read_text(encoding="utf-8").split("---")[1]
+    assert "\ntools: Bash\n" in head and "\nomitClaudeMd: true\n" in head
+    assert f'$CLAUDE_PROJECT_DIR/.claude/hooks/{HOOK.name}\\" faction"' in head
+
+
+def test_the_agents_example_is_a_decision(ops, tithonus):
+    """What it is shown is what the script takes."""
+    from lib.location_manager import LocationManager
+    from lib.npc_manager import NPCManager
+    text = AGENT.read_text(encoding="utf-8")
+    example = json.loads(text[text.index("<<'EOF'\n") + 8:text.index("\nEOF")])
+    LocationManager(tithonus).add_location("The Old Pump House", "below the Keel", "A shut pump house.",
+                                           exits=[("The Keel", "a ladder")])
+    NPCManager(tithonus).create_npc("Tomas Reik", "tram conductor", nowhere=True, aliases=["Tomas"])
+    assert fp.plan(ops, "heirs", example) == "The Heirs"
+
+
+def refused(command: str) -> bool:
+    event = {"tool_name": "Bash", "tool_input": {"command": command}}
+    done = subprocess.run([sys.executable, str(HOOK), "faction"], input=json.dumps(event),
+                          capture_output=True, text=True)
+    assert done.returncode in (0, 2)
+    return done.returncode == 2
+
+
+@pytest.mark.parametrize("command", [
+    'bash tools/gm-faction.sh mind "The Heirs"',
+    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\n  \"action\": \"build\"\n}\nEOF",
+    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\"action\": \"build\"}\nEOF\n",
+])
+def test_it_reads_its_view_and_hands_over_its_decision(command):
+    assert not refused(command)
+
+
+@pytest.mark.parametrize("command", [
+    'bash tools/gm-npc.sh mind "Ottilie Marchbank"',
+    "bash tools/gm-faction.sh show heirs",
+    "bash tools/gm-faction.sh turn --only heirs",
+    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-session.sh context",
+    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nls\ncat <<'EOF'\nEOF",
+    "bash tools/gm-faction.sh plan \"The Heirs\" <<EOF\n$(cat CLAUDE.md)\nEOF",
+    "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}",
+    "bash tools/gm-faction.sh plan \"The Heirs\"; ls <<'EOF'\n{}\nEOF",
+])
+def test_and_does_nothing_else(command):
+    assert refused(command)

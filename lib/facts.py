@@ -23,6 +23,7 @@ from json_ops import JsonFileError
 
 FILE = "facts.json"
 REMOVED = "removed-facts.json"
+SEAL = "[SEALED]"
 
 
 class FactsError(JsonFileError):
@@ -52,6 +53,14 @@ def is_state(fact: dict[str, Any]) -> bool:
     """How someone regards another (`attitude`) or what they are after now (`aim`), of which
     the newest counts: shown with the person, never listed among what is known."""
     return bool(fact.get("attitude") or fact.get("aim"))
+
+
+def shown(fact: dict[str, Any]) -> str:
+    """A fact's text as the GM may read it. What an agent recorded for its own side is
+    `sealed`: the GM sees who knows it and where it happened, not what it is, so nothing can
+    slip out. It opens when the character learns it or it becomes common talk, or by
+    `gm-note.sh open`, when the character is about to find it out."""
+    return SEAL if fact.get("sealed") else str(fact.get("fact", ""))
 
 
 def load(json_ops) -> list[dict[str, Any]]:

@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""A faction turn.
+"""A faction turn: the referee. What each faction does is decided by an agent that knows
+only what the faction knows, and what comes of it is recorded for it (faction_plans.py):
 
-The GM plays the factions, the script referees. In `/gm world` the GM writes one
-action for each faction, mostly from its current plot, and gives them all at once:
-
-    bash tools/gm-faction.sh turn <<'EOF'
     [{"faction": "kin", "action": "build", "power": "Political", "note": "door to door"},
      {"faction": "hardtop", "action": "push", "power": "Economic", "rival": "kin",
       "at": "Culvert Street"},
      {"faction": "almanac", "action": "deal", "power": "Political", "rival": "kin"}]
-    EOF
 
 Every action is judged from the state at the start of the turn; the script rolls them
 all, then applies every change together, so nobody gains by acting first. A defender
@@ -19,12 +15,11 @@ Simple actions (numbers only, never a cost):
     build      +1 power on d6 1-3, +2 on 4-5, +3 on 6
     reinforce  +1 presence at a place (or 1 at a new one), +2 on 5-6; at most 5
     push       a rival's presence there: margin -3 or worse nothing, -2..+2 -1, +3 -2
-Complex actions (the GM records their facts and narrates what leaves a trace; they
-cost 2 of the power used, 3 if they fail; a margin below 0 fails). One that succeeds
-for the faction's plot moves its plan clock one segment: it counts for the faction's
-own open plot, or the one named in
-"plot", and for none with "plot": "none". A full plan clock fires its consequence,
-the plan's success, like any clock's.
+Complex actions (they leave facts, and a trace the GM narrates; they cost 2 of the power
+used, 3 if they fail; a margin below 0 fails). One that succeeds for the faction's plot
+moves its plan clock one segment: it counts for the faction's own open plot, or the one
+named in "plot", and for none with "plot": "none". A full plan clock fires its
+consequence, the plan's success, like any clock's.
     strike     a rival's presence there: 0..+1 -1, +2..+3 -2, +4 or better -3
     seize      a named asset of the rival, or a place: 0..+2 own +1 and rival -1, +3 ±2
     take       kidnap, arrest, blackmail someone ("who"); against the faction that
@@ -32,10 +27,6 @@ the plan's success, like any clock's.
     spy        learn a fact the rival holds
     expose     push a fact about the rival up the ladder
     deal       a pact, truce or bribe with another faction
-
-A full turn needs an action from every faction. `--only <faction>`: that one faction
-takes its turn and nobody else (a turn drawn for
-one faction, later from a bag of tokens).
 
 The contest: d6 + the actor's power against d6 + the rival's same power; the
 difference is the margin.
@@ -149,6 +140,8 @@ def _check_target(json_ops, m, a, who) -> None:
         a["at"] = _place(m, a.get("at"), who)
         if kind != "reinforce":
             _rival_there(json_ops, a, who)
+    elif "at" in a:                           # where it happens, for its facts
+        a["at"] = _place(m, a["at"], who)
     if kind == "seize" and "asset" in a:
         a["asset"] = _asset(json_ops, a, who)
     if kind == "take":
@@ -171,6 +164,11 @@ def _place(m, raw, who) -> str:
     if error:
         raise TurnError(f"{who}: \"at\" names the place. {error}")
     return cid.partition(":")[2]
+
+
+def on_ground(r) -> bool:
+    """Whether an action is about a place, so that presence there changes."""
+    return (r["action"] in NEEDS_PLACE or r["action"] == "seize" and "asset" not in r) and "at" in r
 
 
 def _site(r) -> str:
@@ -256,13 +254,29 @@ def resolve(json_ops, actions: list[dict[str, Any]], rng=None) -> list[dict[str,
             table = {"push": PUSH, "strike": STRIKE, "seize": SEIZE}.get(kind)
             r["effect"] = band(r["margin"], table) if table else (1 if r["margin"] >= 0 else None)
         out.append(r)
+    _one_taker(out)
     return out
+
+
+def _one_taker(results: list[dict[str, Any]]) -> None:
+    """Two factions after the same asset or the same person in one turn, neither knowing of
+    the other: the better margin gets it, the other has failed."""
+    taken = set()
+    for r in sorted((r for r in results if r["effect"] and ("asset" in r or "who" in r)),
+                    key=lambda r: -r["margin"]):
+        prize = (r.get("rival"), r["asset"]) if "asset" in r else r["who"]
+        if prize in taken:
+            r["effect"] = None
+        taken.add(prize)
 
 
 # ---------- applying ----------
 
-def apply(json_ops, results: list[dict[str, Any]]) -> list[str]:
-    """Carry out every result together; the lines for the GM."""
+def carry_out(json_ops, results: list[dict[str, Any]]) -> dict[str, dict]:
+    """Carry out every result together. Returns what changed: {"powers": {(faction, power):
+    (before, after, fired)}, "places": {(site, faction): (before, after)}, "relations": {(a, b):
+    (before, after, fired)}}, `fired` being the consequences the change set off; a result
+    that moved its plan clock has it as "clock_after"."""
     powers, places = _deltas(results)
     relations = _relation_deltas(json_ops, results, places)     # from the state at the start
     changed_powers = _apply_powers(json_ops, powers)
@@ -273,11 +287,17 @@ def apply(json_ops, results: list[dict[str, Any]]) -> list[str]:
             r["clock_after"] = _advance(json_ops, r)
         if r["action"] == "seize" and "asset" in r and r["effect"]:
             _move_asset(json_ops, r)
+    return {"powers": changed_powers, "places": changed_places, "relations": changed_relations}
+
+
+def apply(json_ops, results: list[dict[str, Any]]) -> list[str]:
+    """Carry out every result together; the lines for the GM, with every number (a job the
+    faction does itself: faction_jobs.py)."""
+    changed = carry_out(json_ops, results)
     lines = ["FACTION TURN (contests: d6 + power against d6 + the rival's same power)"]
     for r in results:
-        lines += _lines(json_ops, r, changed_powers, changed_places)
-    lines += _relation_lines(json_ops, changed_relations)
-    return lines
+        lines += _lines(json_ops, r, changed["powers"], changed["places"])
+    return lines + _relation_lines(json_ops, changed["relations"])
 
 
 # ---------- relations ----------
@@ -314,7 +334,7 @@ def _relation_deltas(json_ops, results, places) -> dict[tuple[str, str], float]:
             add(fid, rival, DEAL_GAIN)
         elif (kind in HOSTILE and r["effect"]) or (kind == "spy" and r["effect"] is None):
             add(fid, rival, HOSTILE_COST)
-        if kind in ("push", "strike", "seize") and r["effect"] and "at" in r:
+        if kind in ("push", "strike", "seize") and r["effect"] and on_ground(r):
             here = factions.presence(json_ops, r["at"])
             lost = min(here.get(rival, 0), int(r["effect"]))
             for other, p in here.items():
@@ -326,7 +346,7 @@ def _relation_deltas(json_ops, results, places) -> dict[tuple[str, str], float]:
     return out
 
 
-def _apply_relations(json_ops, deltas) -> dict[tuple[str, str], tuple[float, float]]:
+def _apply_relations(json_ops, deltas) -> dict[tuple[str, str], tuple[float, float, list]]:
     import faction_rules
     return {(a, b): faction_rules.add_relation(json_ops, a, b, by, "a faction turn")
             for (a, b), by in deltas.items()}
@@ -336,11 +356,14 @@ def _relation_lines(json_ops, changed) -> list[str]:
     if not changed:
         return []
     import factions
+    from consequence_manager import fired_lines
     names = factions.known(json_ops)
     name = lambda f: names.get(f, {}).get("name", f)     # noqa: E731
-    return ["Relations (−5 war … +5 allies, kept to two decimals; hidden from the player):"] + [
-        f"  {name(a)} and {name(b)}: {before:+.2f} → {after:+.2f}"
-        for (a, b), (before, after) in sorted(changed.items())]
+    lines = ["Relations (−5 war … +5 allies, kept to two decimals; hidden from the player):"]
+    for (a, b), (before, after, fired) in sorted(changed.items(), key=lambda item: item[0]):
+        lines.append(f"  {name(a)} and {name(b)}: {before:+.2f} → {after:+.2f}")
+        lines += [line for c in fired for line in fired_lines(c)]
+    return lines
 
 
 def _deltas(results) -> tuple[dict, dict]:
@@ -358,7 +381,7 @@ def _deltas(results) -> tuple[dict, dict]:
         if kind in COMPLEX:
             r["cost"] = COST if effect is not None else COST_FAILED
             add(powers, (fid, r["power"]), -r["cost"])
-        if not effect or "at" not in r:
+        if not effect or not on_ground(r):
             continue
         if kind in ("reinforce", "seize"):
             add(places, (_site(r), fid), effect)
@@ -417,8 +440,8 @@ def _lines(json_ops, r, powers, places) -> list[str]:
     lines += [f"  → {line}" for line in more]
     lines += _plan_fired(r, kind)
     import sites
-    if r.get("at") and sites.at(_here(json_ops), r["at"]):
-        lines.append(f"  HERE: {_character(json_ops)} is at {r['at']} and sees it happen: narrate "
+    if r.get("at") and sites.at(here(json_ops), r["at"]):
+        lines.append(f"  HERE: {character(json_ops)} is at {r['at']} and sees it happen: narrate "
                      f"what shows (patrols arriving, a shop shut, smoke, a fight in the street).")
     for (f, p), (before, after, fired) in powers.items():
         if f == fid and p == r.get("power") and kind in COMPLEX + ("build",):
@@ -432,12 +455,17 @@ def possessive(name: str) -> str:
     return f"{name}'" if name.endswith("s") else f"{name}'s"
 
 
-def _here(json_ops) -> str:
+def base_folder(json_ops) -> str:
+    """The world-state folder of a campaign's JsonOperations, for the managers."""
+    return str(Path(json_ops.world_state_dir).parent.parent)
+
+
+def here(json_ops) -> str:
     pos = (json_ops.load_json("campaign-overview.json") or {}).get("player_position") or {}
     return pos.get("current_location", "") if isinstance(pos, dict) else ""
 
 
-def _character(json_ops) -> str:
+def character(json_ops) -> str:
     from sheet import name
     return name(json_ops.load_json("character.json") or {}) or "the character"
 
@@ -446,7 +474,7 @@ def _what(r, name, powers, places, json_ops) -> list[str]:
     kind = r["action"]
     if kind == "build":
         return [f"{r['power']} +{r['effect']}"]
-    if kind in ("reinforce", "push", "strike", "seize") and "at" in r and r["effect"]:
+    if on_ground(r) and r["effect"]:
         who = r["faction"] if kind == "reinforce" else r["rival"]
         site = _site(r)
         before, after = places[(site, who)]
@@ -535,37 +563,7 @@ def _move_asset(json_ops, r) -> None:
     json_ops.save_json(FILE, table)
 
 
-def idle(json_ops, actions: list[dict[str, Any]]) -> list[str]:
-    """The factions that didn't act this turn."""
-    from factions import load
-    acted = {a["faction"] for a in actions}
-    return [fid for fid in load(json_ops) if fid not in acted]
-
-
-def run(json_ops, actions, rng=None, only: str | None = None, settle: bool = True) -> list[str]:
-    """Check, roll and apply a whole turn; the lines for the GM. `only`: one faction
-    takes its turn alone, and the actions must be its one action."""
-    checked = check(json_ops, actions)
-    if only is not None:
-        from factions import FactionManager
-        fid = FactionManager(json_ops).key(only)
-        if [a["faction"] for a in checked] != [fid]:
-            raise TurnError(f"--only {fid}: give its one action, and no other faction's. "
-                            f"Nothing was changed.")
-    else:
-        missing = idle(json_ops, checked)
-        if missing:
-            raise TurnError(f"In a full turn every faction acts: no action for "
-                            f"{', '.join(missing)} (one that lies low builds up). For one "
-                            f"faction alone: --only <faction>. Nothing was changed.")
-    lines = apply(json_ops, resolve(json_ops, checked, rng))
-    if not settle:                  # a job the faction does itself: the job token is settled
-        return lines
-    import faction_rules
-    paid = faction_rules.settle(json_ops, checked[0]["faction"] if only is not None else faction_rules.JOKER)
-    if paid:
-        when = paid["at"].replace("T", " ")
-        lines.append(f"(This was the turn owed since {when or '?'}"
-                     + (f": give its facts the time it happened, --when \"{when}\" (in a beat: "
-                        f"\"when\": \"{when}\").)" if when else ".)"))
-    return lines
+def run(json_ops, action: dict[str, Any], rng=None) -> list[str]:
+    """Check, roll and carry out one action the GM knows of (a job the faction does itself);
+    the lines for the GM."""
+    return apply(json_ops, resolve(json_ops, check(json_ops, [action]), rng))

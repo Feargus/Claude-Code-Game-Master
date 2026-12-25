@@ -115,6 +115,10 @@ Put before the text they mark, in square brackets, upper case.
 | `[MEMBERS ONLY]` | A faction membership only its members know | `(SECRET: only its members know; nobody else acts on it)`, stored at `join --secret` |
 | `[WRONG → f12]`, `[PARTIAL → f12]` | A wrong or partial version, and the fact that holds the truth | `[WRONG; the truth is f12]`, `[PARTIAL; fuller: f12]`, stored |
 
+One mark stands in place of a text: `[SEALED]`, a fact an agent recorded for its own side (what a
+faction really did). The GM reads its id, its place and who knows it, and opens it when the character
+looks into it (`gm-note.sh open`).
+
 `SECRET` and `HIDDEN` mean one thing each: today both words also name a second thing (a
 membership, a rule's value). The character is part of the public but not of the street
 (for now: the street is not properly built yet), so a fact the street

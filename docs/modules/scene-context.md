@@ -38,7 +38,8 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
   shows the facts that fit the scene best (`recall.SceneRanker`): by meaning, the query being
   the average of the place's, its last facts' and its plots' vectors (no model is loaded); the
   place and the people present add bonuses. The place card lists what the character knows that
-  fits, then what they don't.
+  fits, then what they don't. A [sealed](living-world.md#factions-act-by-themselves) fact is only
+  named by its id, where it happened and with who knows it.
 - **LATEST**: the five newest facts not printed above, for picking up where play stopped;
   newer ones printed above (often on the place's card) are named by id first.
 

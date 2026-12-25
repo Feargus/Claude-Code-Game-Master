@@ -9,7 +9,7 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/actor-reads-one-mind.py\""
+          command: "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/one-view-only.py\" actor"
 ---
 
 # Actor

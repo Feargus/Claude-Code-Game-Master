@@ -71,7 +71,10 @@ def fact_text(entry, player: str = "the character") -> str:
     that others know but the player character doesn't is marked [HIDDEN FROM PLAYER],
     a wrong or partial version is marked with the id of the truth. An attitude,
     stored as its adjectives only, is written out: "Mama Seo regards Dogen: fond"
-    (`player` is the player character's name; "the character" if not given)."""
+    (`player` is the player character's name; "the character" if not given). A sealed fact
+    is only its mark (facts.shown)."""
+    if entry.get('sealed'):
+        return fact_file.shown(entry)
     text = str(entry.get('fact', ''))
     if entry.get('attitude') and entry.get('holders') and entry.get('about'):
         text = (f"{_person(entry['holders'][0], player)} regards "
@@ -321,7 +324,8 @@ class NoteManager:
                  about=None, not_about=None, holders=None, secret: bool = False,
                  also=None, truth=None, version_of=None, at=None, nowhere: bool = False,
                  auto_at: bool = True, plots=None,
-                 when=None, by=None, first_line: bool = True, unaware=()) -> str:
+                 when=None, by=None, first_line: bool = True, unaware=(),
+                 sealed: bool = False) -> str:
         """Record a fact. Returns its id, or "" on failure. Everything but the
         text is given by name (a fact has no category: facts.py).
 
@@ -348,7 +352,8 @@ class NoteManager:
         it (`--from`): they hold it too, and a version they tell needs them to hold
         a version of its truth; the fact keeps the telling under `told`. `first_line`:
         False when the caller prints the first line (a beat for all its facts, a
-        death); the [CHECK] line then names the fact.
+        death); the [CHECK] line then names the fact. `sealed`: the GM isn't to read it
+        (facts.shown).
         """
         about_ids, _, errors = self._about(fact, about, not_about)
         where, more = self._where(at, nowhere, auto_at)
@@ -404,6 +409,8 @@ class NoteManager:
             entry['told'] = [{'to': [h for h in holder_ids if h != teller], 'by': teller}]
         if plot_keys:
             entry['plots'] = plot_keys
+        if sealed:
+            entry['sealed'] = True
         game_time = happened or stored_time(self.json_ops)
         if game_time:
             entry['game_time'] = game_time
@@ -627,7 +634,7 @@ class NoteManager:
         who = ("everyone" if 'public' in new_holders
                else ", ".join(holder_name(self.json_ops, h) for h in new_holders))
         self.last_fired = cm.fire_event('on_learn', values,
-                                        f"{who} learned {fact_id}: {entry['fact']}")
+                                        f"{who} learned {fact_id}: {fact_file.shown(entry)}")
         return self.last_fired
 
     def _check_version(self, facts: list, truth=None, version_of=None, fact_id=None):
@@ -714,11 +721,12 @@ class NoteManager:
                              f"tools/gm-note.sh tell {fact_id} \"{teller}\". Nothing was changed.")
         return teller
 
-    def tell(self, fact_id: str, holders, by=None) -> list:
+    def tell(self, fact_id: str, holders, by=None, found_out: bool = False) -> list:
         """Someone learns a recorded fact: add holders. Returns those who are new
         (already knowing isn't learning: a member knows what their faction knows).
-        `by`: who told them (they must hold it or a version of it); the fact keeps
-        the telling under `told`, with the place and the game time. Raises
+        `by`: who told them (they must hold it or a version of it), or `found_out`: they
+        came by it themselves; the fact keeps it under `told`, with the game time and,
+        for a telling, the place. Raises
         ValueError for an unknown fact or id."""
         from factions import knowers
         from world_ids import WorldIds
@@ -731,13 +739,16 @@ class NoteManager:
         known = entry.setdefault('holders', [])
         npcs = self.json_ops.load_json("npcs.json") or {}
         new = [h for h in adding if not knowers(h, npcs) & set(known)]   # they or their faction
-        self.last_fired = []
+        self.last_fired, self.opened = [], None
         if new:
             known.extend(new)
-            if teller:
-                told = {'to': new, 'by': teller}
+            if entry.get('sealed') and {'player', 'street', 'public'} & set(new):
+                del entry['sealed']                  # it is out: the GM may read it
+                self.opened = entry
+            if teller or found_out:
+                told = {'to': new, **({'by': teller} if teller else {})}
                 where, _ = self._where()
-                if where:
+                if where and teller:
                     told['at'] = where
                 game_time = stored_time(self.json_ops)
                 if game_time:
@@ -746,6 +757,16 @@ class NoteManager:
             fact_file.save(self.json_ops, facts)
             self._learned(fact_id, entry, new)
         return new
+
+    def open_fact(self, fact_id: str) -> dict:
+        """Break the seal of a fact: the character is about to find it out. Returns the fact;
+        raises ValueError."""
+        facts = fact_file.load(self.json_ops)
+        entry = self._entry(facts, fact_id)
+        if not entry.pop('sealed', None):
+            raise ValueError(f"{fact_id} isn't sealed.")
+        fact_file.save(self.json_ops, facts)
+        return entry
 
     def tell_many(self, fact_ids, holders, by=None) -> dict:
         """Several facts told at once to the same holders (`tell`, each in turn),
@@ -766,11 +787,12 @@ class NoteManager:
         if errors:
             said = (e.removesuffix("Nothing was changed.").strip().rstrip(".") for e in errors)
             raise ValueError("; ".join(dict.fromkeys(said)) + ". Nothing was told.")
-        told, fired = {}, []
+        told, fired, opened = {}, [], []
         for fact_id in fact_ids:
             told[fact_id] = self.tell(fact_id, holders, by=by)
             fired += self.last_fired
-        self.last_fired = fired
+            opened += [self.opened] if self.opened else []
+        self.last_fired, self.opened = fired, opened
         return told
 
     def edit_fact(self, fact_id: str, text: str) -> dict:
@@ -787,6 +809,8 @@ class NoteManager:
         if fact_file.is_state(entry):
             raise ValueError(f"{fact_id} is {self._state(entry)}: record the new one with gm-npc.sh "
                              f"{'aim' if entry.get('aim') else 'attitude'}. Nothing was changed.")
+        if entry.get('sealed'):
+            raise ValueError(f"{fact_id} is sealed; nothing was changed.")
         old = entry.get('fact', '')
         if text == old:
             raise ValueError(f"{fact_id} says that already; nothing was changed.")
@@ -1087,7 +1111,7 @@ def fact_line(f: dict) -> str:
     who = f"known to: {', '.join(f.get('holders') or []) or 'nobody'}"
     if f.get('public'):
         who += " (public: everyone)"
-    about = f"about: {', '.join(f['about'])}; " if f.get('about') else ""
+    about = f"about: {', '.join(f['about'])}; " if f.get('about') and not f.get('sealed') else ""
     at = f"at: {f['at']}; " if f.get('at') else ""
     return f"{f.get('id')} [{when or 'no game time'}] {text}  ({at}{about}{who})"
 
@@ -1098,7 +1122,9 @@ def fact_details(f: dict) -> str:
              f"  {fact_text(f)}"]
     if f.get('at'):
         lines.append(f"  at: {f['at']}")
-    if f.get('about'):
+    if f.get('sealed'):
+        lines.append(f"  when the character looks into it, first: bash tools/gm-note.sh open {f['id']}")
+    elif f.get('about'):
         lines.append(f"  about: {', '.join(f['about'])}")
     lines.append("  known to: " + (', '.join(f.get('holders') or []) or "nobody (a secret)"))
     if f.get('truth'):
@@ -1109,7 +1135,8 @@ def fact_details(f: dict) -> str:
     for t in f.get('told') or []:
         place = f" at {t['at']}" if t.get('at') else ""
         when = f", {t['game_time'].replace('T', ' ')}" if t.get('game_time') else ""
-        lines.append(f"  told by {t.get('by')} to {', '.join(t.get('to') or [])}{place}{when}")
+        lines.append((f"  told by {t['by']} to " if t.get('by') else "  found out by ")
+                     + f"{', '.join(t.get('to') or [])}{place}{when}")
     return "\n".join(lines)
 
 
@@ -1202,6 +1229,11 @@ EOF
                    help="one of the facts only listed that they could have perceived: they learn it too")
     p.add_argument("--dry-run", dest="dry_run", action="store_true", help="only list what they would learn")
 
+    p = sub.add_parser("open", help="read a sealed fact, when the character looks into it", description=(
+        "Read a sealed fact, one an agent recorded for its own side, once the character looks into it: "
+        "they search the place where it happened, follow someone who knows it, go after what others "
+        "noticed of it. From then on it is a fact like any other."))
+    p.add_argument("fact_id", help="the fact")
     p = sub.add_parser("edit", help="give a fact a new text")
     p.add_argument("fact_id", help="the fact")
     p.add_argument("text", help="what it says now")
@@ -1292,6 +1324,10 @@ def main():
                                     nowhere=args.nowhere, plots=args.plots, when=args.when,
                                     by=args.by):
                 sys.exit(1)
+        elif args.action == 'open':
+            entry = manager.open_fact(args.fact_id)
+            print(f"[SUCCESS] Opened {entry['id']}")
+            print(fact_details(entry))
         elif args.action == 'edit':
             done = manager.edit_fact(args.fact_id, args.text)
             print(f"[SUCCESS] Edited fact {args.fact_id}")
@@ -1315,6 +1351,8 @@ def main():
         elif args.action == 'tell':
             fact_ids, holders = tell_words(args.words)
             print(told_line(manager.tell_many(fact_ids, holders, by=args.by)))
+            for entry in manager.opened:
+                print(f"[NOTE] {entry['id']} was sealed and is open now: {entry['fact']}")
             from consequence_manager import print_fired
             print_fired(manager.last_fired)
         elif args.action == 'plot':

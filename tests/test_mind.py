@@ -1,6 +1,7 @@
 """The world as one NPC knows it (gm-npc.sh mind, lib/mind.py): what the actor who plays them
 reads. It holds all they know and nothing else, nor any sign that there is more; and the
-actor can run no other command (.claude/hooks/actor-reads-one-mind.py).
+actor can run no other command (.claude/hooks/one-view-only.py). A faction's view:
+test_faction_plans.py.
 """
 
 import json
@@ -20,7 +21,7 @@ from lib.note_manager import NoteManager
 from tests.campaign_helpers import put_in_scene
 
 ROOT = Path(__file__).resolve().parent.parent
-HOOK = ROOT / ".claude" / "hooks" / "actor-reads-one-mind.py"
+HOOK = ROOT / ".claude" / "hooks" / "one-view-only.py"
 VARO = "Dr. Céleste Varo"
 
 
@@ -136,12 +137,12 @@ def test_nobody_plays_the_dead(tithonus):
 def test_the_actor_has_the_hook_and_not_the_gms_instructions():
     head = (ROOT / ".claude" / "agents" / "actor.md").read_text(encoding="utf-8").split("---")[1]
     assert "\ntools: Bash\n" in head and "\nomitClaudeMd: true\n" in head
-    assert f'$CLAUDE_PROJECT_DIR/.claude/hooks/{HOOK.name}' in head
+    assert f'$CLAUDE_PROJECT_DIR/.claude/hooks/{HOOK.name}\\" actor"' in head
 
 
 def refused(command: str) -> bool:
     event = {"tool_name": "Bash", "tool_input": {"command": command}}
-    done = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(event),
+    done = subprocess.run([sys.executable, str(HOOK), "actor"], input=json.dumps(event),
                           capture_output=True, text=True)
     assert done.returncode in (0, 2)
     return done.returncode == 2
@@ -162,6 +163,7 @@ def test_an_actor_reads_a_mind(command):
     'bash tools/gm-npc.sh mind "Strand" && cat world-state/active-campaign.txt',
     'bash tools/gm-npc.sh mind "$(cat CLAUDE.md)"',
     'bash tools/gm-npc.sh mind "Strand"\ncat CLAUDE.md',
+    'bash tools/gm-faction.sh mind "The Concord"',
     "ls",
     "",
 ])

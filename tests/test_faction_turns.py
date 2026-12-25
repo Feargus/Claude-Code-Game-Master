@@ -1,10 +1,8 @@
-"""A faction turn (lib/faction_turns.py): the GM gives one action per faction, the
-script checks them all, rolls them against the state at the start of the turn, and
-applies every change together."""
+"""The referee of a faction turn (lib/faction_turns.py): one action per faction, all checked,
+rolled against the state at the start of the turn, and every change applied together. Who
+decides them, and what is recorded: test_faction_plans.py."""
 
 import json
-import os
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -17,7 +15,6 @@ from lib.json_ops import JsonOperations
 from tests.campaign_helpers import bare_factions, site_here
 
 CAMPAIGN = "tithonus"
-ROOT = Path(__file__).resolve().parent.parent
 
 
 class Dice:
@@ -123,12 +120,20 @@ def test_a_failed_complex_action_costs_more(ops):
 
 
 def test_seize_takes_a_place_or_an_asset(ops):
+    """An asset is seized somewhere, but it isn't the place: presence there stays."""
     FactionManager(ops).asset("concord", "The Voting Bench", "Decides who may speak.")
     ft.apply(ops, ft.resolve(ops, ft.check(ops, [
         {"faction": "Meridian", "action": "seize", "power": "Covert", "rival": "concord",
-         "asset": "the voting bench"}]), Dice(4, 4)))
+         "asset": "the voting bench", "at": _here(ops)}]), Dice(4, 4)))
     assert [a["name"] for a in load(ops)["meridian-group"]["assets"]] == ["The Voting Bench"]
     assert "assets" not in load(ops)["concord"]
+    assert presence(ops, _here(ops)) == {"meridian-group": 2, "concord": 3}
+
+
+def test_two_after_the_same_prize(ops):
+    """Neither knows of the other: the better margin gets it."""
+    first, second = ft.resolve(ops, ft.check(ops, [TAKE, dict(TAKE, faction="concord")]), Dice(3, 1, 6, 1))
+    assert (first["effect"], second["effect"]) == (None, 1)
 
 
 def _plan(tithonus, segments=3, consequence=None, plot="Hostile Takeover"):
@@ -159,23 +164,23 @@ def test_a_complex_action_for_the_plot_moves_its_plan_clock_and_portents(ops, ti
     cid = ConsequenceManager(tithonus).add_consequence(
         "Rumour: Meridian is hiring.", "y", trigger_type="on_clock", match="Takeover:1",
         offscreen=True)
-    text = "\n".join(ft.run(ops, [TAKE], Dice(6, 1), only="Meridian"))   # 6+3 against 1+2
+    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))   # 6+3 against 1+2
     assert "plan clock Takeover (Hostile Takeover): 1/3" in text and f"{cid} " in text
 
 
 def test_a_failed_action_or_one_not_for_the_plot_moves_nothing(ops, tithonus):
     _plan(tithonus)
     _rich(ops)
-    text = "\n".join(ft.run(ops, [TAKE], Dice(1, 6), only="Meridian"))
+    text = "\n".join(ft.run(ops, TAKE, Dice(1, 6)))
     assert "plan clock Takeover (Hostile Takeover) doesn't move" in text
-    text = "\n".join(ft.run(ops, [dict(TAKE, plot="none")], Dice(6, 1), only="Meridian"))
+    text = "\n".join(ft.run(ops, dict(TAKE, plot="none"), Dice(6, 1)))
     assert "plan clock" not in text
     assert _clock(tithonus) == 0
 
 
 def test_a_full_plan_clock_fires_the_plans_success(ops, tithonus):
     _plan(tithonus, segments=1, consequence="Meridian owns every guard post")
-    text = "\n".join(ft.run(ops, [TAKE], Dice(6, 1), only="Meridian"))
+    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))
     assert "\n  [FIRED] c1 Meridian owns every guard post — clock " in text
     assert "the plan succeeds: play out its consequence, then gm-plot.sh complete " \
            "\"Hostile Takeover\"" in text
@@ -183,11 +188,11 @@ def test_a_full_plan_clock_fires_the_plans_success(ops, tithonus):
 
 def test_which_plot_an_action_is_for(ops, tithonus):
     _rich(ops)
-    text = "\n".join(ft.run(ops, [TAKE], Dice(6, 1), only="Meridian"))
+    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))
     assert "plan clock" not in text                                  # no plot of its own
     from lib.plot_manager import PlotManager
     PlotManager(tithonus).add("Hostile Takeover", "y", owner="Meridian")
-    text = "\n".join(ft.run(ops, [TAKE], Dice(6, 1), only="Meridian"))
+    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))
     assert "for Hostile Takeover, which has no plan clock to move" in text
     PlotManager(tithonus).add("Second Front", "z", owner="Meridian")
     with pytest.raises(ft.TurnError, match="which plot is it for"):
@@ -207,6 +212,8 @@ def test_which_plot_an_action_is_for(ops, tithonus):
      "only a complex action moves a plot"),
     ({"faction": "Meridian", "action": "seize", "power": "Covert", "rival": "concord",
       "asset": "The Moon"}, "has no asset"),
+    ({"faction": "Meridian", "action": "spy", "power": "Covert", "rival": "concord",
+      "at": "Nowhere Hall"}, "\"at\" names the place"),
 ])
 def test_what_a_turn_refuses(ops, action, words):
     action = {k: (_here(ops) if v == "@here" else v) for k, v in action.items()}
@@ -225,33 +232,6 @@ def test_a_complex_action_needs_the_power_to_pay(ops):
     wr.change(ops, "Covert", "Meridian", by=-2)
     with pytest.raises(ft.TurnError, match="costs 2 Covert power"):
         ft.check(ops, [{"faction": "Meridian", "action": "spy", "power": "Covert", "rival": "concord"}])
-
-
-def test_the_command(ops, tithonus):
-    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
-    turn = json.dumps([{"faction": "Meridian", "action": "build", "power": "Economic",
-                        "note": "new contracts"}])
-    done = subprocess.run(["bash", str(ROOT / "tools" / "gm-faction.sh"), "turn", "--only",
-                           "Meridian"], input=turn,
-                          capture_output=True, text=True, env=env)
-    assert done.returncode == 0, done.stderr
-    assert "Meridian Group: Build up (Economic) (new contracts): d6" in done.stdout
-    bad = subprocess.run(["bash", str(ROOT / "tools" / "gm-faction.sh"), "turn"],
-                         input='[{"faction": "Meridian", "action": "dance"}]',
-                         capture_output=True, text=True, env=env)
-    assert bad.returncode == 1 and bad.stderr.startswith("[ERROR]")
-
-
-def test_every_faction_acts_or_one_alone(ops):
-    with pytest.raises(ft.TurnError, match="every faction acts: no action for") as error:
-        ft.run(ops, [{"faction": "Meridian", "action": "build", "power": "Covert"}], Dice(1))
-    assert "tenured" in str(error.value) and "--only" in str(error.value)
-    lines = ft.run(ops, [{"faction": "Meridian", "action": "build", "power": "Covert"}], Dice(1),
-                   only="meridian")
-    assert lines[1].startswith("Meridian Group: Build up (Covert)")
-    with pytest.raises(ft.TurnError, match="--only meridian-group: give its one action"):
-        ft.run(ops, [{"faction": "concord", "action": "build", "power": "Covert"}], Dice(1),
-               only="Meridian")
 
 
 def test_a_change_where_the_character_is_says_so(ops):
@@ -293,5 +273,5 @@ def test_campaigns_behind_a_symlink(tithonus, tmp_path):
     PlotManager(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian")
     ThreatClockManager(tithonus).add_clock("Takeover", 3, advance_on="event",
                                             plots=["Hostile Takeover"], text="the buy-out")
-    lines = ft.run(ops, [TAKE], Dice(6, 1), only="Meridian")
+    lines = ft.run(ops, TAKE, Dice(6, 1))
     assert "plan clock Takeover (Hostile Takeover): 1/3" in "\n".join(lines)

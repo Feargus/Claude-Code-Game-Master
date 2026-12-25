@@ -145,16 +145,20 @@ def aimed(kind: str) -> bool:
 
 
 def turn_owed(kind: str, names: dict) -> tuple[str, str]:
-    """(who owes what, the command that plays it) for a drawn token of the bag; how to play
-    it is the gm-factions skill's. `names`: factions.known()."""
+    """(who owes what, how it is played) for a drawn token of the bag: a command, for a
+    faction's own turn (or a joker's) after asking who decides for it (faction_plans.ask).
+    `names`: factions.known()."""
+    from faction_plans import ask
     if kind == JOKER:
-        return "every faction owes a turn (a joker)", "bash tools/gm-faction.sh turn"
+        everyone = [row.get("name", fid) for fid, row in names.items()]
+        return "every faction owes a turn (a joker)", f"{ask(everyone)}, then bash tools/gm-faction.sh turn"
     if kind == PEOPLE:
         return "someone the character knows wants something (an ask)", "bash tools/gm-faction.sh ask"
     if fid := job_faction(kind):
         return (f"{names.get(fid, {}).get('name', fid)} has a job for the character",
                 f"bash tools/gm-faction.sh job offer {fid}")
-    return f"{names.get(kind, {}).get('name', kind)} owes a turn", f"bash tools/gm-faction.sh turn --only {kind}"
+    name = names.get(kind, {}).get("name", kind)
+    return f"{name} owes a turn", f"{ask([name])}, then bash tools/gm-faction.sh turn --only {kind}"
 
 
 def owed_lines(json_ops) -> list[str]:
@@ -304,13 +308,13 @@ def set_relation(json_ops, holder: str, exact: float, cause: str) -> dict[str, A
     return report
 
 
-def add_relation(json_ops, a: str, b: str, by: float, cause: str) -> tuple[float, float]:
+def add_relation(json_ops, a: str, b: str, by: float, cause: str) -> tuple[float, float, list]:
     """Move the Relation of factions `a` and `b` by `by` (a fraction is fine).
-    Returns (before, after), decimal."""
+    Returns (before, after), decimal, and the consequences that fired."""
     holder = pair_id(a, b)
     before = relation_exact(json_ops, holder)
-    set_relation(json_ops, holder, before + by, cause)
-    return before, relation_exact(json_ops, holder)
+    report = set_relation(json_ops, holder, before + by, cause) or {}
+    return before, relation_exact(json_ops, holder), report.get("fired") or []
 
 
 def drift(json_ops, before, after) -> list[dict[str, Any]]:

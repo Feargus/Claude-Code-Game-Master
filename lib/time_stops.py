@@ -205,15 +205,16 @@ def brief(json_ops, report: dict[str, Any]) -> str:
 
 
 def do_line(names: dict, kind: str, at, still: bool = False) -> str:
-    """The [DO] line of a faction turn owed: who owes what, when it was drawn, the
-    command that plays it, and the skill that says how; a faction's turn (or a joker's)
-    with the reminder to narrate what the character would notice of it, a job or an ask
-    being for the character already. `still`: it was owed before, and is still."""
+    """The [DO] line of a faction turn owed: who owes what, when it was drawn, how it is
+    played, and the skill that says more; a faction's turn (or a joker's) with the reminder
+    to narrate only what the character would notice, a job or an ask being for the character
+    already. `still`: it was owed before, and is still."""
     import faction_rules
-    what, command = faction_rules.turn_owed(kind, names)
-    note = "when a moment fits" if faction_rules.aimed(kind) else "narrate what the character would notice of it"
-    head = f"Still owed: {what}" if still else f"{what[0].upper()}{what[1:]}"
-    return f"[DO] {head} (drawn {stamp(at)}); {note}: {command} (how: gm-factions)"
+    what, how = faction_rules.turn_owed(kind, names)
+    head = f"[DO] {f'Still owed: {what}' if still else what[0].upper() + what[1:]} (drawn {stamp(at)})"
+    if faction_rules.aimed(kind):
+        return f"{head}; when a moment fits: {how} (how: gm-factions)"
+    return f"{head}: {how}; narrate only what the character would notice of it (how: gm-factions)"
 
 
 def owed_lines(json_ops, moments: list[dict[str, Any]], journey: bool = False) -> list[str]:

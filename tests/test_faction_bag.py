@@ -7,9 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from lib import faction_plans, rule_bag
 from lib import faction_rules as fr
-from lib import faction_turns as ft
-from lib import rule_bag
 from lib import world_rules as wr
 from lib.factions import FactionError, FactionManager, known
 from lib.json_ops import JsonOperations
@@ -74,10 +73,9 @@ def test_a_drawn_faction_owes_a_turn_and_playing_it_settles_it(ops):
     first = next(o["kind"] for o in owed if o["kind"] in known(ops))
     lines = "\n".join(fr.owed_lines(ops))
     assert "FACTION TURNS OWED" in lines and f"turn --only {first}" in lines
-    done = ft.run(ops, [{"faction": first, "action": "build", "power": "Covert"}],
-                  random.Random(1), only=first)
-    assert done[-1].startswith("(This was the turn owed since 2189-10-26 04:30: give its facts")
-    assert '--when "2189-10-26 04:30"' in done[-1]
+    faction_plans.plan(ops, first, {"action": "build", "power": "Covert"})
+    [done, *_] = faction_plans.play(ops, only=first)
+    assert done.endswith("(2189-10-26 04:30)")             # the time it was drawn
     assert len(fr.owed(ops)) == len(owed) - 1
 
 
@@ -123,8 +121,9 @@ def test_each_turn_drawn_is_a_do_line_with_its_command(ops):
               "draws": [{"kind": "blank"}, {"kind": "meridian-group", "owed": True}]}
     assert brief(ops, report) == ""                        # not in the routine timeline
     assert owed_lines(ops, [{"at": at, "rules": [report]}]) == [
-        "[DO] Meridian Group owes a turn (drawn Mon 26 Oct 05:40); narrate what the character would "
-        "notice of it: bash tools/gm-faction.sh turn --only meridian-group (how: gm-factions)"]
+        "[DO] Meridian Group owes a turn (drawn Mon 26 Oct 05:40): ask the agent `faction`, \"You decide "
+        "for Meridian Group.\", then bash tools/gm-faction.sh turn --only meridian-group; narrate only "
+        "what the character would notice of it (how: gm-factions)"]
     blanks = {**report, "draws": [{"kind": "blank"}]}
     assert owed_lines(ops, [{"at": at, "rules": [blanks]}]) == []
     jobs = {**report, "draws": [{"kind": "job:meridian-group", "owed": True},
@@ -163,8 +162,9 @@ def test_a_turn_still_owed_comes_back_a_job_at_a_move(ops):
     from lib.time_stops import still_owed_lines
     before = _owe(ops, "meridian-group", "job:meridian-group")
     assert still_owed_lines(ops, before) == [
-        "[DO] Still owed: Meridian Group owes a turn (drawn Mon 26 Oct 05:40); narrate what the character "
-        "would notice of it: bash tools/gm-faction.sh turn --only meridian-group (how: gm-factions)"]
+        "[DO] Still owed: Meridian Group owes a turn (drawn Mon 26 Oct 05:40): ask the agent `faction`, "
+        "\"You decide for Meridian Group.\", then bash tools/gm-faction.sh turn --only meridian-group; "
+        "narrate only what the character would notice of it (how: gm-factions)"]
     fr.settle(ops, "meridian-group")                           # played: it doesn't come back
     assert still_owed_lines(ops, before) == []
 

@@ -235,7 +235,8 @@ class Brief:
     # ---------- what the plot sections read ----------
 
     def _facts_newest_first(self) -> list[dict]:
-        return fact_file.newest_first(fact_file.load(self.json_ops))
+        """The facts the GM may read; what is sealed the cards name, where it may come out."""
+        return fact_file.newest_first([f for f in fact_file.load(self.json_ops) if not f.get("sealed")])
 
     _number = staticmethod(fact_file.number)
 
@@ -405,7 +406,7 @@ class Brief:
             if true and true.get('id') in shown:
                 line += f"  → truth: {true.get('id')} (above)"
             elif true:
-                line += f"  → truth, {true.get('id')}: {true.get('fact', '')}"
+                line += f"  → truth, {true.get('id')}: {fact_file.shown(true)}"
                 shown.add(true.get('id'))
             shown.add(f.get('id'))
             self.shown_ids = shown

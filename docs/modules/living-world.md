@@ -92,6 +92,33 @@ People have steps of their own: what someone does about what they are after is a
 segment, made when a scene with them ends
 ([what they are after now](npc-model.md#what-they-are-after-now)).
 
+## Factions act by themselves
+
+A bag draws which faction acts next as time passes
+([the faction bag](world-rules.md)). What it does then is decided by an agent
+(`.claude/agents/faction.md`), who knows only what that faction knows, so that no faction acts on
+what only the GM knows:
+
+1. **Its view** (`gm-faction.sh mind`, `lib/mind.py`): its own plan and how far along it is, its own
+   strength in numbers, and the facts it holds. Of the others only what anyone could see: who is
+   how present where, and roughly how strong they look; how strong they are in secret, nobody can
+   say.
+2. **Its decision** (`gm-faction.sh plan`, `lib/faction_plans.py`) goes to the script and not to the
+   GM: one action, and beforehand what really happens if it succeeds and if it fails, and who
+   notices what of it. It waits in `faction-plans.json`.
+3. **The turn** (`gm-faction.sh turn`): the script rolls it (`lib/faction_turns.py`), moves the numbers
+   and the plan, and records the facts. The GM reads what others noticed, and narrates what of that
+   the character would.
+
+**What really happened is sealed:** the faction's own fact, whose text the GM's tools show only as
+`[SEALED]` (`facts.shown`), so that it can't slip into the narration. Those who know it do act on it:
+the members through their actors, the faction in its next turn. The cards name it, by its id, where
+it happened and with who knows it. It opens when the character or the street learns it, or when the
+GM reads it because the character looks into it (`gm-note.sh open`). A faction that spies learns one
+of its rival's facts, sealed or not.
+
+## Plots by an agent
+
 The agent `plot-weaver` can develop one plot after a reply, while the player reads: from a one-line
 idea it writes the plot, a clock and a consequence that brings it into the story, tied to people
 and places that exist already.

@@ -149,7 +149,7 @@ The world moves while the character is away or resting: the end of a session, a 
 
 ### The factions' turn
 
-Load `gm-factions` and play a full turn: `gm-faction.sh turn`, with one action for every faction.
+Load `gm-factions` and play a full turn: ask the agent `faction` for each of them (`gm-faction.sh list`), all in one message, then `bash tools/gm-faction.sh turn`.
 
 ### The people
 

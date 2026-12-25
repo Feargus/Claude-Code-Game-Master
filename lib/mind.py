@@ -1,19 +1,29 @@
 #!/usr/bin/env python3
-"""The world as one NPC knows it: what whoever plays them reads (gm-npc.sh mind).
+"""The world as one NPC or one faction knows it: what the agent who plays them reads
+(gm-npc.sh mind, gm-faction.sh mind).
 
-An NPC who talks is played by an agent of their own (.claude/agents/actor.md), so that
-they can't act on what only the GM knows. This text is all the agent gets of the records,
-so it holds nothing the person doesn't know, and no sign that there is something:
+An NPC who talks is played by an agent of their own (.claude/agents/actor.md), and an
+agent decides what a faction does next (.claude/agents/faction.md), so that nobody acts on
+what only the GM knows. This text is all the agent gets of the records, so it holds nothing
+its side doesn't know, and no sign that there is something:
 
-- What they know is the facts they hold, themselves or through a faction, and the public
-  ones, without ids or marks. What they believe wrongly stands there like the rest; only
-  a lie of their own, or one they have seen through, says that it isn't so. A fact about
-  them that they don't know is left out without a word.
+- What they know is the facts they hold, a person also those of their factions, and the
+  public ones, without ids or marks. What they believe wrongly stands there like the rest;
+  only a lie of their own, or one they have seen through, says that it isn't so. A fact
+  about them that they don't know is left out without a word.
+
+A person (Person):
 - Of the place, what is in plain sight: no security, no hidden things, no hidden ways.
 - Not who else is there: the character may be hiding. What the person sees and hears at
   the moment is told by the GM, who calls the agent.
 - No plot, clock or consequence: those are the GM's plans. A plan of the person's own is
   a fact they hold.
+
+A faction (Faction):
+- Its own plan and how far along it is, its own strength in numbers.
+- Of the others what anyone can see: how present they are at each place, and how strong
+  they look, in words; their covert strength is nobody's to know. Never what they know or
+  are after.
 """
 
 import re
@@ -40,24 +50,25 @@ GM_NOTES = re.compile(r"\s*\b(?:Security|Enemies|Hazards?|Valuables|HIDDEN)\s*:.
 
 
 class Mind:
-    """One NPC's view. `key` is their name in npcs.json."""
+    """What someone knows: `holder` is their id, npc:<name> or faction:<id>."""
 
-    def __init__(self, json_ops, key: str):
+    def __init__(self, json_ops, holder: str):
         from factions import knowers, known
         self.json_ops = json_ops
-        self.key = key
-        self.id = f"npc:{key}"
+        self.id = holder
+        self.key = holder.partition(":")[2]
         self.npcs = json_ops.load_json("npcs.json") or {}
-        self.sheet = self.npcs.get(key) or {}
         self.overview = json_ops.load_json("campaign-overview.json") or {}
         self.player = sheet_mod.name(json_ops.load_json("character.json") or {})
         self.factions = known(json_ops)
         self.facts = fact_file.load(json_ops)
-        self.mine = knowers(self.id, self.npcs)      # they know what their factions know
+        self.mine = knowers(self.id, self.npcs)      # a person knows what their factions know
+
+    def parts(self) -> list[list[str]]:
+        raise NotImplementedError
 
     def lines(self) -> list[str]:
-        parts = [self._self(), self._sides(), self._world(), self._known(), self._street(),
-                 self._feelings(), self._aim(), self._now()]
+        parts = self.parts()
         out: list[str] = []
         for part in parts:
             if part:
@@ -70,6 +81,87 @@ class Mind:
         if kind == "faction":
             return (self.factions.get(key) or {}).get("name", key)
         return {"player": self.player, "street": "the street", "public": "everyone"}.get(cid) or key
+
+    def _world(self) -> list[str]:
+        import glossary
+        import world_bible
+        premise = (self.json_ops.load_json(world_bible.FILE) or {}).get("premise")
+        words = [f"  {term}: {entry.get('description', '')}"
+                 for term, entry in glossary.glossary(self.json_ops).items()]
+        return [f"The world you live in: {premise or ''}".rstrip(),
+                f"Its money: {world_bible.currency(self.json_ops)}",
+                *(["Its own words:", *words] if words else [])]
+
+    # ---------- what they know ----------
+
+    def _known(self) -> list[str]:
+        """Every fact they hold, oldest first, under its day."""
+        from factions import knows
+        from time_manager import derive_date
+        held = [f for f in self.facts if f.get("fact") and knows(self.id, f.get("holders"), self.npcs)
+                and not (f.get("attitude") or (f.get("aim") and f["holders"][0] == self.id))]
+        if not held:
+            return []
+        lines = ["What you know, oldest first. It is told from outside: you are in it by name."]
+        opened, day = str(self.overview.get("opened") or ""), None
+        for f in sorted(held, key=lambda f: (f.get("game_time") or "", fact_file.number(f))):
+            when = f.get("game_time") or ""
+            moment = datetime.strptime(when, STORED_FORMAT) if when > opened else None
+            under = derive_date(moment) if moment else "From before"
+            if under != day:
+                lines.append(f"{under}:")
+                day = under
+            lines.append(f"- {f'{moment:%H:%M} ' if moment else ''}{f['fact']}{self._aside(f)}")
+        return lines
+
+    def _street(self) -> list[str]:
+        """What only the street knows: they may have heard it."""
+        from factions import knows
+        talk = [f for f in self.facts if f.get("fact") and "street" in (f.get("holders") or [])
+                and not knows(self.id, f["holders"], self.npcs)]
+        return ["Talk in the streets, which you may have heard or not:",
+                *(f"- {f['fact']}{self._aside(f)}" for f in talk)] if talk else []
+
+    def _aside(self, fact: dict[str, Any]) -> str:
+        """What they know of a fact beyond its text: that it isn't so, who told them, and
+        whom they told."""
+        said = []
+        if fact.get("truth") and fact_file.seen_through(fact, self.facts, self.mine):
+            said.append("not so, as you know" if fact["truth"] == "wrong" else
+                        "not the whole of it, as you know")
+        for told in fact.get("told") or []:
+            if told.get("by") == self.id:
+                said.append("you told " + ", ".join(self._name(who) for who in told["to"]))
+            elif self.id in told["to"]:
+                said.append(f"{self._name(told['by'])} told you" if told.get("by") else "you found this out")
+        return f" ({'; '.join(said)})" if said else ""
+
+    @staticmethod
+    def _place(place: str) -> str:
+        """'The Air Bank (The Keel)' for a location in a site."""
+        import sites
+        return f"{sites.own_name(place)} ({sites.site_of(place)})" if sites.in_site(place) else place
+
+    def _time(self) -> list[str]:
+        from time_manager import describe
+        moment = current_time(self.json_ops)
+        return [f"It is {describe(moment)}."] if moment else []
+
+    def _here(self) -> str:
+        position = self.overview.get("player_position") or {}
+        return position.get("current_location", "") if isinstance(position, dict) else ""
+
+
+class Person(Mind):
+    """One NPC's view."""
+
+    def __init__(self, json_ops, holder: str):
+        super().__init__(json_ops, holder)
+        self.sheet = self.npcs.get(self.key) or {}
+
+    def parts(self) -> list[list[str]]:
+        return [self._self(), self._sides(), self._world(), self._known(), self._street(),
+                self._feelings(), self._aim(), self._now()]
 
     # ---------- who they are ----------
 
@@ -137,60 +229,6 @@ class Mind:
                       for other, tie in (side.get("ties") or {}).items()]
         return lines
 
-    def _world(self) -> list[str]:
-        import glossary
-        import world_bible
-        premise = (self.json_ops.load_json(world_bible.FILE) or {}).get("premise")
-        words = [f"  {term}: {entry.get('description', '')}"
-                 for term, entry in glossary.glossary(self.json_ops).items()]
-        return [f"The world you live in: {premise or ''}".rstrip(),
-                f"Its money: {world_bible.currency(self.json_ops)}",
-                *(["Its own words:", *words] if words else [])]
-
-    # ---------- what they know ----------
-
-    def _known(self) -> list[str]:
-        """Every fact they hold, oldest first, under its day."""
-        from factions import knows
-        from time_manager import derive_date
-        held = [f for f in self.facts if f.get("fact") and knows(self.id, f.get("holders"), self.npcs)
-                and not (f.get("attitude") or (f.get("aim") and f["holders"][0] == self.id))]
-        if not held:
-            return []
-        lines = ["What you know, oldest first. It is told from outside: you are in it by name."]
-        opened, day = str(self.overview.get("opened") or ""), None
-        for f in sorted(held, key=lambda f: (f.get("game_time") or "", fact_file.number(f))):
-            when = f.get("game_time") or ""
-            moment = datetime.strptime(when, STORED_FORMAT) if when > opened else None
-            under = derive_date(moment) if moment else "From before"
-            if under != day:
-                lines.append(f"{under}:")
-                day = under
-            lines.append(f"- {f'{moment:%H:%M} ' if moment else ''}{f['fact']}{self._aside(f)}")
-        return lines
-
-    def _street(self) -> list[str]:
-        """What only the street knows: they may have heard it."""
-        from factions import knows
-        talk = [f for f in self.facts if f.get("fact") and "street" in (f.get("holders") or [])
-                and not knows(self.id, f["holders"], self.npcs)]
-        return ["Talk in the streets, which you may have heard or not:",
-                *(f"- {f['fact']}{self._aside(f)}" for f in talk)] if talk else []
-
-    def _aside(self, fact: dict[str, Any]) -> str:
-        """What they know of a fact beyond its text: that it isn't so, who told them, and
-        whom they told."""
-        said = []
-        if fact.get("truth") and fact_file.seen_through(fact, self.facts, self.mine):
-            said.append("not so, as you know" if fact["truth"] == "wrong" else
-                        "not the whole of it, as you know")
-        for told in fact.get("told") or []:
-            if told.get("by") == self.id:
-                said.append("you told " + ", ".join(self._name(who) for who in told["to"]))
-            elif self.id in told["to"] and told.get("by"):
-                said.append(f"{self._name(told['by'])} told you")
-        return f" ({'; '.join(said)})" if said else ""
-
     def _feelings(self) -> list[str]:
         from note_manager import current_attitudes
         mine = [f"- towards {self._name(whom)}: {f['fact']}"
@@ -211,19 +249,9 @@ class Mind:
 
     # ---------- here and now ----------
 
-    @staticmethod
-    def _place(place: str) -> str:
-        """'The Air Bank (The Keel)' for a location in a site."""
-        import sites
-        return f"{sites.own_name(place)} ({sites.site_of(place)})" if sites.in_site(place) else place
-
     def _now(self) -> list[str]:
         """The time, and the place as anyone in it sees it, if they are in the scene."""
-        from time_manager import describe
-        moment = current_time(self.json_ops)
-        lines = [f"It is {describe(moment)}."] if moment else []
-        position = self.overview.get("player_position") or {}
-        here = position.get("current_location", "") if isinstance(position, dict) else ""
+        lines, here = self._time(), self._here()
         if self.key not in npcs_present(self.npcs, here, self.overview.get("scene")):
             return lines
         import items
@@ -244,6 +272,94 @@ class Mind:
         return lines
 
 
-def mind(json_ops, key: str) -> str:
-    """The whole view as text, for `gm-npc.sh mind`."""
-    return "\n".join(Mind(json_ops, key).lines())
+class Faction(Mind):
+    """One faction's view, for whoever decides what it does next."""
+
+    def parts(self) -> list[list[str]]:
+        return [self._self(), self._world(), self._plans(), self._strength(), self._places(),
+                self._known(), self._street(), self._now()]
+
+    def _self(self) -> list[str]:
+        import faction_rules
+        row = self.factions[self.key]
+        lines = [f"You decide for {row.get('name', self.key)}" + (f", {row['kind']}" if row.get("kind") else "")
+                 + f". {row.get('description', '')}".rstrip()]
+        for label, field in (("What drives it", "impulses"), ("What it holds to", "values")):
+            if row.get(field):
+                lines.append(f"{label}: {'; '.join(row[field])}")
+        lines += [f"It has {a['name']}" + (f": {a['note']}" if a.get("note") else "") for a in row.get("assets") or []]
+        if people := self._people(row):
+            lines.append(f"Its people: {'; '.join(people)}")
+        own = ", ".join(f"{name} {value}" for name, value in faction_rules.power(self.json_ops, self.key).items())
+        return [*lines, f"Its strength (0 to 10): {own}"]
+
+    def _people(self, row: dict[str, Any]) -> list[str]:
+        """Its living members on record, and who of them isn't at hand: with the character now."""
+        from factions import members
+        busy = npcs_present(self.npcs, self._here(), self.overview.get("scene"))
+        out = []
+        for name, secret in members(self.npcs, self.key):
+            said = [sheet_mod.get(self.npcs[name], "identity", "role") or "",
+                    *(f"its {word}" for word in ("leader", "successor") if row.get(word) == f"npc:{name}"),
+                    "a member in secret" if secret else "", "not at hand now" if name in busy else ""]
+            out.append(name + (f" ({', '.join(x for x in said if x)})" if any(said) else ""))
+        return out
+
+    def _plans(self) -> list[str]:
+        """What it is after: its open plots, and how many steps of each are done. What waits on
+        a plan clock is the GM's: more may hang on it than the faction can know."""
+        clocks = self.json_ops.load_json("threat-clocks.json") or {}
+        lines = []
+        for key, plot in (self.json_ops.load_json("plots.json") or {}).items():
+            if plot.get("owner") != self.id or (plot.get("status") or "open") != "open":
+                continue
+            lines.append(f"What it is after (its plan \"{key}\"): {plot.get('goal', '')}")
+            lines += [f"  Done so far: {clock.get('current', 0)} of {clock.get('max', 1)} steps."
+                      for clock in clocks.values()
+                      if key in (clock.get("plots") or []) and clock.get("advance_on") == "event"]
+        return lines or ["It has no plan yet, only what drives it."]
+
+    def _strength(self) -> list[str]:
+        """How it stands with each other faction, and how strong that one looks from outside."""
+        import faction_rules
+        ties = self.factions[self.key].get("ties") or {}
+        relations = faction_rules.relations(self.json_ops, self.key)
+        lines = ["The others: how it stands with them (−5 war to +5 allies), and how strong they look from "
+                 "outside. How strong they are in secret, nobody can say."]
+        for other in self.factions:
+            if other == self.key:
+                continue
+            looks = ", ".join(f"{name} {rough(value)}" for name, value in
+                              faction_rules.power(self.json_ops, other).items() if name != "Covert")
+            tie = f" {ties[other]}" if ties.get(other) else ""
+            lines.append(f"- {self._name('faction:' + other)}: {signed(relations.get(other, 0))}.{tie} {looks}")
+        return lines if len(lines) > 1 else []
+
+    def _places(self) -> list[str]:
+        """Who is where, as anyone can see."""
+        lines = []
+        for name, place in (self.json_ops.load_json("locations.json") or {}).items():
+            there = [f"{self._name('faction:' + fid)} {n}" for fid, n in ((place or {}).get("presence") or {}).items() if n]
+            if there:
+                lines.append(f"- {name}: {', '.join(there)}")
+        return ["Who is where, for anyone to see (0 to 5, 5: they run it):", *lines] if lines else []
+
+    def _now(self) -> list[str]:
+        about = [f"{self.player} is the player's character: nothing it does is aimed at them."] if self.player else []
+        return [*about, *self._time()]
+
+
+def signed(value: int) -> str:
+    return f"{value:+d}" if value else "0"
+
+
+def rough(value: int) -> str:
+    """How strong a faction looks from outside."""
+    words = ((1, "hardly any"), (3, "weak"), (5, "middling"), (7, "strong"))
+    return next((word for most, word in words if value <= most), "overwhelming")
+
+
+def mind(json_ops, name: str) -> str:
+    """The view as text: of an NPC by name, or of `faction:<id>`."""
+    view = Faction(json_ops, name) if name.startswith("faction:") else Person(json_ops, f"npc:{name}")
+    return "\n".join(view.lines())

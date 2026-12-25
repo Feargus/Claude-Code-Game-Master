@@ -200,10 +200,12 @@ def _act(json_ops, job, rng) -> list[str]:
         if key in action:
             action[key] = str(action[key]).partition(":")[2] or action[key]
     try:
-        return faction_turns.run(json_ops, [action], rng=rng, only=job["faction"], settle=False)
+        return faction_turns.run(json_ops, action, rng)
     except faction_turns.TurnError as error:
+        from faction_plans import ask
         return [f"  It can't act as planned now ({error}): give it a turn of its own: "
-                f"bash tools/gm-faction.sh turn --only {job['faction']}"]
+                f"{ask([_name(json_ops, job['faction'])])}, then bash tools/gm-faction.sh turn --only "
+                f"{job['faction']}"]
 
 
 def job_lines(json_ops, fid: str) -> list[str]:

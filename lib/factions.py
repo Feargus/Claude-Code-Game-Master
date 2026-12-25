@@ -561,14 +561,21 @@ def _cmd_leave(m, args):
               f"take along is told with gm-note.sh tell <id> \"npc:{done['npc']}\".")
 
 
-def _cmd_turn(m, args):
-    import faction_turns
+def _cmd_mind(m, args):
+    from mind import mind
+    print(mind(m.json_ops, f"faction:{m.key(args.faction)}"))
+
+
+def _cmd_plan(m, args):
+    import faction_plans
     from cli_output import json_input
-    try:
-        print("\n".join(faction_turns.run(m.json_ops, json_input(args.actions, "the actions"),
-                                          only=args.only)))
-    except faction_turns.TurnError as error:
-        raise FactionError(str(error)) from error
+    name = faction_plans.plan(m.json_ops, args.faction, json_input(args.decision, "the decision"))
+    print(f"[SUCCESS] Decided for {name}")
+
+
+def _cmd_turn(m, args):
+    import faction_plans
+    print("\n".join(faction_plans.play(m.json_ops, args.only)))
 
 
 def _cmd_job(m, args):
@@ -681,16 +688,23 @@ def _tags(given) -> list[str]:
 
 # ---------- the command line ----------
 
-TURN_HELP = """gm-faction.sh turn <<'EOF'
-[{"faction": "<id>", "action": "<action>", "power": "Military|Economic|Political|Covert",
-  "rival": "<id>", "at": "<place>", "asset": "<name>", "who": "<npc>", "plot": "<plot>",
-  "note": "<what they do, a few words>"}, ...]
+PLAN_HELP = """gm-faction.sh plan "<faction>" <<'EOF'
+{
+  "action": "<action>", "power": "Military|Economic|Political|Covert",
+  "rival": "<faction>", "at": "<place>", "asset": "<name>", "who": "<npc>", "plot": "<plot>",
+  "success": {"happens": "<what really happens>",
+              "noticed": [{"fact": "<what someone sees or hears>", "truth": "partial|wrong",
+                           "holders": "street|public|faction:<name>|npc:<name>"}]},
+  "failure": {"happens": "<what really happens>", "noticed": []}
+}
 EOF
-Simple actions (numbers only):
+"truth" is left out when what they notice is so; "holders" left out is the street.
+Simple actions (numbers only; "success" with "noticed" where there is something to see):
   build: more of a power
   reinforce: more presence at a place ("at")
   push: less presence for a rival there ("rival", "at")
-Complex actions (facts to record; they cost 2 of the power used, 3 when they fail):
+Complex actions (they cost 2 of the power used, 3 when they fail; "success" and "failure",
+each with "happens"; "at" where it happens, if that is a place on record):
   strike: a rival's presence at a place, by force ("rival", "at")
   seize: a rival's asset, or a place ("rival", "asset" or "at")
   take: kidnap, arrest or blackmail someone ("who")
@@ -760,11 +774,21 @@ def build_parser():
     p = sub.add_parser("show", help="a faction in full: its rule values, members, presence, facts")
     p.add_argument("faction", help="which")
     sub.add_parser("list", help="every faction, one line each")
-    p = sub.add_parser("turn", help="a faction turn: what each faction does, rolled together",
-                       notes=TURN_HELP)
-    p.add_argument("actions", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
+    p = sub.add_parser("turn", help="play a faction turn as the factions have decided it",
+                       description="Play a faction turn: the script rolls what the agent of each faction has "
+                                   "decided (plan), records it, and says what others notice of it.")
     p.add_argument("--only", metavar="faction", help="this one takes its turn and nobody else; without it, "
-                                                     "every faction needs an action")
+                                                     "every faction, all at once")
+    p = sub.add_parser("mind", help="the world as a faction knows it, for the one who decides for it",
+                       description="The world as a faction knows it: what it is after and how far along it is, "
+                                   "its strength, who is where, and all it knows. Read by the agent who decides "
+                                   "for it, never by you.")
+    p.add_argument("faction", help="which")
+    p = sub.add_parser("plan", help="what a faction does in its next turn, from the one who decides for it",
+                       description="What a faction does in its next turn, and beforehand what comes of it. "
+                                   "Written by the agent who decides for it; played with turn.", notes=PLAN_HELP)
+    p.add_argument("faction", help="which")
+    p.add_argument("decision", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
     p = sub.add_parser("job", help="a job token: a faction asks the character to act for its plot",
                        description="A drawn job token: the faction offers the character a complex action "
                                    "for its plot, with a deadline (offer, with the JSON after it). Then "
@@ -773,7 +797,7 @@ def build_parser():
                              '{"action": "take", "power": "Covert", "who": "<npc>", "due": "2d",\n'
                              ' "how": "<how they ask>", "note": "<what they want done>"}\n'
                              "EOF\n"
-                             "The action is a complex one of a faction turn (gm-faction.sh turn --help).")
+                             "The action is a complex one of a faction turn (gm-faction.sh plan --help).")
     p.add_argument("what", choices=("offer", "done", "failed", "refused"), help="the offer, or how it ended")
     p.add_argument("faction", help="whose job")
     p.add_argument("spec", nargs="?", metavar="JSON", default="-", help="offer: " + JSON_AFTER)
@@ -807,7 +831,8 @@ def main() -> int:
 COMMANDS = {
     "create": _cmd_create, "set": _cmd_set, "alias": _cmd_alias, "asset": _cmd_asset,
     "join": lambda m, args: _print_join(m.join(args.faction, args.npc, args.secret), args.secret),
-    "leave": _cmd_leave, "tie": _cmd_tie, "turn": _cmd_turn, "show": lambda m, args: print(m.show(args.faction)), "list": _cmd_list,
+    "leave": _cmd_leave, "tie": _cmd_tie, "turn": _cmd_turn,
+    "mind": _cmd_mind, "plan": _cmd_plan, "show": lambda m, args: print(m.show(args.faction)), "list": _cmd_list,
     "job": _cmd_job, "ask": _cmd_ask, "owed": _cmd_owed,
 }
 
