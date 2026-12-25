@@ -21,7 +21,7 @@ installed, else by the place, the people present and recency):
     NPC card        who they are and how they look; that their actor plays them
                     (.claude/agents/actor.md), who reads how they talk and what
                     drives them (mind.py); their attitudes (towards the player
-                    first); what they know that
+                    first); what they are after now (aims.py); what they know that
                     the player doesn't; what they believe that is wrong or only
                     part of the truth, and what of that kind they know better (a lie
                     of their own); what is true about them that they don't
@@ -218,7 +218,7 @@ class Cards:
         # who knows it, so the GM sees at once what the character can draw on.
         known, hidden = [], []
         for f in self.facts:
-            if f.get("attitude"):
+            if fact_file.is_state(f):
                 continue
             if {"player", "public"} & set(f.get("holders") or []):
                 known.append(f)
@@ -256,7 +256,7 @@ class Cards:
         mine = [(whom, f) for (holder, whom), f in self.attitudes.items() if holder == nid]
         mine.sort(key=lambda pair: pair[0] != "player")             # the player first
         lines[1:1] = [f"  towards {self.player if whom == 'player' else whom.partition(':')[2]}: "
-                      f"{f['fact']}" for whom, f in mine]           # right under who they are
+                      f"{f['fact']}" for whom, f in mine] + self._aim_lines(nid)  # right under who they are
         lines += self._faction_lines(npc)
         lines += ["  " + line for line in self._plots_of(nid, "in plot")]
         import world_rules
@@ -265,7 +265,7 @@ class Cards:
         mine = knowers(nid, self.npcs)            # they know what their factions know
         knows, wrong, better, about, shared = [], [], [], [], 0
         for f in self.facts:
-            if f.get("attitude"):
+            if fact_file.is_state(f):
                 continue
             holders = f.get("holders") or []
             if mine & set(holders) or "public" in holders:  # public: known to everyone, them too
@@ -291,6 +291,16 @@ class Cards:
             lines.append(f"  + {shared} fact{'s' if shared != 1 else ''} they share with "
                          f"{self.player} (gm-note.sh find --held-by \"{nid}\" --held-by player)")
         return lines
+
+    def _aim_lines(self, nid: str) -> list[str]:
+        """What they are after now, and the step they take next (aims.py)."""
+        import aims
+        aim = aims.current(self.facts).get(nid)
+        if not aim:
+            return []
+        first, *rest = aims.lines(self.json_ops, aim)
+        unknown = "" if {"player", "public"} & set(aim["holders"]) else f" ({self.player} doesn't know it)"
+        return [f"  aim{unknown}: {first}", *(f"  {line}" for line in rest)]
 
     def _faction_lines(self, npc: dict[str, Any]) -> list[str]:
         """'member of: Lull Corporation; the Coven (SECRET: …)'."""

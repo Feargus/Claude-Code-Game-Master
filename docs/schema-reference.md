@@ -187,6 +187,8 @@ death) can't be removed.
   knows it. `plots` (optional): the plots it belongs to.
 - `attitude` (only on such a fact): its text is how one person regards another, adjectives
   only. The newest one counts.
+- `aim` (only on such a fact): its text is what its holder is after now; the newest one counts.
+  `clock`: the clock of the step they take next, if there is one (`gm-npc.sh aim`).
 - `timestamp`: the real-world time it was recorded.
 - `about` (optional): ids of who or what the fact concerns (see below). `gm-note.sh` adds
   the ids given with `--about` and every name it finds in the text (whole names or NPC

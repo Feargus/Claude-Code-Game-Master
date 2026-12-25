@@ -458,10 +458,15 @@ class NoteManager:
         adjectives, error = check_attitude(adjectives)
         if error or not adjectives:
             raise ValueError(error or "Give the attitude: one or more adjectives (\"wary\").")
+        return self.record_state('attitude', who, adjectives, [whom])
+
+    def record_state(self, flag: str, owner: str, text: str, about: list, **more) -> str:
+        """Record a state of `owner` (an id): a fact with `flag` set (`attitude`, `aim`), known
+        only to them. It is no news: no on_learn fires, and it happened nowhere. `more`:
+        further fields. Returns its id."""
         facts = fact_file.load(self.json_ops)
         fact_id = fact_file.next_id(facts, fact_file.load_removed(self.json_ops))
-        entry = {'id': fact_id, 'fact': adjectives, 'attitude': True,
-                 'about': [whom], 'holders': [who]}
+        entry = {'id': fact_id, 'fact': text, flag: True, 'about': about, 'holders': [owner], **more}
         game_time = stored_time(self.json_ops)
         if game_time:
             entry['game_time'] = game_time
@@ -469,6 +474,10 @@ class NoteManager:
         facts.append(entry)
         fact_file.save(self.json_ops, facts)
         return fact_id
+
+    @staticmethod
+    def _state(entry: dict) -> str:
+        return "an aim" if entry.get('aim') else "an attitude"
 
     def attitudes(self, owner: str) -> dict:
         """{towards id: the current attitude fact} for an NPC; raises ValueError."""
@@ -509,8 +518,8 @@ class NoteManager:
                 raise ValueError(" ".join(errors))
         facts = fact_file.load(self.json_ops)
         entry = self._entry(facts, fact_id)
-        if entry.get('attitude'):
-            raise ValueError(f"{fact_id} is an attitude: it happened nowhere in particular.")
+        if fact_file.is_state(entry):
+            raise ValueError(f"{fact_id} is {self._state(entry)}: it happened nowhere in particular.")
         before = entry.get('at')
         if where:
             entry['at'] = where
@@ -775,9 +784,9 @@ class NoteManager:
         from world_ids import WorldIds
         facts = fact_file.load(self.json_ops)
         entry = self._entry(facts, fact_id)
-        if entry.get('attitude'):
-            raise ValueError(f"{fact_id} is an attitude: change it with gm-npc.sh attitude. "
-                             f"Nothing was changed.")
+        if fact_file.is_state(entry):
+            raise ValueError(f"{fact_id} is {self._state(entry)}: record the new one with gm-npc.sh "
+                             f"{'aim' if entry.get('aim') else 'attitude'}. Nothing was changed.")
         old = entry.get('fact', '')
         if text == old:
             raise ValueError(f"{fact_id} says that already; nothing was changed.")

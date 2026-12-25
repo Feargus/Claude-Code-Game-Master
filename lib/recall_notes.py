@@ -133,12 +133,12 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
              if isinstance(p, dict) and p.get("status", "open") == "open"}
     people = {k: v for k, v in vectors.items() if k.startswith("npc:")}
     player = vectors.get("player")
-    from facts import number
+    from facts import is_state, number
     out, log, links = [], [], []
     part_of = {}                     # plot: [(fact id, score)], one command per plot
     for fid in fact_ids:
         fact, v = facts.get(fid), vectors.get(f"fact:{fid}")
-        if fact is None or v is None or fact.get("attitude"):
+        if fact is None or v is None or is_state(fact):
             continue
         ranked = sorted(((float(v @ vectors[k]), k[8:]) for k in triggers
                          if k in vectors and k[8:] not in skip), reverse=True)
@@ -350,10 +350,11 @@ def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
     to whoever doesn't hold it, and keep only what is new here; or make this one a
     partial version of it, if they know only part. One from the same scene from
     SCENE_TWIN_NOTE: a scene's moments read alike."""
+    from facts import is_state
     root = fact.get("version_of") or fid
     ranked = sorted(((float(v @ vectors[f"fact:{k}"]), k) for k, other in facts.items()
                      if number(other) < number(fact) and f"fact:{k}" in vectors
-                     and not other.get("attitude") and (other.get("version_of") or k) != root),
+                     and not is_state(other) and (other.get("version_of") or k) != root),
                     reverse=True)
     if ranked and ranked[0][0] >= LOG_FLOOR:
         log.append(f"{fid} repeats {ranked[0][1]} {ranked[0][0]:.2f}")

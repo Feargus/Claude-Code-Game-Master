@@ -172,9 +172,9 @@ def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, s
         raise ValueError("; ".join(errors))
 
     # An attitude is only its adjectives ("grim, listening"): it matches any vague
-    # question, and the cards show it anyway.
-    everything = [f for f in notes.find() if not f.get("attitude")]
-    allowed = [f for f in allowed if not f.get("attitude")]
+    # question. Of aims only the newest counts. The cards show both.
+    everything = [f for f in notes.find() if not fact_file.is_state(f)]
+    allowed = [f for f in allowed if not fact_file.is_state(f)]
     newest = max((_number(f) for f in everything), default=0)
     asked, dropped = without_character(notes.json_ops, question)
     prepared = _prepared(notes.campaign_dir, asked)
@@ -238,7 +238,7 @@ def suggest_for_plot(notes, plot_key: str, limit: int = 3) -> list[dict]:
     best first, for the GM to link: those that reach recall_notes.PLOT_NOTE (the
     score a recorded fact needs to be offered a plot), at most `limit`. Facts about
     the people and places it involves get the --about bonus."""
-    facts = [f for f in notes.find() if not f.get("attitude")
+    facts = [f for f in notes.find() if not fact_file.is_state(f)
              and plot_key not in (f.get("plots") or [])]
     if not facts:
         return []

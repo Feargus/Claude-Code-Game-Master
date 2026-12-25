@@ -170,6 +170,17 @@ class Brief:
                                 "gm-note.sh find --hidden", unplotted=True)
         return ["", "--- IN NO PLOT ---"] + body if body else []
 
+    def _steps(self, clocks: dict) -> dict[str, str]:
+        """{clock: "Hessa Tolland by 18:00, Thursday, 18 June 2189"} for the steps people take
+        for their aims (aims.py): they come by themselves, so a word each is enough."""
+        import aims
+        out = {}
+        for who, aim in aims.current(fact_file.load(self.json_ops)).items():
+            coming = aims.step(self.json_ops, aim)
+            if coming and coming["clock"] in clocks:
+                out[coming["clock"]] = f"{who.partition(':')[2]} by {coming['by']}"
+        return out
+
     def _belongings(self, belongs, more_hint: str, unplotted: bool = False) -> list[str]:
         """The lines under one plot: its clocks, the consequences waiting for a
         recorded fact, and what the character doesn't know of it, what fits the scene first.
@@ -177,7 +188,11 @@ class Brief:
         lines = []
         clocks = {n: c for n, c in (self.json_ops.load_json("threat-clocks.json") or {}).items()
                   if isinstance(c, dict) and belongs(c.get("plots") or [])}
-        lines += _clock_lines(clocks, self.json_ops.load_json("consequences.json") or {})
+        steps = self._steps(clocks) if unplotted else {}
+        lines += _clock_lines({n: c for n, c in clocks.items() if n not in steps},
+                              self.json_ops.load_json("consequences.json") or {})
+        if steps:
+            lines.append(f"  people's next steps (gm-npc.sh aim): {'; '.join(steps.values())}")
         # Only those a recorded fact triggers, which the GM must recognise: the
         # scripts fire the others themselves and print them then; one that fired
         # and isn't resolved comes back each time time passes (time_manager.py).
@@ -203,7 +218,7 @@ class Brief:
         not printed above. The newer ones that were are named by id first, so the
         order stays readable."""
         facts = [f for f in self._facts_newest_first()
-                 if not f.get("attitude")]
+                 if not fact_file.is_state(f)]
         fresh = [f for f in facts if f.get("id") not in self.shown_ids][:self.LATEST]
         if not fresh:
             return []
@@ -225,11 +240,11 @@ class Brief:
 
     @staticmethod
     def _unknown_to_character(f: dict) -> bool:
-        """A secret, or a fact only others hold; attitudes are on the cards, and the
+        """A secret, or a fact only others hold; attitudes and aims are on the cards, and the
         character's wrong beliefs have their own section."""
         holders = f.get("holders")
         return (isinstance(holders, list) and not {"player", "public"} & set(holders)
-                and not f.get("attitude"))
+                and not fact_file.is_state(f))
 
     def _fact_line(self, f: dict) -> str:
         """`fN <text>` with who knows it when only others do; marks it printed."""

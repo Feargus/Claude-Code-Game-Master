@@ -21,7 +21,8 @@ word, and is filled in when play needs more.
 
 None of that is on the sheet. What someone knows is the facts they hold, and those their
 factions hold. What they hide is a fact only they hold. How they regard the character is a fact
-too, in adjectives, and the newest one counts. A person's card, printed when they enter the scene
+too, in adjectives, and what they are after now is another: of both the newest one counts. A
+person's card, printed when they enter the scene
 (`lib/cards.py`), puts together what the GM needs: who they are and how they look, what they know
 that the character doesn't, what they believe wrongly, and which of the lies they told or have seen
 through.
@@ -42,6 +43,15 @@ One actor stays with its person until the scene ends, so it remembers the conver
 continues an agent in the background, and the GM's reply would be over before the answer is there;
 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` in `.claude/settings.json` makes the GM wait. It holds for
 every agent and command in this folder.
+
+## What they are after now
+
+When the party leaves people behind, or someone leaves the scene, the output names those who have
+been through something, and the GM asks the actor who has just played them what they want now and
+what they do about it (`gm-npc.sh aim`, `lib/aims.py`). So their plans come from what they know, not
+from the GM's. The step they take is a [clock](living-world.md): it falls due off-screen, and the GM
+decides what comes of it as of any other intention; time stops for it only if it names the
+character. The next time they appear, their actor reads the aim as their own.
 
 ## Where they are
 

@@ -264,6 +264,9 @@ def _leave(sm: SceneManager, names: list[str]) -> None:
           f"[SUCCESS] Nothing to do: {_names(away)} {_were(away)}n't in the scene")
     if gone and away:
         print(f"[NOTE] {_names(away)} {_were(away)}n't in the scene")
+    from aims import parting
+    for line in parting(sm.json_ops, gone, gone=True):
+        print(line)
 
 
 if __name__ == "__main__":

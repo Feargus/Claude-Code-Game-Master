@@ -329,6 +329,9 @@ class NPCManager(EntityManager):
             return {'success': False, 'error': 'failed to save'}
         from scene_manager import SceneManager
         SceneManager(self.base_dir).leave([key], strict=False)
+        from aims import drop_step
+        if step := drop_step(self.json_ops, f"npc:{key}"):
+            self.death_lines += f"[NOTE] What {key} was about to do no longer comes: {step}\n"
 
         from consequence_manager import ConsequenceManager
         fired = ConsequenceManager(self.base_dir).fire_event(
@@ -379,17 +382,22 @@ class NPCManager(EntityManager):
         lines += sheet_mod.to_give(key, npc)
         if is_party_member(npc):
             lines.append("party member")
+        import aims
+        from facts import is_state, load
         try:
             from note_manager import NoteManager, fact_line
             notes = NoteManager(self.base_dir)
             known = [f for f in notes.find(held_by=[f"npc:{key}"], about=["player"])
-                     if not f.get("attitude")]
+                     if not is_state(f)]
             feelings = notes.attitudes(key)
         except (RuntimeError, ValueError):
             known, feelings = [], {}
         for whom, f in feelings.items():
             towards = "the player" if whom == "player" else whom.partition(":")[2]
             lines.append(f"attitude towards {towards}: {f['fact']} ({f['id']})")
+        if aim := aims.current(load(self.json_ops)).get(f"npc:{key}"):
+            first, *rest = aims.lines(self.json_ops, aim)
+            lines += [f"aim: {first}", *rest]
         if known:
             lines.append("what they know and feel about the player (newest first):")
             lines += [f"  {fact_line(f)}" for f in known[:8]]
@@ -464,6 +472,35 @@ def death_fact(args) -> dict[str, Any]:
                               "secret": args.secret}.items() if v}
 
 
+def aim_command(manager: "NPCManager", args) -> None:
+    """`aim`: record what someone is after now, or show it; ValueError if it won't do."""
+    import aims
+    import facts as fact_file
+    from time_manager import parse_duration, parse_time
+    if not args.name:
+        print("\n".join(aims.everyone(manager.json_ops)))
+        return
+    if not args.text:
+        if args.step or args.due or args.due_in:
+            raise ValueError("Say what they want first: gm-npc.sh aim \"<name>\" \"<what they want>\" --step ….")
+        key = manager._npc_key(args.name)
+        if not key:
+            sys.exit(1)
+        aim = aims.current(fact_file.load(manager.json_ops)).get(f"npc:{key}")
+        print("\n".join(aims.lines(manager.json_ops, aim)) if aim else "No aim recorded.")
+        return
+    done = aims.set_aim(manager.json_ops, args.name, args.text, args.step,
+                        due_at=parse_time(args.due) if args.due else None,
+                        due_in=parse_duration(args.due_in) if args.due_in else None, plots=args.plots)
+    step = done["step"]
+    print(f"[SUCCESS] Recorded aim {done['fact']}"
+          + (f"; the step is clock {step['clock']} (due {step['by']}), which brings {step['id']}" if step else ""))
+    if done["dropped"]:
+        print(f"[NOTE] No longer comes: {done['dropped']}")
+    if done["stops"]:
+        print("[NOTE] The step names the character, so time stops for it.")
+
+
 def build_parser():
     from cli_output import Parser
     from stat_block import add_stat_options
@@ -505,6 +542,22 @@ def build_parser():
     p.add_argument('name', help="who")
     p.add_argument('adjectives', nargs='?', help='one or more, comma separated ("fond, exasperated")')
     p.add_argument('--towards', metavar="npc", default='player', help="whom, if not the character")
+    p = sub.add_parser('aim', help="what they are after now, and the next step they take",
+                       description="What they are after now, in their actor's words, and the next step they "
+                                   "take. A fact only they hold; the newest counts. The step is a clock: "
+                                   "it happens off-screen when it is due, unless it names the character "
+                                   "(then time stops for it). A new aim takes a step away that hasn't come "
+                                   "yet. Without the text: show it; without a name: everyone's.",
+                       notes='gm-npc.sh aim "Hessa Tolland" "Hessa wants the copper on record under her crews\' '
+                             'names." --step "Hessa goes round the other crew leads and tells them where to look." '
+                             '--due "2189-06-18 18:00"')
+    p.add_argument('name', nargs='?', help="who")
+    p.add_argument('text', nargs='?', metavar="aim", help="what they want, by name and in the third person")
+    p.add_argument('--step', default='', metavar="what they do", help="what they do about it next; it needs a time")
+    when = p.add_mutually_exclusive_group()
+    when.add_argument('--due', metavar="time", help='when the step comes: "YYYY-MM-DD HH:MM"')
+    when.add_argument('--due-in', dest='due_in', metavar="duration", help="or how long from now (3d, 12h)")
+    p.add_argument('--plot', action='append', dest='plots', metavar="plot", help="a plot it belongs to")
     p = sub.add_parser('stats', help="attributes, skills and wounds: set them, or show them")
     p.add_argument('name', help="who")
     add_stat_options(p)
@@ -629,6 +682,13 @@ def main():
             sys.exit(1)
     elif args.action == 'set':
         if not manager.set_fields(args.name, sheet_mod.fields_from_args(args)):
+            sys.exit(1)
+    elif args.action == 'aim':
+        from game_time import TimeError
+        try:
+            aim_command(manager, args)
+        except (ValueError, TimeError) as error:
+            print(f"[ERROR] {error}", file=sys.stderr)
             sys.exit(1)
     elif args.action == 'stats':
         from stat_block import StatError, not_ready, parse_pairs

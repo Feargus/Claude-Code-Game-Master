@@ -72,6 +72,9 @@ class Trip:
         if takes:
             self.clock.now()                      # a campaign without a game time has no journeys' time
         self.passed: list[str] = []               # the places behind the party
+        scene = self.session._scene() or {}
+        here = str(scene.get("location", "")).lower() == self.start.lower()
+        self.company = list(scene.get("present") or []) if here and not together else []
 
     def _way(self) -> list[ways.Leg]:
         """The legs of the trip; none within a site, for a cut, or from nowhere."""
@@ -209,6 +212,10 @@ class Trip:
         else:
             from consequence_manager import print_fired
             print_fired([c for m in self.clock.moments for c in m["fired"]])
+        if self.session.location().lower() != self.start.lower():
+            import aims
+            for line in aims.parting(self.ops, self.company):
+                print(line)
 
     def _passed_line(self, place: str) -> str:
         """What the GM needs to pass a place in a sentence: what it is like, who has eyes there."""

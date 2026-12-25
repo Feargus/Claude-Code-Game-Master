@@ -57,7 +57,7 @@ class Mind:
 
     def lines(self) -> list[str]:
         parts = [self._self(), self._sides(), self._world(), self._known(), self._street(),
-                 self._feelings(), self._now()]
+                 self._feelings(), self._aim(), self._now()]
         out: list[str] = []
         for part in parts:
             if part:
@@ -153,8 +153,8 @@ class Mind:
         """Every fact they hold, oldest first, under its day."""
         from factions import knows
         from time_manager import derive_date
-        held = [f for f in self.facts if f.get("fact") and not f.get("attitude")
-                and knows(self.id, f.get("holders"), self.npcs)]
+        held = [f for f in self.facts if f.get("fact") and knows(self.id, f.get("holders"), self.npcs)
+                and not (f.get("attitude") or (f.get("aim") and f["holders"][0] == self.id))]
         if not held:
             return []
         lines = ["What you know, oldest first. It is told from outside: you are in it by name."]
@@ -196,6 +196,16 @@ class Mind:
         mine = [f"- towards {self._name(whom)}: {f['fact']}"
                 for (holder, whom), f in current_attitudes(self.facts).items() if holder == self.id]
         return ["What you feel now:", *mine] if mine else []
+
+    def _aim(self) -> list[str]:
+        """What they are after now, and what they mean to do about it (aims.py)."""
+        import aims
+        aim = aims.current(self.facts).get(self.id)
+        if not aim:
+            return []
+        coming = aims.step(self.json_ops, aim)
+        return [f"What you are after now: {aim['fact']}",
+                *([f"What you mean to do about it, by {coming['by']}: {coming['what']}"] if coming else [])]
 
     # ---------- here and now ----------
 

@@ -120,7 +120,7 @@ def test_enter_and_leave_say_who_in_one_line(tithonus):
         cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=60).stdout
     assert run("enter", "Pell Mardi").startswith("[SUCCESS] Pell Mardi is here\n")
     assert run("enter", "Pell Mardi") == "[SUCCESS] Nothing to do: Pell Mardi was here already\n"
-    assert run("leave", "Pell Mardi") == "[SUCCESS] Pell Mardi left\n"
+    assert run("leave", "Pell Mardi").splitlines()[0] == "[SUCCESS] Pell Mardi left"      # then: test_aims.py
     assert run("leave", "Pell Mardi") == "[SUCCESS] Nothing to do: Pell Mardi wasn't in the scene\n"
 
 

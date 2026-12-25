@@ -88,6 +88,10 @@ plots they belong to, so the brief can show each plot with what pushes it and wh
 secret, and recall can suggest where a new fact belongs. A plot ends `completed` or `failed`, and
 the plot that replaces it can name it (`--next`).
 
+People have steps of their own: what someone does about what they are after is a clock with one
+segment, made when a scene with them ends
+([what they are after now](npc-model.md#what-they-are-after-now)).
+
 The agent `plot-weaver` can develop one plot after a reply, while the player reads: from a one-line
 idea it writes the plot, a clock and a consequence that brings it into the story, tied to people
 and places that exist already.

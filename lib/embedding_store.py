@@ -67,8 +67,8 @@ def plot_text(key: str, plot: dict) -> str:
 
 
 def texts(campaign_dir: Path) -> dict[str, str]:
-    """What should have a vector: {key: text}. Facts (attitudes aside: they are
-    adjectives, shown on the cards), places, people, and plots (what they are
+    """What should have a vector: {key: text}. Facts (attitudes and aims aside: they
+    are shown on the cards, and only the newest counts), places, people, and plots (what they are
     after, where they stand, what came of them)."""
     def load(name):
         path = Path(campaign_dir) / name
@@ -76,10 +76,11 @@ def texts(campaign_dir: Path) -> dict[str, str]:
             return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         except ValueError:
             return {}
+    from facts import is_state
     out = {}
     facts = load("facts.json")
     for f in facts if isinstance(facts, list) else []:       # one list (facts.py)
-        if isinstance(f, dict) and f.get("id") and f.get("fact") and not f.get("attitude"):
+        if isinstance(f, dict) and f.get("id") and f.get("fact") and not is_state(f):
             out[f"fact:{f['id']}"] = str(f["fact"])
     for name, loc in (load("locations.json") or {}).items():
         if isinstance(loc, dict):

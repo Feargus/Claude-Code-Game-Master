@@ -65,6 +65,14 @@ An example:
 >
 > (OoC: a lie: there is nobody behind the curtain.)
 
+## When the scene is over
+
+The GM asks what you want now and what you do about it in the days to come. A few plain sentences:
+
+- **One aim,** out of what you have just been through and what you strive for. Most people want something small that they could hold in their hand.
+- **One or two steps** that you can take yourself, each with a time. They need not have anything to do with the player's character: you have a life of your own.
+- If nothing has changed, say that you go on as before.
+
 ## When the GM says how it went
 
 Sometimes two wills clash, and the GM tells you the outcome: what she said has reached you, your lie is seen through, it leaves you cold, you have the better of it. Take it as what has just happened to you, and answer with the words and acts that go with it. When you have lost, lose: you waver, give in, say too much or fall silent. When you have won, the last word is yours. What you said before stays said.

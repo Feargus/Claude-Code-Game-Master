@@ -122,6 +122,9 @@ Everything that happened is on disk already (persist before narrating). What is 
   character brought it about).
 - **Stop where the story is.** If the player stopped mid-action, that is where the next
   time begins: no new events, twists, arrivals or reveals, and no off-screen developments.
+- **The people go on living:** ask the actors of those in the scene, and of the companions, what
+  they want now (`CLAUDE.md` → Actors). `bash tools/gm-npc.sh aim` lists what everyone is after,
+  and who has been through something since.
 - **The place where you stop** is on record as it is now, since the next time starts from its
   description: `bash tools/gm-location.sh describe "<place>" --add "<one detail>"`, or all of it anew.
 - **`/gm cliffhanger`:** the same, but you may close on a real new development: a twist,
@@ -150,7 +153,7 @@ Load `gm-factions` and play a full turn: `gm-faction.sh turn`, with one action f
 
 ### The people
 
-Then propose a few SMALL developments grounded in the plots, clocks, consequences and what drives people. Each development is something that **has happened** off-screen, so it is always a fact. If it also sets something in motion, add a consequence with a real trigger (who or where it waits for), and/or a clock for a time limit. What is only going to happen, with nothing that has happened behind it yet (the Board raises its toll next week), is no development: add it after the tick with `gm-consequence.sh add`, with `--fact` to commit to the fact it will be:
+Then propose a few SMALL developments grounded in the plots, clocks, consequences and what people are after (`bash tools/gm-npc.sh aim`; where it matters, ask someone's actor: "What do you do until then?"). Each development is something that **has happened** off-screen, so it is always a fact. If it also sets something in motion, add a consequence with a real trigger (who or where it waits for), and/or a clock for a time limit. What is only going to happen, with nothing that has happened behind it yet (the Board raises its toll next week), is no development: add it after the tick with `gm-consequence.sh add`, with `--fact` to commit to the fact it will be:
 
 ```bash
 bash tools/gm-session.sh world-tick <<'EOF'

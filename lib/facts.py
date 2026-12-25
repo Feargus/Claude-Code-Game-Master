@@ -48,6 +48,12 @@ def seen_through(version: dict[str, Any], facts: list[dict[str, Any]], who) -> b
     return bool({*who, "public"} & set(truth.get("holders") or []))
 
 
+def is_state(fact: dict[str, Any]) -> bool:
+    """How someone regards another (`attitude`) or what they are after now (`aim`), of which
+    the newest counts: shown with the person, never listed among what is known."""
+    return bool(fact.get("attitude") or fact.get("aim"))
+
+
 def load(json_ops) -> list[dict[str, Any]]:
     """Every fact, oldest first. `json_ops` is a JsonOperations on the campaign's folder."""
     return as_list(json_ops.load_json(FILE, default=[]), str(json_ops.world_state_dir / FILE))
