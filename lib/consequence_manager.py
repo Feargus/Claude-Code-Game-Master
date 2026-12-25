@@ -1030,6 +1030,7 @@ A world rule's effect (--rule-effect), as a rule's result has it, with "of":
 
 Examples:
   gm-consequence.sh add "Dekker's crew leans on Auntie Ro" --trigger-type on_location --match "The Lantern noodle stall"
+  gm-consequence.sh add "The bolts on the tank hatch are new, and the paint around them is still soft" --trigger-type on_location --match "The Dry Quay" --fact
   gm-consequence.sh add "Patrols double on the Mile and the stations check IDs" --trigger-type on_clock --match "Crackdown:2" --offscreen --fact --holders street
   gm-consequence.sh add "The Fork bargains" "someone is alone with the chip"
   gm-consequence.sh add "Word gets out" "the job goes loud" --starts-clock "Vendetta" --clock-segments 3 --clock-on event
