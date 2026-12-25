@@ -19,6 +19,12 @@ def test_a_long_brief_reaches_the_gm_whole():
     assert settings()["bashOutputMaxChars"] >= 100_000
 
 
+def test_the_gm_waits_for_the_actor_it_asks_again():
+    """Claude Code continues an agent in the background: without this the GM's reply would be
+    over before the answer is there (docs/modules/npc-model.md)."""
+    assert settings()["env"] == {"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}
+
+
 def test_settings_have_one_hook():
     s = settings()
     assert list(s["hooks"]) == ["PreToolUse"]

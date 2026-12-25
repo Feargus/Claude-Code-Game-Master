@@ -88,7 +88,8 @@ def test_set_items_party_and_show(world, capsys):
     assert manager.set_party("Tod", False) and "party_member" not in _npcs(camp)["Tod"]["status"]
 
 
-def test_the_brief_plays_people_from_their_sheets(world):
+def test_the_brief_says_who_plays_someone_and_what_others_see_of_them(world):
+    """How they talk and what drives them is for their actor (test_mind.py)."""
     ws, camp = world
     manager = NPCManager(ws)
     manager.create_npc("Tod", "a mechanic", locations=["The Pens"],
@@ -103,8 +104,10 @@ def test_the_brief_plays_people_from_their_sheets(world):
     PlayerManager(ws).item("add", "gear", "pipe")
     brief = SessionManager(ws).get_full_context()
     people = brief[brief.index("--- THE SCENE"):]
-    assert "Tod (a mechanic; Big Five O1 C2 E-1 A1 N0; patient):" in people
-    assert "  look: stooped, oil to the elbows" in people and "  drive: to be left alone" in people
+    assert "Tod (a mechanic; patient):" in people
+    assert "  actor: before Tod says, does or decides anything, ask the agent `actor`: \"You are Tod. " in people
+    assert "  look: stooped, oil to the elbows" in people
+    assert "to be left alone" not in people and "Big Five" not in people and "voice:" not in people
     assert "  gear: wrench" in people and "shiv" not in people          # concealed
     assert "\ngear: pipe\n" in brief[brief.index("--- CHARACTER"):]             # the sheet in full
 
@@ -191,8 +194,9 @@ def test_a_new_npc_comes_without_the_habits_the_lot_decides(world):
     assert _npcs(camp)["Tod"]["personality"] == {"voice": "hoarse", "tells": "stops chewing"}
 
 
-def test_the_card_asks_for_what_the_lot_gave_and_shows_when_each_is_seen(world):
+def test_the_card_asks_for_what_the_lot_gave_and_their_actor_reads_when_each_is_seen(world):
     from lib.cards import Cards
+    from lib.mind import mind
     ws, camp = world
     manager = NPCManager(ws)
 
@@ -209,10 +213,11 @@ def test_the_card_asks_for_what_the_lot_gave_and_shows_when_each_is_seen(world):
     assert f'by lot they also have a tell: bash tools/gm-npc.sh set "{tell}" --tells "..."' in card(tell)
     assert f'no drive yet, what they strive for all their life: bash tools/gm-npc.sh set "{tell}" --drive' in card(tell)
     manager.set_fields(tell, {"drive": "to be feared", "tells": "stops chewing", "mannerisms": "hums"})
-    assert "  drive: to be feared" in card(tell) and "no drive yet" not in card(tell)
-    assert "by lot" not in card(tell)
-    assert "  tells (only when they lie or hide something): stops chewing" in card(tell)
-    assert "  mannerisms (at any time): hums" in card(tell)
+    assert "no drive yet" not in card(tell) and "by lot" not in card(tell)
+    read = mind(manager.json_ops, tell).splitlines()
+    assert "What you strive for all your life: to be feared" in read
+    assert "Tells, only when you lie or hide something: stops chewing" in read
+    assert "Mannerisms, at any time: hums" in read
     manager.set_fields(neither, {"voice": "soft"})
     assert "by lot" not in card(neither)
 

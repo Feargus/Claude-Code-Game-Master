@@ -22,13 +22,14 @@ word, and is filled in when play needs more.
 None of that is on the sheet. What someone knows is the facts they hold, and those their
 factions hold. What they hide is a fact only they hold. How they regard the character is a fact
 too, in adjectives, and the newest one counts. A person's card, printed when they enter the scene
-(`lib/cards.py`), puts it together: how to play them, what they know that the character doesn't,
-what they believe wrongly, and which of the lies they told or have seen through.
+(`lib/cards.py`), puts together what the GM needs: who they are and how they look, what they know
+that the character doesn't, what they believe wrongly, and which of the lies they told or have seen
+through.
 
 ## Their own view
 
-An NPC can be played by an agent of their own, the actor (`.claude/agents/actor.md`), so that nobody
-acts on what only the GM knows. All it gets of the records is `gm-npc.sh mind "<name>"`
+An NPC with a name is played by an agent of their own, the actor (`.claude/agents/actor.md`), so
+that nobody acts on what only the GM knows. All it gets of the records is `gm-npc.sh mind "<name>"`
 (`lib/mind.py`): the sheet, the factions they belong to, the world's own words, every fact they
 hold, what they feel, and the place as anyone in it sees it. What they believe wrongly stands
 there like the rest; a fact about them that they don't know is missing without a sign, and so is
@@ -36,6 +37,11 @@ who else is in the scene, since the character may be hiding there. What they see
 moment the GM tells the actor, who answers with what they say, do and want. A hook
 (`.claude/hooks/actor-reads-one-mind.py`, set in the agent's own file) refuses the actor every other
 command.
+
+One actor stays with its person until the scene ends, so it remembers the conversation. Claude Code
+continues an agent in the background, and the GM's reply would be over before the answer is there;
+`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` in `.claude/settings.json` makes the GM wait. It holds for
+every agent and command in this folder.
 
 ## Where they are
 

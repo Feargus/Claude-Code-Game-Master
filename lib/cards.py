@@ -18,8 +18,10 @@ installed, else by the place, the people present and recency):
     location lines  a location in a site on its own: its description, and its own
                     exits (a laid-out site); after a move within the site, all
                     that is printed
-    NPC card        the sheet: who they are and how to play them; their
-                    attitudes (towards the player first); what they know that
+    NPC card        who they are and how they look; that their actor plays them
+                    (.claude/agents/actor.md), who reads how they talk and what
+                    drives them (mind.py); their attitudes (towards the player
+                    first); what they know that
                     the player doesn't; what they believe that is wrong or only
                     part of the truth, and what of that kind they know better (a lie
                     of their own); what is true about them that they don't
@@ -300,29 +302,22 @@ class Cards:
         return [f"  member of: {'; '.join(parts)}"] if parts else []
 
     def _person(self, name: str, npc: dict[str, Any]) -> list[str]:
-        """The sheet: who they are and how to play them. Only fields that are filled in."""
+        """What the GM needs of the sheet: who they are, how to have them played, how they
+        look, what they still lack, what they carry. How they talk, their habits and what
+        drives them is for their actor (mind.py). Only fields that are filled in."""
         identity = npc.get("identity") or {}
         personality = npc.get("personality") or {}
         status = npc.get("status") or {}
         who = identity.get("role") or identity.get("background") or ""
-        head = [x for x in (who,
-                            f"Big Five {personality['big_five']}" if personality.get("big_five") else "",
-                            personality.get("demeanor")) if x]
-        lines = [f"{name}" + (f" ({'; '.join(head)})" if head else "") + ":"]
+        head = [x for x in (who, personality.get("demeanor")) if x]
+        lines = [f"{name}" + (f" ({'; '.join(head)})" if head else "") + ":",
+                 f"  actor: before {name} says, does or decides anything, ask the agent `actor`: "
+                 f"\"You are {name}. <the moment, as they see and hear it.> What do you do?\""]
         look = sheet_mod.look_line(npc)
         if look:
             lines.append(f"  look: {look}")
-        for label, value in (("voice", personality.get("voice")),
-                             ("mannerisms (at any time)", personality.get("mannerisms")),
-                             ("tells (only when they lie or hide something)", personality.get("tells")),
-                             ("drive", personality.get("drive")),
-                             ("fears", personality.get("fears"))):
-            if value:
-                lines.append(f"  {label}: {value}")
-        for label, value in (("values", personality.get("values")),
-                             ("affiliation", identity.get("affiliation"))):
-            if value:
-                lines.append(f"  {label}: {value}")
+        if identity.get("affiliation"):
+            lines.append(f"  affiliation: {identity['affiliation']}")
         lines += [f"  {line}" for line in sheet_mod.to_give(name, npc)]
         visible = sheet_mod.visible_items(npc)
         if visible:

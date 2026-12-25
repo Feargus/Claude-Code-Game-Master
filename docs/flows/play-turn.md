@@ -2,23 +2,29 @@
 
 *Not rewritten yet: some details may be out of date (the code decides).*
 
-**CONTEXT → DECIDE → EXECUTE → PERSIST → NARRATE.** The order is the product. Everything
-the harness adds over "a model pretending to be a GM" lives in the first and fourth steps.
+**INTENTIONS → RESULT → RECORD → SCENE.** The order is the product: who wants what, what comes of
+it, what is written down, and only then the story.
 
 ## The loop, concretely
 
-1. **CONTEXT** — the session brief (`gm-session.sh context`) at the start, then the cards
-   that come with the commands that change the scene; see
-   [scene context](../modules/scene-context.md).
-2. **DECIDE** — route on what the player said. The table in `CLAUDE.md` maps phrasing to a
-   Skill; the Skill is loaded on demand rather than living in the always-on core. See
-   [lean core and skill routing](../conventions/lean-core-and-skill-routing.md).
-3. **EXECUTE** — resolve through the repo's rules and the world's own, never a hardcoded rule set.
-   Dice only ever come from `lib/dice.py`, one roll per command, never inlined.
-4. **PERSIST** — write every state change *before* narrating. See
+What the GM goes by is the session brief (`gm-session.sh context`) at the start, then the cards that
+come with the commands that change the scene; see [scene context](../modules/scene-context.md).
+
+1. **INTENTIONS** — the player says what the character says, does and wants. Every person with a
+   name who has a reason to act now is asked the same, through an agent of their own, the actor, who
+   knows only what that person knows ([their own view](../modules/npc-model.md#their-own-view)). The
+   GM plays everyone else.
+2. **RESULT** — what nothing stands against happens. Where two intentions collide, the dice decide:
+   the table in `CLAUDE.md` names the skill with the rules for it, loaded on demand
+   ([lean core and skill routing](../conventions/lean-core-and-skill-routing.md)). Dice only ever
+   come from `lib/dice.py`, one roll per command, never inlined. What both sides said stays said, and
+   whoever wins has the last word: the actor is told how it went and answers with the words that
+   show it.
+3. **RECORD** — write every state change *before* narrating. See
    [persist before narrate](../conventions/persist-before-narrate.md).
-5. **NARRATE** — prose length matched to the beat; the narration stops where the player could
-   act, with no menu of options and no closing question.
+4. **SCENE** — one scene around what everyone said and did. The GM may polish a line and shift the
+   order, but adds nothing that says more than they said. The length matches the beat; the narration
+   stops where the player could act, with no menu of options and no closing question.
 
 When the beat needs a face or place that is not in the journal yet,
 `gm-npc.sh create` or `gm-location.sh add` (in a campaign from a book, search it

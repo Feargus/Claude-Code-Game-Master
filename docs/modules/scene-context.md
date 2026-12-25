@@ -32,7 +32,9 @@ are the spine: what matters is what belongs to a plot. `Brief.SECTIONS`, in orde
 - **YOUR WORLD'S RULES**, never cut.
 - **NARRATIVE VOICE**: the narration's person and tense, the style, the world's own words
   (the glossary's terms) and three sample passages, a prose target, not lore.
-- **THE SCENE**: the place's card and a card for each person present. Each list on a card
+- **THE SCENE**: the place's card and a card for each person present: who they are and how they
+  look, and that their [actor](npc-model.md#their-own-view) plays them, who alone reads how they
+  talk and what drives them. Each list on a card
   shows the facts that fit the scene best (`recall.SceneRanker`): by meaning, the query being
   the average of the place's, its last facts' and its plots' vectors (no model is loaded); the
   place and the people present add bonuses. The place card lists what the character knows that

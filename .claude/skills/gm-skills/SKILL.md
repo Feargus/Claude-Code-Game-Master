@@ -157,6 +157,7 @@ The script prints one line, such as `quality: 7`. Quality 0 or more means the **
 | Deception | Insight | Hide truth |
 | Insight | Deception | Read what they hide |
 
+- **Their actor first** (`CLAUDE.md` → Actors): roll only when their answer stands against the player. Then tell the actor how it went, and let it say the words that show it.
 - **Modifiers for the player:** the person's attitude (first on their card), +2 friendly, −2 hostile; a lie that is mostly true +2, an outrageous one −2; an unreasonable request −5.
 - **No roll:** public information, commerce at listed prices, casual talk, giving things freely, reading what someone shows openly.
 
