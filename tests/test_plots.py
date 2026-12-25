@@ -180,6 +180,41 @@ def test_an_owners_plot_with_nothing_to_move_it_says_so(world):
     assert "[NOTE] Nothing moves" not in add("The Rot", "--goal", "find what spreads the rot")
 
 
+def test_an_ending_names_what_still_waits_in_the_plot(world):
+    """Its clocks with the signs on their way and what they bring, the consequences that wait for
+    something else, and what fired and isn't resolved; none of another plot's. `show` lists the same."""
+    import os
+    import subprocess
+    root = Path(__file__).resolve().parent.parent
+    pm, clocks, cm = PlotManager(world), ThreatClockManager(world), ConsequenceManager(world)
+    pm.add("The Descent", "get the crew up the stairs")
+    pm.add("Lamp Oil", "find lamp oil")
+    clocks.add_clock("Collapse", 3, advance_on="event", consequence="The stairwell falls", plots=["The Descent"])
+    sign = cm.add_consequence("The stairs creak", trigger_type="on_clock", match="Collapse:2", plots=["The Descent"])
+    dusk = cm.add_consequence("The lamps go out", trigger_type="on_time", match="dusk", plots=["The Descent"])
+    cm.add_consequence("The oil seller packs up", trigger_type="on_time", match="dusk", plots=["Lamp Oil"])
+    played = cm.add_consequence("Pell shouts", "someone falls", plots=["The Descent"])
+    cm.fire(played, reason="someone fell")
+
+    def plot(*words):
+        return subprocess.run(["bash", str(root / "tools/gm-plot.sh"), *words], capture_output=True, text=True,
+                              check=True, env=dict(os.environ, GM_WORLD_STATE_BASE=str(world))).stdout
+    falls = next(c["id"] for c in _load(world, "consequences.json")["active"]
+                 if c["consequence"] == "The stairwell falls")
+    waiting = ["  clock Collapse at 0/3",
+               f"    At 2/3 ({sign}): The stairs creak.",
+               f"    When full ({falls}): The stairwell falls.",
+               f"  {dusk} waits for: it is dusk (19:00–20:59)",
+               "    Then: The lamps go out.",
+               f"  {played} fired and isn't resolved: Pell shouts."]
+    shown = plot("show", "The Descent")
+    assert "\n".join(["still waiting:", *waiting]) in shown
+    out = plot("complete", "The Descent", "All of them are up.").splitlines()
+    assert out[2].startswith("[CHECK] Still waiting in it") and out[3:9] == waiting
+    assert "gm-consequence.sh edit <id>" in out[9] and "gm-consequence.sh resolve <id>" in out[10]
+    assert 'gm-clock.sh remove "<clock>"' in out[10] and len(out) == 11
+
+
 def test_stands_shows_the_goal_and_an_ending_the_achievement(world):
     """Where a plot stands is written beside its goal, so a goal reached or lost
     ends the plot; an ending names the award, if the character brought it about."""

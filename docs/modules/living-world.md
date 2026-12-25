@@ -86,7 +86,9 @@ A plot is someone's goal with progress, or the problem the story turns on (`gm-p
 it, and `gm-plot.sh add --owner` says so when nothing does. Facts, clocks and consequences name the
 plots they belong to, so the brief can show each plot with what pushes it and what is still
 secret, and recall can suggest where a new fact belongs. A plot ends `completed` or `failed`, and
-the plot that replaces it can name it (`--next`).
+the plot that replaces it can name it (`--next`). The command that ends it lists what still waits
+in it (`PlotManager.waiting`, as `gm-plot.sh show` does), and the GM decides for each whether it
+still comes. What is left waiting goes on, and the brief shows it as in no plot.
 
 People have steps of their own: what someone does about what they are after is a clock with one
 segment, made when a scene with them ends

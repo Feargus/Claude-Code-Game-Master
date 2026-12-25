@@ -14,28 +14,8 @@ import facts as fact_file
 from consequence_manager import fact_trigger, sentence, then_line
 from entity_manager import is_party_member
 from note_manager import fact_text
-from threat_clocks import ThreatClockManager
+from threat_clocks import clock_lines
 
-
-def _clock_lines(clocks: dict, store: dict) -> list[str]:
-    """Clocks, most urgent first: how far and when due, and what happens when one
-    fills: the consequences waiting on its last segment (`store`, consequences.json).
-    What a clock is about is its plot's; a full one has fired already, and once that
-    has played out it is left out."""
-    from threat_clocks import outcomes, played_out
-    full_at, over = outcomes(store, clocks), played_out(store, clocks)
-    lines = []
-    for name, c in ThreatClockManager.by_urgency(clocks):
-        if name in over:
-            continue
-        cur, mx = int(c.get('current', 0)), int(c.get('max', 1))
-        if cur >= mx:
-            lines.append(f"  clock {name} at {cur}/{mx}: full")
-            continue
-        lines.append(f"  clock {name} at {cur}/{mx}{ThreatClockManager.due_text(c)}")
-        for outcome in full_at.get(name, []):
-            lines.append(f"    When full ({outcome['id']}): {sentence(outcome['consequence'])}")
-    return lines
 
 class Brief:
     """The brief for one campaign, built from a SessionManager's view of it."""
@@ -191,8 +171,8 @@ class Brief:
         clocks = {n: c for n, c in (self.json_ops.load_json("threat-clocks.json") or {}).items()
                   if isinstance(c, dict) and belongs(c.get("plots") or [])}
         steps = self._steps(clocks) if unplotted else {}
-        lines += _clock_lines({n: c for n, c in clocks.items() if n not in steps},
-                              self.json_ops.load_json("consequences.json") or {})
+        lines += clock_lines({n: c for n, c in clocks.items() if n not in steps},
+                             self.json_ops.load_json("consequences.json") or {})
         if steps:
             lines.append(f"  people's next steps (gm-npc.sh aim): {'; '.join(steps.values())}")
         # Only those a recorded fact triggers, which the GM must recognise: the

@@ -99,18 +99,6 @@ def plot_name(json_ops, key: str, plot: dict[str, Any], status: bool = False) ->
     return f"{key} ({', '.join(parts)})"
 
 
-def moved_by(json_ops, key: str) -> list[str]:
-    """What will move a plot by itself: its clocks and waiting consequences, by name
-    or id (an owner's goal goes nowhere without one)."""
-    clocks = json_ops.load_json("threat-clocks.json") or {}
-    store = json_ops.load_json("consequences.json") or {}
-    found = [f"clock {n}" for n, c in clocks.items()
-             if isinstance(c, dict) and key in (c.get("plots") or [])]
-    found += [f"consequence {c.get('id')}" for c in store.get("active", [])
-              if isinstance(c, dict) and key in (c.get("plots") or []) and not c.get("fired")]
-    return found
-
-
 def resolve_plots(json_ops, raws) -> tuple[list[str], list[str]]:
     """(plot keys, errors) for names given on a command line; duplicates collapse."""
     import difflib
@@ -146,6 +134,16 @@ def goal_check(key: str, goal: str) -> str:
 
 ACHIEVEMENT = ("[CHECK] If the character brought this about, it is an achievement: bash tools/"
                "gm-player.sh award --size large --reason \"<what>\"")
+
+
+def loose_ends(waiting: list[str]) -> list[str]:
+    """After a plot's end: what still waits in it (`waiting`, its lines), with what to do
+    about each; [] when nothing does."""
+    return ["[CHECK] Still waiting in it: does each still come, now that the plot has ended? If so, leave it.",
+            *waiting,
+            "  If it comes another way: bash tools/gm-consequence.sh edit <id> \"<what happens>\"",
+            "  If nothing brings it about any more, or it has played out: bash tools/gm-consequence.sh "
+            "resolve <id>, or the whole clock: bash tools/gm-clock.sh remove \"<clock>\""] if waiting else []
 
 
 def plot_order(json_ops, plots: dict[str, Any] | None = None) -> list[str]:
@@ -387,8 +385,29 @@ class PlotManager(EntityManager):
         text = p.get("stands") or p.get("goal", "")
         return f"{plot_name(self.json_ops, key, p)}: {text}"
 
+    def _clocks(self, key: str) -> dict[str, Any]:
+        return {n: c for n, c in (self.json_ops.load_json("threat-clocks.json") or {}).items()
+                if key in (c.get("plots") or [])}
+
+    def waiting(self, key: str) -> list[str]:
+        """What still waits in a plot, in lines: its clocks with what they bring on their
+        segments, the other consequences with what each waits for, and those that fired and
+        aren't resolved. The plot check goes through them."""
+        from consequence_manager import sentence, then_line, when_words
+        from threat_clocks import clock_lines, clock_of
+        store, clocks = self.json_ops.load_json("consequences.json") or {}, self._clocks(key)
+        lines, under = clock_lines(clocks, store, signs=True), {name.lower() for name in clocks}
+        for c in store.get("active", []):
+            if key not in (c.get("plots") or []):
+                continue
+            if c.get("fired"):
+                lines.append(f"  {c['id']} fired and isn't resolved: {sentence(c['consequence'])}")
+            elif any(clock_of(t)[0].lower() not in under for t in c["triggers"]):
+                lines += [f"  {c['id']} waits for: {when_words(c, self.json_ops)}", then_line(c)]
+        return lines
+
     def show(self, raw_key: str) -> str:
-        """The plot in full, with its clocks, consequences and facts."""
+        """The plot in full, with what waits in it and its facts."""
         from note_manager import fact_line
         key = self.key(raw_key)
         p = self.plots()[key]
@@ -397,18 +416,11 @@ class PlotManager(EntityManager):
         for field in ("stands", "involves", "because", "follows", "outcome"):
             if value := p.get(field):
                 lines.append(f"{field}: {', '.join(value) if isinstance(value, list) else value}")
-        clocks = {n: c for n, c in (self.json_ops.load_json("threat-clocks.json") or {}).items()
-                  if key in (c.get("plots") or [])}
+        if waiting := self.waiting(key):
+            lines += ["still waiting:", *waiting]
         from threat_clocks import played_out
-        store = self.json_ops.load_json("consequences.json") or {}
-        over = played_out(store, clocks)
-        lines += [f"clock {name}: {c.get('current', 0)}/{c.get('max', 1)}"
-                  for name, c in clocks.items() if name not in over]
-        if over:
+        if over := played_out(self.json_ops.load_json("consequences.json"), self._clocks(key)):
             lines.append(f"+{len(over)} clock{'s' if len(over) > 1 else ''} played out")
-        for c in store.get("active", []):
-            if key in (c.get("plots") or []):
-                lines.append(f"consequence {c.get('id')}: {c.get('consequence', '')}")
         facts = [f for f in fact_file.newest_first(fact_file.load(self.json_ops))
                  if key in (f.get("plots") or [])]
         if facts:
@@ -487,7 +499,7 @@ def main() -> int:
             if args.kind == "antagonist":
                 from antagonist import next_step
                 print("\n".join(next_step(m.json_ops)))
-            elif args.owner and not moved_by(m.json_ops, key):
+            elif args.owner:
                 print(f"[NOTE] Nothing moves {key} yet: give it a clock, bash tools/gm-clock.sh "
                       f"add \"<short name>\" 4 --text \"<what it is about>\" --consequence "
                       f"\"<what happens when it fills>\" --plot \"{key}\", with --on event for a "
@@ -509,7 +521,7 @@ def main() -> int:
                         args.outcome, args.next)
             print(f"[SUCCESS] {key} {args.action}d" if args.action == "complete"
                   else f"[SUCCESS] {key} failed")
-            print(ACHIEVEMENT)
+            print("\n".join([ACHIEVEMENT, *loose_ends(m.waiting(key))]))
         elif args.action == "show":
             print(m.show(args.key))
         else:

@@ -205,7 +205,7 @@ def test_a_clock_that_has_played_out_is_only_counted(tithonus):
     assert "Raid:" not in listed and "Siege: [●] 1/1 (on event)  full" in listed and "Retreat:" in listed
     assert "+1 played out (gm-clock.sh list --all)" in listed and "Raid:" in run("gm-clock.sh", "list", "--all")
     plot = run("gm-plot.sh", "show", "Guard Post")
-    assert "clock Raid" not in plot and "clock Siege: 1/1" in plot and "+1 clock played out" in plot
+    assert "clock Raid" not in plot and "clock Siege at 1/1: full" in plot and "+1 clock played out" in plot
 
 
 def test_adding_a_clock_twice_is_refused_and_keeps_its_progress(tithonus):

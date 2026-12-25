@@ -41,10 +41,10 @@ def clock_of(trigger) -> tuple[str, int | None]:
     return (name, int(segment)) if segment.isdigit() and name else (rest, None)
 
 
-def outcomes(store, clocks) -> dict[str, list[dict[str, Any]]]:
-    """{clock name: the consequences still waiting on its last segment}: what each
-    clock brings when it is full."""
-    out: dict[str, list[dict[str, Any]]] = {}
+def waiting_on(store, clocks) -> dict[str, list[tuple[int, dict[str, Any]]]]:
+    """{clock name: (segment, consequence) for each one still waiting on it, in the order of
+    the segments}: the signs on its way, and on the last segment what it brings."""
+    out: dict[str, list[tuple[int, dict[str, Any]]]] = {}
     lower = {str(k).lower(): k for k in (clocks or {})}
     for c in (store or {}).get("active", []) if isinstance(store, dict) else []:
         if not isinstance(c, dict) or c.get("fired"):
@@ -52,10 +52,17 @@ def outcomes(store, clocks) -> dict[str, list[dict[str, Any]]]:
         for t in c.get("triggers") or []:
             name, segment = clock_of(t)
             key = lower.get(name.lower())
-            if key is not None and segment == int(clocks[key].get("max", 1)):
-                out.setdefault(key, []).append(c)
-                break
-    return out
+            if key is not None and segment is not None:
+                out.setdefault(key, []).append((segment, c))
+    return {key: sorted(waiting, key=lambda pair: pair[0]) for key, waiting in out.items()}
+
+
+def outcomes(store, clocks) -> dict[str, list[dict[str, Any]]]:
+    """{clock name: the consequences still waiting on its last segment}: what each
+    clock brings when it is full."""
+    full = {key: [c for segment, c in waiting if segment == int(clocks[key].get("max", 1))]
+            for key, waiting in waiting_on(store, clocks).items()}
+    return {key: waiting for key, waiting in full.items() if waiting}
 
 
 def due_times(json_ops) -> list[datetime]:
@@ -75,6 +82,29 @@ def played_out(store, clocks) -> set[str]:
                  for section in ("active", "resolved")}
     return {name for name in waited_on["resolved"] - waited_on["active"] - {None}
             if clocks[name].get("current", 0) >= clocks[name].get("max", 1)}
+
+
+def clock_lines(clocks, store, signs: bool = False) -> list[str]:
+    """Clocks, most urgent first: how far and when due, and what happens when one
+    fills: the consequences waiting on its last segment (`store`, consequences.json);
+    with `signs`, also what waits on the segments before it. What a clock is about is
+    its plot's; a full one has fired already, and once that has played out it is left out."""
+    from consequence_manager import sentence
+    waiting, over = waiting_on(store, clocks), played_out(store, clocks)
+    lines = []
+    for name, c in ThreatClockManager.by_urgency(clocks):
+        if name in over:
+            continue
+        cur, mx = int(c.get("current", 0)), int(c.get("max", 1))
+        if cur >= mx:
+            lines.append(f"  clock {name} at {cur}/{mx}: full")
+            continue
+        lines.append(f"  clock {name} at {cur}/{mx}{ThreatClockManager.due_text(c)}")
+        for segment, brings in waiting.get(name, []):
+            if segment == mx or signs:
+                when = "When full" if segment == mx else f"At {segment}/{mx}"
+                lines.append(f"    {when} ({brings['id']}): {sentence(brings['consequence'])}")
+    return lines
 
 
 def check_name(raw) -> str:
