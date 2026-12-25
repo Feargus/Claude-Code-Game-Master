@@ -407,7 +407,7 @@ def add_command(sub) -> None:
           "involves": ["<a person, place or faction on record>"]}},
  "developments": [
    {{"fact": "<the premise, or a secret>", "holders": ["<who knows it>"]}},
-   {{"fact": "<what the antagonist is doing>", "holders": ["npc:Dekker"],
+   {{"fact": "<what the opponent is doing>", "holders": ["npc:Dekker"],
     "clock": {{"name": "Eviction", "text": "<their aim>", "segments": 4, "due_in": "3d",
               "consequence": "<what happens when it is full>"}}}}]}}
 EOF

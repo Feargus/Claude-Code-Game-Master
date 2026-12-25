@@ -299,6 +299,7 @@ def print_moments(manager: "TimeManager") -> None:
     to play now are printed in full, each under its time; the rest is the timeline,
     identical lines grouped with their times (time_stops.py); then the consequences
     that fired earlier and still aren't resolved."""
+    import antagonist
     import time_stops
     import world_rules
     from consequence_manager import print_fired
@@ -325,7 +326,8 @@ def print_moments(manager: "TimeManager") -> None:
             print("\n".join(world_rules.report_lines(manager.json_ops, report)))
         print_fired(m["fired"])
     owed = (time_stops.owed_lines(manager.json_ops, manager.moments, manager.journey)
-            + time_stops.still_owed_lines(manager.json_ops, manager.owed_before))
+            + time_stops.still_owed_lines(manager.json_ops, manager.owed_before)
+            + antagonist.next_step(manager.json_ops))
     if owed:
         print("\n" + "\n".join(owed))
     from consequence_manager import unresolved_lines

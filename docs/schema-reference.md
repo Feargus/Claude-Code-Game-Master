@@ -359,7 +359,8 @@ changes (`lib/plot_manager.py`, whose docstring is the reference).
 - `owner` (optional): `player`, `npc:<key>` or `faction:<id>`.
 - `kind`: one of `PLOT_KINDS`; `status`: open, completed or failed.
 - `stands`, `stands_at`: where it stands now, one line, and the game time it was written.
-- `involves`: the people, places and factions it involves; `follows`: the plot it replaces.
+- `involves`: the people, places and factions it involves; `follows`: the plot it replaces;
+  `because` (the antagonist's plot only): the id of the fact its owner holds it for.
 - `outcome`: what came of it, written when it ends (`gm-plot.sh complete|fail`).
 - Its facts, clocks and consequences point at it (their `plots`); recall compares a plot by
   its goal, where it stands and its outcome (`embedding_store.plot_text`).

@@ -12,6 +12,7 @@ clock's. A plot holds:
     stands        where it stands now, one line, replaced by each update
     stands_at     the game time of that update
     involves      ids of the people, places and factions it involves (npc:, location:, faction:)
+    because       the antagonist's plot only: the id of the fact they hold it for (antagonist.py)
     follows       the plot this one replaces, if any (goals get replaced)
     outcome       what came of it, written when it ends
     game_time, created   when it began, in the game and in real time
@@ -44,7 +45,8 @@ MAX_KEY_CHARS = 30
 # last tie-breaker). Add a kind here, where it belongs; nowhere else lists them.
 PLOT_KINDS = {
     "main": "the campaign's starting hook and what follows from it",
-    "antagonist": "someone interfering with the character, or out for blood",
+    "antagonist": "the one person who works against the character on their own account "
+                  "(never more than one; needs --because)",
     "mystery": "an open question the story turns on",
     "conspiracy": "people working together in secret towards something",
     "side": "something someone the character knows asked of them: a small story of its own",
@@ -255,20 +257,36 @@ class PlotManager(EntityManager):
                 close.append(other)
         return close
 
-    # ---------- making and changing ----------
-
-    def add(self, raw_key: str, goal: str, owner: str = "",
-            kind: str = "main", involves=(), follows: str = "", stands: str = "",
-            another: bool = False) -> str:
-        """A new plot. Returns its key; raises PlotError."""
+    def _new_key(self, raw_key: str, another: bool) -> str:
+        """A name for a new plot that no other one has, nor a close one unless `another`."""
         key = check_key(raw_key)
-        plots = self.plots()
-        if find_plot(plots, key):
-            raise PlotError(f"There is a plot '{find_plot(plots, key)}' already.")
+        if taken := find_plot(self.plots(), key):
+            raise PlotError(f"There is a plot '{taken}' already.")
         close = [] if another else self._close(key)
         if close:
             raise PlotError(f"'{key}' is close to the plot {', '.join(close)}: one plot under "
                             f"two names splits its story. If it really is another plot, add --another.")
+        return key
+
+    def _reason(self, kind: str, owner: str, because: str) -> dict[str, str]:
+        """{"because": fact id} for the antagonist's plot, checked (antagonist.py); {} for others."""
+        if kind != "antagonist":
+            if because:
+                raise PlotError("--because is the antagonist's reason: --kind antagonist.")
+            return {}
+        import antagonist
+        try:
+            return {"because": antagonist.check(self.json_ops, owner, because)}
+        except ValueError as error:
+            raise PlotError(str(error)) from None
+
+    # ---------- making and changing ----------
+
+    def add(self, raw_key: str, goal: str, owner: str = "",
+            kind: str = "main", involves=(), follows: str = "", stands: str = "",
+            another: bool = False, because: str = "") -> str:
+        """A new plot. Returns its key; raises PlotError."""
+        key, plots = self._new_key(raw_key, another), self.plots()
         if kind not in PLOT_KINDS:
             raise PlotError(f"A plot's kind is one of {', '.join(PLOT_KINDS)}, not '{kind}'.")
         if not str(goal or "").strip():
@@ -278,6 +296,7 @@ class PlotManager(EntityManager):
                "status": "open", "involves": self._ids(involves, INVOLVED)}
         if owner:
             row["owner"] = self._ids([owner], OWNERS)[0]
+        row.update(self._reason(kind, row.get("owner", ""), because))
         if follows:
             row["follows"] = self.key(follows)
         now = stored_time(self.json_ops)
@@ -290,6 +309,9 @@ class PlotManager(EntityManager):
         row["created"] = self.get_timestamp()
         plots[key] = row
         self._save(plots)
+        if row.get("because"):
+            from note_manager import NoteManager
+            NoteManager(self.base_dir).set_plots(row["because"], add=[key])
         return key
 
     def set_stands(self, raw_key: str, stands: str) -> tuple[str, str]:
@@ -372,14 +394,9 @@ class PlotManager(EntityManager):
         p = self.plots()[key]
         lines = [f"=== {plot_name(self.json_ops, key, p, status=True)} ===",
                  f"goal: {p.get('goal', '')}"]
-        if p.get("stands"):
-            lines.append(f"stands: {p['stands']}")
-        if p.get("involves"):
-            lines.append(f"involves: {', '.join(p['involves'])}")
-        if p.get("follows"):
-            lines.append(f"follows: {p['follows']}")
-        if p.get("outcome"):
-            lines.append(f"outcome: {p['outcome']}")
+        for field in ("stands", "involves", "because", "follows", "outcome"):
+            if value := p.get(field):
+                lines.append(f"{field}: {', '.join(value) if isinstance(value, list) else value}")
         clocks = {n: c for n, c in (self.json_ops.load_json("threat-clocks.json") or {}).items()
                   if key in (c.get("plots") or [])}
         from threat_clocks import played_out
@@ -432,6 +449,9 @@ def build_parser():
     p.add_argument("--stands", metavar="text", default="", help="where it stands at the start")
     p.add_argument("--follows", metavar="plot", default="", help="the plot this one replaces")
     p.add_argument("--another", action="store_true", help="another plot, though the name is close")
+    p.add_argument("--because", metavar="fact id", default="",
+                   help="the antagonist's reason: a recorded fact about the character that they hold, how "
+                        "the character wronged them or why the two can't both have their way")
     p = sub.add_parser("stands", help="where a plot stands now: its one sentence")
     p.add_argument("key", metavar="plot", help="its name")
     p.add_argument("stands", metavar="text", help="where it stands")
@@ -462,9 +482,12 @@ def main() -> int:
         m = PlotManager()
         if args.action == "add":
             key = m.add(args.key, args.goal, args.owner, args.kind,
-                        args.involves, args.follows, args.stands, args.another)
+                        args.involves, args.follows, args.stands, args.another, args.because)
             print(f"[SUCCESS] Plot {key} ({args.kind})")
-            if args.owner and not moved_by(m.json_ops, key):
+            if args.kind == "antagonist":
+                from antagonist import next_step
+                print("\n".join(next_step(m.json_ops)))
+            elif args.owner and not moved_by(m.json_ops, key):
                 print(f"[NOTE] Nothing moves {key} yet: give it a clock, bash tools/gm-clock.sh "
                       f"add \"<short name>\" 4 --text \"<what it is about>\" --consequence "
                       f"\"<what happens when it fills>\" --plot \"{key}\", with --on event for a "

@@ -210,7 +210,7 @@ made concrete; it involves the character specifically. Its `hook` is the
 problem that will not wait and becomes its first beat; its `involves` names people and
 places that are records: made by this opening, or already there.
 
-**Give the story a spine — the antagonist's clock.** A stage without a countdown is
+**Give the story a spine — the opponent's clock.** A stage without a countdown is
 inert. At least one development carries a threat clock whose aim completes off-screen
 whether or not the player engages — the book's looming danger (Yara's sorcery, the
 caravan fleeing the city, the cult's ritual). It is due when the aim would complete if
@@ -235,8 +235,8 @@ bash tools/gm-session.sh opening <<'EOF'
            "involves": ["<people and places it involves; each a record already, sketches too>"]},
   "developments": [
     {"fact": "<what is true here that the book establishes>", "holders": ["<who knows it>"]},
-    {"fact": "<what the antagonist is doing>", "holders": [],
-     "clock": {"name": "<short name, one to three words>", "text": "<the antagonist's aim>",
+    {"fact": "<what the opponent is doing>", "holders": [],
+     "clock": {"name": "<short name, one to three words>", "text": "<the opponent's aim>",
                "segments": 4, "due_in": "<3d>",
                "consequence": "<what happens in the world when it fills>"}}]
 }

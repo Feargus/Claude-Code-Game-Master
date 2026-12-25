@@ -53,6 +53,12 @@ from the GM's. The step they take is a [clock](living-world.md): it falls due of
 decides what comes of it as of any other intention; time stops for it only if it names the
 character. The next time they appear, their actor reads the aim as their own.
 
+One person may become **the antagonist** (`lib/antagonist.py`): someone the character wronged, or who
+can't have their way beside the character, and who works against them from then on. They own an open
+plot of the kind `antagonist`, there is never more than one, and `gm-plot.sh add` asks for the
+recorded fact they hold it for. They are asked for the next step whenever one has played out, not
+only when a scene with them ends. Usually it is their own actor who says that it has come to that.
+
 ## Where they are
 
 `places.usual` says where someone is usually found. Whether they are *here* is decided only by the

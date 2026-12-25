@@ -198,14 +198,16 @@ class Mind:
         return ["What you feel now:", *mine] if mine else []
 
     def _aim(self) -> list[str]:
-        """What they are after now, and what they mean to do about it (aims.py)."""
+        """What they are after now, and what they mean to do about it (aims.py); first, for
+        the antagonist, whom they work against and why (antagonist.py)."""
         import aims
-        aim = aims.current(self.facts).get(self.id)
-        if not aim:
-            return []
-        coming = aims.step(self.json_ops, aim)
-        return [f"What you are after now: {aim['fact']}",
-                *([f"What you mean to do about it, by {coming['by']}: {coming['what']}"] if coming else [])]
+        import antagonist
+        lines = antagonist.view(self.json_ops, self.key, self.player)
+        if aim := aims.current(self.facts).get(self.id):
+            lines.append(f"What you are after now: {aim['fact']}")
+            if coming := aims.step(self.json_ops, aim):
+                lines.append(f"What you mean to do about it, by {coming['by']}: {coming['what']}")
+        return lines
 
     # ---------- here and now ----------
 

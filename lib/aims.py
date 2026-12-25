@@ -98,6 +98,9 @@ def set_aim(ops, who: str, text: str, what: str = "", due_at=None,
     keys, errors = resolve_plots(ops, plots)
     if errors:
         raise ValueError(" ".join(errors))
+    import antagonist
+    if (against := antagonist.find(ops)) and against[1] == key and against[0] not in keys:
+        keys.append(against[0])                 # what the antagonist does belongs to their plot
     dropped = drop_step(ops, cid)
     stops = "player" in ids.mentioned(what)
     clock = _start(_base(ops), key, sheet, text, what, keys, not stops,

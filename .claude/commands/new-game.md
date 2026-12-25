@@ -258,14 +258,14 @@ play.
      people and places on the horizon that get no record yet;
    - **the premise and the secrets** as facts with who knows them (`holders`; none
      for a secret nobody knows yet), e.g. "Auntie Ro hid the sleeve", held by Ro;
-   - **the story's spine: the antagonist's clock.** A stage without a countdown is
+   - **the story's spine: the opponent's clock,** of whoever stands behind the main plot. A stage without a countdown is
      inert. At least one threat clock whose aim completes off-screen whether or not
      the player engages, due when it would come to a head if nobody interferes
      (`3d`, `2w`). One clock, not a doom gazetteer;
    - **the start time** (`YYYY-MM-DD HH:MM`).
 
    Every development is a fact: something true or done by the start (the premise, a
-   secret, the antagonist's plan). Never write what is still to come as a fact. A sign
+   secret, the opponent's plan). Never write what is still to come as a fact. A sign
    on the way (what the character may notice when the clock reaches 2) is a consequence,
    added right after the opening, once its clock exists: `bash tools/gm-consequence.sh
    add "<the sign, as the fact it will be>" --trigger-type on_clock --match "<clock>:2"
@@ -294,8 +294,8 @@ bash tools/gm-session.sh opening <<'EOF'
            "involves": ["<people and places it involves; each a record already, sketches too>"]},
   "developments": [
     {"fact": "<the premise, or a secret>", "holders": ["<who knows it>"]},
-    {"fact": "<what the antagonist is doing>", "holders": ["<the antagonist: npc:<name> or faction:<id>>"],
-     "clock": {"name": "<short name, one to three words>", "text": "<the antagonist's aim>",
+    {"fact": "<what the opponent is doing>", "holders": ["<the opponent: npc:<name> or faction:<id>>"],
+     "clock": {"name": "<short name, one to three words>", "text": "<the opponent's aim>",
                "segments": 4, "due_in": "<3d>",
                "consequence": "<what happens in the world when it fills>"}}]
 }
@@ -369,7 +369,7 @@ cases, and write the ones they approve (Phase C step 1).
 - [ ] the character's world: Standing, their people and places, each faction's first plot
 - [ ] the opening written with `gm-session.sh opening` (one place, exits, the people there,
       the main plot from the character's trouble and its hook, the premise and secrets, the
-      antagonist's clock, the start time)
+      opponent's clock, the start time)
 
 ## ERROR RECOVERY
 - Campaign exists → switch / rename / recreate.

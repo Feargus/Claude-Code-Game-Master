@@ -72,6 +72,9 @@ The GM asks what you want now and what you do about it in the days to come. A fe
 - **One aim,** out of what you have just been through and what you strive for. Most people want something small that they could hold in their hand.
 - **One or two steps** that you can take yourself, each with a time. They need not have anything to do with the player's character: you have a life of your own.
 - If nothing has changed, say that you go on as before.
+- **Very rarely,** the player's character has done you a wrong you will never get over, or only one of you can have their way in what matters most to you, so that from now on you work against them for reasons of your own. Then add for the GM `(OoC: set against them: …)` and why. Being annoyed, afraid, duped or of another opinion is not enough, and neither is a post that puts you on the other side.
+
+**If your view says that you work against the player's character,** you mean it. You are patient and you use what you have: your post, your people, the law, what you know. You don't strike where you would lose, you learn from what failed, and in your own eyes you are in the right.
 
 ## When the GM says how it went
 

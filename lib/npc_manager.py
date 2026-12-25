@@ -747,6 +747,9 @@ def main():
             print(f"[NOTE] {note}")
         from consequence_manager import print_fired
         print_fired(result.get('fired'))
+        from antagonist import find, next_step
+        if (find(manager.json_ops) or ("", ""))[1] == result['name']:
+            print("\n".join(next_step(manager.json_ops)))
     elif args.action == 'list':
         from factions import known
         lines = list_lines(manager.list_npcs(args.location), known(manager.json_ops))

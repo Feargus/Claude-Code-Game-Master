@@ -160,7 +160,8 @@ class Brief:
                 lines.append(f"  still sketches (named, not built): {', '.join(sketches)}")
             lines += self._belongings(lambda plots_of, k=key: k in plots_of,
                                       f'gm-note.sh find --plot "{key}" --hidden')
-        return lines
+        import antagonist
+        return lines + antagonist.next_step(self.json_ops)
 
     def _section_unplotted(self) -> list[str]:
         """Clocks, waiting consequences and what the character doesn't know that

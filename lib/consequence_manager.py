@@ -1204,8 +1204,12 @@ def main():
         print_fired([hit])
 
     elif args.action == 'resolve':
+        import antagonist
+        waited = antagonist.next_step(manager.json_ops)
         if not manager.resolve(args.id):
             sys.exit(1)
+        for line in [] if waited else antagonist.next_step(manager.json_ops):
+            print(line)                     # their step has played out just now
 
     elif args.action == 'list-resolved':
         resolved = manager.list_resolved()
