@@ -378,7 +378,19 @@ class Faction(Mind):
 
     def _now(self) -> list[str]:
         about = [f"{self.player} is the player's character: nothing it does is aimed at them."] if self.player else []
-        return [*about, *self._time()]
+        return [*about, *self._time(), *self._turns()]
+
+    def _turns(self) -> list[str]:
+        """How many turns it has to decide, if it isn't one."""
+        import faction_rules
+        from time_stops import stamp
+        turns = faction_rules.turns_of(self.json_ops, self.key)
+        if len(turns) == 1:
+            return []
+        if not turns:
+            return ["It has no turn to decide at the moment."]
+        when = ", ".join(stamp(datetime.strptime(at, STORED_FORMAT)) if at else "?" for at in turns)
+        return [f"Time has gone by. It has {len(turns)} turns to decide, one action each, in this order: {when}."]
 
 
 def signed(value: int) -> str:

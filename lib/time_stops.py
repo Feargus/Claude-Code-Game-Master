@@ -181,7 +181,7 @@ def brief(json_ops, report: dict[str, Any]) -> str:
     import faction_rules
     import world_rules
     if report["rule"] == faction_rules.BAG:
-        return ""                                  # its turns owed are [DO] lines (owed_lines)
+        return ""                                  # what it drew is owed: faction_rules.owed_lines
     who = world_rules.holder_name(json_ops, report["holder"])
     head = f"{report['rule']} ({who})"
     hidden = "" if report.get("known", True) or faction_rules.is_built_in(report["rule"]) \
@@ -204,53 +204,11 @@ def brief(json_ops, report: dict[str, Any]) -> str:
     return f"{head}: {what}{hidden}"
 
 
-def do_line(names: dict, kind: str, at, still: bool = False) -> str:
-    """The [DO] line of a faction turn owed: who owes what, when it was drawn, how it is
-    played, and the skill that says more; a faction's turn (or a joker's) with the reminder
-    to narrate only what the character would notice, a job or an ask being for the character
-    already. `still`: it was owed before, and is still."""
+def drew_an_offer(moments: list[dict[str, Any]]) -> bool:
+    """Whether the faction bag drew a job or an ask in `moments`."""
     import faction_rules
-    what, how = faction_rules.turn_owed(kind, names)
-    head = f"[DO] {f'Still owed: {what}' if still else what[0].upper() + what[1:]} (drawn {stamp(at)})"
-    if faction_rules.aimed(kind):
-        return f"{head}; when a moment fits: {how} (how: gm-factions)"
-    return f"{head}: {how}; narrate only what the character would notice of it (how: gm-factions)"
-
-
-def owed_lines(json_ops, moments: list[dict[str, Any]], journey: bool = False) -> list[str]:
-    """[DO] for each turn the faction bag drew in `moments`. On a journey a job or
-    an ask isn't one: the arrival lists them, for the new scene (travel.py)."""
-    import faction_rules
-    import factions
-    names = factions.known(json_ops)
-    lines = []
-    for m in moments:
-        for report in m["rules"]:
-            if report["rule"] != faction_rules.BAG:
-                continue
-            for d in report.get("draws") or []:
-                if d.get("owed") and not (journey and faction_rules.aimed(d["kind"])):
-                    lines.append(do_line(names, d["kind"], m["at"]))
-    return lines
-
-
-def still_owed_lines(json_ops, before: list[dict[str, str]]) -> list[str]:
-    """[DO] Still owed: each faction's own turn (or a joker's) that was owed before
-    time passed and still is, until it is played. A job or an ask comes back at a
-    move instead (travel.py): a moment that doesn't fit now won't soon after."""
-    import faction_rules
-    import factions
-    now = {(o["kind"], o.get("at")) for o in faction_rules.owed(json_ops)}
-    names = factions.known(json_ops)
-    return [do_line(names, o["kind"], _moment(o.get("at")), still=True) for o in before
-            if (o["kind"], o.get("at")) in now and not faction_rules.aimed(o["kind"])]
-
-
-def _moment(at: str | None):
-    from datetime import datetime
-
-    from game_time import STORED_FORMAT
-    return datetime.strptime(at, STORED_FORMAT) if at else None
+    return any(d.get("owed") and faction_rules.aimed(d["kind"]) for m in moments for report in m["rules"]
+               if report["rule"] == faction_rules.BAG for d in report.get("draws") or [])
 
 
 def _texts(json_ops, name: str) -> dict[str, str]:

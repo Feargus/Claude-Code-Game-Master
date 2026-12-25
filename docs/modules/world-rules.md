@@ -94,11 +94,12 @@ fires.
 and `draw_every` are built from the current factions each time the rules are read. Two
 bag options it uses, open to any bag: `top_up` (below N tokens, add some, and a kind
 that ran out) and `"owed": true` on a result (the drawn token waits in the holder's
-`owed` queue; `rule_bag.owed`, `settle`). `gm-faction.sh turn --only` settles the oldest
-owed turn of that faction, a full turn a joker
-([who decides what it does](living-world.md#factions-act-by-themselves)); `gm-faction.sh job offer` a faction's job
-token (`job:<id>`), `gm-faction.sh ask` a `people` token (`lib/faction_jobs.py`);
-`time_manager.print_moments` and the brief list what is owed.
+`owed` queue; `rule_bag.owed`, `settle`). `gm-faction.sh turn` plays the turns in the queue, a
+joker being one of every faction
+([who decides what they do](living-world.md#factions-act-by-themselves)); `gm-faction.sh job offer` settles a faction's job
+token (`job:<id>`), `gm-faction.sh ask` a `people` token (`lib/faction_jobs.py`).
+`faction_rules.owed_lines` and `offer_lines` say what is owed, after a time step, at a move and in
+the brief.
 
 **Relations move by themselves** (`faction_rules.add_relation`, `drift`): a faction turn's
 hostile actions and deals, and taking presence where others are present

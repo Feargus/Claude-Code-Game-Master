@@ -139,6 +139,15 @@ def settle(json_ops, raw_rule, raw_holder, kind: str) -> dict[str, str] | None:
     return found
 
 
+def set_owed(json_ops, raw_rule, raw_holder, queue: list[dict[str, str]], what: str) -> None:
+    """The queue of owed tokens is `queue` now; `what` changed, for the log."""
+    import world_rules
+    rule = _rule(json_ops, raw_rule)
+    holder = world_rules.resolve_holder(json_ops, rule, raw_holder)
+    _save(json_ops, rule, holder, {**world_rules.entry(json_ops, rule, holder), "owed": queue})
+    world_rules._log(json_ops, holder, rule["name"], what, "command")
+
+
 def _rule(json_ops, raw):
     import world_rules
     rule = world_rules.find_rule(json_ops, raw)

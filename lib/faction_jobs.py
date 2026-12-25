@@ -202,10 +202,10 @@ def _act(json_ops, job, rng) -> list[str]:
     try:
         return faction_turns.run(json_ops, action, rng)
     except faction_turns.TurnError as error:
-        from faction_plans import ask
-        return [f"  It can't act as planned now ({error}): give it a turn of its own: "
-                f"{ask([_name(json_ops, job['faction'])])}, then bash tools/gm-faction.sh turn --only "
-                f"{job['faction']}"]
+        import faction_rules
+        faction_rules.owe(json_ops, job["faction"])
+        return [f"  It can't act as planned now ({error}), so it takes a turn of its own instead:",
+                *faction_rules.owed_lines(json_ops)]
 
 
 def job_lines(json_ops, fid: str) -> list[str]:

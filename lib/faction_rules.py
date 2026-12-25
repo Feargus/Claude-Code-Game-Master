@@ -15,11 +15,12 @@ everywhere.
   session, which covers about eight hours. With fewer
   than 3 tokens per faction and the people left it gets one of each faction's, one
   people, and a joker and a faction's job token if it has none
-  left. Every drawn token is owed, played at the next pause: a faction
-  token a turn (`gm-faction.sh turn --only`), a job token a job offered to the
-  character (`gm-faction.sh job offer`), a people token an ask (`gm-faction.sh ask`,
-  faction_jobs.py), a joker a full turn. Its tokens and pace follow the factions
-  there are now.
+  left. Every drawn token is owed: a faction token a turn, a joker a turn of every faction
+  at once, a job token a job offered to the character (`gm-faction.sh job offer`), a people
+  token an ask (`gm-faction.sh ask`, faction_jobs.py). However many turns are owed, the GM
+  gets one message (`owed_lines`), each faction is asked once for all of its own, and
+  `gm-faction.sh turn` plays them in the order they were drawn. A job or an ask waits a day
+  for its moment (`let_pass`). The bag's tokens and pace follow the factions there are now.
 
 They are world rules like any other (values in rule-state.json, `gm-rule.sh change`,
 `set`, `rate --toward`, `on_rule`, `--rule-effect`), but defined here, not in the
@@ -33,6 +34,7 @@ not in the brief's YOUR WORLD'S RULES.
 
 import copy
 import sys
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -70,6 +72,7 @@ BAG = "Faction turns"
 JOKER, PEOPLE = "joker", "people"          # the bag's other kinds: no faction may take these ids
 JOB = "job:"                               # a faction's job token: "job:<id>"
 OWN_TOKENS, JOB_TOKENS = 3, 1              # per faction, and per the people (4 people tokens)
+WAITS = timedelta(days=1)                  # how long a job or an ask waits for its moment
 
 
 def job_kind(fid: str) -> str:
@@ -119,7 +122,7 @@ def built_ins(json_ops) -> list[dict[str, Any]]:
 # ---------- what is owed ----------
 
 def owed(json_ops) -> list[dict[str, str]]:
-    """The faction turns drawn and not played yet, oldest first."""
+    """Everything drawn and not played yet, oldest first: {"kind", "at"} each."""
     import rule_bag
     import world_rules
     try:
@@ -129,7 +132,7 @@ def owed(json_ops) -> list[dict[str, str]]:
 
 
 def settle(json_ops, kind: str) -> dict[str, str] | None:
-    """A faction (or the joker) has played the turn it was owed: the oldest one goes."""
+    """What was owed has been played: the oldest one of its kind goes."""
     import rule_bag
     import world_rules
     try:
@@ -138,43 +141,92 @@ def settle(json_ops, kind: str) -> dict[str, str] | None:
         return None
 
 
+def owe(json_ops, kind: str) -> None:
+    """A turn to be played now though the bag didn't draw it: a joker for `/gm world`, or a
+    faction that has to act otherwise than planned."""
+    import rule_bag
+    from game_time import stored_time
+    now = stored_time(json_ops) or ""
+    rule_bag.set_owed(json_ops, BAG, "world", [*owed(json_ops), {"kind": kind, "at": now}], f"owes {kind} now")
+
+
 def aimed(kind: str) -> bool:
-    """A job or an ask: aimed at the character, so played when a moment fits (it
-    comes back at each move until it is), not at once as a faction's own turn."""
+    """A job or an ask: aimed at the character, so played when a moment fits, not at once
+    as a faction's own turn."""
     return kind == PEOPLE or bool(job_faction(kind))
 
 
-def turn_owed(kind: str, names: dict) -> tuple[str, str]:
-    """(who owes what, how it is played) for a drawn token of the bag: a command, for a
-    faction's own turn (or a joker's) after asking who decides for it (faction_plans.ask).
-    `names`: factions.known()."""
-    from faction_plans import ask
-    if kind == JOKER:
-        everyone = [row.get("name", fid) for fid, row in names.items()]
-        return "every faction owes a turn (a joker)", f"{ask(everyone)}, then bash tools/gm-faction.sh turn"
-    if kind == PEOPLE:
-        return "someone the character knows wants something (an ask)", "bash tools/gm-faction.sh ask"
-    if fid := job_faction(kind):
-        return (f"{names.get(fid, {}).get('name', fid)} has a job for the character",
-                f"bash tools/gm-faction.sh job offer {fid}")
-    name = names.get(kind, {}).get("name", kind)
-    return f"{name} owes a turn", f"{ask([name])}, then bash tools/gm-faction.sh turn --only {kind}"
+def let_pass(json_ops, now) -> None:
+    """A job or an ask waits a day for its moment. Then the faction does the job itself, as a
+    turn of its own, and whoever wanted something has found someone else."""
+    import rule_bag
+    from game_time import STORED_FORMAT
+    late = (now - WAITS).strftime(STORED_FORMAT)
+    queue = owed(json_ops)
+    kept = [o if not aimed(o["kind"]) or o.get("at", "") > late else {**o, "kind": job_faction(o["kind"])}
+            for o in queue]
+    kept = [o for o in kept if o["kind"]]
+    if kept != queue:
+        rule_bag.set_owed(json_ops, BAG, "world", kept, "what had waited a day for its moment has passed")
+
+
+def turns_owed(json_ops) -> list[dict[str, str]]:
+    """The turns owed, in the order they were drawn: a faction's own, and jokers."""
+    import factions
+    known = factions.known(json_ops)
+    return [o for o in owed(json_ops) if o["kind"] == JOKER or o["kind"] in known]
+
+
+def turns_of(json_ops, fid: str) -> list[str]:
+    """When each turn that a faction owes was drawn, in order: its own and the jokers."""
+    return [o.get("at", "") for o in turns_owed(json_ops) if o["kind"] in (fid, JOKER)]
 
 
 def owed_lines(json_ops) -> list[str]:
-    """For the brief: who owes a turn, and how to play it."""
+    """The one [DO] for all the turns owed: whom to ask, the command that plays them, and in
+    which order they were drawn; [] if none is."""
     import factions
-    queue = owed(json_ops)
-    if not queue:
+    from faction_plans import ask
+    turns = turns_owed(json_ops)
+    if not turns:
         return []
+    names = {fid: row.get("name", fid) for fid, row in factions.known(json_ops).items()}
+    kinds = [o["kind"] for o in turns]
+    asked = [name for fid, name in names.items() if fid in kinds or JOKER in kinds]
+    if len(turns) == 1:
+        who = "Every faction owes a turn (a joker, drawn" if JOKER in kinds else f"{asked[0]} owes a turn (drawn"
+        head = f"{who} {_drawn(turns[0])})"
+    else:
+        head = f"{len(turns)} faction turns are owed"
+    order = [f"  Drawn, in order: {', '.join('every faction' if k == JOKER else names[k] for k in kinds)}"]
+    return [f"[DO] {head}: {ask(asked)}, then bash tools/gm-faction.sh turn; narrate only what the character "
+            f"would notice of it (how: gm-factions)", *(order if len(turns) > 1 else [])]
+
+
+def offer_lines(json_ops) -> list[str]:
+    """The one [DO] for what waits for a moment with the character: jobs and asks."""
+    import factions
     names = factions.known(json_ops)
-    when = lambda o: o["at"].replace("T", " ") if o.get("at") else "?"    # noqa: E731
-    lines = [f"FACTION TURNS OWED ({len(queue)}; the world goes on: play them now, oldest first, by gm-factions):"]
-    for o in queue:
-        what, command = turn_owed(o["kind"], names)
-        fits = ", when a moment fits" if aimed(o["kind"]) else ""
-        lines.append(f"  {what}, drawn {when(o)}{fits}: {command}")
-    return lines
+    waiting = [o for o in owed(json_ops) if aimed(o["kind"])]
+    offers: dict[str, list] = {}
+    for o in waiting:
+        fid = job_faction(o["kind"])
+        what = (f"{names.get(fid, {}).get('name', fid)} has a job for the character" if fid else
+                "someone the character knows wants something (an ask)")
+        how = f"bash tools/gm-faction.sh job offer {fid}" if fid else "bash tools/gm-faction.sh ask"
+        offers.setdefault(f"{what}|{how}", []).append(o)
+    lines = [f"{what}{f', {len(them)} times' if len(them) > 1 else ''} (drawn {', '.join(map(_drawn, them))}): {how}"
+             for (what, how), them in ((key.split("|"), them) for key, them in offers.items())]
+    if len(lines) == 1:
+        return [f"[DO] When a moment fits, {lines[0]} (how: gm-factions)"]
+    return ["[DO] Each of these when a moment fits (how: gm-factions):", *(f"  {line}" for line in lines)] if lines else []
+
+
+def _drawn(o: dict[str, str]) -> str:
+    from datetime import datetime
+
+    from game_time import STORED_FORMAT
+    return f"{datetime.strptime(o['at'], STORED_FORMAT):%a %d %b %H:%M}" if o.get("at") else "?"
 
 
 def is_built_in(name: str) -> bool:

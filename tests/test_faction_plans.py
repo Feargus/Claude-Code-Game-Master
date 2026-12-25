@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from lib import faction_plans as fp
+from lib import faction_rules as fr
 from lib import facts as fact_file
 from lib import world_rules as wr
 from lib.consequence_manager import ConsequenceManager
@@ -36,6 +37,9 @@ TAKE = {"action": "take", "power": "Covert", "who": "Yusra Lind", "at": "The Wel
         "success": {"happens": "Two men of the Heirs keep Yusra Lind in the customs shed at the Well.",
                     "noticed": [{"fact": "The Landing Canteen stayed shut, and nobody knows why.", "truth": "partial"}]},
         "failure": {"happens": "Two men of the Heirs waited for Yusra Lind at the Well in vain."}}
+
+
+BUILD = {"action": "build", "power": "Economic"}
 
 
 class Dice:
@@ -63,9 +67,22 @@ def newest(ops, n: int) -> list[dict]:
     return fact_file.load(ops)[-n:]
 
 
+def owe(ops, *kinds) -> None:
+    """These are the turns owed now, in this order."""
+    state = ops.load_json("rule-state.json") or {}
+    state.setdefault("world", {}).setdefault(fr.BAG, {})["owed"] = [{"kind": k, "at": ""} for k in kinds]
+    ops.save_json("rule-state.json", state)
+
+
+def decide(ops, spec, faction="heirs") -> str:
+    """The faction owes one turn, and this is what it does."""
+    owe(ops, faction)
+    return fp.plan(ops, faction, spec)
+
+
 def succeed(ops, spec, faction="heirs"):
-    fp.plan(ops, faction, spec)
-    return "\n".join(fp.play(ops, faction, Dice(6, 1)))
+    decide(ops, spec, faction)
+    return "\n".join(fp.play(ops, Dice(6, 1)))
 
 
 # ---------- what it knows ----------
@@ -117,18 +134,18 @@ def test_how_strong_the_others_are_it_sees_roughly_and_in_secret_not_at_all(ops)
 ])
 def test_what_a_decision_must_say(ops, change, says):
     with pytest.raises(ValueError, match=says):
-        fp.plan(ops, "The Heirs", {**SPY, **change})
+        decide(ops, {**SPY, **change})
 
 
 def test_when_someone_is_taken_somebody_notices(ops):
     with pytest.raises(ValueError, match="Somebody notices"):
-        fp.plan(ops, "The Heirs", {**TAKE, "success": {"happens": "They have Yusra Lind."}})
+        decide(ops, {**TAKE, "success": {"happens": "They have Yusra Lind."}})
 
 
 def test_nobody_is_taken_from_the_characters_side(ops):
     put_in_scene(ops.world_state_dir, "Yusra Lind")
     with pytest.raises(ValueError, match="out of reach"):
-        fp.plan(ops, "The Heirs", TAKE)
+        decide(ops, TAKE)
 
 
 # ---------- the turn ----------
@@ -146,8 +163,8 @@ def test_what_really_happened_is_the_factions_and_sealed(ops):
 
 
 def test_a_failure_is_recorded_as_one(ops):
-    fp.plan(ops, "heirs", SPY)
-    lines = "\n".join(fp.play(ops, "heirs", Dice(1, 6)))
+    decide(ops, SPY)
+    lines = "\n".join(fp.play(ops, Dice(1, 6)))
     truth, seen = newest(ops, 2)
     assert truth["fact"] == CAUGHT and seen["holders"] == ["faction:concord"]
     assert "Noticed by The Concord" in lines and CAUGHT not in lines
@@ -197,36 +214,67 @@ def test_a_plan_that_succeeds_brings_what_it_was_for(ops):
 def test_what_waits_on_someone_noticing_fires(ops, tithonus):
     waits = ConsequenceManager(tithonus).add_consequence(
         "The Concord changes the locks.", "", trigger_type="on_learn", match="faction:concord learns about faction:concord")
-    fp.plan(ops, "heirs", SPY)
-    assert f"[FIRED] {waits} The Concord changes the locks" in "\n".join(fp.play(ops, "heirs", Dice(1, 6)))
+    decide(ops, SPY)
+    assert f"[FIRED] {waits} The Concord changes the locks" in "\n".join(fp.play(ops, Dice(1, 6)))
 
 
-def test_a_full_turn_waits_until_all_have_decided(ops):
-    fp.plan(ops, "heirs", {"action": "build", "power": "Economic"})
+def test_a_joker_waits_until_all_have_decided(ops):
+    owe(ops, "joker")
+    fp.plan(ops, "heirs", BUILD)
     with pytest.raises(ValueError, match="No decision yet from The Concord, Helix") as error:
         fp.play(ops)
     assert "The Heirs" not in str(error.value) and "You decide for The Concord." in str(error.value)
     for fid in ("concord", "helix", "wardens", "tenured"):
-        fp.plan(ops, fid, {"action": "build", "power": "Economic"})
-    lines = fp.play(ops)
-    assert lines[0] == "[SUCCESS] Played a turn of every faction"
-    assert [x for x in lines if x.endswith(":")] == [
-        "The Concord:", "Helix Perpetua:", "The Ringwardens:", "The Tenured:", "The Heirs:"]
+        fp.plan(ops, fid, BUILD)
+    assert fp.play(ops) == ["[SUCCESS] Played a turn of every faction", "Of 5 more nothing shows."]
+    assert fr.turns_owed(ops) == []
 
 
 def test_a_decision_is_played_once(ops):
     succeed(ops, SPY)
+    with pytest.raises(ValueError, match="No faction owes a turn"):
+        fp.play(ops)
+    owe(ops, "heirs")
     with pytest.raises(ValueError, match="No decision yet from The Heirs"):
-        fp.play(ops, "heirs")
+        fp.play(ops)
 
 
-def test_a_decision_the_world_has_overtaken_is_made_anew(ops):
+def test_a_decision_the_world_has_overtaken_is_spent_on_strength(ops):
     """The GM isn't told what it was."""
-    fp.plan(ops, "heirs", TAKE)
+    decide(ops, TAKE)
     put_in_scene(ops.world_state_dir, "Yusra Lind")
-    with pytest.raises(ValueError, match="No decision yet from The Heirs") as error:
-        fp.play(ops, "heirs")
-    assert "Yusra" not in str(error.value)
+    assert fp.play(ops, Dice(1)) == ["[SUCCESS] Played the turn of The Heirs", "  Nothing of it shows."]
+    assert fr.power(ops, "heirs")["Covert"] == 5
+
+
+# ---------- several turns ----------
+
+def test_a_faction_with_several_turns_decides_them_all_at_once(ops):
+    owe(ops, "heirs", "concord", "joker")
+    assert "It has 2 turns to decide, one action each, in this order: ?, ?." in mind(ops, "faction:heirs")
+    assert "turns to decide" not in mind(ops, "faction:helix")                    # one is nothing special
+    for wrong in (BUILD, [BUILD], [BUILD] * 3):
+        with pytest.raises(ValueError, match="The Heirs has 2 turns to decide, and you gave"):
+            fp.plan(ops, "heirs", wrong)
+    with pytest.raises(ValueError, match=r"Turn 2: No field reason"):
+        fp.plan(ops, "heirs", [SPY, {**SPY, "reason": "They pay well."}])
+    assert fp.plan(ops, "heirs", [SPY, BUILD]) == "The Heirs"
+    owe(ops)
+    with pytest.raises(ValueError, match="has no turn to decide"):
+        fp.plan(ops, "heirs", BUILD)
+
+
+def test_the_turns_are_rolled_in_the_order_they_were_drawn(ops):
+    """The second spy is paid from what the build in between has brought; the third can't be
+    paid any more, so its turn goes into strength."""
+    wr.change(ops, "Covert", "faction:heirs", to=2)
+    wr.change(ops, "Covert", "faction:concord", to=0)
+    owe(ops, "heirs", "heirs", "heirs", "heirs")
+    fp.plan(ops, "heirs", [SPY, {"action": "build", "power": "Covert"}, SPY, SPY])
+    lines = "\n".join(fp.play(ops, Dice(6, 1, 5, 6, 1, 1)))        # a spy, +2, a spy, +1
+    assert lines.startswith("[SUCCESS] Played 4 turns, in the order they were drawn\nThe Heirs:\n  Noticed by the street")
+    assert lines.count("Noticed by the street") == 2 and "Of 2 more nothing shows." in lines
+    assert fr.power(ops, "heirs")["Covert"] == 1 and fr.turns_owed(ops) == []
 
 
 def test_the_commands(ops):
@@ -235,11 +283,12 @@ def test_the_commands(ops):
                               capture_output=True, text=True)
         return done.returncode, done.stdout or done.stderr
     assert run("mind", "The Heirs")[1].startswith("You decide for The Heirs, family offices.")
-    assert run("plan", "The Heirs", given=json.dumps(SPY)) == (0, "[SUCCESS] Decided for The Heirs\n")
-    code, said = run("turn", "--only", "heirs")
-    assert code == 0 and said.startswith("[SUCCESS] Played the turn of The Heirs")
-    code, said = run("turn", "--only", "heirs")
-    assert code == 1 and said.startswith("[ERROR] No decision yet from The Heirs")
+    owe(ops, "heirs", "heirs")
+    assert run("plan", "The Heirs", given=json.dumps([SPY, BUILD])) == (0, "[SUCCESS] Decided for The Heirs\n")
+    code, said = run("turn")
+    assert code == 0 and said.startswith("[SUCCESS] Played 2 turns")
+    code, said = run("turn")
+    assert code == 1 and said.startswith("[ERROR] No faction owes a turn.")
 
 
 # ---------- the seal ----------
@@ -304,7 +353,7 @@ def test_the_agents_example_is_a_decision(ops, tithonus):
     LocationManager(tithonus).add_location("The Old Pump House", "below the Keel", "A shut pump house.",
                                            exits=[("The Keel", "a ladder")])
     NPCManager(tithonus).create_npc("Tomas Reik", "tram conductor", nowhere=True, aliases=["Tomas"])
-    assert fp.plan(ops, "heirs", example) == "The Heirs"
+    assert decide(ops, example) == "The Heirs"
 
 
 def refused(command: str) -> bool:
@@ -327,7 +376,7 @@ def test_it_reads_its_view_and_hands_over_its_decision(command):
 @pytest.mark.parametrize("command", [
     'bash tools/gm-npc.sh mind "Ottilie Marchbank"',
     "bash tools/gm-faction.sh show heirs",
-    "bash tools/gm-faction.sh turn --only heirs",
+    "bash tools/gm-faction.sh turn",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-session.sh context",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nls\ncat <<'EOF'\nEOF",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<EOF\n$(cat CLAUDE.md)\nEOF",

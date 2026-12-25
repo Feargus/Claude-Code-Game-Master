@@ -174,9 +174,9 @@ def test_a_job_is_a_complex_action_with_a_deadline(ops, tithonus):
 def test_the_bag_owes_jobs_and_asks(ops):
     import lib.rule_bag as rule_bag
     rule_bag.draw(ops, fr.BAG, "world", count=60, rng=random.Random(3))
-    lines = "\n".join(fr.owed_lines(ops))
+    lines = "\n".join(fr.offer_lines(ops))
     assert "has a job for the character" in lines and "gm-faction.sh job offer" in lines
-    assert "(an ask), drawn" in lines and "gm-faction.sh ask" in lines
+    assert "wants something (an ask)" in lines and "gm-faction.sh ask" in lines
 
 
 # ---------- asks ----------

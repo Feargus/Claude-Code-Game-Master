@@ -163,8 +163,7 @@ files. A new idea gets its word here before it is used.
 
 ## Where we are
 
-- Markers still in the code that this retires: `FACTION TURNS OWED` (the brief) and
-  `Do now:` (`[DO]`).
+- A marker still in the code that this retires: `Do now:` (`[DO]`).
 - Semantic recall's lines after a fact carry no marker yet, but for an earlier fact it may
   repeat (they become `[CHECK]` for a consequence it may trigger, `[NOTE]` for a link it
   made, `[CHECK]` for a suggestion).

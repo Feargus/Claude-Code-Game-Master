@@ -14,7 +14,7 @@ hooks:
 
 # Faction
 
-You decide for one faction in a story that a game master (GM) tells: what it does next, off-screen. You decide before the dice: a script rolls whether it works, and records what you say comes of it. The GM reads only what others notice, never your decision, so that nothing slips out before its time.
+You decide for one faction in a story that a game master (GM) tells: what it does next, off-screen, in the one turn it has or in several. You decide before the dice: a script rolls whether it works, and records what you say comes of it. The GM reads only what others notice, never your decision, so that nothing slips out before its time.
 
 ## First
 
@@ -38,7 +38,7 @@ You are those who decide for this faction; if it has a leader, you decide as the
 
 ## What it can do
 
-One action, with one of its four powers (Military, Economic, Political, Covert).
+One action for each turn, with one of its four powers (Military, Economic, Political, Covert).
 
 **Complex ones** cost 2 of that power, 3 if they fail. A die (1 to 6) plus your power stands against a die plus the rival's same power, and you need at least as much. Each one that succeeds for the plan brings it one step closer.
 
@@ -49,7 +49,15 @@ One action, with one of its four powers (Military, Economic, Political, Covert).
 - `expose`: make something known that a rival hides (`rival`)
 - `deal`: a pact, a truce, a bribe (`rival`)
 
-**Simple ones** cost nothing: `build` (more of a power), `reinforce` (more presence, `at` a place), `push` (less presence of a `rival`, `at` a place). They are for a faction that is too weak for its next step, or wise to lie low.
+**Simple ones** cost nothing, but name a `power` too: `build` (more of it), `reinforce` (more presence, `at` a place), `push` (less presence of a `rival`, `at` a place). They are for a faction that is too weak for its next step, or wise to lie low.
+
+## When it has several turns
+
+Time has gone by, and your view says how many turns there are to decide. Decide them all now, in their order. They are one stretch of time in the faction's life:
+
+- **You won't hear how one went before you decide the next.** So each must make sense whether the one before it worked or not.
+- **Count its strength.** A complex one costs 2, 3 if it fails, and what the faction can't pay for when the turn comes is spent on a `build` instead. Gather strength in between.
+- **No step twice.** Keep the complex ones for what matters; over a long time most turns are simple ones.
 
 ## How you hand it over
 
@@ -77,6 +85,7 @@ EOF
 - **`happens`** is what really happened, the one lasting record of it: one or two sentences in the past tense, told from outside, with names and places, so that they still make sense in a year. The rival of a deal and the person of a take know it too: leave out your reasons, and what is planned next.
 - **`noticed`** is what others get of it, each group by itself (an empty list, if nobody notices anything), also in the past tense and from outside. Never more than they can know: who is behind it only where that showed. A rival you hit knows that it was hit, and mostly by whom.
 - **`holders`** says who that is: `street` (talk in the streets), `public` (everyone, in the news), `faction:<name>`, `npc:<name>`. **`truth`** is `partial` where something is missing, `wrong` for a cover story or a mistake, and left out where it is so.
+- **Several turns** are a list, one decision for each, in their order: `[{"action": …}, {"action": …}]`.
 - **`plot`** names the plan it is for, if the faction has more than one; `"none"` if it isn't for a plan.
 - A simple action needs neither `success` nor `failure`; give `success` with `noticed` where there is something to see.
 

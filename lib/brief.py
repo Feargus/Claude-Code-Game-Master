@@ -368,9 +368,9 @@ class Brief:
         return ["", "--- YOUR WORLD'S RULES (follow exactly) ---"] + rules
 
     def _section_faction_turns(self) -> list[str]:
-        """The faction turns the bag has drawn and nobody has played yet."""
+        """What the faction bag has drawn and nobody has played yet."""
         import faction_rules
-        owed = faction_rules.owed_lines(self.json_ops)
+        owed = faction_rules.owed_lines(self.json_ops) + faction_rules.offer_lines(self.json_ops)
         return ["", *owed] if owed else []
 
     def _section_cast(self) -> list[str]:

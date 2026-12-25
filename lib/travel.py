@@ -227,17 +227,14 @@ class Trip:
         return f"  Passed {place}: {like}" + (f" Eyes there: {', '.join(eyes)}." if eyes else "")
 
     def _scene(self, place: str) -> None:
-        """The new scene: a faction's job or an ask still owed (a moment it may fit), and the
+        """The new scene: the jobs and asks that wait for a moment (this one may fit), and the
         place's card; within the site it left, only the location's own lines. Then what the
         source book says of it, in a campaign made from one."""
         import faction_rules
-        import factions
         from cards import Cards
         from loremaster import scene_lines
-        names = factions.known(self.ops)
-        for o in faction_rules.owed(self.ops):
-            if faction_rules.aimed(o["kind"]):
-                print(time_stops.do_line(names, o["kind"], time_stops._moment(o.get("at"))))
+        for line in faction_rules.offer_lines(self.ops):
+            print(line)
         cards = Cards(self.ops)
         within = sites.same_site(self.start, place) and self.start.lower() != place.lower()
         print()

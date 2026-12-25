@@ -1,6 +1,6 @@
 ---
 name: gm-factions
-description: Factions — playing what one owes (a turn, a job for the character, an ask), a full turn for all, a faction's plot, and a new faction with its members and presence. Load when a [DO] line or the brief says one owes something, for /gm world, and when a faction, its plot or a site of theirs is made.
+description: Factions — playing what they owe (turns, a job for the character, an ask), a faction's plot, and a new faction with its members and presence. Load when a [DO] line or the brief says something is owed, for /gm world, and when a faction, its plot or a site of theirs is made.
 ---
 
 # Factions
@@ -9,19 +9,19 @@ A faction is a group with a goal: a gang, a corp, a church. What it does in its 
 
 ## What they owe
 
-Factions act as game time passes: the faction bag draws them, and each one it draws is a `[DO]` line after a time step or a journey, which says how it is played, and is listed as FACTION TURNS OWED in the brief (`gm-faction.sh owed` lists them any time). Play a faction's own turn (and a joker) when it is listed, oldest first; one still owed comes back each time time passes. A job or an ask is for the character, in person, by message or by call: offer it when a moment fits; it comes back at each move until you do. Each command settles what was owed:
+Factions act as game time passes: the faction bag draws them. However many turns are owed, there is one `[DO]` for all of them, after a time step or a journey and in the brief, until they are played (`gm-faction.sh owed` shows it any time). A job or an ask is for the character, in person, by message or by call: offer it when a moment fits. It comes back at each move, and waits a day; then the faction does the job itself, as a turn of its own, and whoever wanted something has found someone else. Each command settles what was owed:
 
-- **A faction's turn:** ask the agent, then `gm-faction.sh turn --only <faction>`; for a joker, a full turn (both below).
+- **Turns:** ask the agents, then `gm-faction.sh turn` (below).
 - **A faction's job:** it offers the character a complex action for its plot, in person, by message or by call (a message or call may hide who sends it), with a deadline the character knows: `gm-faction.sh job offer <faction> <<'EOF'`, then `{"action": "take", "power": "Covert", "who": "<npc>", "note": "<what they want done>", "due": "2d", "how": "<how they ask>"}` and a line `EOF`; the action is one of the complex ones (below). Then `gm-faction.sh job done <faction>` (it counts as the faction's success: its plan clock moves, Standing +1), `failed` (or the deadline passed, which the clock tells you: Standing −1, and the faction does it itself, rolled) or `refused` (the faction does it itself at once). What came of it you record yourself, as the output says: the truth for the faction, and versions for the others. A faction never loses its turn; the character can only delay it.
 - **An ask:** `gm-faction.sh ask` draws one of the people with an attitude toward the character (hostile ones and the party too). At the next quiet moment they bring a request, in person, by message or by call; a hostile one makes a demand. Which one, their actor says, from what drives them and what they fear (`CLAUDE.md` → Actors). A favour is a beat; anything larger is a small side plot (`gm-plot.sh add … --kind side --owner "<npc>"`). If it can't fit, `ask --again` once.
 
-## A turn
+## Turns
 
-A turn drawn for **one faction** is one action of that faction; in **a full turn** (`/gm world`, a joker) every faction takes one.
+A turn is one action of one faction; a joker (and `/gm world`) is a turn of every faction at once.
 
-1. **Ask.** Spawn the agent `faction` with "You decide for <Name>." and nothing more: it has all that its faction knows, and what you added might be what the faction can't know. For a full turn, one agent for each faction, all in one message. The call's description is only "Ask <Name>". The agent hands its decision to the script and answers "Decided for <Name>."; what it is you never learn, so don't ask.
-2. **Play.** `bash tools/gm-faction.sh turn --only <faction>`, or `bash tools/gm-faction.sh turn` for a full turn, where each action is judged from the state before any of them. The script rolls, moves the powers, presence, relations and plans, and records the facts, at the time the turn was drawn. You record nothing.
-3. **Narrate** what of it the character would notice, and only when they would: talk in the street once they are among people, a shop shut, more patrols where they stand. What everyone learns reaches them too. Most of it waits until they come across it.
+1. **Ask.** Spawn the agent `faction` once for each faction that the `[DO]` names, all in one message, with "You decide for <Name>." and nothing more: it has all that its faction knows, how many turns it has included, and what you added might be what the faction can't know. The call's description is only "Ask <Name>". The agent hands its decisions to the script and answers "Decided for <Name>."; what they are you never learn, so don't ask.
+2. **Play.** `bash tools/gm-faction.sh turn` plays them all, in the order they were drawn, each on what the ones before it have changed. The script rolls, moves the powers, presence, relations and plans, and records the facts, each at the time its turn was drawn. You record nothing.
+3. **Narrate** what of it the character would notice, and only when they would: talk in the street once they are among people, a shop shut, more patrols where they stand. What everyone learns reaches them too. Most of it waits until they come across it. After a long time gone by, tell what has changed meanwhile, not turn by turn.
 
 **What really happened is `[SEALED]`:** a fact of the faction's own (of both sides of a deal, and of whoever was taken). You see who knows it and where it happened, not what it says; those who know it act on it, through their actors and in their faction's next turn. When the character looks into it (they search the place, follow someone who knows it, go after what others noticed), read it before you go on, `bash tools/gm-note.sh open <id>`, and let them find what can be found there. When someone tells them, `gm-note.sh tell <id> player --from npc:<who>` opens it too.
 

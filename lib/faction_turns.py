@@ -67,9 +67,9 @@ def band(margin: int, table) -> int | None:
 
 # ---------- checking ----------
 
-def check(json_ops, actions: Any) -> list[dict[str, Any]]:
+def check(json_ops, actions: Any, funds: bool = True) -> list[dict[str, Any]]:
     """The actions, checked and made canonical (ids, names); TurnError lists every
-    problem at once."""
+    problem at once. Without `funds` not whether the faction can pay for them now."""
     if isinstance(actions, dict):
         actions = [actions]
     if not isinstance(actions, list) or not actions:
@@ -83,7 +83,7 @@ def check(json_ops, actions: Any) -> list[dict[str, Any]]:
     for i, raw in enumerate(actions, 1):
         where = f"action {i}"
         try:
-            a = _check_one(json_ops, m, raw, where)
+            a = _check_one(json_ops, m, raw, where, funds)
         except (TurnError, ValueError) as error:
             problems.append(str(error))
             continue
@@ -96,7 +96,7 @@ def check(json_ops, actions: Any) -> list[dict[str, Any]]:
     return out
 
 
-def _check_one(json_ops, m, raw, where) -> dict[str, Any]:
+def _check_one(json_ops, m, raw, where, funds: bool) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise TurnError(f"{where}: an action is an object with \"faction\" and \"action\".")
     unknown = [k for k in raw if k not in FIELDS]
@@ -118,7 +118,7 @@ def _check_one(json_ops, m, raw, where) -> dict[str, Any]:
         a["plot"], a["clock"] = _plan(json_ops, a, who)
         import faction_rules
         have = faction_rules.power(json_ops, a["faction"])[a["power"]]
-        if have < COST:
+        if funds and have < COST:
             raise TurnError(f"{who}: it costs {COST} {a['power']} power, and "
                             f"{a['faction']} has {have}.")
     return a

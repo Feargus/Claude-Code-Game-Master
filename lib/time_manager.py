@@ -192,8 +192,7 @@ class TimeManager:
         world's rules move, and the consequences are checked, so that each sees the
         time at which it happens. What each moment did is kept in `self.moments`
         ({"at", "clocks", "rules", "fired", "stops"}); `self.fired_before` holds the
-        ids of the consequences that had fired already and weren't resolved, and
-        `self.owed_before` the faction turns owed when it began.
+        ids of the consequences that had fired already and weren't resolved.
 
         Time stops at the first moment with something to play now (time_stops.py),
         before the end: `self.stopped` is that moment, `self.end` where the step
@@ -210,22 +209,26 @@ class TimeManager:
     def begin(self, on_the_way: bool = False, through: list[str] | None = None,
               through_all: bool = False, resting: bool = False) -> None:
         """What holds for a whole step, before its time passes (walk): what doesn't stop
-        it, where the character is and with whom, what had fired and was owed before. A
+        it, where the character is and with whom, what had fired before. A
         trip through several places (travel.py) is one step of several walks."""
         import time_stops
         from consequence_manager import unresolved
-        from faction_rules import owed
         self.through = time_stops.Through(self.world_state_dir, self.json_ops, through, through_all)
         self.here = time_stops.here(self.json_ops, on_the_way)
         self.start, self.stopped = self.get_game_time(), None
         self.journey, self.resting = on_the_way, resting and not on_the_way
         self.moments, self.rule_changes = [], []
         self.fired_before = {c.get("id") for c in unresolved(self.json_ops)}
-        self.owed_before = owed(self.json_ops)
 
     def walk(self, minutes: int) -> dict[str, dict]:
         """Let the minutes pass from moment to moment, as `advance` says, within the step
         that `begin` began. Returns the time clocks that moved."""
+        import faction_rules
+        moved = self._walk(minutes)
+        faction_rules.let_pass(self.json_ops, self.get_game_time())
+        return moved
+
+    def _walk(self, minutes: int) -> dict[str, dict]:
         import time_stops
         moment, moved = self.now(), {}
         end = self.end = moment + timedelta(minutes=minutes)
@@ -300,6 +303,7 @@ def print_moments(manager: "TimeManager") -> None:
     identical lines grouped with their times (time_stops.py); then the consequences
     that fired earlier and still aren't resolved."""
     import antagonist
+    import faction_rules
     import time_stops
     import world_rules
     from consequence_manager import print_fired
@@ -325,8 +329,10 @@ def print_moments(manager: "TimeManager") -> None:
         for report in m["rules"]:
             print("\n".join(world_rules.report_lines(manager.json_ops, report)))
         print_fired(m["fired"])
-    owed = (time_stops.owed_lines(manager.json_ops, manager.moments, manager.journey)
-            + time_stops.still_owed_lines(manager.json_ops, manager.owed_before)
+    # On a journey a job or an ask waits for the arrival, and the new scene (travel.py).
+    offers = time_stops.drew_an_offer(manager.moments) and not manager.journey
+    owed = (faction_rules.owed_lines(manager.json_ops)
+            + (faction_rules.offer_lines(manager.json_ops) if offers else [])
             + antagonist.next_step(manager.json_ops))
     if owed:
         print("\n" + "\n".join(owed))

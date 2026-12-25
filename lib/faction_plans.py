@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""What a faction does in its turn, decided by an agent that knows only what the faction knows.
+"""What a faction does in its turns, decided by an agent that knows only what the faction knows.
 
-When a faction's turn is due (the faction bag, `/gm world`), the GM asks the agent `faction`
-(.claude/agents/faction.md). It reads the faction's view (mind.py) and hands its decision to
-the script, `gm-faction.sh plan`: one action of a faction turn, and beforehand, since the
-dice come after it, what really happens if it succeeds and if it fails, and who notices what
-of it:
+When a faction owes turns (the faction bag, `/gm world`), the GM asks the agent `faction`
+(.claude/agents/faction.md) once for all of them. It reads the faction's view (mind.py) and
+hands its decision to the script, `gm-faction.sh plan`: one action for each turn (a list, for
+several), and beforehand, since the dice come after it, what really happens if it succeeds and
+if it fails, and who notices what of it:
 
     {"action": "spy", "power": "Covert", "rival": "The Wardens",
      "success": {"happens": "...", "noticed": [{"fact": "...", "holders": "street", "truth": "wrong"}]},
      "failure": {"happens": "...", "noticed": [{"fact": "...", "holders": "faction:The Wardens"}]}}
 
-Then the GM has the turn played (`gm-faction.sh turn`): the script rolls it
-(faction_turns.py) and records what came of it. What really happened is a fact of the
+Then the GM has the turns played (`gm-faction.sh turn`): the script rolls them in the order
+they were drawn, each on what the ones before it have changed (faction_turns.py; a joker is a
+turn of every faction at once), and records what came of them. What can't be done any more
+when its turn comes becomes a `build`. What really happened is a fact of the
 faction's own, and sealed (facts.shown); what others noticed are facts of theirs. The GM
 reads only what someone noticed, so it can't let slip what a faction is up to. A spy who
 succeeds learns something the rival knows.
@@ -31,7 +33,7 @@ import faction_turns
 import facts as fact_file
 from faction_turns import COMPLEX, TurnError
 
-FILE = "faction-plans.json"             # the decisions made and not played yet: {faction id: decision}
+FILE = "faction-plans.json"             # the decisions made and not played yet: {faction id: [decision, ...]}
 CASES = ("success", "failure")
 OUTCOME = ("happens", "noticed")
 NOTICED = ("fact", "holders", "truth")
@@ -48,33 +50,56 @@ def ask(names: list[str]) -> str:
 # ---------- the decision ----------
 
 def plan(json_ops, faction: str, spec: Any) -> str:
-    """Check a faction's decision and keep it until its turn is played. Returns the
-    faction's name; raises TurnError with what to put right."""
+    """Check what a faction does in the turns it owes, one decision or a list of them, and keep
+    it until they are played. Returns the faction's name; raises TurnError with what to put
+    right."""
+    import faction_rules
     from factions import FactionManager, load
     fid = FactionManager(json_ops).key(faction)
+    name = load(json_ops)[fid].get("name", fid)
+    turns, specs = len(faction_rules.turns_of(json_ops, fid)), spec if isinstance(spec, list) else [spec]
+    if not turns:
+        raise TurnError(f"{name} has no turn to decide at the moment.")
+    if len(specs) != turns:
+        raise TurnError(f"{name} has {turns} turns to decide, and you gave {len(specs)}: " + (
+            "a list with one decision for each, in their order: [{\"action\": ...}, {\"action\": ...}]."
+            if turns > 1 else "one decision."))
+    decided, problems = [], []
+    for i, one in enumerate(specs):
+        try:
+            decided.append(_decision(json_ops, fid, one, funds=not i))
+        except ValueError as error:
+            problems.append(f"Turn {i + 1}: {error}" if turns > 1 else str(error))
+    if problems:
+        raise TurnError(" ".join(problems))
+    json_ops.save_json(FILE, {**(json_ops.load_json(FILE) or {}), fid: decided})
+    return name
+
+
+def _decision(json_ops, fid: str, spec: Any, funds: bool) -> dict[str, Any]:
+    """One decision, checked; without `funds`, whether the faction can pay for it is left to
+    the moment it is played (a later turn: others come first)."""
     if not isinstance(spec, dict):
         raise TurnError("A decision is one JSON object: {\"action\": ..., \"power\": ..., \"success\": {...}, ...}.")
     fields = [f for f in faction_turns.FIELDS if f not in ("faction", "note")]
     if unknown := [k for k in spec if k not in (*fields, *CASES)]:
         raise TurnError(f"No field {', '.join(unknown)} (fields: {', '.join((*fields, *CASES))}).")
     action = {"faction": fid, **{k: spec[k] for k in fields if spec.get(k)}}
-    kind = _checked(json_ops, action)["action"]
+    kind = _checked(json_ops, action, funds)["action"]
     decided = {case: _outcome(json_ops, spec[case], case) for case in CASES if spec.get(case)}
     if kind in COMPLEX and not all((decided.get(case) or {}).get("happens") for case in CASES):
         raise TurnError("Say beforehand what really happens in both cases: \"success\": {\"happens\": \"...\"}, "
                         "\"failure\": {\"happens\": \"...\"}.")
     if kind in SHOWS and not decided["success"].get("noticed"):
         raise TurnError(f"Somebody notices when a {kind} succeeds: add \"noticed\" to \"success\".")
-    plans = json_ops.load_json(FILE) or {}
-    json_ops.save_json(FILE, {**plans, fid: {"action": action, **decided}})
-    return load(json_ops)[fid].get("name", fid)
+    return {"action": action, **decided}
 
 
-def _checked(json_ops, action: dict[str, Any]) -> dict[str, Any]:
+def _checked(json_ops, action: dict[str, Any], funds: bool = True) -> dict[str, Any]:
     """The action as the referee takes it (faction_turns.check); nobody is taken who is dead
     or with the character right now. Raises TurnError."""
     from entity_manager import is_dead, npcs_present
-    checked = faction_turns.check(json_ops, [action])[0]
+    checked = faction_turns.check(json_ops, [action], funds)[0]
     if "who" in checked:
         name = checked["who"].partition(":")[2]
         npcs = json_ops.load_json("npcs.json") or {}
@@ -114,42 +139,71 @@ def noticed(json_ops, raw: Any, where: str) -> dict[str, Any]:
 
 # ---------- playing it ----------
 
-def play(json_ops, only: str | None = None, rng=None) -> list[str]:
-    """Play the turn as decided: one faction's (`only`), or every faction's at once. Returns
-    the lines for the GM: what someone noticed, and what fired."""
+def play(json_ops, rng=None) -> list[str]:
+    """Play every turn that is owed, in the order they were drawn, as decided. Returns the lines
+    for the GM: what someone noticed, and what fired."""
     import faction_rules
     from consequence_manager import fired_lines
-    from factions import FactionManager, load
+    from factions import load
     rng = rng or random.Random()
-    table, plans = load(json_ops), json_ops.load_json(FILE) or {}
-    acting = [FactionManager(json_ops).key(only)] if only else list(table)
-    names = {fid: row.get("name", fid) for fid, row in table.items()}
-    ready = {fid: _ready(json_ops, plans.get(fid)) for fid in acting}
-    if missing := [names[fid] for fid in acting if not ready[fid]]:
+    names = {fid: row.get("name", fid) for fid, row in load(json_ops).items()}
+    queue = faction_rules.turns_owed(json_ops)
+    if not queue:
+        raise TurnError("No faction owes a turn. To have every faction take one now (/gm world): "
+                        "bash tools/gm-faction.sh joker")
+    plans = json_ops.load_json(FILE) or {}
+    turns = {fid: len(faction_rules.turns_of(json_ops, fid)) for fid in names}
+    if missing := [names[fid] for fid in names if turns[fid] and len(plans.get(fid) or []) != turns[fid]]:
         raise TurnError(f"No decision yet from {', '.join(missing)}: {ask(missing)}, then run this again.")
-    results = faction_turns.resolve(json_ops, list(ready.values()), rng)
+    entries, fired = [], []
+    for owed in queue:
+        acting = list(names) if owed["kind"] == faction_rules.JOKER else [owed["kind"]]
+        came, went_off = _one_turn(json_ops, names, {fid: plans[fid].pop(0) for fid in acting}, owed.get("at", ""), rng)
+        entries, fired = entries + came, fired + went_off
+        faction_rules.settle(json_ops, owed["kind"])
+        json_ops.save_json(FILE, {fid: left for fid, left in plans.items() if left})
+    return _report(queue, entries) + [line for c in fired for line in fired_lines(c)]
+
+
+def _one_turn(json_ops, names: dict[str, str], decided: dict[str, dict], at: str, rng) -> tuple[list, list]:
+    """One turn, of one faction or of all at once: rolled, carried out and recorded. Returns ([(whose, the
+    lines of what shows, the id of what really happened)], the consequences that went off)."""
+    decided = {fid: _as_it_can(json_ops, one) for fid, one in decided.items()}
+    results = faction_turns.resolve(json_ops, [one["action"] for one in decided.values()], rng)
     changed = faction_turns.carry_out(json_ops, results)
-    paid = faction_rules.settle(json_ops, acting[0] if only else faction_rules.JOKER)
-    json_ops.save_json(FILE, {fid: p for fid, p in plans.items() if fid not in acting})
-
-    turn = _Turn(json_ops, names, changed["places"], (paid or {}).get("at", "").replace("T", " "), rng)
-    drawn = f" ({turn.when})" if turn.when else ""
-    whose = f"the turn of {names[acting[0]]}" if only else "a turn of every faction"
-    lines = [f"[SUCCESS] Played {whose}{drawn}"]
-    for r in results:
-        lines += [] if only else [f"{names[r['faction']]}:"]
-        lines += [f"  {line}" for line in turn.come_of(r, plans[r["faction"]])]
-    fired = [c for kind in ("powers", "relations") for *_, more in changed[kind].values() for c in more]
-    return lines + [line for c in turn.fired + fired for line in fired_lines(c)]
+    turn = _Turn(json_ops, names, changed["places"], at.replace("T", " "), rng)
+    came = [(f"{names[r['faction']]}{f' ({turn.when})' if turn.when else ''}", *turn.come_of(r, decided[r["faction"]]))
+            for r in results]
+    return came, turn.fired + [c for kind in ("powers", "relations") for *_, more in changed[kind].values() for c in more]
 
 
-def _ready(json_ops, decided: dict[str, Any] | None) -> dict[str, Any] | None:
-    """A decision's action, checked again: None if there is none, or the world has moved on
-    and it can't be done any more. The GM isn't told what it was."""
+def _as_it_can(json_ops, one: dict[str, Any]) -> dict[str, Any]:
+    """A decision as it can be carried out now: the world has moved on since it was made, and
+    what can't be done any more leaves the faction the time to gather strength instead."""
     try:
-        return _checked(json_ops, decided["action"]) if decided else None
+        return {**one, "action": _checked(json_ops, one["action"])}
     except ValueError:
-        return None
+        action = {"faction": one["action"]["faction"], "action": "build", "power": one["action"]["power"]}
+        return {"action": _checked(json_ops, action)}
+
+
+def _report(queue: list, entries: list[tuple[str, list[str], str]]) -> list[str]:
+    """What shows of the turns played, for the GM; those of which nothing shows only as a number."""
+    seal = lambda ids: f"What really happened: {', '.join(ids)} {fact_file.SEAL}"    # noqa: E731
+    if len(entries) == 1:
+        [(whose, shows, truth)] = entries
+        lines = shows or ["Nothing of it shows."]
+        return [f"[SUCCESS] Played the turn of {whose}", *(f"  {line}" for line in [*lines, *([seal([truth])] if truth else [])])]
+    lines = ["[SUCCESS] Played " + (f"{len(queue)} turns, in the order they were drawn" if len(queue) > 1 else
+                                    "a turn of every faction")]
+    for whose, shows, truth in entries:
+        if shows:
+            lines += [f"{whose}:", *(f"  {line}" for line in [*shows, *([seal([truth])] if truth else [])])]
+    quiet = [truth for _, shows, truth in entries if not shows]
+    if quiet:
+        hidden = [truth for truth in quiet if truth]
+        lines.append(f"Of {len(quiet)} more nothing shows." + (f" {seal(hidden)}" if hidden else ""))
+    return lines
 
 
 class _Turn:
@@ -164,9 +218,9 @@ class _Turn:
         self.notes = NoteManager(faction_turns.base_folder(json_ops))
         self.fired: list[dict[str, Any]] = []
 
-    def come_of(self, r: dict[str, Any], decided: dict[str, Any]) -> list[str]:
+    def come_of(self, r: dict[str, Any], decided: dict[str, Any]) -> tuple[list[str], str]:
         """Record what came of one faction's action. Returns what shows of it, a line each, and
-        the id of what really happened."""
+        the id of what really happened, '' if nothing is on record of it."""
         done = bool(r["effect"])
         outcome = decided.get("success" if done else "failure") or {}
         truth = ""
@@ -180,11 +234,7 @@ class _Turn:
         if r["action"] == "spy" and done:
             self._found_out(r)
         self.fired += (r.get("clock_after") or {}).get("fired") or []
-        lines += self._shows(r)
-        behind = f"What really happened: {truth} {fact_file.SEAL}" if truth else ""
-        if not lines:
-            return [f"Nothing of it shows. {behind}".rstrip()]
-        return lines + ([behind] if behind else [])
+        return lines + self._shows(r), truth
 
     def _others_notice(self, r: dict[str, Any], item: dict[str, Any], truth: str) -> list[str]:
         """What someone notices, recorded for them; a version of what really happened, where

@@ -96,21 +96,27 @@ segment, made when a scene with them ends
 
 ## Factions act by themselves
 
-A bag draws which faction acts next as time passes
+A bag draws which faction acts next as time passes, two or three times in a session
 ([the faction bag](world-rules.md)). What it does then is decided by an agent
 (`.claude/agents/faction.md`), who knows only what that faction knows, so that no faction acts on
-what only the GM knows:
+what only the GM knows. However much time has passed, the GM gets one message for all the turns
+owed, and each faction is asked once for all of its own:
 
 1. **Its view** (`gm-faction.sh mind`, `lib/mind.py`): its own plan and how far along it is, its own
    strength in numbers, and the facts it holds. Of the others only what anyone could see: who is
    how present where, and roughly how strong they look; how strong they are in secret, nobody can
    say.
 2. **Its decision** (`gm-faction.sh plan`, `lib/faction_plans.py`) goes to the script and not to the
-   GM: one action, and beforehand what really happens if it succeeds and if it fails, and who
-   notices what of it. It waits in `faction-plans.json`.
-3. **The turn** (`gm-faction.sh turn`): the script rolls it (`lib/faction_turns.py`), moves the numbers
-   and the plan, and records the facts. The GM reads what others noticed, and narrates what of that
-   the character would.
+   GM: one action for each turn, and beforehand what really happens if it succeeds and if it
+   fails, and who notices what of it. They wait in `faction-plans.json`.
+3. **The turns** (`gm-faction.sh turn`): the script rolls them (`lib/faction_turns.py`) in the order
+   they were drawn, each on what the ones before it have changed, moves the numbers and the plans,
+   and records the facts. An action that can't be done any more when its turn comes becomes a
+   `build`. The GM reads what others noticed, and narrates what of that the character would.
+
+A **job** for the character and an **ask** come out of the same bag. They wait a day for a moment
+that fits; then the faction does the job itself, as a turn of its own, and whoever wanted something
+has found someone else (`faction_rules.let_pass`).
 
 **What really happened is sealed:** the faction's own fact, whose text the GM's tools show only as
 `[SEALED]` (`facts.shown`), so that it can't slip into the narration. Those who know it do act on it:
