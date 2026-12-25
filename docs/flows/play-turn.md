@@ -13,7 +13,7 @@ come with the commands that change the scene; see [scene context](../modules/sce
 1. **INTENTIONS** — the player says what the character says, does and wants. Every person with a
    name who has a reason to act now is asked the same, through an agent of their own, the actor, who
    knows only what that person knows ([their own view](../modules/npc-model.md#their-own-view)). The
-   GM plays everyone else.
+   GM plays everyone else. The order is whatever suits the moment, as a rule with one action each.
 2. **RESULT** — what nothing stands against happens. Where two intentions collide, the dice decide:
    the table in `CLAUDE.md` names the skill with the rules for it, loaded on demand
    ([lean core and skill routing](../conventions/lean-core-and-skill-routing.md)). Dice only ever

@@ -370,12 +370,15 @@ TEXT_FIELDS = {
 FIELD_HELP = {
     "race": "human, android, ...", "role": "who they are, in a few words",
     "background": "where they come from, a sentence", "affiliation": "whom they work for or stand with",
-    "physique": "look: sex, age, build, distinguishing features",
+    "physique": "look: sex, age, ethnicity, build, distinguishing features",
     "style": "look: outfit, aesthetic, scent", "presence": "look: how they carry themselves",
-    "big-five": 'personality: the Big Five in OCEAN order, each -3 to 3 ("O1 C-2 E3 A-1 N2")',
-    "demeanor": "personality: how they are with others", "voice": "personality: how they talk",
+    "big-five": 'personality: the Big Five in OCEAN order, each -3 to 3, 0 the average person ("O1 C-2 '
+                'E3 A-1 N2"; N up: anxious, N down: calm under pressure)',
+    "demeanor": "personality: how they are with others",
+    "voice": "personality: how they talk (vocabulary, accent, dialect, tics)",
     "mannerisms": "personality: a habit that means nothing and shows at any time",
-    "tells": "personality: what gives them away when they lie or hide something",
+    "tells": "personality: what gives them away when they lie or hide something, and only then; it can "
+             "be a habit that stops",
     "drive": "personality: what they strive for all their life (power, riches, fame, being close "
              "to someone), whatever they are doing today",
     "values": "personality: what they hold to", "fears": "personality: what they are afraid of",

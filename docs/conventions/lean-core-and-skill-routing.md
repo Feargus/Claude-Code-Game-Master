@@ -18,6 +18,11 @@ condition tables, what earns XP, how a site is played. What every reply needs, s
 to narrate, belongs in `CLAUDE.md`: a skill meant for every reply isn't loaded for every
 reply.
 
+**The tools say the rest.** `CLAUDE.md` says when to do something and what makes it good. How a
+command is written, with all its options, stands in its `--help`; what to do next, in its output
+([output](output.md)); what the GM must be reminded of at a certain moment, in a `[DO]` line. Said in
+`CLAUDE.md` as well, it only makes the GM miss what stands nowhere else.
+
 ## Enforcement point
 
 - `tests/test_lean_core.py`: every skill in `.claude/skills/` has matching `name:`
