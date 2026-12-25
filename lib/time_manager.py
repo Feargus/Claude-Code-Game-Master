@@ -329,8 +329,8 @@ def print_moments(manager: "TimeManager") -> None:
         for report in m["rules"]:
             print("\n".join(world_rules.report_lines(manager.json_ops, report)))
         print_fired(m["fired"])
-    # On a journey a job or an ask waits for the arrival, and the new scene (travel.py).
-    offers = time_stops.drew_an_offer(manager.moments) and not manager.journey
+    # On a journey an ask waits for the arrival, and the new scene (travel.py).
+    offers = time_stops.drew_an_ask(manager.moments) and not manager.journey
     owed = (faction_rules.owed_lines(manager.json_ops)
             + (faction_rules.offer_lines(manager.json_ops) if offers else [])
             + antagonist.next_step(manager.json_ops))

@@ -40,6 +40,13 @@ def _here(ops):
     return site_here(ops.world_state_dir)
 
 
+def play(ops, actions, dice):
+    """These actions as one turn: checked, rolled and carried out."""
+    results = ft.resolve(ops, ft.check(ops, actions), dice)
+    ft.carry_out(ops, results)
+    return results
+
+
 def _power(ops, fid, name):
     return fr.power(ops, fid)[name]
 
@@ -55,14 +62,11 @@ def test_the_bands(margin, push, strike, seize):
 
 
 def test_build_up_and_reinforce(ops):
-    lines = ft.apply(ops, ft.resolve(ops, ft.check(ops, [
+    play(ops, [
         {"faction": "Meridian", "action": "build", "power": "Covert"},
-        {"faction": "concord", "action": "reinforce", "power": "Political", "at": _here(ops)},
-    ]), Dice(6, 5)))
+        {"faction": "concord", "action": "reinforce", "power": "Political", "at": _here(ops)}], Dice(6, 5))
     assert _power(ops, "meridian-group", "Covert") == 6            # 3 + 3 on a 6
     assert presence(ops, _here(ops))["concord"] == 5                 # 3 + 2 on a 5
-    text = "\n".join(lines)
-    assert "Meridian Group: Build up (Covert): d6 6" in text and "Covert: 3 → 6" in text
 
 
 def test_everything_is_judged_from_the_start_of_the_turn(ops):
@@ -75,56 +79,51 @@ def test_everything_is_judged_from_the_start_of_the_turn(ops):
     ]), Dice(6, 4, 4))
     push = results[1]
     assert push["against"] == 3 and push["margin"] == 0 and push["effect"] == 1
-    ft.apply(ops, results)
+    ft.carry_out(ops, results)
     assert _power(ops, "meridian-group", "Military") == 6
     assert presence(ops, _here(ops))["meridian-group"] == 1
 
 
 def test_an_action_at_a_room_counts_at_its_site(ops, tithonus):
     """Presence is the site's: a push and a reinforcement in two rooms of one site change
-    the site's presence, which every room of it has. The lines name the site for the
-    presence, and the room for where it happens."""
+    the site's presence, which every room of it has."""
     from lib.location_manager import LocationManager
     site = _here(ops)
     for room in ("Loading Dock", "Office"):
         LocationManager(tithonus).add_location(f"{site}#{room}", "at the back", f"The {room}.")
-    lines = "\n".join(ft.apply(ops, ft.resolve(ops, ft.check(ops, [
+    play(ops, [
         {"faction": "Meridian", "action": "push", "power": "Military", "rival": "concord",
          "at": f"{site}#Loading Dock"},
-        {"faction": "tenured", "action": "reinforce", "power": "Military", "at": f"{site}#Office"},
-    ]), Dice(6, 1, 5))))                                            # margin +5: -2; a 5: +2
+        {"faction": "tenured", "action": "reinforce", "power": "Military", "at": f"{site}#Office"}],
+        Dice(6, 1, 5))                                              # margin +5: -2; a 5: +2
     assert presence(ops, site) == {"meridian-group": 2, "concord": 1, "tenured": 2}
     places = ops.load_json("locations.json")
     assert [k for k in places if "#" in k and "presence" in places[k]] == []
-    assert f"Meridian Group: Push back (Military) against The Concord at {site}#Loading Dock" in lines
-    assert f"The Concord's presence at {site}: 3 → 1" in lines
-    assert f"The Tenured's presence at {site}: 0 → 2" in lines
 
 
 def test_a_strike_costs_and_hits_hard(ops):
     wr.change(ops, "Military", "Meridian", by=4)                    # 7 against 3
-    ft.apply(ops, ft.resolve(ops, ft.check(ops, [
+    play(ops, [
         {"faction": "Meridian", "action": "strike", "power": "Military", "rival": "concord",
-         "at": _here(ops)}]), Dice(3, 3)))                           # margin +4: -3
+         "at": _here(ops)}], Dice(3, 3))                             # margin +4: -3
     assert presence(ops, _here(ops))["concord"] == 0
     assert _power(ops, "meridian-group", "Military") == 5           # cost 2
 
 
 def test_a_failed_complex_action_costs_more(ops):
-    lines = ft.apply(ops, ft.resolve(ops, ft.check(ops, [
+    play(ops, [
         {"faction": "Meridian", "action": "strike", "power": "Military", "rival": "concord",
-         "at": _here(ops)}]), Dice(1, 6)))
+         "at": _here(ops)}], Dice(1, 6))
     assert _power(ops, "meridian-group", "Military") == 0           # 3 - 3
     assert presence(ops, _here(ops))["concord"] == 3
-    assert "it fails (cost 3)" in "\n".join(lines)
 
 
 def test_seize_takes_a_place_or_an_asset(ops):
     """An asset is seized somewhere, but it isn't the place: presence there stays."""
     FactionManager(ops).asset("concord", "The Voting Bench", "Decides who may speak.")
-    ft.apply(ops, ft.resolve(ops, ft.check(ops, [
+    play(ops, [
         {"faction": "Meridian", "action": "seize", "power": "Covert", "rival": "concord",
-         "asset": "the voting bench", "at": _here(ops)}]), Dice(4, 4)))
+         "asset": "the voting bench", "at": _here(ops)}], Dice(4, 4))
     assert [a["name"] for a in load(ops)["meridian-group"]["assets"]] == ["The Voting Bench"]
     assert "assets" not in load(ops)["concord"]
     assert presence(ops, _here(ops)) == {"meridian-group": 2, "concord": 3}
@@ -164,36 +163,32 @@ def test_a_complex_action_for_the_plot_moves_its_plan_clock_and_portents(ops, ti
     cid = ConsequenceManager(tithonus).add_consequence(
         "Rumour: Meridian is hiring.", "y", trigger_type="on_clock", match="Takeover:1",
         offscreen=True)
-    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))   # 6+3 against 1+2
-    assert "plan clock Takeover (Hostile Takeover): 1/3" in text and f"{cid} " in text
+    [r] = play(ops, [TAKE], Dice(6, 1))                             # 6+3 against 1+2
+    assert _clock(tithonus) == 1 and [c["id"] for c in r["clock_after"]["fired"]] == [cid]
 
 
 def test_a_failed_action_or_one_not_for_the_plot_moves_nothing(ops, tithonus):
     _plan(tithonus)
     _rich(ops)
-    text = "\n".join(ft.run(ops, TAKE, Dice(1, 6)))
-    assert "plan clock Takeover (Hostile Takeover) doesn't move" in text
-    text = "\n".join(ft.run(ops, dict(TAKE, plot="none"), Dice(6, 1)))
-    assert "plan clock" not in text
+    play(ops, [TAKE], Dice(1, 6))
+    play(ops, [dict(TAKE, plot="none")], Dice(6, 1))
     assert _clock(tithonus) == 0
 
 
 def test_a_full_plan_clock_fires_the_plans_success(ops, tithonus):
     _plan(tithonus, segments=1, consequence="Meridian owns every guard post")
-    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))
-    assert "\n  [FIRED] c1 Meridian owns every guard post — clock " in text
-    assert "the plan succeeds: play out its consequence, then gm-plot.sh complete " \
-           "\"Hostile Takeover\"" in text
+    [r] = play(ops, [TAKE], Dice(6, 1))
+    assert [c["consequence"] for c in r["clock_after"]["fired"]] == ["Meridian owns every guard post"]
 
 
 def test_which_plot_an_action_is_for(ops, tithonus):
     _rich(ops)
-    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))
-    assert "plan clock" not in text                                  # no plot of its own
+    [r] = ft.check(ops, [TAKE])
+    assert (r["plot"], r["clock"]) == (None, None)                   # no plot of its own
     from lib.plot_manager import PlotManager
     PlotManager(tithonus).add("Hostile Takeover", "y", owner="Meridian")
-    text = "\n".join(ft.run(ops, TAKE, Dice(6, 1)))
-    assert "for Hostile Takeover, which has no plan clock to move" in text
+    [r] = ft.check(ops, [TAKE])
+    assert (r["plot"], r["clock"]) == ("Hostile Takeover", None)
     PlotManager(tithonus).add("Second Front", "z", owner="Meridian")
     with pytest.raises(ft.TurnError, match="which plot is it for"):
         ft.check(ops, [TAKE])
@@ -234,20 +229,6 @@ def test_a_complex_action_needs_the_power_to_pay(ops):
         ft.check(ops, [{"faction": "Meridian", "action": "spy", "power": "Covert", "rival": "concord"}])
 
 
-def test_a_change_where_the_character_is_says_so(ops):
-    lines = ft.apply(ops, ft.resolve(ops, ft.check(ops, [
-        {"faction": "concord", "action": "reinforce", "power": "Military", "at": _here(ops)},
-        {"faction": "Meridian", "action": "build", "power": "Covert"}]), Dice(1, 1)))
-    text = "\n".join(lines)
-    assert f"HERE: Noor Halvorsen is at {_here(ops)} and sees it happen" in text
-    assert text.count("HERE:") == 1                                 # not for the build
-
-
-def test_the_possessive():
-    assert ft.possessive("Hardtop Holdings") == "Hardtop Holdings'"
-    assert ft.possessive("The Kin") == "The Kin's"
-
-
 def test_take_needs_no_rival(ops, tithonus):
     results = ft.resolve(ops, ft.check(ops, [
         {"faction": "Meridian", "action": "take", "power": "Covert", "who": "Pell Mardi"}]), Dice(3, 4))
@@ -273,5 +254,5 @@ def test_campaigns_behind_a_symlink(tithonus, tmp_path):
     PlotManager(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian")
     ThreatClockManager(tithonus).add_clock("Takeover", 3, advance_on="event",
                                             plots=["Hostile Takeover"], text="the buy-out")
-    lines = ft.run(ops, TAKE, Dice(6, 1))
-    assert "plan clock Takeover (Hostile Takeover): 1/3" in "\n".join(lines)
+    play(ops, [TAKE], Dice(6, 1))
+    assert ops.load_json("threat-clocks.json")["Takeover"]["current"] == 1

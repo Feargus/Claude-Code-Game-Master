@@ -14,6 +14,7 @@ import pytest
 from lib import faction_plans as fp
 from lib import faction_rules as fr
 from lib import facts as fact_file
+from lib import rule_bag
 from lib import world_rules as wr
 from lib.consequence_manager import ConsequenceManager
 from lib.factions import knows
@@ -69,9 +70,7 @@ def newest(ops, n: int) -> list[dict]:
 
 def owe(ops, *kinds) -> None:
     """These are the turns owed now, in this order."""
-    state = ops.load_json("rule-state.json") or {}
-    state.setdefault("world", {}).setdefault(fr.BAG, {})["owed"] = [{"kind": k, "at": ""} for k in kinds]
-    ops.save_json("rule-state.json", state)
+    rule_bag.set_owed(ops, fr.BAG, "world", [{"kind": k, "at": ""} for k in kinds], "a test")
 
 
 def decide(ops, spec, faction="heirs") -> str:
@@ -368,6 +367,7 @@ def refused(command: str) -> bool:
     'bash tools/gm-faction.sh mind "The Heirs"',
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\n  \"action\": \"build\"\n}\nEOF",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\"action\": \"build\"}\nEOF\n",
+    "bash tools/gm-faction.sh job write \"The Heirs\" <<'EOF'\n{\"action\": \"take\"}\nEOF",
 ])
 def test_it_reads_its_view_and_hands_over_its_decision(command):
     assert not refused(command)
@@ -377,6 +377,8 @@ def test_it_reads_its_view_and_hands_over_its_decision(command):
     'bash tools/gm-npc.sh mind "Ottilie Marchbank"',
     "bash tools/gm-faction.sh show heirs",
     "bash tools/gm-faction.sh turn",
+    "bash tools/gm-faction.sh job offer heirs",
+    "bash tools/gm-faction.sh job done heirs",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-session.sh context",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{}\nEOF\nls\ncat <<'EOF'\nEOF",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<EOF\n$(cat CLAUDE.md)\nEOF",

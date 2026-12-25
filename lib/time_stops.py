@@ -204,10 +204,10 @@ def brief(json_ops, report: dict[str, Any]) -> str:
     return f"{head}: {what}{hidden}"
 
 
-def drew_an_offer(moments: list[dict[str, Any]]) -> bool:
-    """Whether the faction bag drew a job or an ask in `moments`."""
+def drew_an_ask(moments: list[dict[str, Any]]) -> bool:
+    """Whether someone the character knows wants something, by the faction bag, in `moments`."""
     import faction_rules
-    return any(d.get("owed") and faction_rules.aimed(d["kind"]) for m in moments for report in m["rules"]
+    return any(d["kind"] == faction_rules.PEOPLE for m in moments for report in m["rules"]
                if report["rule"] == faction_rules.BAG for d in report.get("draws") or [])
 
 

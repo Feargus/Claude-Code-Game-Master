@@ -385,12 +385,26 @@ class Faction(Mind):
         import faction_rules
         from time_stops import stamp
         turns = faction_rules.turns_of(self.json_ops, self.key)
-        if len(turns) == 1:
-            return []
-        if not turns:
-            return ["It has no turn to decide at the moment."]
-        when = ", ".join(stamp(datetime.strptime(at, STORED_FORMAT)) if at else "?" for at in turns)
-        return [f"Time has gone by. It has {len(turns)} turns to decide, one action each, in this order: {when}."]
+        job = self.key in faction_rules.jobs_owed(self.json_ops)
+        if len(turns) > 1:
+            when = ", ".join(stamp(datetime.strptime(at, STORED_FORMAT)) if at else "?" for at in turns)
+            lines = [f"Time has gone by. It has {len(turns)} turns to decide, one action each, in this order: {when}."]
+        else:
+            lines = ["It has one turn to decide."] if turns and job else [] if turns or job else [
+                "It has no turn to decide at the moment."]
+        return lines + ([f"It has a job to give to {self.player or 'the character'}, the player's character."
+                         f"{self._standing()}"] if job else [])
+
+    def _standing(self) -> str:
+        """How it stands with the player's character, in a sentence."""
+        import world_rules
+        try:
+            rule = world_rules.find_rule(self.json_ops, world_rules.STANDING)
+        except world_rules.RulesError:
+            return ""
+        value = world_rules.entry(self.json_ops, rule, self.id).get("value")
+        low, high = rule["range"]
+        return f" How it stands with them: {signed(value)} ({low} to {signed(high)})." if isinstance(value, int) else ""
 
 
 def signed(value: int) -> str:

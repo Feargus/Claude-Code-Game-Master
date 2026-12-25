@@ -2,7 +2,7 @@
 """A faction turn: the referee. What each faction does is decided by an agent that knows
 only what the faction knows, and what comes of it is recorded for it (faction_plans.py):
 
-    [{"faction": "kin", "action": "build", "power": "Political", "note": "door to door"},
+    [{"faction": "kin", "action": "build", "power": "Political"},
      {"faction": "hardtop", "action": "push", "power": "Economic", "rival": "kin",
       "at": "Culvert Street"},
      {"faction": "almanac", "action": "deal", "power": "Political", "rival": "kin"}]
@@ -45,7 +45,7 @@ NAMES = {"build": "Build up", "reinforce": "Reinforce", "push": "Push back",
          "strike": "Strike", "seize": "Seize", "take": "Take someone", "spy": "Spy",
          "expose": "Expose", "deal": "Deal"}
 NO_PLOT = "none"        # "plot": "none": a complex action that isn't for the faction's plot
-FIELDS = ("faction", "action", "power", "rival", "at", "asset", "who", "plot", "note")
+FIELDS = ("faction", "action", "power", "rival", "at", "asset", "who", "plot")
 NEEDS_RIVAL = ("push", "strike", "seize", "spy", "expose", "deal")   # take: optional
 NEEDS_PLACE = ("reinforce", "push", "strike")
 COST, COST_FAILED = 2, 3
@@ -115,7 +115,7 @@ def _check_one(json_ops, m, raw, where, funds: bool) -> dict[str, Any]:
     if kind in SIMPLE and "plot" in a:
         raise TurnError(f"{who}: only a complex action moves a plot; leave out \"plot\".")
     if kind in COMPLEX:
-        a["plot"], a["clock"] = _plan(json_ops, a, who)
+        a["plot"], a["clock"] = plan_of(json_ops, a, who)
         import faction_rules
         have = faction_rules.power(json_ops, a["faction"])[a["power"]]
         if funds and have < COST:
@@ -194,7 +194,7 @@ def _asset(json_ops, a, who) -> str:
     return found
 
 
-def _plan(json_ops, a, who) -> tuple[str | None, str | None]:
+def plan_of(json_ops, a, who) -> tuple[str | None, str | None]:
     """The plot a complex action is for, and its plan clock (an event clock of the
     plot that isn't full): (None, None) for "plot": "none" or a faction with no open
     plot of its own; (plot, None) for a plot with no plan clock left to move."""
@@ -284,20 +284,10 @@ def carry_out(json_ops, results: list[dict[str, Any]]) -> dict[str, dict]:
     changed_relations = _apply_relations(json_ops, relations)
     for r in results:
         if r["action"] in COMPLEX and r["effect"] is not None and r.get("clock"):
-            r["clock_after"] = _advance(json_ops, r)
+            r["clock_after"] = advance(json_ops, r["clock"])
         if r["action"] == "seize" and "asset" in r and r["effect"]:
             _move_asset(json_ops, r)
     return {"powers": changed_powers, "places": changed_places, "relations": changed_relations}
-
-
-def apply(json_ops, results: list[dict[str, Any]]) -> list[str]:
-    """Carry out every result together; the lines for the GM, with every number (a job the
-    faction does itself: faction_jobs.py)."""
-    changed = carry_out(json_ops, results)
-    lines = ["FACTION TURN (contests: d6 + power against d6 + the rival's same power)"]
-    for r in results:
-        lines += _lines(json_ops, r, changed["powers"], changed["places"])
-    return lines + _relation_lines(json_ops, changed["relations"])
 
 
 # ---------- relations ----------
@@ -352,20 +342,6 @@ def _apply_relations(json_ops, deltas) -> dict[tuple[str, str], tuple[float, flo
             for (a, b), by in deltas.items()}
 
 
-def _relation_lines(json_ops, changed) -> list[str]:
-    if not changed:
-        return []
-    import factions
-    from consequence_manager import fired_lines
-    names = factions.known(json_ops)
-    name = lambda f: names.get(f, {}).get("name", f)     # noqa: E731
-    lines = ["Relations (−5 war … +5 allies, kept to two decimals; hidden from the player):"]
-    for (a, b), (before, after, fired) in sorted(changed.items(), key=lambda item: item[0]):
-        lines.append(f"  {name(a)} and {name(b)}: {before:+.2f} → {after:+.2f}")
-        lines += [line for c in fired for line in fired_lines(c)]
-    return lines
-
-
 def _deltas(results) -> tuple[dict, dict]:
     """The sums of all changes: {(faction, power): N}, {(site, faction): N}."""
     powers: dict[tuple[str, str], int] = {}
@@ -415,46 +391,6 @@ def _apply_places(json_ops, deltas) -> dict[tuple[str, str], tuple[int, int]]:
     return done
 
 
-def _lines(json_ops, r, powers, places) -> list[str]:
-    import factions
-    from consequence_manager import fired_lines
-    names = factions.known(json_ops)
-    name = lambda f: names.get(f, {}).get("name", f)     # noqa: E731
-    kind, fid = r["action"], r["faction"]
-    head = f"{name(fid)}: {NAMES[kind]}" + (f" ({r['power']})" if "power" in r else "")
-    if "rival" in r:
-        head += f" against {name(r['rival'])}"
-    if r.get("at"):
-        head += f" at {r['at']}"
-    if r.get("note"):
-        head += f" ({r['note']})"
-    if "margin" in r:
-        head += (f": {r['dice'][0]}+{r['own']} against {r['dice'][1]}+{r['against']}"
-                 + ("" if "rival" in r else " (the world)") + f", margin {r['margin']:+d}")
-    elif r.get("dice"):
-        head += f": d6 {r['dice'][0]}"
-    lines = [head]
-    more = _what(r, name, powers, places, json_ops)
-    if kind in COMPLEX:
-        more = _plan_lines(r) + more
-    lines += [f"  → {line}" for line in more]
-    lines += _plan_fired(r, kind)
-    import sites
-    if r.get("at") and sites.at(here(json_ops), r["at"]):
-        lines.append(f"  HERE: {character(json_ops)} is at {r['at']} and sees it happen: narrate "
-                     f"what shows (patrols arriving, a shop shut, smoke, a fight in the street).")
-    for (f, p), (before, after, fired) in powers.items():
-        if f == fid and p == r.get("power") and kind in COMPLEX + ("build",):
-            lines.append(f"  {possessive(name(f))} {p}: {before} → {after}")
-            lines += [line for c in fired for line in fired_lines(c)]
-    return lines
-
-
-def possessive(name: str) -> str:
-    """"Hardtop's", "The Afters'"."""
-    return f"{name}'" if name.endswith("s") else f"{name}'s"
-
-
 def base_folder(json_ops) -> str:
     """The world-state folder of a campaign's JsonOperations, for the managers."""
     return str(Path(json_ops.world_state_dir).parent.parent)
@@ -470,47 +406,8 @@ def character(json_ops) -> str:
     return name(json_ops.load_json("character.json") or {}) or "the character"
 
 
-def _what(r, name, powers, places, json_ops) -> list[str]:
-    kind = r["action"]
-    if kind == "build":
-        return [f"{r['power']} +{r['effect']}"]
-    if on_ground(r) and r["effect"]:
-        who = r["faction"] if kind == "reinforce" else r["rival"]
-        site = _site(r)
-        before, after = places[(site, who)]
-        out = [f"{possessive(name(who))} presence at {site}: {before} → {after}"]
-        if kind == "seize":
-            b, a = places[(site, r["faction"])]
-            out.append(f"{possessive(name(r['faction']))} presence at {site}: {b} → {a}")
-        return out + (_record(r, name) if kind in COMPLEX else [])
-    if kind == "push":
-        return ["nothing changes this time"]
-    if r["effect"] is None:
-        return [f"it fails (cost {r['cost']})"] + _record(r, name)
-    if kind == "seize":
-        return [f"{r['asset']} now belongs to {name(r['faction'])}"] + _record(r, name)
-    return [_SUCCEEDS[kind].format(who=r.get("who", ""), rival=name(r.get("rival", "")),
-                                   rival_id=r.get("rival", ""), mine=r["faction"],
-                                   plot=r.get("plot", ""))] + _record(r, name)
-
-
-_SUCCEEDS = {
-    "take": "{who} is in their hands: where they are held is a fact; a thread the character can pull",
-    "spy": "they learn something {rival} knows: gm-note.sh tell <fact id> faction:{mine} "
-           "(what {rival} knows: gm-note.sh find --held-by faction:{rival_id})",
-    "expose": "a fact about {rival} climbs the ladder: gm-note.sh tell <fact id> street (or public)",
-    "deal": "a deal with {rival}: its terms as consequences that move the Relation's resting point "
-            "or drift for a while (--rule-effect rate_of)",
-}
-
-
-def _record(r, name) -> list[str]:
-    return ["Record its facts (gm-note.sh beat): the truth for "
-            f"{name(r['faction'])}, versions (partial, wrong) for the others; narrate only what leaves a trace."]
-
-
-def _advance(json_ops, r) -> dict[str, Any] | None:
-    """The plan clock one segment on (its on_clock consequences fire: the portents)."""
+def advance(json_ops, clock: str) -> dict[str, Any] | None:
+    """A plan clock one segment on (its on_clock consequences fire: the portents)."""
     import contextlib
 
     from rule_effects import _base
@@ -519,36 +416,7 @@ def _advance(json_ops, r) -> dict[str, Any] | None:
     if base is None:
         return None
     with contextlib.redirect_stdout(sys.stderr):
-        return ThreatClockManager(base).advance(r["clock"])
-
-
-def _plan_fired(r, kind: str) -> list[str]:
-    """What a complex action's plan clock fired, as [FIRED] lines."""
-    from consequence_manager import fired_lines
-    if kind not in COMPLEX:
-        return []
-    return [line for c in (r.get("clock_after") or {}).get("fired") or [] for line in fired_lines(c)]
-
-
-def _plan_lines(r) -> list[str]:
-    """What a complex action did to its plot's plan clock (what it fired: fired_lines)."""
-    if not r.get("plot"):
-        return []
-    if not r.get("clock"):
-        return [f"for {r['plot']}, which has no plan clock to move: give it one "
-                f"(gm-clock.sh add \"<short name>\" 4 --on event --consequence \"<the plan "
-                f"succeeds>\" --plot \"{r['plot']}\")"]
-    if r["effect"] is None:
-        return [f"plan clock {r['clock']} ({r['plot']}) doesn't move"]
-    clock = r.get("clock_after")
-    if clock is None:
-        return ["plan clock: not moved, not the active campaign"]
-    out = [f"plan clock {r['clock']} ({r['plot']}): {clock['current']}/{clock['max']}"]
-    if clock["current"] >= clock["max"]:
-        out.append(f"the plan succeeds: play out its consequence, then gm-plot.sh complete "
-                   f"\"{r['plot']}\" \"<what came of it>\" --next \"<the bigger plot that "
-                   f"replaces it>\"")
-    return out
+        return ThreatClockManager(base).advance(clock)
 
 
 def _move_asset(json_ops, r) -> None:
@@ -561,9 +429,3 @@ def _move_asset(json_ops, r) -> None:
         del table[r["rival"]]["assets"]
     table[r["faction"]].setdefault("assets", []).append(item)
     json_ops.save_json(FILE, table)
-
-
-def run(json_ops, action: dict[str, Any], rng=None) -> list[str]:
-    """Check, roll and carry out one action the GM knows of (a job the faction does itself);
-    the lines for the GM."""
-    return apply(json_ops, resolve(json_ops, check(json_ops, [action]), rng))

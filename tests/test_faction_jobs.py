@@ -3,18 +3,20 @@ lib/faction_rules.py (the bag, the decimal Relation and its drift), lib/faction_
 (what a turn does to Relations) and lib/faction_jobs.py (jobs and asks)."""
 
 import math
-import random
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from lib import faction_jobs as fj
+from lib import faction_plans as fp
 from lib import faction_rules as fr
 from lib import faction_turns as ft
+from lib import facts as fact_file
 from lib import world_rules as wr
 from lib.factions import FactionManager
 from lib.json_ops import JsonOperations
+from lib.mind import mind
 from tests.campaign_helpers import bare_factions, no_facts, site_here
 
 CAMPAIGN = "tithonus"
@@ -51,6 +53,11 @@ def _here(ops):
     return site_here(ops.world_state_dir)
 
 
+def _act(ops, action, dice):
+    """One faction's action: checked, rolled and carried out."""
+    ft.carry_out(ops, ft.resolve(ops, ft.check(ops, [action]), dice))
+
+
 def _exact(ops, a, b):
     return fr.relation_exact(ops, fr.pair_id(a, b))
 
@@ -61,8 +68,8 @@ def test_a_strike_moves_the_relations_of_everyone_there(ops):
     fr.add_relation(ops, "tenured", "concord", -5, "a test")       # the Tenured hate the Concord
     fr.add_relation(ops, "heirs", "concord", 5, "a test")     # the Heirs love it
     # Meridian strikes the Concord: 6+3 against 1+3, margin +5: presence 3 → 0, a loss of 3
-    lines = "\n".join(ft.run(ops, {"faction": "Meridian", "action": "strike", "power": "Military",
-                                   "rival": "concord", "at": _here(ops)}, Dice(6, 1)))
+    _act(ops, {"faction": "Meridian", "action": "strike", "power": "Military", "rival": "concord",
+               "at": _here(ops)}, Dice(6, 1))
     assert _exact(ops, "meridian-group", "concord") == -1             # the victim
     # ΔR = L · P/5 · (1/2 − R(C, B)/5): the Tenured (4, hating it) 3·0.8·1.5 = 3.6,
     # the Heirs (5, its friends) 3·1·(−0.5) = −1.5
@@ -70,14 +77,13 @@ def test_a_strike_moves_the_relations_of_everyone_there(ops):
     assert _exact(ops, "meridian-group", "heirs") == pytest.approx(-1.5)
     assert wr.entry(ops, wr.find_rule(ops, fr.RELATION),
                     fr.pair_id("meridian-group", "tenured"))["value"] == 4   # rounded
-    assert "Relations (−5 war … +5 allies" in lines and "+0.00 → +3.60" in lines
 
 
 def test_a_neutral_neighbour_is_a_little_pleased_and_a_deal_gains(ops):
-    ft.run(ops, {"faction": "Meridian", "action": "push", "power": "Economic", "rival": "concord",
-                 "at": _here(ops)}, Dice(6, 1))                         # margin +5: −2 presence
+    _act(ops, {"faction": "Meridian", "action": "push", "power": "Economic", "rival": "concord",
+               "at": _here(ops)}, Dice(6, 1))                           # margin +5: −2 presence
     assert _exact(ops, "meridian-group", "tenured") == pytest.approx(2 * 0.8 * 0.5)
-    ft.run(ops, {"faction": "Meridian", "action": "deal", "power": "Political", "rival": "tenured"}, Dice(6, 1))
+    _act(ops, {"faction": "Meridian", "action": "deal", "power": "Political", "rival": "tenured"}, Dice(6, 1))
     assert _exact(ops, "meridian-group", "tenured") == pytest.approx(1.8)
 
 
@@ -110,91 +116,218 @@ def test_time_passing_moves_them(ops, tithonus):
 
 # ---------- jobs ----------
 
-def _job(ops, tithonus, **more):
+T0 = datetime(2189, 10, 26, 4, 31)
+
+M = "meridian-group"
+TAKEN = "Two of Meridian's people keep Pell Mardi in the pump house."
+OFFER = {"action": "take", "power": "Covert", "who": "Pell Mardi",
+         "asks": "Bring Pell Mardi to the pump house. He owes us a week's wages.", "pays": "Three hundred.",
+         "by": "a call without a name", "due": "2d", "hides": "Pell Mardi has seen their books.",
+         "success": {"happens": TAKEN, "noticed": [{"fact": "Pell Mardi hasn't come to work.", "truth": "partial"}]},
+         "failure": {"happens": "Pell Mardi got away from two of Meridian's people."}}
+
+
+def _owe(ops, *kinds, at="2189-10-26T04:30"):
+    """This is owed now, in this order."""
+    from lib import rule_bag
+    rule_bag.set_owed(ops, fr.BAG, "world", [{"kind": k, "at": at} for k in kinds], "a test")
+
+
+@pytest.fixture
+def job(ops, tithonus):
+    """Meridian, which is after the guard posts, owes the character a job."""
     from lib.plot_manager import PlotManager
     from lib.threat_clocks import ThreatClockManager
     wr.define(ops, [STANDING])
     PlotManager(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian")
     ThreatClockManager(tithonus).add_clock("Takeover", 3, advance_on="event",
                                             plots=["Hostile Takeover"], text="the buy-out")
-    return fj.offer(ops, "Meridian", {"action": "take", "power": "Covert", "who": "Pell Mardi",
-                                      "due": "2d", "how": "an anonymous call", **more})
+    _owe(ops, f"job:{M}")
+    return ops
+
+
+@pytest.fixture
+def out(job):
+    """The job is offered."""
+    fj.write(job, "Meridian", OFFER)
+    fj.offer(job, "Meridian")
+    return job
 
 
 def _standing(ops):
-    return wr.entry(ops, wr.find_rule(ops, "Standing"), "faction:meridian-group")["value"]
+    return wr.entry(ops, wr.find_rule(ops, "Standing"), f"faction:{M}")["value"]
 
 
-def test_a_job_done_moves_the_plan_and_standing(ops, tithonus):
-    lines = "\n".join(_job(ops, tithonus))
-    assert "Meridian Group offers the character a job: Take someone: Pell Mardi" in lines
-    assert "an anonymous call" in lines and "2189-10-28 04:30" in lines
-    assert ops.load_json("threat-clocks.json")["meridian-group job"]["due_at"] == "2189-10-28T04:30"
-    assert "Job out for the character" in FactionManager(ops).show("Meridian")
-    lines = "\n".join(fj.outcome(ops, "Meridian", "done"))
-    assert "plan clock Takeover (Hostile Takeover): 1/3" in lines
-    assert _standing(ops) == 1
-    assert "meridian-group job" not in (ops.load_json("threat-clocks.json") or {})
+def _takeover(ops) -> int:
+    return ops.load_json("threat-clocks.json")["Takeover"]["current"]
+
+
+def test_the_factions_agent_writes_the_offer(job):
+    """Asked with everything else the faction owes; then it waits for a moment that fits."""
+    [ask, offer] = fr.owed_lines(job)
+    assert ask.startswith("[DO] Meridian Group has a job for the character (drawn Mon 26 Oct 04:30): ask the agent "
+                          "`faction`, \"You decide for Meridian Group.\"")
+    assert offer == f"  The job of Meridian Group, when a moment fits: bash tools/gm-faction.sh job offer {M}"
+    wr.change(job, "Standing", f"faction:{M}", to=2)
+    assert "It has a job to give to Noor Halvorsen, the player's character. How it stands with them: +2 (-5 to +5)." \
+        in mind(job, f"faction:{M}")
+    assert fj.write(job, "Meridian", OFFER) == "Meridian Group"
+    assert fr.owed_lines(job) == []
+    assert fr.offer_lines(job) == ["[DO] When a moment fits, Meridian Group has a job for the character (it comes: a "
+                                   f"call without a name): bash tools/gm-faction.sh job offer {M} (how: gm-factions)"]
+
+
+def test_a_job_is_asked_for_together_with_the_turns(job):
+    _owe(job, M, f"job:{M}", "heirs")
+    lines = fr.owed_lines(job)
+    assert lines[0].startswith("[DO] 2 faction turns and 1 job for the character are owed: ask the agent")
+    assert lines[0].count("You decide for Meridian Group.") == 1 and "gm-faction.sh turn" in lines[0]
+    assert lines[1] == "  Drawn, in order: Meridian Group, a job of Meridian Group, The Heirs"
+    assert "It has one turn to decide." in mind(job, f"faction:{M}")
+    fp.plan(job, "Meridian", {"action": "build", "power": "Covert"})
+    fj.write(job, "Meridian", OFFER)
+    fp.plan(job, "heirs", {"action": "build", "power": "Covert"})
+    assert fr.owed_lines(job)[0].startswith("[DO] 2 faction turns are owed: decided already, so bash")
+    fp.play(job)
+    assert fr.jobs_owed(job) == [M] and f"job:{M}" in job.load_json(fp.FILE)      # the offer still waits
+
+
+@pytest.mark.parametrize("change, says", [
+    ({"due": ""}, '"due"'), ({"due": "soon"}, '"due"'), ({"by": ""}, '"by"'), ({"asks": None}, '"asks"'),
+    ({"action": "build"}, "complex action"), ({"failure": None}, "in both cases"), ({"who": "Nobody"}, "Nobody"),
+])
+def test_what_an_offer_must_say(job, change, says):
+    with pytest.raises(fj.JobError, match=says):
+        fj.write(job, "Meridian", {**OFFER, **change})
+    with pytest.raises(fj.JobError, match="hasn't written its offer yet"):
+        fj.offer(job, "Meridian")
+
+
+def test_the_gm_reads_what_the_character_is_told_and_the_rest_is_sealed(job):
+    fj.write(job, "Meridian", OFFER)
+    lines = "\n".join(fj.offer(job, "Meridian"))
+    offer, hidden = fact_file.load(job)[-2:]
+    assert offer["holders"] == hidden["holders"] == [f"faction:{M}"] and OFFER["asks"] in offer["fact"]
+    assert hidden["fact"] == OFFER["hides"] and hidden["sealed"] and "sealed" not in offer
+    assert f"bash tools/gm-note.sh tell {offer['id']} player" in lines
+    for told in ("asks", "pays", "by"):
+        assert OFFER[told] in lines
+    assert "2189-10-28 04:30" in lines and f"What they aren't told: {hidden['id']} [SEALED]" in lines
+    assert OFFER["hides"] not in lines and TAKEN not in lines
+    assert job.load_json("threat-clocks.json")[f"{M} job"]["due_at"] == "2189-10-28T04:30"
+    card = FactionManager(job).show("Meridian")
+    assert f"Job out for the character: {OFFER['asks']}" in card and OFFER["hides"] not in card
+    assert fr.owed(job) == []
+    with pytest.raises(fj.JobError, match="has a job out already"):
+        fj.offer(job, "Meridian")
+
+
+def test_a_job_done_moves_the_plan_and_standing(out):
+    lines = "\n".join(fj.outcome(out, "Meridian", "done"))
+    assert "Its plan Hostile Takeover is one step closer: clock Takeover at 1/3" in lines
+    assert _takeover(out) == 1 and _standing(out) == 1
+    assert f"{M} job" not in out.load_json("threat-clocks.json")
     with pytest.raises(fj.JobError, match="has no job out"):
-        fj.outcome(ops, "Meridian", "done")
+        fj.outcome(out, "Meridian", "done")
 
 
-def test_a_failed_job_costs_standing_and_the_faction_does_it_itself(ops, tithonus):
-    _job(ops, tithonus)
-    lines = "\n".join(fj.outcome(ops, "Meridian", "failed", rng=Dice(6, 1)))
-    assert _standing(ops) == -1
-    assert "FACTION TURN" in lines and "Take someone (Covert)" in lines
-    assert "plan clock Takeover (Hostile Takeover): 1/3" in lines        # it did it, and for its plan
+def test_a_failed_job_costs_standing_and_the_faction_does_it_itself(out):
+    """As it had decided for that case: sealed, but for what others notice."""
+    lines = "\n".join(fj.outcome(out, "Meridian", "failed", rng=Dice(6, 1)))
+    assert _standing(out) == -1 and _takeover(out) == 1
+    truth, noticed = fact_file.load(out)[-2:]
+    assert truth["fact"] == TAKEN and truth["sealed"] and f"What really happened: {truth['id']} [SEALED]" in lines
+    assert f"Noticed by the street ({noticed['id']})" in lines and TAKEN not in lines
 
 
-def test_a_refused_job_is_done_by_the_faction_without_a_cost(ops, tithonus):
-    _job(ops, tithonus, plot="none")
-    lines = "\n".join(fj.outcome(ops, "Meridian", "refused", rng=Dice(6, 1)))
-    assert _standing(ops) == 0 and "FACTION TURN" in lines and "plan clock" not in lines
+def test_a_refused_job_is_done_by_the_faction_without_a_cost(out):
+    fj.outcome(out, "Meridian", "refused", rng=Dice(1, 6))
+    assert _standing(out) == 0 and _takeover(out) == 0
+    assert fact_file.load(out)[-1]["fact"] == OFFER["failure"]["happens"]
 
 
-def test_the_deadline_passing_says_the_job_failed(ops, tithonus):
+def test_the_deadline_passing_says_the_job_failed(out, tithonus):
     from lib.time_manager import TimeManager
-    _job(ops, tithonus)
     manager = TimeManager(tithonus)
     manager.advance(3 * 24 * 60, through_all=True)
     fired = [c["consequence"] for m in manager.moments
              for c in m["fired"] + [f for clock in m["clocks"].values() for f in clock.get("fired", [])]]
-    assert any("gm-faction.sh job failed meridian-group" in c for c in fired)
+    assert any(f"gm-faction.sh job failed {M}" in c for c in fired)
 
 
-def test_a_job_is_a_complex_action_with_a_deadline(ops, tithonus):
-    wr.define(ops, [STANDING])
-    with pytest.raises(fj.JobError, match="deadline"):
-        fj.offer(ops, "Meridian", {"action": "take", "power": "Covert", "who": "Pell Mardi"})
-    with pytest.raises(fj.JobError, match="complex action"):
-        fj.offer(ops, "Meridian", {"action": "build", "power": "Covert", "due": "1d"})
+def test_an_offer_nobody_could_make_goes_after_a_day(job):
+    """The faction takes a turn of its own instead, and is asked for it anew."""
+    fj.write(job, "Meridian", OFFER)
+    fr.let_pass(job, datetime(2189, 10, 27, 4, 30))
+    assert [o["kind"] for o in fr.owed(job)] == [M] and job.load_json(fp.FILE) == {}
+    assert fr.owed_lines(job)[0].startswith("[DO] Meridian Group owes a turn")
 
 
-def test_the_bag_owes_jobs_and_asks(ops):
-    import lib.rule_bag as rule_bag
-    rule_bag.draw(ops, fr.BAG, "world", count=60, rng=random.Random(3))
-    lines = "\n".join(fr.offer_lines(ops))
-    assert "has a job for the character" in lines and "gm-faction.sh job offer" in lines
-    assert "wants something (an ask)" in lines and "gm-faction.sh ask" in lines
+def test_the_character_can_ask_for_work(ops):
+    _owe(ops)
+    with pytest.raises(fj.JobError, match="job wanted meridian-group"):
+        fj.offer(ops, "Meridian")
+    assert fj.wanted(ops, "Meridian")[0].startswith("[DO] Meridian Group has a job for the character")
+    fj.wanted(ops, "Meridian")
+    assert [o["kind"] for o in fr.owed(ops)] == [f"job:{M}"]                      # once is enough
+
+
+def test_the_agents_example_is_an_offer(job, tithonus):
+    """What it is shown is what the script takes."""
+    import json
+
+    from lib.location_manager import LocationManager
+    agent = Path(__file__).resolve().parent.parent / ".claude" / "agents" / "faction.md"
+    text = agent.read_text(encoding="utf-8")
+    text = text[text.index("gm-faction.sh job write"):]
+    example = json.loads(text[text.index("<<'EOF'\n") + 8:text.index("\nEOF")])
+    FactionManager(job).create("The Tallow Court", "A court of moneylenders.", fid="tallow")
+    LocationManager(tithonus).add_location("The Old Pump House", "below the Keel", "A shut pump house.",
+                                           exits=[("The Keel", "a ladder")])
+    assert fj.write(job, "Meridian", example) == "Meridian Group"
 
 
 # ---------- asks ----------
 
-def test_an_ask_draws_one_of_the_people_with_an_attitude(ops, tithonus):
-    import lib.rule_bag as rule_bag
+PELL, YUSRA = "Pell Mardi", "Yusra Lind"
+
+
+@pytest.fixture
+def asked(ops, tithonus):
+    """Pell and Yusra have an attitude toward the character, and one of them wants something."""
     from lib.note_manager import NoteManager
     no_facts(ops.world_state_dir)                                 # an attitude is a fact
+    _owe(ops, "people")
     with pytest.raises(fj.JobError, match="Nobody has an attitude"):
         fj.ask(ops)
+    for who in (PELL, YUSRA):
+        NoteManager(tithonus).set_attitude(who, "fond, exasperated")
+    return ops
+
+
+def test_an_ask_draws_someone_and_leaves_the_rest_to_their_actor(asked):
+    assert fj.askers(asked) == [PELL, YUSRA]
+    lines = fj.ask(asked, rng=Dice())
+    assert lines[0].startswith(f"[DO] {PELL} wants something of Noor Halvorsen. Ask their actor: \"You are {PELL}.")
+    assert f'--kind side --owner "{PELL}"' in lines[1] and "ask --again" in lines[2]
+    assert fj.ask(asked) == lines                                 # the same one, as long as it is owed
+    assert fr.offer_lines(asked)[0].startswith(f"[DO] When a moment fits, {PELL} wants something")
+    lines = fj.ask(asked, rng=Dice(), again=True)
+    assert YUSRA in lines[0] and "ask --again" not in "\n".join(lines)
+    with pytest.raises(fj.JobError, match="drawn already"):
+        fj.ask(asked, again=True)
+
+
+def test_an_ask_is_over_when_they_have_come_with_it(asked, tithonus):
+    """In person, by a message or by a call: both know something new since."""
+    from lib.note_manager import NoteManager
+    fj.ask(asked, rng=Dice())
     notes = NoteManager(tithonus)
-    notes.set_attitude("Pell Mardi", "fond, exasperated")
-    assert fj.askers(ops) == ["Pell Mardi"]
-    rule_bag.put(ops, fr.BAG, "world", "people", 0)
-    state = wr.load_state(ops)
-    state["world"][fr.BAG]["owed"] = [{"kind": "people", "at": "2189-10-26T04:30"}]
-    wr.save_state(ops, state)
-    lines = "\n".join(fj.ask(ops, rng=Dice()))
-    assert lines.startswith("ASK: Pell Mardi (fond, exasperated toward the character)")
-    assert "--kind side" in lines
-    assert fr.owed(ops) == []
+    notes.add_fact("Pell Mardi pawned his coat.", holders=[f"npc:{PELL}"])
+    assert fr.offer_lines(asked)
+    notes.add_fact("Pell Mardi sent Noor a note: he needs a dry place for a crate.", holders=[f"npc:{PELL}", "player"])
+    assert fr.offer_lines(asked) == []
+    with pytest.raises(fj.JobError, match="Nobody wants anything"):
+        fj.ask(asked)
+    fr.let_pass(asked, T0)
+    assert fr.owed(asked) == []

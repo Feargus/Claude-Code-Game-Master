@@ -589,8 +589,11 @@ def _cmd_job(m, args):
     import faction_jobs
     from cli_output import json_input
     try:
-        if args.what == "offer":
-            lines = faction_jobs.offer(m.json_ops, args.faction, json_input(args.spec, "the job"))
+        if args.what == "write":
+            name = faction_jobs.write(m.json_ops, args.faction, json_input(args.spec, "the offer"))
+            lines = [f"[SUCCESS] The offer of {name} is written"]
+        elif args.what in ("offer", "wanted"):
+            lines = getattr(faction_jobs, args.what)(m.json_ops, args.faction)
         else:
             lines = faction_jobs.outcome(m.json_ops, args.faction, args.what)
     except faction_jobs.JobError as error:
@@ -608,7 +611,7 @@ def _cmd_owed(m, args):
 def _cmd_ask(m, args):
     import faction_jobs
     try:
-        lines = (faction_jobs.ask_again if args.again else faction_jobs.ask)(m.json_ops)
+        lines = faction_jobs.ask(m.json_ops, again=args.again)
     except faction_jobs.JobError as error:
         raise FactionError(str(error)) from error
     print("\n".join(lines))
@@ -691,6 +694,17 @@ def _tags(given) -> list[str]:
 
 
 # ---------- the command line ----------
+
+JOB_HELP = """gm-faction.sh job write "<faction>" <<'EOF'
+{
+  "action": "<a complex action>", "power": "...", and what it needs (gm-faction.sh plan --help),
+  "asks": "<what the character is told they want done>", "pays": "<what they get for it>",
+  "by": "<who brings it, and how>", "due": "2d", "hides": "<what they aren't told>",
+  "success": {"happens": "...", "noticed": [...]}, "failure": {"happens": "...", "noticed": [...]}
+}
+EOF
+"success" and "failure" are for the case that the faction does it itself, as in a turn of its own;
+"hides" is left out when nothing is kept back."""
 
 PLAN_HELP = """gm-faction.sh plan "<faction>" <<'EOF'
 {
@@ -795,20 +809,17 @@ def build_parser():
                                    "it; played with turn.", notes=PLAN_HELP)
     p.add_argument("faction", help="which")
     p.add_argument("decision", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
-    p = sub.add_parser("job", help="a job token: a faction asks the character to act for its plot",
-                       description="A drawn job token: the faction offers the character a complex action "
-                                   "for its plot, with a deadline (offer, with the JSON after it). Then "
-                                   "how it ended: done, failed or refused.",
-                       notes="gm-faction.sh job offer <faction> <<'EOF'\n"
-                             '{"action": "take", "power": "Covert", "who": "<npc>", "due": "2d",\n'
-                             ' "how": "<how they ask>", "note": "<what they want done>"}\n'
-                             "EOF\n"
-                             "The action is a complex one of a faction turn (gm-faction.sh plan --help).")
-    p.add_argument("what", choices=("offer", "done", "failed", "refused"), help="the offer, or how it ended")
+    p = sub.add_parser("job", help="a faction's job for the character: the offer, and how it ended",
+                       description="A faction's job for the character. The agent who decides for the faction writes "
+                                   "the offer (write); you make it when a moment fits (offer), and its deadline "
+                                   "runs from then. Then how it ended: done, failed or refused. When the character "
+                                   "asks a faction for work: wanted.", notes=JOB_HELP)
+    p.add_argument("what", choices=("offer", "done", "failed", "refused", "wanted", "write"),
+                   help="make the offer, say how the job ended, or have one written")
     p.add_argument("faction", help="whose job")
-    p.add_argument("spec", nargs="?", metavar="JSON", default="-", help="offer: " + JSON_AFTER)
-    p = sub.add_parser("ask", help="a people token: one of the character's people, drawn at random, wants something")
-    p.add_argument("--again", action="store_true", help="draw another, the first didn't fit")
+    p.add_argument("spec", nargs="?", metavar="JSON", default="-", help="write: " + JSON_AFTER)
+    p = sub.add_parser("ask", help="one of the character's people, drawn at random, wants something: what to ask their actor")
+    p.add_argument("--again", action="store_true", help="draw someone else, once: the first can't fit")
     sub.add_parser("owed", help="what the bag has drawn and nobody has played yet, with the commands")
     return parser
 

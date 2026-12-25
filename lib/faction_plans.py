@@ -67,7 +67,7 @@ def plan(json_ops, faction: str, spec: Any) -> str:
     decided, problems = [], []
     for i, one in enumerate(specs):
         try:
-            decided.append(_decision(json_ops, fid, one, funds=not i))
+            decided.append(decision(json_ops, fid, one, funds=not i))
         except ValueError as error:
             problems.append(f"Turn {i + 1}: {error}" if turns > 1 else str(error))
     if problems:
@@ -76,12 +76,12 @@ def plan(json_ops, faction: str, spec: Any) -> str:
     return name
 
 
-def _decision(json_ops, fid: str, spec: Any, funds: bool) -> dict[str, Any]:
+def decision(json_ops, fid: str, spec: Any, funds: bool) -> dict[str, Any]:
     """One decision, checked; without `funds`, whether the faction can pay for it is left to
-    the moment it is played (a later turn: others come first)."""
+    the moment it is played (a later turn: others come first; a job: someone else may do it)."""
     if not isinstance(spec, dict):
         raise TurnError("A decision is one JSON object: {\"action\": ..., \"power\": ..., \"success\": {...}, ...}.")
-    fields = [f for f in faction_turns.FIELDS if f not in ("faction", "note")]
+    fields = [f for f in faction_turns.FIELDS if f != "faction"]
     if unknown := [k for k in spec if k not in (*fields, *CASES)]:
         raise TurnError(f"No field {', '.join(unknown)} (fields: {', '.join((*fields, *CASES))}).")
     action = {"faction": fid, **{k: spec[k] for k in fields if spec.get(k)}}
@@ -163,6 +163,18 @@ def play(json_ops, rng=None) -> list[str]:
         faction_rules.settle(json_ops, owed["kind"])
         json_ops.save_json(FILE, {fid: left for fid, left in plans.items() if left})
     return _report(queue, entries) + [line for c in fired for line in fired_lines(c)]
+
+
+def do_now(json_ops, fid: str, decided: dict[str, Any], rng=None) -> list[str]:
+    """A faction does something at once, outside its turns (a job the character didn't do).
+    Returns what shows of it, for the GM."""
+    from consequence_manager import fired_lines
+    from factions import load
+    names = {key: row.get("name", key) for key, row in load(json_ops).items()}
+    [(_, shows, truth)], fired = _one_turn(json_ops, names, {fid: decided}, "", rng or random.Random())
+    return [*(f"  {line}" for line in shows or ["Nothing of it shows."]),
+            *([f"  What really happened: {truth} {fact_file.SEAL}"] if truth else []),
+            *(line for c in fired for line in fired_lines(c))]
 
 
 def _one_turn(json_ops, names: dict[str, str], decided: dict[str, dict], at: str, rng) -> tuple[list, list]:

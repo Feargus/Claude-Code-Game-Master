@@ -114,9 +114,13 @@ owed, and each faction is asked once for all of its own:
    and records the facts. An action that can't be done any more when its turn comes becomes a
    `build`. The GM reads what others noticed, and narrates what of that the character would.
 
-A **job** for the character and an **ask** come out of the same bag. They wait a day for a moment
-that fits; then the faction does the job itself, as a turn of its own, and whoever wanted something
-has found someone else (`faction_rules.let_pass`).
+A **job** for the character and an **ask** come out of the same bag (`lib/faction_jobs.py`). The
+faction's agent writes the offer of a job when it is asked for the faction's turns: what the
+character is told, what it pays, who brings it, and what they aren't told, which is sealed. If they
+refuse or fail, the faction does what it had decided for that case, like a turn. What someone asks
+of the character, their actor says. Both wait a day for a moment that fits; then the faction does
+the job itself, as a turn of its own, and whoever wanted something has found someone else
+(`faction_rules.let_pass`).
 
 **What really happened is sealed:** the faction's own fact, whose text the GM's tools show only as
 `[SEALED]` (`facts.shown`), so that it can't slip into the narration. Those who know it do act on it:
