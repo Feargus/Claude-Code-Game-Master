@@ -87,10 +87,18 @@ def test_it_reads_the_hidden_parts_and_where_the_character_comes_by(ops, tithonu
     NoteManager(tithonus).add_fact("Noor drank tea at the Crown.", check=False, holders=["player"], at="The Crown")
     view = weave.view(ops)
     assert "The Heirs buy shares through a baker." in view and "[SEALED]" not in view
-    assert "How far it is: done so far: 0 of 3 steps" in view and "has been at lately: " in view and "The Crown" in view
+    assert "How far it is: done so far: 0 of 3 steps" in view and "Has been at lately: The Crown" in view
     assert "You may write 2 new ones at most." in view
     weave.weave(ops, {"crossings": [CROSSING]})
     assert f"waits until at The Crown: {SHOWS} Behind it: {BEHIND}" in weave.view(ops)
+
+
+def test_it_knows_the_rooms_and_which_one_the_character_is_in(ops, tithonus):
+    """What waits at a building goes off in whatever room of it the character is."""
+    SessionManager(tithonus).place_party("The Keel#Landing Canteen")
+    view = weave.view(ops)
+    assert "Is now at: The Keel#Landing Canteen (what waits at The Keel goes off at once" in view
+    assert "    In it: The Keel#Scrubber Plant; The Keel#The Air Bank; " in view
 
 
 # ---------- what becomes of a crossing ----------

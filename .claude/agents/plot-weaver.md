@@ -49,6 +49,8 @@ It waits, like anything in this story, until something sets it off. The characte
 
 What waits where the character never goes never happens. Take a place where they live, work, have been or are bound for, or somebody they know.
 
+**A building is all of its rooms:** `Harbour Office` goes off in whatever room of it the character is, `Harbour Office#Archive` only in the archive. What there is to see in one room waits for that room. If the room isn't on record, take another place, or write it so that they can come upon it anywhere in the building.
+
 ## How you hand it over
 
 ```

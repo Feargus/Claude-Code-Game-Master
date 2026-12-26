@@ -146,7 +146,7 @@ files. A new idea gets its word here before it is used.
 | **holders** | Who knows a fact | witnesses, known by |
 | **about** | Who or what a fact concerns | tags |
 | **version** | A wrong or partial fact pointing to the true one | lie, rumour (those are what a version is in the story) |
-| **consequence** | What happens when one of its triggers matches; it **fires** once, is **resolved** once played out, and can be **rearmed** | event, reaction |
+| **consequence** | What happens when one of its triggers matches; it **fires** once, is **resolved** once played out, and can be **set back** (`rearm`) when the moment was wrong | event, reaction |
 | **trigger** | What a consequence waits for; a recorded fact **triggers** an `on_fact` one | condition, event |
 | **clock** | Segments that fill; **full**, or **due** at a time | timer, countdown |
 | **plot** | What the story turns on; it **stands** somewhere, has an **owner**, **involves** NPCs, locations and factions | thread, quest, arc |

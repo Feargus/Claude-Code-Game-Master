@@ -94,10 +94,13 @@ class Threads(Cast):
         import sites
         me = self.json_ops.load_json("character.json") or {}
         shared = [f for f in fact_file.newest_first(self.facts) if "player" in (f.get("holders") or [])]
-        been = dict.fromkeys([sites.site_of(self._here())] + [sites.site_of(f["at"].partition(":")[2]) for f in shared if f.get("at")])
+        here, site = self._here(), sites.site_of(self._here())
+        now = f"{here} (what waits at {site} goes off at once, right where they are)" if here else ""
+        been = dict.fromkeys(sites.site_of(f["at"].partition(":")[2]) for f in shared if f.get("at"))
         met = dict.fromkeys(self._name(h) for f in shared for h in f["holders"] if h.startswith("npc:"))
         home = (me.get("possessions") or {}).get("lodging") or []
-        found = (("Lives at", home), ("Is at, and has been at lately", list(been)[:PATH]), ("Has lately been with", list(met)[:PATH]))
+        found = (("Lives at", home), ("Is now at", [now]), ("Has been at lately", [p for p in been if p != site][:PATH]),
+                 ("Has lately been with", list(met)[:PATH]))
         return [f"  {label}: {'; '.join(x for x in things if x)}" for label, things in found if any(things)]
 
     def _plot(self, key: str, plot: dict[str, Any]) -> list[str]:
@@ -147,13 +150,15 @@ class Threads(Cast):
         return ["The people:", *lines] if lines else []
 
     def _places(self) -> list[str]:
-        """The places, what each is like and who is there how much (0 to 5)."""
+        """The places, what each is like, who is there how much (0 to 5), and the rooms in it."""
         import sites
-        lines = []
-        for name, place in (self.json_ops.load_json("locations.json") or {}).items():
+        places, lines = self.json_ops.load_json("locations.json") or {}, []
+        for name, place in places.items():
             if not sites.in_site(name):
                 there = ", ".join(f"{self._name('faction:' + fid)} {n}" for fid, n in ((place or {}).get("presence") or {}).items() if n)
                 lines.append(f"- {name}{f' ({there})' if there else ''}: {(place or {}).get('description') or 'not described yet'}")
+                if rooms := [p for p in places if sites.in_site(p) and sites.same_site(p, name)]:
+                    lines.append(f"    In it: {'; '.join(rooms)}")
         return ["The places, and who is there how much (0 to 5):", *lines] if lines else []
 
     def _woven(self) -> list[str]:

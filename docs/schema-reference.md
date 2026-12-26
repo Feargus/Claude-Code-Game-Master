@@ -317,9 +317,11 @@ ends a chain.
 Both `kill` commands also record the death as a fact; on the sheet it is `status.state`, with
 `cause`, `died_at` and `died_game_time`.
 
-A fired consequence carries `fired` (`reason`, `at`, `game_time`, and `fact` when a fact
-set it off) and stays in `active` until it is resolved; it matches no trigger any more.
-`gm-consequence.sh rearm` removes `fired`. See [the living world](modules/living-world.md).
+A fired consequence carries `fired` (`reason`, `at`, `game_time`, `fact` when a fact set it
+off, and `recorded`, the facts its effects recorded) and stays in `active` until it is resolved; it
+matches no trigger any more. `gm-consequence.sh rearm` removes `fired`; if what set it off still
+holds, `rests` names where the character was, and it doesn't fire before they have left there. See
+[the living world](modules/living-world.md).
 
 **What it waits for** is its `triggers` list; `add` stores a trigger in free text as an
 `on_fact` trigger with that text. There is no word matching.

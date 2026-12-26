@@ -1,12 +1,17 @@
 """Consequences fire by themselves (ConsequenceManager.tick, called by gm-session.sh move and
-gm-time.sh): each once, with its effects, however many match. `rearm` makes one wait again."""
+gm-time.sh): each once, with its effects, however many match. `rearm` sets one back that fired at
+the wrong moment."""
 
 import json
 from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
+from lib import facts as fact_file
+from lib.consequence_manager import ConsequenceManager, when_words
+from lib.note_manager import NoteManager
+from lib.session_manager import SessionManager
+from tests.campaign_helpers import no_facts, still
 
 AT_THE_PLANT = "c61"      # the campaign's own: waits for the character at the scrubber plant
 
@@ -43,22 +48,52 @@ def test_one_of_several_triggers_fires_it_for_good(tithonus):
     assert all(c["id"] != cid for c in tcm.advance("Patience")["fired"])
 
 
-def test_rearm_makes_a_fired_consequence_wait_again(tithonus):
-    """The GM's veto: the moment was wrong. It can then fire again."""
+def fires_at(tithonus, place: str) -> list[str]:
+    """What fires when the character is there."""
+    SessionManager(tithonus).place_party(place, False)
+    return [c["id"] for c in ConsequenceManager(tithonus).tick_from_session()["fired"]]
+
+
+def test_set_back_it_waits_until_the_character_has_left(tithonus):
+    """The GM's veto: the moment was wrong. What waits at a building is there in each of its rooms,
+    so it would go off again at the next step of time; the next room is a new moment."""
     cm = ConsequenceManager(tithonus)
-    scene = {"location": "The Keel#Scrubber Plant", "present_npcs": []}
-    cm.tick(scene)
+    cid = cm.add_consequence("The hull groans", trigger_type="on_location", match="The Keel")
+    assert cid in fires_at(tithonus, "The Keel#Scrubber Plant")
     with pytest.raises(ValueError, match="No active consequence"):
         cm.rearm("c")                                          # the id, not a prefix of it
-    assert "fired" not in cm.rearm("C61")                      # case aside
-    assert any(c["id"] == AT_THE_PLANT for c in cm.tick(scene)["fired"])
-    cm.resolve(AT_THE_PLANT)
-    for wrong in (AT_THE_PLANT, "c60"):                        # resolved; and one still waiting
-        try:
+    c, taken, stay = cm.rearm(cid.upper())                     # case aside
+    assert "fired" not in c and (taken, stay) == ([], [])
+    assert when_words(c, cm.json_ops) == "at The Keel, once the character has left The Keel#Scrubber Plant"
+    assert cid not in fires_at(tithonus, "The Keel#Scrubber Plant")
+    assert cid in fires_at(tithonus, "The Keel#Landing Canteen")
+    cm.rearm(cid)
+    assert cid not in fires_at(tithonus, "The Crown")
+    assert cid in fires_at(tithonus, "The Keel#Landing Canteen")
+    cm.resolve(cid)
+    for wrong in (cid, "c60"):                                 # resolved; and one still waiting
+        with pytest.raises(ValueError):
             cm.rearm(wrong)
-            raise AssertionError("rearm should refuse")
-        except ValueError:
-            pass
+
+
+def test_set_back_it_hasnt_happened(tithonus):
+    """The facts it recorded are taken back; one that something else hangs on by now stays, and the
+    GM reads why."""
+    for clear in (no_facts, still):
+        clear(Path(tithonus) / "campaigns" / "tithonus")
+    cm = ConsequenceManager(tithonus)
+    cid = cm.add_consequence("A crate stands on the counter.", trigger_type="on_location", match="The Crown", effects=[
+        {"type": "facts", "facts": [{"fact": "A carter put the crate off here.", "holders": ["faction:heirs"], "sealed": True},
+                                    {"fact": "A crate stands on the counter.", "truth": "partial", "version_of": "#1"}]}])
+    assert fires_at(tithonus, "The Crown") == [cid]
+    recorded = [f["id"] for f in fact_file.load(cm.json_ops)]
+    assert len(recorded) == 2
+    assert cm.rearm(cid)[1:] == (recorded, []) and fact_file.load(cm.json_ops) == []
+    assert fires_at(tithonus, "The Keel") == [] and fires_at(tithonus, "The Crown") == [cid]
+    behind, shown = (f["id"] for f in fact_file.load(cm.json_ops))
+    NoteManager(tithonus).add_fact("The crate is a gift.", check=False, holders=["player"], truth="wrong", version_of=behind)
+    _, taken, [why] = cm.rearm(cid)
+    assert taken == [shown] and why.startswith(f"{behind} can't be removed")
 
 
 def test_every_match_fires_with_its_effects(tithonus):

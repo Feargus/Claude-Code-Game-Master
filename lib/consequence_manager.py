@@ -35,7 +35,7 @@ class ConsequenceManager(EntityManager):
                  and is to be played out. It matches no trigger, so it fires
                  once, whatever its triggers and however long it stays;
       resolved   moved to `resolved`: played out.
-    `rearm` puts a fired one back to waiting (the moment was wrong).
+    `rearm` sets back one that fired at the wrong moment: it hasn't happened, and waits.
     """
 
     def __init__(self, world_state_dir: str = None):
@@ -380,6 +380,7 @@ class ConsequenceManager(EntityManager):
             why = "; ".join(ln.replace("[ERROR] ", "") for ln in err.getvalue().splitlines()
                             if ln.strip() and "not recorded" not in ln)
             return "", [f"its fact could not be recorded: {why}"]
+        hit.setdefault('recorded', []).append(fid)
         entry = fact_file.by_id(fact_file.load(self.json_ops), fid) or {}
         known = ", ".join(entry.get('holders') or []) or "nobody (secret)"
         if e.get('sealed'):
@@ -467,6 +468,15 @@ class ConsequenceManager(EntityManager):
                     done.extend(self._rule(e))
             if done:
                 hit['effects_done'] = done
+            self._keep_recorded(hit)
+
+    def _keep_recorded(self, hit: dict[str, Any]) -> None:
+        """Note which facts a firing recorded, for `rearm`, which takes them back."""
+        data = self.json_ops.load_json(self.consequences_file)
+        c, _ = self._find_active(data, hit['id'])
+        if hit.get('recorded') and c and c.get('fired'):
+            c['fired']['recorded'] = hit['recorded']
+            self.json_ops.save_json(self.consequences_file, data)
 
     def _tell(self, e: dict[str, Any]) -> list[str]:
         from note_manager import NoteManager
@@ -631,16 +641,22 @@ class ConsequenceManager(EntityManager):
         There is no limit on how many fire at once: one left out would miss its
         effects (a clock it starts) until the next check at the same place, which
         may never come. A consequence fires once: afterwards it is `fired` and
-        matches nothing, until the GM resolves it or arms it again (`rearm`).
+        matches nothing, until the GM resolves it or sets it back (`rearm`). One that
+        was set back `rests` while the character is still where they were then.
         Returns {"fired": [...]}, each with `match_reason`.
         """
         data = self.json_ops.load_json(self.consequences_file)
-        fired = []
+        fired, changed = [], False
         for c in data.get('active', []):
             reason = '' if c.get('fired') else self._matches_now(c, world_state)
+            if 'rests' in c:
+                if reason and c['rests'] == (world_state.get('location') or ''):
+                    continue
+                del c['rests']
+                changed = True
             if reason:
                 fired.append(self._stamp_fired(data, c, reason))
-        if fired:
+        if fired or changed:
             self.json_ops.save_json(self.consequences_file, data)
         self._carry_out(fired)
         return {'fired': fired}
@@ -652,6 +668,7 @@ class ConsequenceManager(EntityManager):
         from game_time import stored_time
         now = self.json_ops.get_timestamp()
         consequence['fired'] = {'reason': reason, 'at': now}
+        consequence.pop('rests', None)
         game_time = stored_time(self.json_ops)
         if game_time:
             consequence['fired']['game_time'] = game_time
@@ -720,8 +737,8 @@ class ConsequenceManager(EntityManager):
             return {}
         if c.get('fired'):
             print(f"[ERROR] {c['id']} has fired already ({c['fired'].get('reason', '?')}). "
-                  f"Play it out and resolve it (gm-consequence.sh resolve {c['id']}); to let "
-                  f"it happen again, arm it first: gm-consequence.sh rearm {c['id']}",
+                  f"Play it out and resolve it (gm-consequence.sh resolve {c['id']}); if the "
+                  f"moment was wrong, set it back: gm-consequence.sh rearm {c['id']}",
                   file=sys.stderr)
             return {}
         fact = {}
@@ -755,19 +772,34 @@ class ConsequenceManager(EntityManager):
         data = self.json_ops.load_json(self.consequences_file)
         return data.get('provenance', [])
 
-    def rearm(self, consequence_id: str) -> dict[str, Any]:
-        """A fired consequence waits again: the moment was wrong (the GM's veto),
-        or it is meant to happen once more. What its effects did stays done (a
-        clock it started runs on). Returns the consequence; raises ValueError."""
+    def rearm(self, consequence_id: str) -> tuple[dict[str, Any], list[str], list[str]]:
+        """The moment was wrong (the GM's veto): it hasn't happened, and waits again. The
+        facts it recorded are taken back; what else its effects did stays done (a clock it
+        started runs on). While what set it off still holds, it `rests` until the character
+        has left where they are now, or it would go off again at once. Returns (the
+        consequence, the facts taken back, why others stay); raises ValueError."""
+        from note_manager import NoteManager
         data = self.json_ops.load_json(self.consequences_file)
         c, error = self._find_active(data, consequence_id)
         if not c:
             raise ValueError(error)
         if not c.get('fired'):
             raise ValueError(f"{c['id']} hasn't fired: it is waiting already.")
-        del c['fired']
+        recorded = c.pop('fired').get('recorded') or []
+        now = self._scene_now()
+        if self._matches_now(c, now):
+            c['rests'] = now['location']
         self.json_ops.save_json(self.consequences_file, data)
-        return c
+        notes = NoteManager(self.base_dir) if self.base_dir else NoteManager()
+        taken, stay = [], []
+        for fid in reversed(recorded):           # a version before the truth it is one of
+            if self._find_fact(fid):
+                try:
+                    notes.remove_fact(fid)
+                    taken.insert(0, fid)
+                except ValueError as why:
+                    stay.append(str(why))
+        return c, taken, stay
 
     def edit(self, consequence_id: str, text: str) -> tuple[dict[str, Any], str]:
         """Reword a waiting consequence (a clock's outcome too), when the story has
@@ -791,9 +823,13 @@ class ConsequenceManager(EntityManager):
         return c, before
 
     def tick_from_session(self, on_the_way: bool = False) -> dict[str, list[dict[str, Any]]]:
-        """Build world_state from current campaign state, then tick(). `on_the_way`
-        (a journey's time, gm-session.sh move --takes): the character is at no place
-        and nobody is present, so only the time can fire a consequence."""
+        """tick() with the campaign as it stands."""
+        return self.tick(self._scene_now(on_the_way))
+
+    def _scene_now(self, on_the_way: bool = False) -> dict[str, Any]:
+        """Where the character is, who is there and what time it is, for the state triggers.
+        `on_the_way` (a journey's time, gm-session.sh move --takes): the character is at no
+        place and nobody is present, so only the time can fire a consequence."""
         overview = self.json_ops.load_json("campaign-overview.json") or {}
         pos = overview.get("player_position", {})
         location = pos.get("current_location", "") if isinstance(pos, dict) else ""
@@ -802,12 +838,7 @@ class ConsequenceManager(EntityManager):
         if on_the_way:                       # no place; only the party travels along
             location = ""
             present = list(npcs_present(npcs, "", overview.get("scene")).keys())
-        world_state = {
-            "location": location,
-            "game_time": overview.get("game_time", ""),
-            "present_npcs": present,
-        }
-        return self.tick(world_state)
+        return {"location": location, "game_time": overview.get("game_time", ""), "present_npcs": present}
 
     def resolve(self, consequence_id: str) -> bool:
         """
@@ -1004,9 +1035,9 @@ def trigger_words(t: dict[str, str], json_ops=None) -> str:
 
 def when_words(c: dict[str, Any], json_ops=None) -> str:
     """What a consequence waits for, in words: its triggers, any one of which
-    fires it."""
-    return " or ".join(trigger_words(t, json_ops)
-                       for t in ConsequenceManager.structured_triggers(c)) or "?"
+    fires it, and for one that was set back, what has to happen first."""
+    words = " or ".join(trigger_words(t, json_ops) for t in ConsequenceManager.structured_triggers(c)) or "?"
+    return words + (f", once the character has left {c['rests']}" if c.get('rests') else "")
 
 
 def then_line(c: dict[str, Any], indent: str = "    ") -> str:
@@ -1147,7 +1178,9 @@ Examples:
     p.add_argument("--reason", metavar="text", help="or what happened")
     p = sub.add_parser("resolve", help="it has fired and been played out, or nothing brings it about any more")
     p.add_argument("id", help="the consequence")
-    p = sub.add_parser("rearm", help="it has fired and waits again: the moment was wrong, or it may recur")
+    p = sub.add_parser("rearm", help="it fired at the wrong moment: it hasn't happened, and waits again", description=(
+        "It fired at the wrong moment: it hasn't happened, and waits again. The facts it recorded are taken "
+        "back, and it won't go off before the character has left where they are now."))
     p.add_argument("id", help="the consequence")
     p = sub.add_parser("edit", help="reword one that waits, when the story has moved on", description=(
         "Reword one that waits (a clock's outcome too), when the story has moved on. Its triggers and "
@@ -1246,11 +1279,17 @@ def main():
 
     elif args.action == 'rearm':
         try:
-            c = manager.rearm(args.id)
+            c, taken, stay = manager.rearm(args.id)
         except ValueError as error:
             print(f"[ERROR] {error}", file=sys.stderr)
             sys.exit(1)
-        print(f"[SUCCESS] {c['id']} waits again for: {when_words(c, manager.json_ops)}")
+        print(f"[SUCCESS] {c['id']} hasn't happened. It waits again for: {when_words(c, manager.json_ops)}")
+        if taken:
+            print(f"  Taken back, what it had recorded: {', '.join(taken)}")
+        for why in stay:
+            print(f"  {why}")
+        if done := describe_effects([e for e in c.get('effects') or [] if e.get('type') not in ('fact', 'facts')]):
+            print(f"  [CHECK] This it also did, and it stays done: {done}")
 
     elif args.action == 'fire':
         hit = manager.fire(args.id, args.reason, args.by_fact)

@@ -63,9 +63,12 @@ A consequence fires **once**. Firing writes `fired` (the reason, the real time, 
 time, the fact that set it off) onto it and leaves it in `active`; from then on it matches
 no trigger, whatever its triggers and however long it stays. Each time time passes
 (`gm-time.sh advance` and `set`, `gm-session.sh move --takes`) it is listed again as a
-`[CHECK]`, until `gm-consequence.sh resolve` moves it to `resolved`. `gm-consequence.sh rearm` removes
-`fired`, so it waits again (the moment was wrong, or it should happen once more); what its
-effects did stays done.
+`[CHECK]`, until `gm-consequence.sh resolve` moves it to `resolved`.
+
+`gm-consequence.sh rearm` sets back one that fired at the wrong moment: it hasn't happened, and
+waits again. The facts it recorded are taken back; what else its effects did (a clock started, a
+fact told) stays done, and the output says so. What set it off usually still holds (the character
+sits in that very building), so it `rests` until they have left the place or room they are in.
 
 ## The log of firings
 
