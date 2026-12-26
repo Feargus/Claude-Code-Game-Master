@@ -119,7 +119,9 @@ Everything that happened is on disk already (persist before narrating). What is 
   complete|fail "<plot>" "<what came of it>" [--next "<plot>"]` (an achievement, if the
   character brought it about).
 - **Stop where the story is.** If the player stopped mid-action, that is where the next
-  time begins: no new events, twists, arrivals or reveals, and no off-screen developments.
+  time begins: no new events, twists, arrivals or reveals, and no off-screen developments. Note for
+  yourself who is doing what and what hangs in the air: `bash tools/gm-session.sh pause "<…>"`. The
+  next brief shows it with the scene. Never record it as a fact: nobody in the story knows that it stops.
 - **The people go on living:** ask the actors of those in the scene, and of the companions, what
   they want now (`CLAUDE.md` → Actors). `bash tools/gm-npc.sh aim` lists what everyone is after,
   and who has been through something since. It ends with a `[DO]` line for each agent to ask, all in one

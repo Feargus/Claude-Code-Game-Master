@@ -354,6 +354,8 @@ class Brief:
         cards = Cards(self.json_ops, shown_ids=self.shown_ids, shown_texts=self.shown_texts)
         lines = cards.scene(plots=False)
         self.shown_ids |= cards.shown                  # LATEST leaves out what the cards printed
+        if note := self.session.paused():
+            lines = [f"Where play stopped last time: {note}", *lines]
         return (["", "--- THE SCENE (play the people as their cards say; they know only "
                      f"what is on their card or shared with {self._character_name()}) ---"]
                 + lines)

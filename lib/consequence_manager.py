@@ -1048,6 +1048,19 @@ def then_line(c: dict[str, Any], indent: str = "    ") -> str:
         f" It also {also}." if also else "")
 
 
+def show_lines(c: dict[str, Any], json_ops) -> list[str]:
+    """One consequence, waiting, fired or resolved: what happens, what it waits for or why it fired,
+    what the script does then, and its plots."""
+    fired = c.get('fired')
+    state = "resolved" if c.get('resolved') else "FIRED, not resolved yet" if fired else "waits"
+    recorded = ", ".join((fired or {}).get('recorded') or [])
+    return [f"{c['id']} ({state}{', off-screen' if c.get('offscreen') else ''}): {c['consequence'] if fired else shown(c)}",
+            f"  Because: {fired.get('reason', '?')}" + (f"; recorded {recorded}" if recorded else "")
+            if fired else f"  Waits for: {when_words(c, json_ops)}",
+            *([f"  When it fires, it also {also}"] if (also := describe_effects(c.get('effects'))) and not fired else []),
+            *([f"  Plot: {', '.join(c['plots'])}"] if c.get('plots') else [])]
+
+
 def fired_lines(c: dict[str, Any], indent: str = "  ") -> list[str]:
     """A fired consequence (docs/conventions/output.md): what happens and what fired
     it, the command that closes it once played out, then what it did by itself (a
@@ -1176,6 +1189,8 @@ Examples:
     p.add_argument("id", help="the consequence (c12)")
     p.add_argument("--by", dest="by_fact", metavar="fact id", help="the recorded fact that it waited for")
     p.add_argument("--reason", metavar="text", help="or what happened")
+    p = sub.add_parser("show", help="one in full: what it waits for or why it fired, its effects and plots")
+    p.add_argument("ids", nargs="+", metavar="id", help="the consequence")
     p = sub.add_parser("resolve", help="it has fired and been played out, or nothing brings it about any more")
     p.add_argument("id", help="the consequence")
     p = sub.add_parser("rearm", help="it fired at the wrong moment: it hasn't happened, and waits again", description=(
@@ -1256,6 +1271,12 @@ def main():
                     continue
                 print(f"  {c['id']} {shown(c)} (waits for: {when_words(c, manager.json_ops)})"
                       + (f"; when it fires, {then}" if then else ""))
+
+    elif args.action == 'show':
+        every = {c['id'].lower(): c for c in [*manager.list_resolved(), *manager.check_pending()]}
+        if unknown := [i for i in args.ids if i.lower() not in every]:
+            sys.exit(emit_error(f"No consequence {', '.join(unknown)}: gm-consequence.sh list has those that wait"))
+        print("\n".join(line for i in args.ids for line in show_lines(every[i.lower()], manager.json_ops)))
 
     elif args.action == 'tick':
         print_fired(manager.tick_from_session()['fired'])

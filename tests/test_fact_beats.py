@@ -83,6 +83,14 @@ def test_a_beat_splits_a_deception_into_atomic_facts(world):
     assert [f["id"] for f in stored] == ids                    # one list, in id order
 
 
+def test_a_whole_beat_belongs_to_a_plot(world):
+    """Given once for all of its facts, beside the plot that one of them names."""
+    ws, camp = world
+    (camp / "plots.json").write_text(json.dumps({name: {"status": "open", "involves": []} for name in ("The Ring", "The Token")}))
+    ids = NoteManager(ws).beat([{"fact": "Tod palmed the token.", "plot": "The Token"}, {"fact": "Benno counted the chips."}], ["The Ring"])
+    assert [_facts(camp)[i]["plots"] for i in ids] == [["The Token", "The Ring"], ["The Ring"]]
+
+
 def test_a_refused_beat_writes_nothing(world):
     ws, camp = world
     notes = NoteManager(ws)

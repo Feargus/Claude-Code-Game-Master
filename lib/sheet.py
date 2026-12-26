@@ -297,8 +297,8 @@ def new_item(value: Any, concealed: bool = False) -> dict[str, Any]:
 
 
 def item(value: Any) -> dict[str, Any]:
-    """An item as stored: {"name", "note"?, "concealed"?}, and "where" in it for one at a
-    place (items.py). A plain string is a name."""
+    """An item as stored: {"name", "note"?, "concealed"?, "where"?}, the last saying where exactly in
+    a place or on a person (items.py). A plain string is a name."""
     if isinstance(value, str):
         return {"name": value}
     if isinstance(value, dict) and isinstance(value.get("name"), str) and value["name"]:
@@ -438,7 +438,7 @@ def set_fields(sheet: dict[str, Any], values: dict[str, str]) -> list[str]:
 # ---------- items ----------
 
 def add_item(sheet: dict[str, Any], place: str, name: str, concealed: bool = False,
-             note: str = "") -> dict[str, Any]:
+             note: str = "", where: str = "") -> dict[str, Any]:
     if place not in ITEM_PLACES:
         raise SheetError(f"An item goes into gear or inventory, not {place!r}.")
     if not str(name).strip():
@@ -448,6 +448,8 @@ def add_item(sheet: dict[str, Any], place: str, name: str, concealed: bool = Fal
         entry["concealed"] = True
     if note:
         entry["note"] = note
+    if where:
+        entry["where"] = where
     section(sheet, "items").setdefault(place, []).append(entry)
     return entry
 
@@ -476,7 +478,7 @@ def remove_item(sheet: dict[str, Any], name: str, only: str | None = None) -> di
 # ---------- showing ----------
 
 def _item_text(entry: dict[str, Any]) -> str:
-    extra = [x for x in ("concealed" if entry.get("concealed") else "", entry.get("note", "")) if x]
+    extra = [x for x in ("concealed" if entry.get("concealed") else "", entry.get("where"), entry.get("note")) if x]
     return entry["name"] + (f" ({', '.join(extra)})" if extra else "")
 
 

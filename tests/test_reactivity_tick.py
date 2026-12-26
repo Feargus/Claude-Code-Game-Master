@@ -3,6 +3,8 @@ gm-time.sh): each once, with its effects, however many match. `rearm` sets one b
 the wrong moment."""
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -13,6 +15,7 @@ from lib.note_manager import NoteManager
 from lib.session_manager import SessionManager
 from tests.campaign_helpers import no_facts, still
 
+ROOT = Path(__file__).resolve().parent.parent
 AT_THE_PLANT = "c61"      # the campaign's own: waits for the character at the scrubber plant
 
 
@@ -94,6 +97,26 @@ def test_set_back_it_hasnt_happened(tithonus):
     NoteManager(tithonus).add_fact("The crate is a gift.", check=False, holders=["player"], truth="wrong", version_of=behind)
     _, taken, [why] = cm.rearm(cid)
     assert taken == [shown] and why.startswith(f"{behind} can't be removed")
+
+
+def test_one_in_full(tithonus):
+    """What it waits for, why it fired and what that recorded; a resolved one is still there."""
+    still(Path(tithonus) / "campaigns" / "tithonus")
+    cm = ConsequenceManager(tithonus)
+    cid = cm.add_consequence("The bolts are new.", trigger_type="on_location", match="The Crown", effects=[{"type": "fact"}])
+
+    def show(*ids):
+        done = subprocess.run(["bash", str(ROOT / "tools" / "gm-consequence.sh"), "show", *ids], capture_output=True, text=True,
+                              env=dict(os.environ, GM_WORLD_STATE_BASE=str(tithonus)))
+        return done.stdout + done.stderr
+    assert show(cid) == (f"{cid} (waits): The bolts are new.\n  Waits for: at The Crown\n"
+                         "  When it fires, it also becomes a fact, known to whoever is there\n")
+    fires_at(tithonus, "The Crown")
+    fid = fact_file.newest_first(fact_file.load(cm.json_ops))[0]["id"]
+    assert show(cid) == f"{cid} (FIRED, not resolved yet): The bolts are new.\n  Because: at The Crown; recorded {fid}\n"
+    cm.resolve(cid)
+    assert show(cid.upper()).startswith(f"{cid} (resolved): ")
+    assert show(cid, "c999").startswith("[ERROR] No consequence c999")
 
 
 def test_every_match_fires_with_its_effects(tithonus):

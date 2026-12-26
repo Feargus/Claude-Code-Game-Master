@@ -8,8 +8,9 @@ does, its state, where it came from, what it is for.
 Where it lands is decided at the hand-over, not carried over: a person gets it in
 their inventory (in bags and packs, hidden), unless `into` says gear (worn or
 within reach, seen) or `concealed` (on them, hidden: gear, concealed). A place
-keeps it in sight unless `concealed` (hidden there); `where` says where in it
-("in the dry box by the gate", "behind the mirror"), until someone takes it.
+keeps it in sight unless `concealed` (hidden there). `where` says where exactly, in
+the place ("behind the mirror") or on the person ("in the back pocket"), until it
+goes to somebody else.
 
 A place holds only what the story left, hid, dropped or stashed there (`items` in
 locations.json), never all that is there: its card lists them (cards.py). Who
@@ -107,9 +108,6 @@ def _take(stores, src, name: str) -> dict[str, Any]:
     return entry
 
 
-NO_PLACE = "--where is for a place: where in it the item lies. A person has gear or inventory."
-
-
 def _put(stores, dst, moved: dict[str, Any], into, concealed: bool, where) -> str:
     """Put the item with `dst`; returns where it went, for the line."""
     note = moved.get("note", "")
@@ -120,8 +118,9 @@ def _put(stores, dst, moved: dict[str, Any], into, concealed: bool, where) -> st
         return (f"{dst[1]} ({'hidden' if concealed else 'left'} there"
                 + (f", {where})" if where else ")"))
     place = into or ("gear" if concealed else "inventory")
-    sheet_mod.add_item(_sheet(stores, *dst), place, moved["name"], concealed, note)
-    return f"{_label(stores, *dst)}'s {place}" + (" (concealed)" if concealed else "")
+    sheet_mod.add_item(_sheet(stores, *dst), place, moved["name"], concealed, note, where)
+    how = ", ".join(x for x in ("concealed" if concealed else "", where) if x)
+    return f"{_label(stores, *dst)}'s {place}" + (f" ({how})" if how else "")
 
 
 def give(json_ops, name: str, source: str, target: str, into: str | None = None,
@@ -134,8 +133,6 @@ def give(json_ops, name: str, source: str, target: str, into: str | None = None,
         raise ItemError("An item is given to someone or somewhere else.")
     if dst[0] == "location" and into:
         raise ItemError("A place has no gear or inventory: --concealed hides it there.")
-    if where and dst[0] != "location":
-        raise ItemError(NO_PLACE)
     stores = _stores(json_ops, src, dst)
     try:
         entry = _take(stores, src, name)
@@ -257,16 +254,14 @@ def rename(json_ops, name: str, new_name: str, holder: str | None = None) -> str
 
 def describe(json_ops, name: str, note: str | None = None, holder: str | None = None,
              where: str | None = None) -> str:
-    """A new note for an item where it is (its state changed, more is known of it), or, at
-    a place, where in it the item lies now. "" takes one off. Found as rename finds it.
+    """A new note for an item where it is (its state changed, more is known of it), or where
+    exactly it is now, in the place or on the person. "" takes one off. Found as rename finds it.
     Returns the [SUCCESS] line with what stood there; raises ItemError and changes nothing."""
     given = {field: " ".join(value.split()) for field, value in (("note", note), ("where", where))
              if value is not None}
     if not given:
-        raise ItemError("A new note, or --where in the place it lies now.")
+        raise ItemError("A new note, or --where it is now.")
     stores, kind, key, place, stored, index = _find(json_ops, name, holder)
-    if "where" in given and kind != "location":
-        raise ItemError(NO_PLACE)
     entry = sheet_mod.item(stored[index])
     old = {field: entry.get(field, "") for field in given}
     if old == given:
@@ -310,7 +305,7 @@ def build_parser():
                    help="where a person keeps it (inventory)")
     p.add_argument("--concealed", action="store_true",
                    help="on a person: on them but hidden, as gear; at a place: hidden there")
-    p.add_argument("--where", metavar="text", help='at a place: where in it ("behind the mirror")')
+    p.add_argument("--where", metavar="text", help='where exactly ("behind the mirror", "in the back pocket")')
     p = sub.add_parser("rename", help="the story calls it something else; its state is its note's (describe)")
     p.add_argument("item", help="its name")
     p.add_argument("new_name", help="its new name")
@@ -320,7 +315,7 @@ def build_parser():
     p.add_argument("item", help="its name")
     p.add_argument("note", nargs="?",
                    help='the whole note: what it does, its state, where it came from ("" takes it off)')
-    p.add_argument("--where", metavar="text", help="at a place: where in it the item lies now")
+    p.add_argument("--where", metavar="text", help="where exactly it is now, in the place or on the person")
     p.add_argument("--with", dest="holder", metavar="whose",
                    help="player, an NPC, a place or here, when more than one has an item by that name")
     return parser

@@ -81,7 +81,7 @@ def _written(action: argparse.Action) -> str:
 
 
 def _repeats(action: argparse.Action) -> str:
-    return "..." if isinstance(action, argparse._AppendAction) else ""
+    return "..." if isinstance(action, argparse._AppendAction) and action.nargs != "+" else ""
 
 
 class _Commands(argparse._SubParsersAction):

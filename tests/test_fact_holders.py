@@ -267,7 +267,7 @@ def test_a_holder_put_there_by_mistake_is_taken_off(tithonus):
     fact = next(f for f in json.loads((_cdir(tithonus) / "facts.json").read_text())
                 if f.get("id") == fid)
     assert fact["told"] == [{**fact["told"][0], "to": ["npc:Mother Oduya"]}]
-    r = run("holders", fid, "--remove", "Mother Oduya", "--remove", "Inspector Maren Solt", "--remove", "player")
+    r = run("holders", fid, "--remove", "Mother Oduya", "Inspector Maren Solt", "--remove", "player")
     assert r.stdout == f"{fid} holders: nobody (secret)\n"
     fact = next(f for f in json.loads((_cdir(tithonus) / "facts.json").read_text())
                 if f.get("id") == fid)

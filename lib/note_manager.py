@@ -1031,8 +1031,9 @@ class NoteManager:
             self.last_fired = fired
         return {"who": cid, "taught": taught, "suggested": suggested}
 
-    def beat(self, items) -> list:
-        """Several facts of one beat at once, all checked before any is written.
+    def beat(self, items, plots=()) -> list:
+        """Several facts of one beat at once, all checked before any is written; each belongs to
+        `plots` too.
 
         Each item is a fact as `add` takes it (BEAT_FIELDS; "plot", or "plots", is one
         plot's name or a list, as in the opening and the world tick);
@@ -1046,6 +1047,8 @@ class NoteManager:
         if not isinstance(items, list) or not items:
             raise ValueError("A beat is a JSON list of facts.")
         items = [with_plot(item) if isinstance(item, dict) else item for item in items]
+        if plots:
+            items = [with_plot({**item, "plots": list(plots)}) if isinstance(item, dict) else item for item in items]
         facts = fact_file.load(self.json_ops)
         errors = []
         for n, item in enumerate(items, 1):
@@ -1214,6 +1217,8 @@ EOF
 "#2" is the second fact of this call. The fields are the options of gm-note.sh add: """
         + ", ".join(BEAT_FIELDS) + "."))
     p.add_argument("facts", nargs="?", metavar="JSON", help=JSON_AFTER)
+    p.add_argument("--plot", action="append", dest="plots", metavar="plot", default=[],
+                   help="all of them belong to it")
 
     p = sub.add_parser("tell", help="someone learns recorded facts")
     p.add_argument("words", nargs="+", metavar="<fact id>... <holder>...",
@@ -1261,7 +1266,7 @@ EOF
     p.add_argument("--remove", action="append", metavar="plot", default=[], help="they don't")
     p = sub.add_parser("holders", help="take off who was put on a fact by mistake; who learns it: tell")
     p.add_argument("fact_id", help="the fact")
-    p.add_argument("--remove", action="append", metavar="holder", required=True, help="who doesn't know it")
+    p.add_argument("--remove", action="extend", nargs="+", metavar="holder", required=True, help="who doesn't know it")
     p = sub.add_parser("remove", help="take out a fact recorded by mistake, or twice")
     p.add_argument("fact_id", help="the fact")
 
@@ -1372,7 +1377,7 @@ def main():
             print(f"{args.fact_id} holders: {', '.join(left) or 'nobody (secret)'}")
         elif args.action == 'beat':
             from cli_output import json_input
-            manager.beat(json_input(args.facts, "the beat"))
+            manager.beat(json_input(args.facts, "the beat"), args.plots)
         elif args.action == 'witness':
             result = manager.witness(args.who, args.at, args.since, args.until,
                                      args.include, args.dry_run)

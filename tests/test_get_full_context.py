@@ -3,7 +3,10 @@ lists, and what it cuts."""
 
 import json
 
+from lib import facts as fact_file
+from lib.mind import mind
 from lib.session_manager import SessionManager
+from lib.time_manager import TimeManager
 
 
 def _context(world):
@@ -12,6 +15,16 @@ def _context(world):
 
 def test_context_includes_active_character(tithonus):
     assert "Noor Halvorsen" in _context(tithonus)
+
+
+def test_where_play_stopped_is_the_gms_note_and_no_fact(tithonus):
+    """It is there until the story has moved on; those in the scene know nothing of it."""
+    session, facts = SessionManager(tithonus), fact_file.load(SessionManager(tithonus).json_ops)
+    session.pause("Yusra Lind has asked, and Noor hasn't answered.")
+    assert "Where play stopped last time: Yusra Lind has asked, and Noor hasn't answered." in session.get_full_context()
+    assert fact_file.load(session.json_ops) == facts and "hasn't answered" not in mind(session.json_ops, "Yusra Lind")
+    TimeManager(tithonus).advance(10)
+    assert "Where play stopped" not in session.get_full_context()
 
 
 def test_a_consequence_in_no_plot_is_listed_there(tithonus):

@@ -88,6 +88,20 @@ class SessionManager(EntityManager):
         self.place_party(key)
         return key
 
+    def pause(self, note: str) -> None:
+        """The GM's note on where play stops: who is doing what, what hangs in the air. It is no
+        fact, since nobody in the story knows that it stops; the next brief has it."""
+        overview = self.json_ops.load_json(self.campaign_file) or {}
+        overview["paused"] = {"note": " ".join(note.split()), "at": self.location(), "game_time": overview.get("game_time")}
+        self.json_ops.save_json(self.campaign_file, overview)
+
+    def paused(self) -> str:
+        """That note, as long as the story hasn't moved on: the same place, the same time."""
+        overview = self.json_ops.load_json(self.campaign_file) or {}
+        note = overview.get("paused") or {}
+        still = note.get("at") == self.location() and note.get("game_time") == overview.get("game_time")
+        return note.get("note", "") if still else ""
+
     def get_full_context(self) -> str:
         """The session brief (lib/brief.py)."""
         from brief import Brief
@@ -108,6 +122,9 @@ def build_parser():
     p = sub.add_parser('context', help="the brief: everything to play from, at the start of a session")
     p.set_defaults(run=_context)
     travel.add_command(sub)
+    p = sub.add_parser('pause', help="a note for yourself on where play stops; the next brief has it")
+    p.add_argument('note', help="who is doing what, and what hangs in the air")
+    p.set_defaults(run=_pause)
     p = sub.add_parser('header', help="the header, a reply's last line in play, from the records")
     p.set_defaults(run=_header)
     opening.add_command(sub)
@@ -121,6 +138,15 @@ def _context(_args) -> int:
     print(manager.get_full_context())
     for line in scene_lines(manager.campaign_dir, manager.location()):
         print(line)
+    return 0
+
+
+def _pause(args) -> int:
+    from cli_output import emit_error
+    if not args.note.strip():
+        return emit_error("Say where play stops, in a sentence or two.")
+    SessionManager().pause(args.note)
+    print("[SUCCESS] Noted where play stops; the next brief has it, and nobody in the story")
     return 0
 
 

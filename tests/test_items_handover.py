@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from lib import sheet
 from lib.cards import Cards
 from lib.items import ItemError, add_to_place, describe, give, remove_from_place, rename
 from lib.json_ops import JsonOperations
@@ -53,6 +54,17 @@ def test_a_person_gets_it_in_the_inventory_unless_told_otherwise(ops):
     give(ops, "Snap hook", "player", "Pell Mardi", concealed=True)
     gear = _npc_items(ops, "Pell Mardi")["gear"]
     assert gear == [{"name": "Hull lamp"}, {"name": "Snap hook", "concealed": True}]
+
+
+def test_where_on_them_somebody_has_it(ops):
+    """Until it goes to somebody else."""
+    assert give(ops, "Pry bar", "player", "Pell Mardi", concealed=True, where="in his boot") == \
+        '[SUCCESS] "Pry bar" from Noor Halvorsen to Pell Mardi\'s gear (concealed, in his boot)'
+    assert any("Pry bar (concealed, in his boot)" in line for line in sheet.describe(ops.load_json("npcs.json")["Pell Mardi"]))
+    describe(ops, "Pry bar", where="up his sleeve")
+    assert _npc_items(ops, "Pell Mardi")["gear"] == [{"name": "Pry bar", "concealed": True, "where": "up his sleeve"}]
+    give(ops, "Pry bar", "Pell Mardi", "player")
+    assert _player_items(ops)["inventory"][-1] == {"name": "Pry bar"}
 
 
 def test_from_one_npc_to_another_and_back_to_the_player(ops):
@@ -101,7 +113,6 @@ def test_a_place_without_a_hand_over(ops):
     (("Pry bar", "player", "player"), "someone or somewhere else"),
     (("Pry bar", "player", "The Orrery", "gear"), "A place has no gear or inventory"),
     (("Pry bar", "player", "Inspector Maren Solt", "inventory", True), "The inventory is hidden anyway"),
-    (("Pry bar", "player", "Inspector Maren Solt", None, False, "in his boot"), "--where is for a place"),
     (("Pry bar", "player", "Nobody At All"), "player, an NPC or a place"),
 ])
 def test_refusals_change_nothing(ops, args, message):
@@ -205,7 +216,5 @@ def test_an_items_note_is_changed_where_it_is(ops):
     assert _npc_items(ops, "Pell Mardi")["inventory"] == [{"name": "Pry bar"}]
     with pytest.raises(ItemError, match="nothing was changed"):
         describe(ops, "Pry bar", "")
-    with pytest.raises(ItemError, match="--where is for a place"):
-        describe(ops, "Pry bar", where="in his boot")
     with pytest.raises(ItemError, match="A new note, or --where"):
         describe(ops, "Pry bar")

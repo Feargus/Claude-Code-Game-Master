@@ -56,7 +56,9 @@ in UTC.
   "scene": {"location": "The Saffron House#Ilaria's Room", "present": ["Jory Fenn"],
             "listening": ["faction:houses"]},
   "opened": "1311-04-12T19:30",
-  "woven": {"The Sold Contract": "open 2 Ilaria knows her contract is sold …", "Dry Hours": "open 0"}
+  "woven": {"The Sold Contract": "open 2 Ilaria knows her contract is sold …", "Dry Hours": "open 0"},
+  "paused": {"note": "Jory stands in the door, and she hasn't answered him.",
+             "at": "The Saffron House#Ilaria's Room", "game_time": "1311-04-13T02:22"}
 }
 ```
 
@@ -68,6 +70,8 @@ in UTC.
   ordinary files (places, NPCs, a plot, facts, clocks).
 - `woven`: how far each plot was when the plot-weaver last looked where they cross (`lib/weave.py`):
   its status, the steps of its clocks, and where it stood.
+- `paused`: the GM's note on where play stopped (`gm-session.sh pause`). The brief shows it as long as
+  place and time are still the same.
 
 ---
 
@@ -112,7 +116,7 @@ A kind of enemy has only `identity`, `look`, `stats`, `body` and `items`.
   hold, and so is their attitude towards the character.
 - **An item** has a short name that stays. Its note says everything else: what it does, its
   state, where it came from. Gear is seen by others unless it is `concealed`; the inventory is
-  hidden anyway.
+  hidden anyway. `where` says where exactly on them it is ("in the back pocket").
 - **An NPC needs only a name.** Attributes come before their first roll, wounds before their
   first fight; `default` is the die for every attribute not listed.
 - **The world's own rules** (Bleed, a sea level) are not on the sheet either: `rule-state.json`.
