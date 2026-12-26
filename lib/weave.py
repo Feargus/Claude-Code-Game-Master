@@ -52,10 +52,13 @@ class WeaveError(ValueError):
 # ---------- when it is asked for ----------
 
 def _state(json_ops) -> dict[str, str]:
-    """Every plot with how far it is: by this one tells whether they have moved."""
-    clocks = (json_ops.load_json("threat-clocks.json") or {}).values()
-    return {key: f"{plot.get('status') or 'open'} {sum(int(c.get('current', 0)) for c in clocks if key in (c.get('plots') or []))}"
-            for key, plot in (json_ops.load_json("plots.json") or {}).items()}
+    """Every plot with how far it is, by its clocks and by the GM's note on where it stands: by this
+    one tells whether they have moved."""
+    clocks, state = (json_ops.load_json("threat-clocks.json") or {}).values(), {}
+    for key, plot in (json_ops.load_json("plots.json") or {}).items():
+        steps = sum(int(c.get("current", 0)) for c in clocks if key in (c.get("plots") or []))
+        state[key] = f"{plot.get('status') or 'open'} {steps} {plot.get('stands') or ''}".rstrip()
+    return state
 
 
 def wanted(json_ops) -> bool:

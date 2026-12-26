@@ -68,6 +68,8 @@ def test_it_is_asked_when_the_plots_have_moved(ops, tithonus):
     assert weave.do_line(ops)
     weave.weave(ops, {"crossings": [CROSSING]})
     assert weave.do_line(ops) == []
+    PlotManager(tithonus).set_stands("The Dry Valve", "Yusra was seen at the valve that night.")
+    assert weave.do_line(ops)                                             # it moves without a clock too
     PlotManager(tithonus).end("Hull Shares", "failed", "Nobody sells.")
     assert weave.do_line(ops) == []                                       # one plot alone crosses nothing
 

@@ -56,7 +56,7 @@ in UTC.
   "scene": {"location": "The Saffron House#Ilaria's Room", "present": ["Jory Fenn"],
             "listening": ["faction:houses"]},
   "opened": "1311-04-12T19:30",
-  "woven": {"The Sold Contract": "open 2", "Dry Hours": "open 0"}
+  "woven": {"The Sold Contract": "open 2 Ilaria knows her contract is sold …", "Dry Hours": "open 0"}
 }
 ```
 
@@ -66,7 +66,8 @@ in UTC.
   there. A list that belongs to another place counts as empty.
 - `opened`: when `gm-session.sh opening` set up the first scene. The scene itself is in the
   ordinary files (places, NPCs, a plot, facts, clocks).
-- `woven`: how far each plot was when the plot-weaver last looked where they cross (`lib/weave.py`).
+- `woven`: how far each plot was when the plot-weaver last looked where they cross (`lib/weave.py`):
+  its status, the steps of its clocks, and where it stood.
 
 ---
 
