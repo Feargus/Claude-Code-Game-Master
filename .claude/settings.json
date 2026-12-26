@@ -1,4 +1,18 @@
 {
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Bash(bash tools/gm-*)",
+      "Bash(uv run python -c \"import onnxruntime\")",
+      "Agent",
+      "SendMessage",
+      "Skill",
+      "ToolSearch"
+    ],
+    "ask": [
+      "Bash(bash tools/gm-campaign.sh delete*)"
+    ]
+  },
   "env": {
     "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"
   },
@@ -11,6 +25,10 @@
           {
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/read-output-whole.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/allow-game-tools.py\""
           }
         ]
       }

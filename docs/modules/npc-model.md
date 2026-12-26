@@ -41,8 +41,9 @@ there like the rest; a fact about them that they don't know is missing without a
 who else is in the scene, since the character may be hiding there. What they see and hear at the
 moment the GM tells the actor, who answers with what they say, do and want. A hook
 (`.claude/hooks/one-view-only.py`, set in the agent's own file) refuses the actor every other
-command. What a faction does is decided the same way
-([factions act by themselves](living-world.md#factions-act-by-themselves)).
+command. Claude Code itself would hand the actor what the player types, so the game isn't played
+in auto mode ([its own messages](../conventions/claude-code-messages.md)). What a faction does is
+decided the same way ([factions act by themselves](living-world.md#factions-act-by-themselves)).
 
 One actor stays with its person until the scene ends, so it remembers the conversation. Claude Code
 continues an agent in the background, and the GM's reply would be over before the answer is there;

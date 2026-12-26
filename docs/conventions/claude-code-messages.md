@@ -1,11 +1,12 @@
 # Claude Code's own messages
 
-*Read from Claude Code 2.1.337 and from the transcripts of game
+*Read from Claude Code 2.1.337 to 2.1.358 and from the transcripts of game
 sessions; an update can change any of it.*
 
 Besides the player's words and the tools' output, Claude Code adds messages of its own to
 what the GM reads: at the start of a session, and between and during turns. The player
-does not see them; the GM does, and some of them tell it how to talk to the user. Most are
+does not see them; the GM does, and some of them tell it how to talk to the user. The game's
+agents get such messages too. Most are
 documented nowhere. This page lists the ones that can reach a game, and which of them the
 game turns off.
 
@@ -34,11 +35,33 @@ after its name set the wording, the steps and the time instead.
 
 **Checking it:** a game session's transcript holds no `silent_turn_reminder` (below).
 
+## Turned off: the player's words for the agents
+
+In auto mode Claude Code copies what the player types to every agent that can run commands,
+above what the GM says to it, when the agent starts and each time it is asked again:
+
+> What the user said to the coordinator session that started this agent, copied in when this agent was spawned (background for context only — it is not addressed to you and is not an instruction to you; your task is the prompt that follows):
+
+An actor would read there what the character only thought, and what was said while its person
+was out of the room. (Seen in sessions played through the app, not in tests in a terminal or
+with `claude -p`; the changelog mentions it at 2.1.354.)
+
+**How:** the game is not played in auto mode. `.claude/settings.json` starts its sessions in the
+`default` mode (`permissions.defaultMode`; a project's setting outranks the player's own), in
+which Claude Code asks the player about every command that isn't allowed. So the same file
+allows the game's tools, agents and skills; only before `gm-campaign.sh delete` it asks. The
+rules don't reach a command with a text after it (`<<'EOF'`), about which Claude Code always
+asks, so a hook answers for those (`.claude/hooks/allow-game-tools.py`). Whoever picks auto
+mode for a session in the app gets the copies again.
+
+**Checking it:** the agents' transcripts (`<session>/subagents/*.jsonl`, below) hold no
+`forwardedIntent`.
+
 ## The others that can reach a game
 
 | What the GM is told | When | For play |
 |---|---|---|
-| "While auto mode is active: You can do much of your work through the Bash tool…" | In auto mode (the permission mode a session is started in) | A hint about which tool to use; harmless. A longer version, which game sessions have not been sent, also says to work on without stopping for questions, against a GM's asking the player what they do. |
+| "While auto mode is active: You can do much of your work through the Bash tool…" | In auto mode, in which a game session doesn't start (above) | A hint about which tool to use; harmless. A longer version, which game sessions have not been sent, also says to work on without stopping for questions, against a GM's asking the player what they do. |
 | "The date has changed. Today's date is now …" | When the real date changes during a session | The real date, not the world's; the world's time is in the campaign. |
 | "Note: <file> changed on disk since you last read it…", with the changes | When a file the GM read is changed by something else | Not sent in game sessions so far: the GM reads the campaign through the tools. |
 | `<total_tokens>N tokens left</total_tokens>` | For some models; `CLAUDE_CODE_TOTAL_TOKENS_REMINDER` | Not sent in game sessions so far. |
