@@ -1,6 +1,5 @@
-"""The Claude Code settings: which commands run without a question, long output reaches the GM
-whole, and two hooks look at a shell command before it runs: that the tools' output is read whole
-(test_read_output_whole.py), and that the tools run without a question (test_allow_game_tools.py).
+"""The Claude Code settings: the mode the game is played in, long output reaches the GM whole, and
+the one hook decides about each command with the game's tools (test_game_tools_hook.py).
 The agents who know only one side have a hook of their own, in their own files (test_mind.py,
 test_faction_decisions.py).
 Nothing runs after a turn: recall reads the facts directly, so nothing needs refreshing."""
@@ -33,12 +32,12 @@ def test_the_game_is_not_played_in_auto_mode():
     assert settings()["permissions"]["defaultMode"] == "default"
 
 
-def test_settings_have_two_hooks():
+def test_settings_have_one_hook():
     s = settings()
     assert list(s["hooks"]) == ["PreToolUse"]
     [entry] = s["hooks"]["PreToolUse"]
     assert entry["matcher"] == "Bash"
-    assert [hook["command"] for hook in entry["hooks"]] == [
-        f'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/{name}.py"' for name in ("read-output-whole", "allow-game-tools")]
+    [hook] = entry["hooks"]
+    assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/game-tools.py"'
     assert sorted(p.name for p in (ROOT / ".claude" / "hooks").glob("*.py")) == [
-        "allow-game-tools.py", "one-view-only.py", "read-output-whole.py"]
+        "game-tools.py", "one-view-only.py"]

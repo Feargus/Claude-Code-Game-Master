@@ -44,15 +44,19 @@ above what the GM says to it, when the agent starts and each time it is asked ag
 
 An actor would read there what the character only thought, and what was said while its person
 was out of the room. (Seen in sessions played through the app, not in tests in a terminal or
-with `claude -p`; the changelog mentions it at 2.1.354.)
+with `claude -p`; the changelog mentions it at 2.1.354. In the app's "Manual" mode the agents
+got none.)
 
-**How:** the game is not played in auto mode. `.claude/settings.json` starts its sessions in the
-`default` mode (`permissions.defaultMode`; a project's setting outranks the player's own), in
-which Claude Code asks the player about every command that isn't allowed. So the same file
-allows the game's tools, agents and skills; only before `gm-campaign.sh delete` it asks. The
-rules don't reach a command with a text after it (`<<'EOF'`), about which Claude Code always
-asks, so a hook answers for those (`.claude/hooks/allow-game-tools.py`). Whoever picks auto
-mode for a session in the app gets the copies again.
+**How:** the game is not played in auto mode. `.claude/settings.json` sets the `default` mode
+(`permissions.defaultMode`), which outranks the player's own setting. A session opened in the app
+started in auto mode all the same: there the player picks "Manual" (**+**, then **Permission**).
+
+In this mode Claude Code asks the player about every command that isn't allowed, and a question
+about a shell command in the middle of the story helps nobody. So the settings allow the game's
+tools, agents and skills (before `gm-campaign.sh delete` it asks), and a hook decides about each
+command with one of the tools (`.claude/hooks/game-tools.py`): calls written out in full run, also
+with a text after them (`<<'EOF'`), about which Claude Code asks whatever the rules say. Anything
+else, like a loop, the hook refuses with a hint, and the GM writes it anew.
 
 **Checking it:** the agents' transcripts (`<session>/subagents/*.jsonl`, below) hold no
 `forwardedIntent`.

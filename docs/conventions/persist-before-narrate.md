@@ -14,8 +14,8 @@ watched happen.
 ## Enforcement is advisory. There is no guard.
 
 This convention is worth recording precisely because **nothing blocks a missed persist.**
-The hooks in `.claude/settings.json` only see to it that the tools' output is read whole and that
-the tools run without a question.
+The one hook in `.claude/settings.json` only sees to it that the tools are called plainly and their
+output is read whole.
 A change that was narrated but never persisted is lost: the discipline is on the author of
 the turn.
 

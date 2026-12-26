@@ -7,7 +7,7 @@ module is touched for another reason. "Where we are" at the end lists what is st
 
 The GM: a language model reading the output in its context. It reads all of it: `CLAUDE.md`
 tells it never to cut or silence the tools' output, and a hook
-(`.claude/hooks/read-output-whole.py`) refuses a command that pipes it into `head` or
+(`.claude/hooks/game-tools.py`) refuses a command that pipes it into `head` or
 `tail` (or `grep`, `sed`, `cut`) or sends it to `/dev/null`, before it runs. Claude Code cuts too: of an output longer
 than 30,000 characters the GM would get the first 2,000 and the name of a file. The brief of
 a longer campaign is over that, so `.claude/settings.json` raises the limit to 100,000

@@ -96,6 +96,8 @@ claude
 | `/gm world` | Let the world move off-screen, e.g. during a long rest. |
 | `/gm character` | Show your character sheet. |
 
+**Permission mode:** in the Claude app, set each new session to "Manual" before you type `/gm` (**+**, then **Permission**). In auto mode Claude Code hands what you type to the agents who play the people, so they would read your character's thoughts. You won't be asked about the game's own commands: they are allowed.
+
 **Long sessions:** when a conversation gets too long, Claude Code summarizes it by itself ("compacts" it). Everything recorded is safe on disk, but of what the GM read at the start (the plots, the secrets, who is in the scene) it now has only the summary. Type `/gm` and pick your campaign again: it reads all of that afresh and goes on where you were. Better still, don't let it come to that. `/context` shows how full the conversation is; when it fills up, stop at a quiet moment with `/gm end`, then start a new conversation with `/clear` and `/gm`.
 
 Campaign data lives in `world-state/campaigns/`, which git ignores: **back it up yourself.**
