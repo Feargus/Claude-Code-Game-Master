@@ -18,6 +18,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── locations.json           # places, by name
 ├── factions.json            # factions, by id
 ├── faction-decisions.json   # what factions have decided to do, until their turn is played
+├── news.json                # the news: what carries it, and the stock of the day
 ├── plots.json               # plots, by name
 ├── facts.json               # what happened or is true, and who knows it
 ├── removed-facts.json       # facts the GM took back, with when
@@ -475,6 +476,31 @@ a fact they hold or one held by a faction they belong to (`factions.knows`); joi
 their `on_learn` consequences for the faction's facts, and what a faction learns its living
 members learn. `secret`: only the faction's members know of it (marked on the card; anyone
 else finding out is a fact).
+
+---
+
+## news.json
+
+The news ([how it reaches the character](modules/living-world.md#the-news); `lib/news.py`,
+`gm-news.sh`):
+
+```json
+{
+  "channels": [{"name": "Kettle Radio", "how": "on over the counter in every canteen"}],
+  "items": [{"on": "Kettle Radio", "text": "Who sleeps without a lamp, my loves?", "from": ["f70"],
+             "seen": "2189-06-21T10:32"}],
+  "before": ["Kettle Radio: Bread will be dear."],
+  "written": "2189-06-21T06:10", "next": "2189-06-21T13:05",
+  "used": ["f70"]
+}
+```
+
+- `channels`: what carries the news in this world, the most common first, and how one comes across it.
+- `items`: the stock of the day. `from`: the facts a piece is made of; without it, it is made up.
+  `seen`: when the character came across it.
+- `before`: the stock before this one, which the newsmonger reads so that nothing comes twice.
+- `written`: when the stock was written; `next`: when the next piece comes along by itself.
+- `used`: the facts that have been in the news.
 
 ---
 

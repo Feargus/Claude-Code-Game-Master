@@ -97,7 +97,7 @@ When a card isn't enough, `bash tools/gm-npc.sh show "<name>"` has the whole she
 
 ### Present the scene
 
-Show where they are, who is present, and what is happening, and end with the header (`bash tools/gm-session.sh header`, as every reply in play). No fenced boxes; phone-friendly.
+Show where they are, who is present, and what is happening. If anything there can carry news, let some in: `bash tools/gm-news.sh read 2` (`CLAUDE.md` → The living world). End with the header (`bash tools/gm-session.sh header`, as every reply in play). No fenced boxes; phone-friendly.
 
 During a fight, convey who is acting, each enemy's state (wounded, disabled parts, out), and the result. When loot lands, convey what was found and its worth (persist first).
 

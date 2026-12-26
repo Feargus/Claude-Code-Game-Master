@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A Claude Code hook (PreToolUse, Bash) of the agents who stand between the GM and what the
-people of the story know (.claude/agents/actor.md, faction.md, secret-keeper.md): each may read
-its own view, two of them may hand in what they decided, and that is all. Any other command
+people of the story know (.claude/agents/actor.md, faction.md, secret-keeper.md, newsmonger.md): each
+may read its own view, all but the actor may hand in what they wrote, and that is all. Any other command
 could show them what isn't theirs, or change the records, so it is refused before it runs
 (exit code 2: the agent reads the reason).
 
@@ -12,6 +12,8 @@ could show them what isn't theirs, or change the records, so it is refused befor
                                       bash tools/gm-faction.sh job write "<name>" <<'EOF' ... EOF
     one-view-only.py secret-keeper    bash tools/gm-npc.sh cast ["<name>"]
                                       bash tools/gm-npc.sh secrets <<'EOF' ... EOF
+    one-view-only.py newsmonger       bash tools/gm-news.sh view
+                                      bash tools/gm-news.sh write <<'EOF' ... EOF
 
 Reads the hook's JSON on standard input; set in the agents' own frontmatter.
 """
@@ -22,8 +24,9 @@ import sys
 
 NAME = r"""(?:"[^"$`\\\n]+"|'[^'\n]+'|[\w.-]+)"""
 READS = {"actor": rf"gm-npc\.sh mind {NAME}", "faction": rf"gm-faction\.sh mind {NAME}",
-         "secret-keeper": rf"gm-npc\.sh cast(?: {NAME})?"}
-HANDS_IN = {"faction": rf"gm-faction\.sh (?:plan|decide|job write) {NAME}", "secret-keeper": r"gm-npc\.sh secrets"}
+         "secret-keeper": rf"gm-npc\.sh cast(?: {NAME})?", "newsmonger": r"gm-news\.sh view"}
+HANDS_IN = {"faction": rf"gm-faction\.sh (?:plan|decide|job write) {NAME}", "secret-keeper": r"gm-npc\.sh secrets",
+            "newsmonger": r"gm-news\.sh write"}
 REASON = {
     "actor": "[ERROR] You run one command only: bash tools/gm-npc.sh mind \"<your person's name>\". "
              "Everything else the GM tells you.",
@@ -31,7 +34,9 @@ REASON = {
                "\"<your faction>\", then bash tools/gm-faction.sh decide \"<your faction>\" <<'EOF', "
                "your decision, and a last line EOF; for a new plan, plan instead of decide, and for a job, job write.",
     "secret-keeper": "[ERROR] You run two commands only, each by itself: bash tools/gm-npc.sh cast [\"<name>\"], "
-                     "then bash tools/gm-npc.sh secrets <<'EOF', what you give them, and a last line EOF."}
+                     "then bash tools/gm-npc.sh secrets <<'EOF', what you give them, and a last line EOF.",
+    "newsmonger": "[ERROR] You run two commands only, each by itself: bash tools/gm-news.sh view, then "
+                  "bash tools/gm-news.sh write <<'EOF', the news, and a last line EOF."}
 
 
 def allowed(side: str, command: str) -> bool:

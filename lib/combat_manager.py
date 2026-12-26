@@ -31,6 +31,8 @@ import body
 from entity_manager import EntityManager
 
 ADD_ENEMY = 'bash tools/gm-combat.sh add-enemy "<name>" --as "<NPC or mob>"'
+STRANGERS = ('[CHECK] Did strangers see it? Then the street talks about it: bash tools/gm-note.sh "<what they tell, without '
+             'names they can\'t know>" --holders street --truth partial --version-of <the fact of the fight>')
 
 
 class CombatManager(EntityManager):
@@ -426,7 +428,7 @@ def _report(m: CombatManager, args, out) -> list[str]:
             lines.append(f"[DO] Growth due ({due} level{'s' if due > 1 else ''}): at the next "
                          f"quiet moment (rest, sleep, time alone), gm-growth. Don't tell the "
                          f"player.")
-        return lines + m.after_fight_lines(out['sides']) + m.after_the_named(out['named'], out['after']) \
+        return lines + [STRANGERS] + m.after_fight_lines(out['sides']) + m.after_the_named(out['named'], out['after']) \
             + m.after_the_nameless(out['nameless'])
     if args.action == 'add-enemy':
         first = (f"[SUCCESS] {out['name']} joins the fight ({out['wounds']} wound"

@@ -137,6 +137,30 @@ it happened and with who knows it. It opens when the character or the street lea
 GM reads it because the character looks into it (`gm-note.sh open`). A faction that spies learns one
 of its rival's facts, sealed or not.
 
+## The news
+
+What the factions do and what the character does in front of strangers is talked about in the street,
+and the character hardly ever hears of it. The news brings some of it to them (`gm-news.sh`,
+`lib/news.py`), inside the scene and buried in noise: an advert on their own device, a screen in the
+lift, the radio at the bar.
+
+- **A stock for each day of the game** is written by an agent, the `newsmonger`
+  (`.claude/agents/newsmonger.md`), who knows only what is public or said in the street, and so can't
+  give a secret away. Up to four of its ten pieces are made of that; the others are made up, on
+  subjects drawn by lot, so that they don't become a habit. It is asked for in one message with the
+  other agents of that moment.
+- **Channels:** with the first stock the agent names what carries the news in this world and how one
+  comes across it. Each piece is written for one of them, in its voice.
+- **A piece comes along** every few hours of the game, with a journey or as time passes; when the
+  character looks at the news, there are more. The GM chooses what carries it in this scene. People
+  have caught some of it too: a third of the pieces is in their view, a different third for each.
+- **What was in it, the character knows,** as the street tells it. Noise is forgotten, unless the player
+  goes after it.
+
+The stock is where it can grow: anything can put pieces in (share prices that follow a faction's
+strength, adverts that know what the character has bought), and a channel can get an owner, whose
+slant it has.
+
 ## Plots by an agent
 
 The agent `plot-weaver` can develop one plot after a reply, while the player reads: from a one-line

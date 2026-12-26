@@ -321,8 +321,10 @@ introduces them by it the first time their name comes up.
 
 **What people hide, and what the factions are after.** `opening` ends with `[DO]` lines. Before you narrate, ask all
 the agents they name, in one message, and wait: `secret-keeper` gives everyone something they keep to themselves, which
-you don't get to read, and ties them to each other; `faction`, once for each faction, makes its first plan. Then read
-what the factions are after, `bash tools/gm-plot.sh list`; how they mean to get there is theirs to know.
+you don't get to read, and ties them to each other; `newsmonger` says what carries the news in this world, and writes
+the first; `faction`, once for each faction, makes its first plan. Then read what the factions are after,
+`bash tools/gm-plot.sh list` (how they mean to get there is theirs to know), and take a piece of the news into the first
+scene, if anything there can carry it: `bash tools/gm-news.sh read 1`.
 
 Then open the scene from what `opening` printed: the place, who is here, the hook.
 
@@ -368,7 +370,7 @@ cases, and write the ones they approve (Phase C step 1).
 - [ ] the opening written with `gm-session.sh opening` (one place, exits, the people there,
       the main plot from the character's trouble and its hook, the premise and secrets, the
       opponent's clock, the start time)
-- [ ] the cast's secrets and ties (the agent `secret-keeper`) and the factions' first plans (the agent `faction`)
+- [ ] the cast's secrets and ties (the agent `secret-keeper`), the first news (`newsmonger`) and the factions' first plans (`faction`)
 
 ## ERROR RECOVERY
 - Campaign exists → switch / rename / recreate.

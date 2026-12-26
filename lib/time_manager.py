@@ -304,6 +304,7 @@ def print_moments(manager: "TimeManager") -> None:
     that fired earlier and still aren't resolved."""
     import antagonist
     import faction_rules
+    import news
     import time_stops
     import world_rules
     from consequence_manager import print_fired
@@ -337,9 +338,11 @@ def print_moments(manager: "TimeManager") -> None:
     if owed:
         print("\n" + "\n".join(owed))
     from consequence_manager import unresolved_lines
-    left = unresolved_lines(manager.json_ops, manager.fired_before)
-    if left:
-        print("\n" + "\n".join(left))
+    # A piece of the news comes along; on a journey, with the arrival (travel.py).
+    comes = [] if manager.journey or manager.stopped else news.along(manager.json_ops)
+    for lines in (unresolved_lines(manager.json_ops, manager.fired_before), comes, news.do_line(manager.json_ops)):
+        if lines:
+            print("\n" + "\n".join(lines))
 
 
 def print_clocks(moved: dict[str, dict]) -> None:

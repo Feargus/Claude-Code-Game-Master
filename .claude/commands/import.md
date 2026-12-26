@@ -291,7 +291,7 @@ someone they owe, a rival: from their background and trouble) and their places, 
 
 **What people hide, and what the factions are after:** a faction whose plan the book tells gets it from you,
 `bash tools/gm-faction.sh plan "<faction>"` (`--help` has the fields). Then ask all the agents that the `[DO]` lines at
-the end of `opening` named, in one message: `secret-keeper`, and `faction` for each of the others.
+the end of `opening` named, in one message: `secret-keeper`, `newsmonger`, and `faction` for each of the others.
 
 ---
 

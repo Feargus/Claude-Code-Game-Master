@@ -165,8 +165,11 @@ class Trip:
 
     def _arrived(self) -> None:
         self._print(f"[SUCCESS] Moved to {self.goal}{self._company()}{self._time()}", self.legs)
+        import news
         from consequence_manager import print_fired
         print_fired(self._fire())
+        for line in news.along(self.ops) if self.legs else []:
+            print(line)
         self._scene(self.goal)
 
     def _stopped_at(self, i: int, place: str) -> None:

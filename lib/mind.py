@@ -169,7 +169,7 @@ class Person(Mind):
         self.sheet = self.npcs.get(self.key) or {}
 
     def parts(self) -> list[list[str]]:
-        return [self._self(), self._sides(), self._world(), self._known(), self._street(),
+        return [self._self(), self._sides(), self._world(), self._known(), self._street(), self._news(),
                 self._kept(), self._feelings(), self._aim(), self._now()]
 
     # ---------- who they are ----------
@@ -260,6 +260,12 @@ class Person(Mind):
                 shared = f" ({others} {'know' if len(f['private']) > 1 else 'knows'} it too)" if others else ""
                 lines.append(f"- {f['fact']}{shared}{self._aside(f)}")
         return ["What you keep to yourself:", *lines] if lines else []
+
+    def _news(self) -> list[str]:
+        """Some of the day's news, which they have caught like everybody else."""
+        import news
+        caught = news.caught(self.json_ops, self.key)
+        return ["What you have caught of the news lately:", *(f"- {text}" for text in caught)] if caught else []
 
     def _feelings(self) -> list[str]:
         from note_manager import current_attitudes

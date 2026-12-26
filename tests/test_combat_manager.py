@@ -121,7 +121,8 @@ def test_each_command_says_what_it_did(tithonus):
     assert missing.returncode == 1 and "'rat 3' isn't in the fight (in it: rat 1, rat 2)" in missing.stderr
     ended = run("end").stdout.splitlines()
     assert ended[0] == "[SUCCESS] The fight is over. Taken out: rat 1; +10 XP"
-    assert len(ended) == 2 and ended[1].startswith("[CHECK] Is one of the nameless (rat 1, rat 2) still alive")
+    assert len(ended) == 3 and ended[2].startswith("[CHECK] Is one of the nameless (rat 1, rat 2) still alive")
+    assert ended[1].startswith("[CHECK] Did strangers see it?") and "--holders street --truth partial" in ended[1]
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     sheet = ops.load_json("character.json")
     sheet["progress"]["xp"] = 4899                       # one short of the next level
