@@ -153,7 +153,10 @@ lift, the radio at the bar.
   subjects drawn by lot, so that they don't become a habit. It is asked for in one message with the
   other agents of that moment.
 - **Channels:** with the first stock the agent names what carries the news in this world and how one
-  comes across it. Each piece is written for one of them, in its voice.
+  comes across it. Each piece is written for one of them, in its voice. The smallest is what people
+  tell each other: what only those who live there or saw it can know goes no further, so somebody's
+  private affair comes from a neighbour and not from the radio. A channel that carries something real
+  carries something made up too, so that it doesn't give itself away.
 - **A piece comes along** every few hours of the game, with a journey or as time passes; when the
   character looks at the news, there are more. The GM chooses what carries it in this scene. People
   have caught some of it too: a third of the pieces is in their view, a different third for each.

@@ -64,7 +64,8 @@ def day(ops) -> datetime:
 
 def test_who_writes_it_knows_what_the_street_knows_and_nothing_else(ops):
     view = news.view(ops)
-    assert LAMP in view and "The Concord has voted." in view
+    known = view.index("everybody knows it")
+    assert known < view.index("The Concord has voted.") < view.index("Being said by those who live there") < view.index(LAMP)
     assert "crate of passes" not in view                          # a faction's own
     assert "Bread is short" not in view                           # no news to Noor
     assert "Nothing is on record yet of what carries the news there" in view
@@ -177,8 +178,9 @@ def test_the_agents_example_is_news(ops):
     """What it is shown is what the script takes."""
     text = AGENT.read_text(encoding="utf-8")
     example = json.loads(text[text.index("<<'EOF'\n") + 8:text.index("\nEOF")])
-    example["items"][0]["from"] = [boat(ops)]
-    assert news.write(ops, example) == 2
+    for item, fact in zip(example["items"], ("The Concord has voted.", LAMP), strict=False):
+        item["from"] = [next(f["id"] for f in fact_file.load(ops) if f["fact"] == fact)]
+    assert news.write(ops, example) == 3
 
 
 @pytest.mark.parametrize("command, runs", [

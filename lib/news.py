@@ -119,18 +119,24 @@ def view(json_ops, rng=None) -> str:
     said = _talk(json_ops, data)[:TALK]
     real = min(REAL, len(said))
     subjects = (rng or random).sample(NOISE, STOCK - real)
+    kinds = (f": {real} of what is being said, the others made up. Every channel that carries one of the first carries "
+             "one of the others too, or it gives them away.") if real else ", all of them made up."
     parts = [
         [*known._world(), *([f"Its tone: {bible['tone']}"] if bible.get("tone") else []),
          *([f"How stories sound there: {style}"] if style else [])],
         _powers(json_ops, known.factions), _places(json_ops),
         ["What carries the news, the most common first:", *(f"- {c['name']}: {c['how']}" for c in data["channels"])]
         if data["channels"] else ["Nothing is on record yet of what carries the news there: say so first (\"channels\")."],
-        ["What is being said, newest first:", *(f"- {f['id']}{_day(f)}: {f['fact']}" for f in said)] if said else [],
+        _said("Being said, and everybody knows it, newest first:", [f for f in said if "public" in f["holders"]]),
+        _said("Being said by those who live there or saw it, newest first:", [f for f in said if "public" not in f["holders"]]),
         ["What was in the news last:", *(f"- {text}" for text in [*data["before"], *map(_plain, data["items"])][-2 * STOCK:])]
         if data["items"] else [],
-        [*known._time(), f"Write {STOCK} items" + (f": {real} of what is being said, the others made up." if real else ", all of them made up."),
-         f"Drawn by lot for those: {'; '.join(subjects)}."]]
+        [*known._time(), f"Write {STOCK} items{kinds}", f"Drawn by lot for those: {'; '.join(subjects)}."]]
     return "\n\n".join("\n".join(part) for part in parts if part)
+
+
+def _said(title: str, facts: list[dict[str, Any]]) -> list[str]:
+    return [title, *(f"- {f['id']}{_day(f)}: {f['fact']}" for f in facts)] if facts else []
 
 
 def _day(fact: dict[str, Any]) -> str:
