@@ -157,9 +157,8 @@ lift, the radio at the bar.
 - **What was in it, the character knows,** as the street tells it. Noise is forgotten, unless the player
   goes after it.
 
-The stock is where it can grow: anything can put pieces in (share prices that follow a faction's
-strength, adverts that know what the character has bought), and a channel can get an owner, whose
-slant it has.
+The stock is where it can grow: anything can put pieces in, such as a big event announced days ahead,
+and a channel can get an owner, whose slant it has.
 
 ## Plots by an agent
 
