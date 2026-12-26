@@ -122,8 +122,9 @@ Everything that happened is on disk already (persist before narrating). What is 
   time begins: no new events, twists, arrivals or reveals, and no off-screen developments.
 - **The people go on living:** ask the actors of those in the scene, and of the companions, what
   they want now (`CLAUDE.md` → Actors). `bash tools/gm-npc.sh aim` lists what everyone is after,
-  and who has been through something since. If it ends with a `[DO]` line, people have come into the
-  story who have nothing of their own yet: ask the agent `secret-keeper` as it says.
+  and who has been through something since. It ends with a `[DO]` line for each agent to ask, all in one
+  message: `secret-keeper` if people have come into the story who have nothing of their own yet, and
+  `plot-weaver` if the plots have moved.
 - **The place where you stop** is on record as it is now, since the next time starts from its
   description: `bash tools/gm-location.sh describe "<place>" --add "<one detail>"`, or all of it anew.
 

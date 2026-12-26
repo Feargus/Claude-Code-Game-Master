@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A Claude Code hook (PreToolUse, Bash) of the agents who stand between the GM and what the
-people of the story know (.claude/agents/actor.md, faction.md, secret-keeper.md, newsmonger.md): each
-may read its own view, all but the actor may hand in what they wrote, and that is all. Any other command
+people of the story know (.claude/agents/actor.md, faction.md, secret-keeper.md, newsmonger.md,
+plot-weaver.md): each may read its own view, all but the actor may hand in what they wrote, and that is all. Any other command
 could show them what isn't theirs, or change the records, so it is refused before it runs
 (exit code 2: the agent reads the reason).
 
@@ -14,6 +14,9 @@ could show them what isn't theirs, or change the records, so it is refused befor
                                       bash tools/gm-npc.sh secrets <<'EOF' ... EOF
     one-view-only.py newsmonger       bash tools/gm-news.sh view
                                       bash tools/gm-news.sh write <<'EOF' ... EOF
+    one-view-only.py plot-weaver      bash tools/gm-plot.sh threads
+                                      bash tools/gm-consequence.sh add --help
+                                      bash tools/gm-plot.sh weave <<'EOF' ... EOF
 
 Reads the hook's JSON on standard input; set in the agents' own frontmatter.
 """
@@ -24,9 +27,10 @@ import sys
 
 NAME = r"""(?:"[^"$`\\\n]+"|'[^'\n]+'|[\w.-]+)"""
 READS = {"actor": rf"gm-npc\.sh mind {NAME}", "faction": rf"gm-faction\.sh mind {NAME}",
-         "secret-keeper": rf"gm-npc\.sh cast(?: {NAME})?", "newsmonger": r"gm-news\.sh view"}
+         "secret-keeper": rf"gm-npc\.sh cast(?: {NAME})?", "newsmonger": r"gm-news\.sh view",
+         "plot-weaver": r"(?:gm-plot\.sh threads|gm-consequence\.sh add --help)"}
 HANDS_IN = {"faction": rf"gm-faction\.sh (?:plan|decide|job write) {NAME}", "secret-keeper": r"gm-npc\.sh secrets",
-            "newsmonger": r"gm-news\.sh write"}
+            "newsmonger": r"gm-news\.sh write", "plot-weaver": r"gm-plot\.sh weave"}
 REASON = {
     "actor": "[ERROR] You run one command only: bash tools/gm-npc.sh mind \"<your person's name>\". "
              "Everything else the GM tells you.",
@@ -36,7 +40,10 @@ REASON = {
     "secret-keeper": "[ERROR] You run two commands only, each by itself: bash tools/gm-npc.sh cast [\"<name>\"], "
                      "then bash tools/gm-npc.sh secrets <<'EOF', what you give them, and a last line EOF.",
     "newsmonger": "[ERROR] You run two commands only, each by itself: bash tools/gm-news.sh view, then "
-                  "bash tools/gm-news.sh write <<'EOF', the news, and a last line EOF."}
+                  "bash tools/gm-news.sh write <<'EOF', the news, and a last line EOF.",
+    "plot-weaver": "[ERROR] You run these commands only, each by itself: bash tools/gm-plot.sh threads, bash "
+                   "tools/gm-consequence.sh add --help, and bash tools/gm-plot.sh weave <<'EOF', what you found, "
+                   "and a last line EOF."}
 
 
 def allowed(side: str, command: str) -> bool:

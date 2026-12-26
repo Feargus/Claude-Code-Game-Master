@@ -89,7 +89,7 @@ def clock_lines(clocks, store, signs: bool = False) -> list[str]:
     fills: the consequences waiting on its last segment (`store`, consequences.json);
     with `signs`, also what waits on the segments before it. What a clock is about is
     its plot's; a full one has fired already, and once that has played out it is left out."""
-    from consequence_manager import sentence
+    from consequence_manager import sentence, shown
     waiting, over = waiting_on(store, clocks), played_out(store, clocks)
     lines = []
     for name, c in ThreatClockManager.by_urgency(clocks):
@@ -103,7 +103,7 @@ def clock_lines(clocks, store, signs: bool = False) -> list[str]:
         for segment, brings in waiting.get(name, []):
             if segment == mx or signs:
                 when = "When full" if segment == mx else f"At {segment}/{mx}"
-                lines.append(f"    {when} ({brings['id']}): {sentence(brings['consequence'])}")
+                lines.append(f"    {when} ({brings['id']}): {sentence(shown(brings))}")
     return lines
 
 

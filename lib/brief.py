@@ -27,7 +27,7 @@ class Brief:
     # what belongs to no plot; the character; the world; the scene; then the
     # newest facts not shown above, so the cards don't repeat them.
     SECTIONS = ("header", "fight", "plots", "unplotted",
-                "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns", "cast", "news",
+                "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns", "cast", "weave", "news",
                 "voice", "scene", "latest")
     SECRETS_PER_PLOT = 5     # what the character doesn't know, newest first
     LATEST = 5               # the newest facts not shown above
@@ -378,6 +378,13 @@ class Brief:
         a session ends, and here if that was forgotten."""
         import cast
         lines = cast.do_line(self.json_ops, "Before the first scene")
+        return ["", *lines] if lines else []
+
+    def _section_weave(self) -> list[str]:
+        """The plots have moved since they were last woven together (weave.py): asked for when a
+        session ends, and here if that was forgotten."""
+        import weave
+        lines = weave.do_line(self.json_ops)
         return ["", *lines] if lines else []
 
     def _section_news(self) -> list[str]:

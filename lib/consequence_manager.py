@@ -73,7 +73,7 @@ class ConsequenceManager(EntityManager):
                         trigger_type: str = None, match: str = None,
                         triggers: list[dict[str, str]] = None,
                         effects: list[dict[str, Any]] = None, plots=None,
-                        offscreen: bool = False) -> str:
+                        offscreen: bool = False, sealed: bool = False) -> str:
         """
         Add a new consequence.
 
@@ -96,7 +96,10 @@ class ConsequenceManager(EntityManager):
           {"type": "rule", <a world rule's effect>}: change, rate_of, state or tokens
            (rule_effects.py), with "of" its holder, e.g. {"type": "rule", "change":
            "Standing", "of": "faction:police", "by": -3}
-        A due_in counts from when the consequence fires.
+          {"type": "facts", "facts": [...]}: several facts at once, each {"fact", "holders",
+           "truth", "version_of", "at", "sealed"}; "#1" is the first of them (weave.py)
+        A due_in counts from when the consequence fires. `sealed`: the GM isn't to read it
+        before it fires (shown).
 
         Returns the consequence ID, or "" if refused.
         """
@@ -182,6 +185,8 @@ class ConsequenceManager(EntityManager):
             consequence['plots'] = plot_keys
         if offscreen:                        # happens where the character isn't: never stops time
             consequence['offscreen'] = True
+        if sealed:
+            consequence['sealed'] = True
 
         if 'active' not in data:
             data['active'] = []
@@ -225,7 +230,7 @@ class ConsequenceManager(EntityManager):
                 matched.append(hit)
         return matched
 
-    EFFECT_TYPES = ('fact', 'start_clock', 'tell', 'rule')
+    EFFECT_TYPES = ('fact', 'facts', 'start_clock', 'tell', 'rule')
     RULE_EFFECTS = ('change', 'rate_of', 'state', 'tokens')    # what a rule effect may be
 
     def _check_effect(self, effect: dict[str, Any]) -> str:
@@ -236,6 +241,8 @@ class ConsequenceManager(EntityManager):
                     f"{', '.join(self.EFFECT_TYPES)}")
         if effect['type'] == 'fact':
             return self._check_fact(effect)
+        if effect['type'] == 'facts':
+            return self._check_facts(effect)
         if effect['type'] == 'tell':
             return self._check_tell(effect)
         if effect['type'] == 'rule':
@@ -319,9 +326,41 @@ class ConsequenceManager(EntityManager):
             effect['at'] = cid
         return ''
 
+    def _check_facts(self, effect: dict[str, Any]) -> str:
+        """facts: each as _check_fact takes it, with its own text; "#1" is the first of them."""
+        given = effect.get('facts')
+        if not isinstance(given, list) or not given or not all(isinstance(f, dict) and f.get('fact') for f in given):
+            return 'facts: a list of {"fact": ..., "holders": [...]}.'
+        for n, item in enumerate(given):
+            ref = str(item.get('version_of') or '')
+            if ref.startswith('#') and not (ref[1:].isdigit() and 1 <= int(ref[1:]) <= n):
+                return f"facts: {ref} isn't an earlier one of them."
+            checked = {k: v for k, v in item.items() if not (ref.startswith('#') and k in ('truth', 'version_of'))}
+            if error := self._check_fact(checked):
+                return error
+            item.update(checked)
+        return ''
+
+    def _facts(self, e: dict[str, Any], hit: dict[str, Any]) -> list[str]:
+        """Record them, now that it has fired: what is behind it, and who noticed what of it."""
+        ids: list[str] = []
+        lines = []
+        for item in e['facts']:
+            ref = str(item.get('version_of') or '')
+            version = ids[int(ref[1:]) - 1] if ref.startswith('#') else ref
+            fid, said = self._record({**item, 'version_of': version or None}, item['fact'], hit)
+            ids.append(fid)
+            lines += said
+        return lines
+
     def _fact(self, e: dict[str, Any], hit: dict[str, Any]) -> list[str]:
         """Record the consequence's future fact now that it has fired: its text,
         with the fields it was given (_check_fact) and its plots."""
+        return self._record(e, hit.get('consequence', ''), hit)[1]
+
+    def _record(self, e: dict[str, Any], text: str, hit: dict[str, Any]) -> tuple[str, list[str]]:
+        """A fact that a consequence which has just fired brings. Returns its id, and the lines that
+        say so: its text too, where the GM hasn't read it as the consequence's own."""
         import contextlib
         import io
 
@@ -331,7 +370,7 @@ class ConsequenceManager(EntityManager):
         holders = e.get('holders') or None
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            fid = notes.add_fact(hit.get('consequence', ''), check=False, holders=holders,
+            fid = notes.add_fact(text, check=False, holders=holders, sealed=bool(e.get('sealed')),
                                  secret=bool(e.get('secret')) or (offscreen and not holders),
                                  truth=e.get('truth'), version_of=e.get('version_of'),
                                  about=e.get('about'), at=e.get('at'),
@@ -340,18 +379,22 @@ class ConsequenceManager(EntityManager):
         if not fid:
             why = "; ".join(ln.replace("[ERROR] ", "") for ln in err.getvalue().splitlines()
                             if ln.strip() and "not recorded" not in ln)
-            return [f"its fact could not be recorded: {why}"]
+            return "", [f"its fact could not be recorded: {why}"]
         entry = fact_file.by_id(fact_file.load(self.json_ops), fid) or {}
         known = ", ".join(entry.get('holders') or []) or "nobody (secret)"
-        lines = [f"recorded as {fid}, known to: {known}"
-                 + (f"; at {entry['at']}" if entry.get('at') else "")]
+        if e.get('sealed'):
+            lines = [f"what is behind it: {fid} {fact_file.SEAL}, known to: {known}. When it is looked into, first: "
+                     f"bash tools/gm-note.sh open {fid}"]
+        else:
+            lines = [f"recorded as {fid}, known to: {known}" + (f"; at {entry['at']}" if entry.get('at') else "")
+                     + (f": {text}" if text != hit.get('consequence') else "")]
         from note_manager import NOBODY_KNOWS
         lines += [ln.replace("[CHECK] ", "", 1) for ln in out.getvalue().splitlines()
                   if NOBODY_KNOWS in ln]
         for c in notes.last_fired:
             lines.append(f"that fired {c['id']}: {c['consequence']}")
             lines += [f"  {line}" for line in c.get('effects_done', [])]
-        return lines
+        return fid, lines
 
     def _check_tell(self, effect: dict[str, Any]) -> str:
         """tell: {"fact": <id>, "holders": [...]}: who learns which fact."""
@@ -414,6 +457,8 @@ class ConsequenceManager(EntityManager):
             for e in hit.get('effects') or []:
                 if e.get('type') == 'fact':
                     done.extend(self._fact(e, hit))
+                elif e.get('type') == 'facts':
+                    done.extend(self._facts(e, hit))
                 elif e.get('type') == 'start_clock':
                     done.append(self._start_clock(e, hit.get('plots')))
                 elif e.get('type') == 'tell':
@@ -738,6 +783,8 @@ class ConsequenceManager(EntityManager):
         if c.get('fired'):
             raise ValueError(f"{c['id']} has fired already: what happened is its facts now "
                              f"(gm-note.sh edit).")
+        if c.get('sealed'):
+            raise ValueError(f"{c['id']} is sealed: the agent plot-weaver keeps it up.")
         before = c['consequence']
         c['consequence'] = " ".join(str(text).split())
         self.json_ops.save_json(self.consequences_file, data)
@@ -788,7 +835,7 @@ class ConsequenceManager(EntityManager):
         if resolved:
             data['active'] = remaining
             if self.json_ops.save_json(self.consequences_file, data):
-                print(f"[SUCCESS] Resolved: {resolved['consequence']}")
+                print(f"[SUCCESS] Resolved: {shown(resolved)}")
                 return True
         else:
             print(f"[ERROR] Consequence '{consequence_id}' not found", file=sys.stderr)
@@ -890,7 +937,13 @@ def _rule_effects(raws) -> list[dict[str, Any]]:
 def sentence(text) -> str:
     """The text with a full stop at the end, if it has none."""
     text = str(text or "").strip()
-    return text if not text or text[-1] in ".!?" else f"{text}."
+    return text if not text or text[-1] in ".!?]" else f"{text}."
+
+
+def shown(c: dict[str, Any]) -> str:
+    """What a consequence brings, as the GM may read it: one that the plot-weaver wrote is sealed
+    until it fires (weave.py)."""
+    return fact_file.SEAL if c.get('sealed') and not c.get('fired') else str(c.get('consequence', '?'))
 
 
 def fact_trigger(c: dict[str, Any]) -> str:
@@ -960,7 +1013,7 @@ def then_line(c: dict[str, Any], indent: str = "    ") -> str:
     """What happens when a consequence fires: its text, and what the script does
     then (starts a clock, tells a fact), so it can be weighed before firing it."""
     also = describe_effects(c.get('effects'))
-    return f"{indent}Then: {sentence(c.get('consequence', '?'))}" + (
+    return f"{indent}Then: {sentence(shown(c))}" + (
         f" It also {also}." if also else "")
 
 
@@ -1168,7 +1221,7 @@ def main():
                     print(f"  {c['id']} FIRED, not resolved yet: {c['consequence']} "
                           f"(because: {c['fired'].get('reason', '?')})")
                     continue
-                print(f"  {c['id']} {c['consequence']} (waits for: {when_words(c, manager.json_ops)})"
+                print(f"  {c['id']} {shown(c)} (waits for: {when_words(c, manager.json_ops)})"
                       + (f"; when it fires, {then}" if then else ""))
 
     elif args.action == 'tick':

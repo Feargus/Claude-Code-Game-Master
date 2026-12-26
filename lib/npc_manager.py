@@ -529,8 +529,10 @@ def aim_command(manager: "NPCManager", args) -> None:
     from time_manager import parse_duration, parse_time
     if not args.name:
         import cast
-        print("\n".join([*aims.everyone(manager.json_ops), *cast.do_line(
-            manager.json_ops, "When the session ends, before your farewell")]))
+        import weave
+        ends = "When the session ends, before your farewell"
+        print("\n".join([*aims.everyone(manager.json_ops), *cast.do_line(manager.json_ops, ends),
+                         *weave.do_line(manager.json_ops, ends)]))
         return
     if not args.text:
         if args.steps or args.times:

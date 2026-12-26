@@ -119,12 +119,12 @@ def case_texts(ruleset, written_only: bool = False) -> dict[str, str]:
 
 def event_texts(store) -> dict[str, str]:
     """{"consequence:<id>": what it brings}, for every consequence still waiting (a
-    clock's signs and outcome among them): a new fact is compared with them (has
-    it happened already?), and so is a new consequence (is it the same event?),
-    recall_notes.py."""
+    clock's signs and outcome among them, not a sealed one): a new fact is compared
+    with them (has it happened already?), and so is a new consequence (is it the same
+    event?), recall_notes.py."""
     out = {}
     for c in store.get("active", []) if isinstance(store, dict) else []:
-        if (isinstance(c, dict) and c.get("id") and not c.get("fired")
+        if (isinstance(c, dict) and c.get("id") and not c.get("fired") and not c.get("sealed")
                 and str(c.get("consequence") or "").strip()):
             out[f"consequence:{c['id']}"] = str(c["consequence"])
     return out

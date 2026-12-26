@@ -403,7 +403,8 @@ class PlotManager(EntityManager):
             if c.get("fired"):
                 lines.append(f"  {c['id']} fired and isn't resolved: {sentence(c['consequence'])}")
             elif any(clock_of(t)[0].lower() not in under for t in c["triggers"]):
-                lines += [f"  {c['id']} waits for: {when_words(c, self.json_ops)}", then_line(c)]
+                lines += [f"  {c['id']} waits for: {when_words(c, self.json_ops)}",
+                          f"{then_line(c)} The agent plot-weaver keeps it up: leave it." if c.get("sealed") else then_line(c)]
         return lines
 
     def show(self, raw_key: str) -> str:
@@ -441,8 +442,24 @@ def _suggest_facts(key: str) -> None:
         print(f'  If it is: bash tools/gm-note.sh plot {f["id"]} --add "{key}"')
 
 
+WEAVE_HELP = """gm-plot.sh weave <<'EOF'
+{
+  "crossings": [
+    {"between": ["<plot>", "<plot>"],
+     "triggers": [{"type": "<what it waits for>", "match": "<which>"}],
+     "shows": "<what there is to see, hear or hold>", "happens": "<what is behind it>",
+     "known_to": ["<who knows what is behind it>"],
+     "noticed": [{"fact": "<what others get of it>", "holders": "street", "truth": "partial|wrong"}]}
+  ],
+  "drop": ["<id of an earlier one that no longer fits>"]
+}
+EOF
+"triggers": any that a consequence can wait for (gm-consequence.sh add --help). "noticed" and "drop"
+may be left out; an empty list of crossings says that nothing crosses."""
+
+
 def build_parser():
-    from cli_output import Parser
+    from cli_output import JSON_AFTER, Parser
     parser = Parser(
         "gm-plot.sh", "plots: someone's goal, or the problem the story turns on.",
         notes="Facts, clocks, consequences and glossary terms join a plot with --plot \"<plot>\".\n"
@@ -482,6 +499,13 @@ def build_parser():
         p.add_argument("--next", metavar="plot", default="", help="the plot that replaces it (add it first)")
     p = sub.add_parser("show", help="a plot in full: its clocks, consequences and facts")
     p.add_argument("key", metavar="plot", help="its name")
+    sub.add_parser("threads", help="all the plots, the hidden parts too, for the one who weaves them together",
+                   description="All the plots with everything on record of them, the hidden parts too. Read by the "
+                               "agent plot-weaver, never by you.")
+    p = sub.add_parser("weave", help="what happens where two plots cross, from the one who weaves them together",
+                       description="What happens where two plots cross. Written by the agent plot-weaver; each waits in "
+                                   "both plots, sealed until it happens.", notes=WEAVE_HELP)
+    p.add_argument("crossings", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
     p = sub.add_parser("list", help="the open plots, most pressing first")
     p.add_argument("--status", choices=list(PLOT_STATUSES), default="open", help="others than the open ones")
     return parser
@@ -525,6 +549,14 @@ def main() -> int:
             print("\n".join([ACHIEVEMENT, *loose_ends(m.waiting(key)), *after(m.json_ops, key)]))
         elif args.action == "show":
             print(m.show(args.key))
+        elif args.action == "threads":
+            import weave
+            print(weave.view(m.json_ops))
+        elif args.action == "weave":
+            import weave
+            from cli_output import json_input
+            new, gone = weave.weave(m.json_ops, json_input(args.crossings, "what crosses"))
+            print(f"[SUCCESS] {new} new, {gone} dropped" if new or gone else "[SUCCESS] Nothing crosses at the moment")
         else:
             plots = m.plots()
             keys = (plot_order(m.json_ops, plots) if args.status == "open" else
@@ -533,7 +565,7 @@ def main() -> int:
                 print(m.line(key))
             if not keys:
                 print(f"No {args.status} plots.")
-    except PlotError as error:
+    except ValueError as error:                  # a PlotError, a WeaveError, no valid JSON
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
     return 0

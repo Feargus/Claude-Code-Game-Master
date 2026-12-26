@@ -160,11 +160,22 @@ lift, the radio at the bar.
 The stock is where it can grow: anything can put pieces in, such as a big event announced days ahead,
 and a channel can get an owner, whose slant it has.
 
-## Plots by an agent
+## Where plots cross
 
-The agent `plot-weaver` can develop one plot after a reply, while the player reads: from a one-line
-idea it writes the plot, a clock and a consequence that brings it into the story, tied to people
-and places that exist already.
+Each plot is made by somebody who knows their own side of it, and how a faction means to get there is
+sealed even from the GM. So nobody would see where two of them touch. The agent `plot-weaver`
+(`.claude/agents/plot-weaver.md`, `lib/weave.py`) does: it alone reads all of them
+(`gm-plot.sh threads`), and writes what happens where two cross (`gm-plot.sh weave`). When a session ends
+and the plots have moved, it is asked.
+
+- **A crossing is a consequence that belongs to both plots.** It waits for the character to come to a
+  place or to be with somebody, or for anything else a consequence can wait for. At most four wait at
+  once, and those that no longer fit the agent takes back.
+- **Until it happens it is sealed:** the GM sees what it waits for, not what it brings.
+- **When it happens,** the character comes upon something they can see, hear or hold. What is behind it
+  is a sealed fact of those who know it, and what others noticed is on record for them.
+- **What they do about it** the agent doesn't write. The factions and the people learn of it, and their
+  own agents decide.
 
 ## Related
 

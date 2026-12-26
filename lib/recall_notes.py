@@ -127,8 +127,8 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
     vectors = EmbeddingStore(campaign_dir).embed(embedder, keys)
     facts = {f["id"]: f for f in _load(campaign_dir / "facts.json") or []
              if isinstance(f, dict) and f.get("id")}
-    effects = {c["id"]: c.get("consequence", "") for c in store.get("active", [])
-               if isinstance(c, dict) and c.get("id")}
+    from consequence_manager import shown
+    effects = {c["id"]: shown(c) for c in store.get("active", []) if isinstance(c, dict) and c.get("id")}
     plots = {k: p for k, p in (_load(campaign_dir / "plots.json") or {}).items()
              if isinstance(p, dict) and p.get("status", "open") == "open"}
     people = {k: v for k, v in vectors.items() if k.startswith("npc:")}

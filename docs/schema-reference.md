@@ -55,7 +55,8 @@ in UTC.
                       "previous_location": "The Ledger Hall"},
   "scene": {"location": "The Saffron House#Ilaria's Room", "present": ["Jory Fenn"],
             "listening": ["faction:houses"]},
-  "opened": "1311-04-12T19:30"
+  "opened": "1311-04-12T19:30",
+  "woven": {"The Sold Contract": "open 2", "Dry Hours": "open 0"}
 }
 ```
 
@@ -65,6 +66,7 @@ in UTC.
   there. A list that belongs to another place counts as empty.
 - `opened`: when `gm-session.sh opening` set up the first scene. The scene itself is in the
   ordinary files (places, NPCs, a plot, facts, clocks).
+- `woven`: how far each plot was when the plot-weaver last looked where they cross (`lib/weave.py`).
 
 ---
 
@@ -321,6 +323,11 @@ set it off) and stays in `active` until it is resolved; it matches no trigger an
 
 **What it waits for** is its `triggers` list; `add` stores a trigger in free text as an
 `on_fact` trigger with that text. There is no word matching.
+
+**Where two plots cross** (`lib/weave.py`) is a consequence with `sealed`: until it fires, every
+command shows `[SEALED]` instead of its text (`consequence_manager.shown`). Its effect, `facts`,
+records several facts at once when it fires, each with `fact`, `holders`, `truth`, `version_of`, `at`
+and `sealed`; `"version_of": "#1"` is the first of them.
 
 ---
 
