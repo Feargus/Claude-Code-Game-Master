@@ -5,9 +5,7 @@
 | `/gm` | CAMPAIGN SELECTION |
 | `/gm character` | CHARACTER DISPLAY |
 | `/gm end` | STOPPING FOR NOW: record what is, invent nothing |
-| `/gm cliffhanger` | STOPPING FOR NOW, ending on a cliffhanger |
 | `/gm world` | OFF-SCREEN DEVELOPMENTS (does not stop play) |
-| `/gm world cliffhanger`, `/gm cliffhanger world` | OFF-SCREEN DEVELOPMENTS first, then STOPPING FOR NOW on a cliffhanger |
 
 ---
 
@@ -86,7 +84,7 @@ narrating (`CLAUDE.md` → Scene context).
 ### Step 3: Who is in the scene
 The brief's THE SCENE shows the place and everyone in it as cards. The scene list (who is
 actually here) decides who learns what is said, and whose cards are shown. It starts empty
-after a move. If the cliffhanger has someone with the character, enter them:
+after a move. If someone else is with the character when play goes on, enter them:
 `bash tools/gm-scene.sh enter "<name>"...` (it prints their card).
 
 When a card isn't enough, `bash tools/gm-npc.sh show "<name>"` has the whole sheet.
@@ -128,9 +126,6 @@ Everything that happened is on disk already (persist before narrating). What is 
   story who have nothing of their own yet: ask the agent `secret-keeper` as it says.
 - **The place where you stop** is on record as it is now, since the next time starts from its
   description: `bash tools/gm-location.sh describe "<place>" --add "<one detail>"`, or all of it anew.
-- **`/gm cliffhanger`:** the same, but you may close on a real new development: a twist,
-  an arrival, a reveal. Persist it properly (a fact, a consequence, a plot's `stands`), so
-  the next time treats it as established.
 
 Tell the player where the story rests: who is where, and that it is all recorded. No fenced boxes; phone-friendly.
 This confirmation is for the player, so the fourth wall holds (`CLAUDE.md` → Dice): tell only
@@ -172,7 +167,7 @@ EOF
 
 `fact` is what happened, one line; the rest is optional. `holders` is who knows it, starting with whoever did it or saw it; without it nobody does, for what nobody knows yet. `gm-session.sh world-tick --help` explains every field (`about`, `at`, a cover story or a planted lie, the plot, the clock, the consequence and its triggers).
 
-It applies all of them (warns if more than 3). If any part is invalid, nothing from the tick is kept: fix it and send the whole list again. Afterwards it lists the consequences waiting on an event: if a development fulfils one, fire it (`gm-consequence.sh fire <id> --by <fact id>`). `gm-session.sh world-tick-rollback` undoes the last tick: its facts, consequences and clocks. Tell the player only what the character could know, or nothing, and let the rest surface in play. `/gm world` does not end the session; with `cliffhanger` as well, end the session on a cliffhanger afterwards.
+It applies all of them (warns if more than 3). If any part is invalid, nothing from the tick is kept: fix it and send the whole list again. Afterwards it lists the consequences waiting on an event: if a development fulfils one, fire it (`gm-consequence.sh fire <id> --by <fact id>`). `gm-session.sh world-tick-rollback` undoes the last tick: its facts, consequences and clocks. Tell the player only what the character could know, or nothing, and let the rest surface in play. `/gm world` does not end the session.
 
 ---
 
