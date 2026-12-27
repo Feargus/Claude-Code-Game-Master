@@ -139,8 +139,7 @@ def settle(json_ops, kind: str) -> dict[str, str] | None:
 
 
 def owe(json_ops, kind: str) -> None:
-    """A turn to be played now though the bag didn't draw it: a joker for `/gm world`, or a
-    faction that has to act otherwise than planned."""
+    """Something owed now though the bag didn't draw it: a job, since the character asked for one."""
     import rule_bag
     from game_time import stored_time
     now = stored_time(json_ops) or ""

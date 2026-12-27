@@ -111,6 +111,32 @@ def check_name(raw) -> str:
     return name
 
 
+def checked_clock(given: dict[str, Any]) -> dict[str, Any]:
+    """A clock written as JSON, with its defaults: "name", "segments" (1), "on" (time, or event), "due_in"
+    ("3d") or "due" ("YYYY-MM-DD HH:MM"), "text", "consequence". Raises ValueError."""
+    from time_manager import parse_duration, parse_time
+    clock = {"on": "time", "segments": 1, **given, "name": check_name(given.get("name"))}
+    if not str(clock["segments"]).isdigit() or int(clock["segments"]) < 1:
+        raise ValueError(f"segments is a whole number from 1 on, not {clock['segments']!r}.")
+    clock["segments"] = int(clock["segments"])
+    if clock["on"] not in ("time", "event"):
+        raise ValueError(f"'on' is time or event, not {clock['on']!r}.")
+    if clock.get("due") and clock.get("due_in"):
+        raise ValueError("give due or due_in, not both.")
+    if (clock.get("due") or clock.get("due_in")) and clock["on"] != "time":
+        raise ValueError("only a time clock has a due time.")
+    for field, parse in (("due_in", parse_duration), ("due", parse_time)):
+        if clock.get(field):
+            parse(clock[field])
+    return clock
+
+
+def _due(due, due_in) -> dict[str, Any]:
+    """A due time as add_clock takes it, from what was written: a date and time, or a duration."""
+    from time_manager import parse_duration, parse_time
+    return {"due_at": parse_time(due) if due else None, "due_in_minutes": parse_duration(due_in) if due_in else None}
+
+
 class ThreatClockManager(EntityManager):
     def __init__(self, world_state_dir: str | None = None):
         super().__init__(world_state_dir)
@@ -181,6 +207,12 @@ class ThreatClockManager(EntityManager):
         if str(consequence or "").strip():
             return dict(data[name], outcome=self._add_outcome(name, entry, consequence))
         return data[name]
+
+    def add_written(self, given: dict[str, Any], plots=None) -> dict[str, Any]:
+        """Add a clock written as JSON (checked_clock)."""
+        clock = checked_clock(given)
+        return self.add_clock(clock["name"], clock["segments"], advance_on=clock["on"], text=clock.get("text"),
+                              consequence=clock.get("consequence"), plots=plots, **_due(clock.get("due"), clock.get("due_in")))
 
     def _set_due(self, clock: dict[str, Any], due_at: datetime | None, due_in_minutes: int | None) -> None:
         """When a new time clock starts, and when it is due."""
@@ -509,12 +541,6 @@ def _line(m: ThreatClockManager, name: str) -> str:
     return m.render({key: m.get_clocks()[key]})
 
 
-def _due(args) -> dict[str, Any]:
-    from time_manager import parse_duration, parse_time
-    return {"due_at": parse_time(args.due) if args.due else None,
-            "due_in_minutes": parse_duration(args.due_in) if args.due_in else None}
-
-
 def _moved(m: ThreatClockManager, name: str, fired) -> None:
     """The clock as it stands now, and what it has brought."""
     from consequence_manager import print_fired
@@ -540,7 +566,7 @@ def _cmd_show(m, args) -> int:
 
 def _cmd_add(m, args) -> None:
     clock = m.add_clock(args.name, args.segments, advance_on=args.on, consequence=args.consequence,
-                        plots=args.plots, text=args.text, **_due(args))
+                        plots=args.plots, text=args.text, **_due(args.due, args.due_in))
     due, outcome = m.due_text(clock), clock.get("outcome")         # computed: news to the GM
     print(f"[SUCCESS] Added clock {m.key(args.name)}" + (f" ({due[2:]})" if due else "")
           + (f", with its outcome {outcome}" if outcome else ""))
@@ -557,7 +583,7 @@ def _cmd_advance(m, args) -> None:
 def _cmd_due(m, args) -> None:
     from time_manager import parse_duration
     shift = -parse_duration(args.earlier) if args.earlier else parse_duration(args.later) if args.later else None
-    _moved(m, args.name, m.move_due(args.name, shift_minutes=shift, **_due(args))["fired"])
+    _moved(m, args.name, m.move_due(args.name, shift_minutes=shift, **_due(args.due, args.due_in))["fired"])
 
 
 def _cmd_text(m, args) -> None:

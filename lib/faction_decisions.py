@@ -1,6 +1,6 @@
 """What a faction does in its turns, decided by an agent that knows only what the faction knows.
 
-When a faction owes turns (the faction bag, `/gm world`), the GM asks the agent `faction`
+When a faction owes turns (the faction bag), the GM asks the agent `faction`
 (.claude/agents/faction.md) once for all of them. It reads the faction's view (mind.py) and
 hands its decision to the script, `gm-faction.sh decide`: one action for each turn (a list, for
 several), and beforehand, since the dice come after it, what really happens if it succeeds and
@@ -147,8 +147,7 @@ def play(json_ops, rng=None) -> list[str]:
     names = {fid: row.get("name", fid) for fid, row in load(json_ops).items()}
     queue = faction_rules.turns_owed(json_ops)
     if not queue:
-        raise TurnError("No faction owes a turn. To have every faction take one now (/gm world): "
-                        "bash tools/gm-faction.sh joker")
+        raise TurnError("No faction owes a turn. The faction bag draws them as game time passes.")
     decided = json_ops.load_json(FILE) or {}
     turns = {fid: len(faction_rules.turns_of(json_ops, fid)) for fid in names}
     if missing := [names[fid] for fid in names if turns[fid] and len(decided.get(fid) or []) != turns[fid]]:

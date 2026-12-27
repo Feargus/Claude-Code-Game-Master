@@ -29,7 +29,6 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── rule-state.json          # where each of those stands, per holder
 ├── combat_state.json        # the fight while there is one, then its nameless enemies until the next
 ├── improvised-skills.md     # skills invented in play
-├── world-tick-log.json      # what /gm world added, so that it can be taken back
 ├── fallen/                  # sheets of characters whose story is over
 ├── embeddings.npz           # vectors for recall by meaning; rebuilt when missing
 ├── *.log                    # every roll, XP award, change of a rule and comparison by recall
@@ -207,7 +206,7 @@ death) can't be removed.
   can't be one). `gm-note.sh` defaults to the player plus the NPCs present (the party and
   the scene list, `gm-scene.sh`; never the dead) and the scene's listeners
   (`gm-scene.sh listen`); `--also` adds to that, `--holders` replaces it,
-  `--secret` stores `[]`, and so do off-screen facts from the world tick given none. `[]`
+  `--secret` stores `[]`, and so do an opening's developments given none. `[]`
   means nobody knows it yet; what happened behind the character's back is held by whoever
   did it. `gm-note.sh tell <fact id> <holder>...` adds holders.
 - `told` (optional): who told it to whom, a list of `{"to": [ids], "by": id, "at":
@@ -307,7 +306,7 @@ consequence's `start_clock` effect will create.
 `"<who> learns about:<id>"` (stored canonical; input may say `about <id>` and use loose
 names). `<who>` is a holder id (`player`, `npc:<key>`, `street`, `public`) or `anyone`. It
 fires inside every command that adds a holder to a fact: `gm-note.sh` recording a fact (its
-first holders learn it), `gm-note.sh tell`, and world-tick developments with holders.
+first holders learn it) and `gm-note.sh tell`.
 
 A `start_clock` effect runs however the consequence fires (scene check, event, or by hand),
 after `consequences.json` is saved; a clock of that name that already exists is left as it

@@ -93,8 +93,9 @@ claude
 | Command | What it does |
 |---|---|
 | `/gm end` | Stop for now: the plots that moved get their one sentence. Invents nothing. |
-| `/gm world` | Let the world move off-screen, e.g. during a long rest. |
 | `/gm character` | Show your character sheet. |
+
+**The world moves while time passes in the game,** on a journey, overnight, in a week of lying low: factions act, people go after what they want, deadlines run out. There is no command for it: let time pass.
 
 **Permission mode:** in the Claude app, set each new session to "Manual" before you type `/gm` (**+**, then **Permission**). In auto mode Claude Code hands what you type to the agents who play the people, so they would read your character's thoughts. You won't be asked about the game's own commands: they are allowed.
 

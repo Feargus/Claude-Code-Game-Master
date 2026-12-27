@@ -207,20 +207,56 @@ def test_the_plot_starts_with_its_hook_and_consequences_say_when(world):
     assert when_words(con) == "at The Lantern noodle stall"   # what it waits for, in words
 
 
+def _with(developments, **more):
+    return dict(json.loads(json.dumps(SPEC)), developments=developments, **more)
+
+
 def test_a_consequence_may_wait_on_a_clock_given_later(world):
     """A consequence on "<clock>:1" may come before the development that makes the
     clock: the clocks are made first, whatever the order."""
-    from world_tick import WorldTick
     ws, _ = world
-    applied, written = WorldTick(ws).record([
+    result = Opening(ws).apply(_with([
         {"fact": "A thug is told to find the driver.",
          "consequence": {"text": "The thug asks at the garage",
                          "triggers": [{"type": "on_clock", "match": "Repossession:1"}]}},
         {"fact": "The convoy is hired.",
-         "clock": {"name": "Repossession", "text": "The convoy comes", "segments": 4,
-                   "on": "event"}}])
-    assert written["clocks"] == ["Repossession"] and len(written["consequences"]) == 1
-    assert applied[1]["clock"] == "Repossession"
+         "clock": {"name": "Repossession", "text": "The convoy comes", "segments": 4, "on": "event"}}]))
+    assert result["clocks"] == ["Repossession"] and len(result["consequences"]) == 1
+
+
+def test_a_development_is_known_to_nobody_and_nowhere_unless_it_says_so(world):
+    """The fields are a beat's: "#1" is the first of them, for the lie about it."""
+    ws, camp = world
+    result = Opening(ws).apply(_with([
+        {"fact": "The guild blew up the depot."},
+        {"fact": "A gas leak destroyed the depot.", "holders": ["public"], "truth": "wrong", "version_of": "#1"},
+        {"fact": "Ro saw a van.", "holders": ["Auntie Ro"], "at": "the Lantern", "about": ["Dekker"]}]))
+    facts = {f["id"]: f for f in _load(camp, "facts.json")}
+    truth, lie, van = (facts[i] for i in result["facts"])
+    assert truth["holders"] == [] and "at" not in truth and truth["plots"] == ["The Writ"]
+    assert (lie["holders"], lie["truth"], lie["version_of"]) == (["public"], "wrong", truth["id"])
+    assert (van["holders"], van["at"], van["about"]) == (
+        ["npc:Auntie Ro"], "location:The Lantern noodle stall", ["npc:Dekker", "npc:Auntie Ro"])
+
+
+def test_a_refused_development_keeps_nothing(world):
+    ws, camp = world
+    before = {p.name: p.read_bytes() for p in camp.iterdir() if p.is_file()}
+    fine = {"fact": "It rained."}
+    for bad, why in [
+            ("It rained.", "a list of objects"),
+            ({"holders": ["street"]}, "fact #2: it needs a \"fact\""),
+            ({"fact": "x", "who": ["street"]}, "unknown field.s. who"),
+            ({"fact": "x", "holders": ["Nobody"]}, "fact #2: holders: Nothing called 'Nobody'"),
+            ({"fact": "x", "consequence": {"text": "something, sometime"}}, "needs a \"text\" and \"triggers\""),
+            ({"fact": "x", "consequence": {"text": "z", "triggers": [{"type": "on_time", "match": "2189-10-27"}]}},
+             "The consequence 'z' was refused: on_time"),
+            ({"fact": "x", "clock": "Tracker"}, "\"clock\" is an object"),
+            ({"fact": "x", "clock": {"name": "Tracker", "segments": 0}}, "The clock 'Tracker' was refused: segments"),
+            ({"fact": "x", "clock": {"segments": 2}}, "A clock's name is short")]:
+        with pytest.raises(OpeningError, match=why):
+            Opening(ws).apply(_with([fine, bad]))
+        assert {p.name: p.read_bytes() for p in camp.iterdir() if p.is_file()} == before
 
 
 def test_a_place_named_after_another_and_a_needless_alias(world):

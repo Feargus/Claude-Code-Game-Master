@@ -599,14 +599,6 @@ def _cmd_turn(m, args):
     print("\n".join(faction_decisions.play(m.json_ops)))
 
 
-def _cmd_joker(m, args):
-    import faction_rules
-    if not known(m.json_ops):
-        raise FactionError("This campaign has no factions yet (gm-faction.sh create).")
-    faction_rules.owe(m.json_ops, faction_rules.JOKER)
-    print("\n".join(faction_rules.owed_lines(m.json_ops)))
-
-
 def _cmd_job(m, args):
     import faction_jobs
     from cli_output import json_input
@@ -841,7 +833,6 @@ def build_parser():
                    description="Play every turn that is owed, in the order they were drawn: the script rolls what "
                                "the agent of each faction has decided, records it, and says what others "
                                "notice of it.")
-    sub.add_parser("joker", run=_cmd_joker, help="every faction owes a turn now, besides what the bag has drawn (/gm world)")
     p = sub.add_parser("mind", run=_cmd_mind, help="the world as a faction knows it, for the one who decides for it",
                        description="The world as a faction knows it: what it is after and how far along it is, "
                                    "its strength, who is where, and all it knows. Read by the agent who decides "

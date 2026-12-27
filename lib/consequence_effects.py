@@ -141,41 +141,21 @@ def _facts(manager, effect: Effect, hit: dict[str, Any]) -> list[str]:
 # ---------- a clock ----------
 
 def _check_clock(_json_ops, effect: Effect) -> Effect:
-    from threat_clocks import check_name
-    from time_manager import parse_duration, parse_time
-    done = {"on": "time", "segments": 1, **effect}
+    from threat_clocks import checked_clock
     try:
-        done["name"] = check_name(effect.get("name"))
-        if not str(done["segments"]).isdigit() or int(done["segments"]) < 1:
-            raise ValueError(f"segments is a whole number from 1 on, not {done['segments']!r}.")
-        done["segments"] = int(done["segments"])
-        if done["on"] not in ("time", "event"):
-            raise ValueError(f"'on' is time or event, not {done['on']!r}.")
-        if done.get("due") and done.get("due_in"):
-            raise ValueError("give due or due_in, not both.")
-        if (done.get("due") or done.get("due_in")) and done["on"] != "time":
-            raise ValueError("only a time clock has a due time.")
-        for field, parse in (("due_in", parse_duration), ("due", parse_time)):
-            if done.get(field):
-                parse(done[field])
+        return checked_clock(effect)
     except ValueError as error:
         raise ValueError(f"start_clock: {error}") from error
-    return done
 
 
 def _start_clock(manager, effect: Effect, hit: dict[str, Any]) -> list[str]:
     """Start the clock; it belongs to the consequence's plots."""
     from threat_clocks import ThreatClockManager
-    from time_manager import parse_duration, parse_time
     clocks, name = ThreatClockManager(manager.base_dir), effect["name"]
     if any(key.lower() == name.lower() for key in clocks.get_clocks()):
         return [f"clock {name} is already running; left as it is"]
     try:
-        clock = clocks.add_clock(
-            name, effect.get("segments", 1), advance_on=effect.get("on", "time"),
-            consequence=effect.get("consequence"), text=effect.get("text"), plots=hit.get("plots"),
-            due_at=parse_time(effect["due"]) if effect.get("due") else None,
-            due_in_minutes=parse_duration(effect["due_in"]) if effect.get("due_in") else None)
+        clock = clocks.add_written(effect, hit.get("plots"))
     except ValueError as error:
         return [f"could not start clock {name}: {error}"]
     return [f"started clock {name} (0/{clock['max']}, on {clock['advance_on']}{clocks.due_text(clock)})"]

@@ -12,7 +12,8 @@ the player has said where and when to start.
   horizon: named, and not built until play walks there.
 - `attitude` becomes a fact the NPC holds about the player, `character_knows` one that only
   the character holds, so it is on that NPC's card.
-- `developments` are a world tick's (world_tick.py), without its log.
+- `developments`, what has happened by the start, are a beat's facts (note_manager.py), each
+  with the clock and the consequence it sets in motion.
 """
 
 import contextlib
@@ -71,8 +72,7 @@ class Opening:
                 if not str(_entry(raw).get("name") or "").strip():
                     raise OpeningError(f'Every entry in "{key}" needs a "name".')
         Opening._check_plot(spec)
-        if not isinstance(spec.get("developments") or [], list):
-            raise OpeningError('"developments" is a list, as /gm world takes it.')
+        Opening._check_developments(spec.get("developments") or [])
 
     @staticmethod
     def _check_plot(spec: dict[str, Any]) -> None:
@@ -90,6 +90,19 @@ class Opening:
                                      'owner\'s aim, or what solving its problem means).')):
             if not str(given.get(field) or "").strip():
                 raise OpeningError(what)
+
+    @staticmethod
+    def _check_developments(given: Any) -> None:
+        """What a beat can't check: their form, and what each sets in motion."""
+        if not isinstance(given, list) or not all(isinstance(d, dict) for d in given):
+            raise OpeningError('"developments" is a list of objects, each with a "fact": gm-session.sh opening --help.')
+        if any(not isinstance(d.get("clock") or {}, dict) for d in given):
+            raise OpeningError('A development\'s "clock" is an object: {"name": ..., "segments": 4, "due_in": "3d", '
+                               '"consequence": ...}.')
+        for waits in (d["consequence"] for d in given if d.get("consequence")):
+            if not isinstance(waits, dict) or not waits.get("text") or not waits.get("triggers"):
+                raise OpeningError('A development\'s "consequence" needs a "text" and "triggers", e.g. [{"type": '
+                                   '"on_location", "match": "..."}]. For a time limit, use a "clock" instead.')
 
     def refuse_if_started(self) -> None:
         overview = self.json_ops.load_json("campaign-overview.json") or {}
@@ -272,6 +285,39 @@ class Opening:
                         another=bool(plot.get("another")))
         return key, hook
 
+    @staticmethod
+    def _as_told(development: dict[str, Any]) -> dict[str, Any]:
+        """A development's fact, as a beat takes it: known to nobody and placed nowhere, unless it says so."""
+        fact = {k: v for k, v in development.items() if k not in ("clock", "consequence")}
+        if not {"holders", "also", "secret"} & set(fact):
+            fact["secret"] = True
+        if "at" not in fact:
+            fact["nowhere"] = True
+        return fact
+
+    def _developments(self, given: list[dict[str, Any]], plot: str) -> dict[str, list[str]]:
+        """What has happened by the start: the facts, and the clocks and consequences they set in motion.
+        They belong to the opening's plot, or to the one they name. Returns what was made."""
+        from consequence_manager import ConsequenceManager
+        from note_manager import NoteManager, with_plot
+        from threat_clocks import ThreatClockManager
+        given = [{"plot": plot, **{k: v for k, v in with_plot(d).items() if v}} for d in given]
+        made: dict[str, list[str]] = {"facts": [], "clocks": [], "consequences": []}
+        if given:
+            with _part("A development"):
+                made["facts"] = NoteManager(self.wsd or "world-state").beat([self._as_told(d) for d in given], check=False)
+        # every clock before the first consequence, which may wait on one that comes later in the list
+        for d in (d for d in given if d.get("clock")):
+            with _part(f"The clock '{d['clock'].get('name') or '?'}'"):
+                clocks = ThreatClockManager(self.wsd)
+                clocks.add_written(d["clock"], _as_list(d["plot"]))
+                made["clocks"].append(clocks.key(d["clock"]["name"]))
+        for d in (d for d in given if d.get("consequence")):
+            with _part(f"The consequence '{d['consequence']['text']}'"):
+                made["consequences"].append(ConsequenceManager(self.wsd).add_consequence(
+                    d["consequence"]["text"], triggers=d["consequence"]["triggers"], plots=_as_list(d["plot"])))
+        return made
+
     def horizon(self, plot_key: str) -> list[str]:
         """The plot's people and places that are still sketches: a person with no
         look or personality, a place with no description."""
@@ -289,7 +335,6 @@ class Opening:
         from scene_manager import SceneManager
         from session_manager import SessionManager
         from time_manager import TimeManager, describe, parse_time
-        from world_tick import WorldTick
 
         if spec.get("time"):
             TimeManager(self.wsd).set_time(parse_time(spec["time"]))
@@ -312,14 +357,7 @@ class Opening:
         known_facts = self._character_knows(known)
 
         plot, hook = self._plot(spec)
-        from note_manager import with_plot
-        developments = [with_plot(dict(d)) for d in spec.get("developments") or [] if isinstance(d, dict)]
-        if len(developments) != len(spec.get("developments") or []):
-            raise OpeningError("Every development is a JSON object")
-        for d in developments:                # they belong to the opening's plot
-            if not d.get("plot"):
-                d["plot"] = plot
-        _, written = WorldTick(self.wsd).record(developments)
+        made = self._developments(spec.get("developments") or [], plot)
 
         overview = self.json_ops.load_json("campaign-overview.json") or {}
         overview["opened"] = overview.get("game_time") or self.json_ops.get_timestamp()
@@ -328,8 +366,7 @@ class Opening:
         now = TimeManager(self.wsd).get_game_time()
         return {"time": describe(now) if now else "", "place": place, "exits": exits,
                 "present": present, "plot": plot, "hook": hook,
-                "horizon": self.horizon(plot), "facts": known_facts + written["facts"],
-                "clocks": written["clocks"], "consequences": written["consequences"]}
+                "horizon": self.horizon(plot), **made, "facts": known_facts + made["facts"]}
 
 
 def summary(result: dict[str, Any]) -> str:
@@ -389,7 +426,14 @@ EOF
   exits         as the place; the position may be left out ("next to <the place>"). Once any place is on record, a new place needs an exit to one. A room or an alley of the place needs no path
   npcs          a new one needs a role, and aliases if the name has several words ([]: there is no shorter one); one on record only the name. Left out: attitude if they have none, character_knows for a stranger. Also: location, where they are usually found, if not here (a list), or "nowhere": true; "present": false, not in the scene; any other field of the sheet (drive, values, fears, ...)
   plot          one on record: its name alone, with "hook" beside it. Kinds: {", ".join(PLOT_KINDS)}
-  developments  what has happened by the start, with the fields of gm-session.sh world-tick --help; they belong to this plot unless they name another
+  developments  what has happened by the start: a fact each, in a sentence or two, and what it sets in motion. Only the fact is needed:
+    holders      who knows it, first whoever did it or saw it (npc:<name>, faction:<name>, street, public, player); left out: nobody yet
+    about        who or what it concerns, besides the names in it
+    at           where it happened; left out: nowhere in particular
+    truth        "partial" or "wrong", with "version_of": "#1", the first of them: a cover story, a planted lie
+    plot         the plot it belongs to, with its clock and its consequence; left out: this one; several: a list
+    clock        a time limit: name (one to four words), text (what it is about), segments, and due_in ("3d") or due ("YYYY-MM-DD HH:MM"), or "on": "event" for one that moves by hand; consequence: what happens when it is full
+    consequence  what waits to happen: text, and triggers, each a type and its match as in gm-consequence.sh add --help, e.g. [{{"type": "on_location", "match": "<a place>"}}]
 "another": true in an entry says that a new place or person whose name is close to one on record is someone or somewhere else.""")
     p.add_argument("opening", nargs="?", metavar="JSON", help=JSON_AFTER)
 

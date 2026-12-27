@@ -190,13 +190,6 @@ def test_after_a_day_the_faction_does_the_job_itself_and_an_ask_has_passed(ops):
     assert [o["kind"] for o in fr.owed(ops)] == ["heirs", "wardens"]            # in its old place
 
 
-def test_every_faction_takes_a_turn_at_the_gms_word(ops, tithonus):
-    """/gm world: a joker that the bag didn't draw."""
-    _owe(ops, "heirs")
-    out = _run(tithonus, "gm-faction.sh", "joker")
-    assert out.startswith("[DO] 2 faction turns are owed") and out.rstrip().endswith("The Heirs, every faction")
-
-
 def _run(tithonus, tool, *words):
     import os
     import subprocess

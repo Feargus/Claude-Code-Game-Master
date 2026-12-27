@@ -5,7 +5,6 @@
 | `/gm` | CAMPAIGN SELECTION |
 | `/gm character` | CHARACTER DISPLAY |
 | `/gm end` | STOPPING FOR NOW: record what is, invent nothing |
-| `/gm world` | OFF-SCREEN DEVELOPMENTS (does not stop play) |
 
 ---
 
@@ -119,7 +118,7 @@ Everything that happened is on disk already (persist before narrating). What is 
   complete|fail "<plot>" "<what came of it>" [--next "<plot>"]` (an achievement, if the
   character brought it about).
 - **Stop where the story is.** If the player stopped mid-action, that is where the next
-  time begins: no new events, twists, arrivals or reveals, and no off-screen developments. Note for
+  time begins: no new events, twists, arrivals or reveals, here or off-screen. Note for
   yourself who is doing what and what hangs in the air: `bash tools/gm-session.sh pause "<…>"`. The
   next brief shows it with the scene. Never record it as a fact: nobody in the story knows that it stops.
 - **The people go on living:** ask the actors of those in the scene, and of the companions, what
@@ -137,40 +136,6 @@ anything still to come ("the priests come for Ishbel at 16:30" is the GM's knowl
 portent that has already happened in play may be recalled ("something on Level 18 scraped,
 then went still"). No numbers: no wound counts, rolls or difficulties ("the knee is wrenched",
 not "1 wound").
-
----
-
-## OFF-SCREEN DEVELOPMENTS
-
-**Invoked via:** `/gm world`. Only when the player asks; never on your own, and never as part of a plain `/gm end`.
-
-The world moves while the character is away or resting: the end of a session, a long rest, a week in hiding. **First the factions take a turn** (if the campaign has factions), **then** the people.
-
-### The factions' turn
-
-Load `gm-factions`, then `bash tools/gm-faction.sh joker`: every faction owes a turn now, and the output says whom to ask and how they are played.
-
-### The people
-
-Then propose a few SMALL developments grounded in the plots, clocks, consequences and what people are after (`bash tools/gm-npc.sh aim`; where it matters, ask someone's actor: "What do you do until then?"). Each development is something that **has happened** off-screen, so it is always a fact. If it also sets something in motion, add a consequence with a real trigger (who or where it waits for), and/or a clock for a time limit. What is only going to happen, with nothing that has happened behind it yet (the Board raises its toll next week), is no development: add it after the tick with `gm-consequence.sh add`, with `--fact` to commit to the fact it will be:
-
-```bash
-bash tools/gm-session.sh world-tick <<'EOF'
-[
-  {"fact": "Meridian has posted foreclosure notices across Level 40."},
-  {"fact": "Dekker has hired a tracker who hunts the grey sleeve.",
-   "consequence": {"text": "The tracker finds Fearghas",
-                   "triggers": [{"type": "on_location", "match": "Old Iron's Yard"}]},
-   "plot": "Vey Inheritance",
-   "clock": {"name": "Tracker", "text": "The tracker closes in", "segments": 3, "due_in": "3d",
-             "consequence": "The tracker finds Fearghas"}}
-]
-EOF
-```
-
-`fact` is what happened, one line; the rest is optional. `holders` is who knows it, starting with whoever did it or saw it; without it nobody does, for what nobody knows yet. `gm-session.sh world-tick --help` explains every field (`about`, `at`, a cover story or a planted lie, the plot, the clock, the consequence and its triggers).
-
-It applies all of them (warns if more than 3). If any part is invalid, nothing from the tick is kept: fix it and send the whole list again. Afterwards it lists the consequences waiting on an event: if a development fulfils one, fire it (`gm-consequence.sh fire <id> --because <fact id>`). `gm-session.sh world-tick-rollback` undoes the last tick: its facts, consequences and clocks. Tell the player only what the character could know, or nothing, and let the rest surface in play. `/gm world` does not end the session.
 
 ---
 

@@ -2,15 +2,15 @@
 
 *Not rewritten yet: some details may be out of date (the code decides).*
 
-Three systems claim to run without the player: consequences fire on triggers, threat
-clocks tick toward a beat, and a between-sessions world tick advances off-screen
-developments. **They are wired to very different degrees:**
+The world moves by itself as game time passes: consequences fire on their triggers, clocks
+fill, factions take their turns (below), and people the steps they have decided on
+([the NPC model](npc-model.md)). Nothing has to be started by hand, and nothing moves while no
+time passes. How the first two run:
 
 | System | Automatic trigger | How it actually runs |
 |---|---|---|
 | Consequences | **Yes** | `gm-time.sh advance` checks them at each moment of its walk (below), `set` once, `gm-session.sh move` at each place it passes and at the destination (between them only the time can fire one) |
 | Threat clocks | **Time-clocks: yes** | `gm-time.sh advance <duration>` (or `set`) moves the campaign's `game_time`, and every `advance_on: "time"` clock is recomputed from it: it stores `starts_at` and `due_at`, and its filled share is the share of that span that has passed. A clock with no due time gets one day per segment. Event clocks stay manual: `gm-clock.sh advance "<name>" [--ticks N]`; a time clock is refused there, since a push by hand would only stall it until time caught up. A time clock is sped up or slowed down by moving its due time instead: `gm-clock.sh due "<name>" --earlier|--later <duration>` (or `--due-in`, `--due`). The start stays, and the clock is recomputed at once, so bringing it forward may fill segments and fire them on the spot; pushing it back never empties it. Filling one fires its consequence (below) |
-| World tick | **No** — GM-invoked by design (`/gm world`) | the developments are a model call; `gm-session.sh world-tick <<'EOF'` (the JSON, then `EOF`) records each as a fact, plus an optional consequence (with real triggers) and/or clock, is all-or-nothing, warns (naming the overflow) when the count exceeds the advisory cap of 3, and stays logged / rollback-able. |
 
 **The walk, and where time stops (`lib/time_walk.py`, `lib/time_stops.py`).**
 `advance` doesn't jump: every source of change says when it next changes (a time
@@ -46,7 +46,7 @@ ever move by hand.
 What a clock brings are consequences waiting on its segments (`on_clock`
 `"<name>:<segment>"`): signs on the way, and its outcome on the last segment. The outcome
 is made with the clock from its `consequence` text (`add_clock`, `gm-clock.sh add
---consequence`, a development's or a `start_clock` effect's clock), so it is shown,
+--consequence`, an opening's or a `start_clock` effect's clock), so it is shown,
 compared, fired and resolved like any other consequence, and the brief shows it under the
 clock as "When full". Each fires when the clock reaches its segment (`_fire_on_clock`,
 after the clocks file is saved), with the reason "clock <name> at 3/3", and only once,

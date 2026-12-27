@@ -17,7 +17,6 @@ import pytest
 from note_manager import NoteManager, fact_text
 from session_manager import SessionManager
 from tests.campaign_helpers import no_facts, no_plots, put_in_scene, refused
-from world_tick import WorldTick, WorldTickError
 
 CAMPAIGN = "tithonus"
 
@@ -156,18 +155,6 @@ def test_a_present_npc_who_believes_it_wrongly(message):
     scene = ctx[ctx.index("--- THE SCENE"):]
     pell = scene[scene.index("\nPell Mardi"):]
     assert f"believes, wrongly or in part: also {wrong} (above)" in pell
-
-
-def test_world_tick_plants_a_lie(tithonus):
-    nm = NoteManager(tithonus)
-    true = nm.add_fact("The guild bombed the depot.", secret=True)
-    applied = WorldTick(tithonus).apply([
-        {"fact": "A gas leak destroyed the depot.", "holders": ["public"],
-         "truth": "wrong", "version_of": true}])
-    assert _fact(tithonus, applied[0]["fact"])["truth"] == "wrong"
-    rumour = nm.add_fact("The depot was haunted.", truth="wrong")
-    with pytest.raises(WorldTickError, match="marked wrong"):
-        WorldTick(tithonus).apply([{"fact": "y", "truth": "wrong", "version_of": rumour}])
 
 
 def test_cli(tithonus):

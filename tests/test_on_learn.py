@@ -2,9 +2,8 @@
 
 The match is "<who> learns <fact id>" or "<who> learns about <id>"; <who> is a
 holder id or `anyone`. It fires inside every command that adds a holder:
-recording a fact (its first holders learn it), gm-note.sh tell, and world-tick
-developments with holders. A consequence fires once per learning, however many
-of its descriptions fit.
+recording facts (their first holders learn them) and gm-note.sh tell. A
+consequence fires once per learning, however many of its descriptions fit.
 """
 
 import json
@@ -15,7 +14,6 @@ from pathlib import Path
 from consequence_manager import ConsequenceManager
 from note_manager import NoteManager
 from tests.campaign_helpers import refused
-from world_tick import WorldTick
 
 CAMPAIGN = "tithonus"
 
@@ -91,15 +89,15 @@ def test_one_learning_fires_a_consequence_once(tithonus):
     assert [c["id"] for c in nm.last_fired] == [cid]
 
 
-def test_world_tick_developments_with_holders_fire(tithonus):
+def test_the_facts_of_a_beat_fire_too(tithonus):
     cid = _on_learn(tithonus, "street learns about npc:Pell Mardi", "Everyone mocks Pell")
-    applied = WorldTick(tithonus).apply([
+    first, _ = NoteManager(tithonus).beat([
         {"fact": "Pell lost his guild licence.", "holders": ["street"]},
-        {"fact": "Pell wept in private."}])              # nobody: nothing fires
+        {"fact": "Pell wept in private.", "secret": True}])              # nobody: nothing fires
     prov = json.loads((Path(tithonus) / "campaigns" / CAMPAIGN / "consequences.json")
                       .read_text(encoding="utf-8"))["provenance"]
     assert prov[-1]["id"] == cid and prov[-2]["id"] != cid              # once
-    assert applied[0]["fact"] in prov[-1]["reason"]
+    assert first in prov[-1]["reason"]
 
 
 def test_on_learn_never_fires_on_the_scene_check(tithonus):

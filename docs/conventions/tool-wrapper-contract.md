@@ -29,7 +29,7 @@ Every wrapper is the same two lines: it loads `common.sh`, then calls
 Each module has a `build_parser()`: the tool's commands, and every word and option with its
 explanation, beside the code that reads them (`Parser`, `lib/cli_output.py`). A tool whose
 commands live in several modules collects them: `gm-session.sh move` is defined in
-`travel.py`, the opening in `opening.py`, the world tick in `world_tick.py`.
+`travel.py`, the opening in `opening.py`.
 
 **Each command is a function of its own,** named where the command is defined:
 

@@ -1,7 +1,7 @@
 """
 The session (gm-session.sh): where the party is, and the brief.
 Its other commands are defined beside what they do: a trip (travel.py), the opening
-(opening.py), the world tick (world_tick.py).
+(opening.py).
 """
 
 from datetime import UTC, datetime
@@ -109,9 +109,8 @@ class SessionManager(EntityManager):
 def build_parser():
     import opening
     import travel
-    import world_tick
     from cli_output import Parser
-    parser = Parser("gm-session.sh", "the session: its brief, the party's moves, what happens off-screen.")
+    parser = Parser("gm-session.sh", "the session: its brief, the party's moves, a new campaign's first scene.")
     sub = parser.add_subparsers(dest='action')
     sub.add_parser('context', run=_cmd_context, help="the brief: everything to play from, at the start of a session")
     travel.add_command(sub)
@@ -119,7 +118,6 @@ def build_parser():
     p.add_argument('note', help="who is doing what, and what hangs in the air")
     sub.add_parser('header', run=_cmd_header, help="the header, a reply's last line in play, from the records")
     opening.add_command(sub)
-    world_tick.add_commands(sub)
     return parser
 
 

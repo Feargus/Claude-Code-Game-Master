@@ -1,4 +1,4 @@
-"""The JSON of beat, opening, world-tick and create can follow the command (<<'EOF' ... EOF), where
+"""The JSON of beat, opening and create can follow the command (<<'EOF' ... EOF), where
 apostrophes need no escaping, or be given as an argument."""
 
 import subprocess
@@ -25,6 +25,6 @@ def test_nothing_given_says_how(isolated_world_state):
     _run("gm-campaign.sh", "create", "t")
     _run("gm-campaign.sh", "switch", "t")
     for args in (("gm-note.sh", "beat"), ("gm-session.sh", "opening"),
-                 ("gm-session.sh", "world-tick"), ("gm-player.sh", "create")):
+                 ("gm-player.sh", "create")):
         r = _run(*args)
         assert r.returncode == 1 and "<<'EOF'" in r.stdout + r.stderr, (args, r.stdout, r.stderr)

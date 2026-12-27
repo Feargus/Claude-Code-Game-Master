@@ -53,7 +53,7 @@ question: "have we met a clown?" finds "Pagliacci took off his makeup and wept".
   happens around the same people and places reads like it), and the fact's own output names
   what fits.
 - **The check as a consequence or clock is made** (`check_events`, the same module):
-  `gm-consequence.sh add`, `gm-clock.sh add` with an outcome and `/gm world` compare it
+  `gm-consequence.sh add` and `gm-clock.sh add` with an outcome compare it
   with the consequences still waiting and the outcomes of the clocks not yet full (0.60,
   a sign on its own clock aside): the same event twice, with the commands to move or
   remove the clock, or to keep one of the two. A plot from 0.60 (`PLOT_LINK`) or a person from 0.65 (`ABOUT_LINK`) is linked at once, with the

@@ -105,20 +105,18 @@ def log_fired(campaign_dir, consequence_id: str, fact_id: str) -> None:
     _log(Path(campaign_dir), [f"fired {consequence_id} by {fact_id}"])
 
 
-def check_facts(campaign_dir, fact_ids, embedder, skip=(),
-                twins: bool = True) -> tuple[list[str], list[tuple]]:
+def check_facts(campaign_dir, fact_ids, embedder, twins: bool = True) -> tuple[list[str], list[tuple]]:
     """Embed the new facts and the waiting triggers, compare and log. Returns the
     lines to print and the links to make at once, ("plot" | "about", fact id,
-    target), which the lines already announce. `skip`: consequence ids not to
-    name (a faction turn's own). `twins`: look for an earlier fact each repeats
-    (not after an edit)."""
+    target), which the lines already announce. `twins`: look for an earlier fact
+    each repeats (not after an edit)."""
     from facts import is_state
     check = _Check(campaign_dir, embedder, fact_ids)
     for fid in fact_ids:
         fact, v = check.facts.get(fid), check.vectors.get(f"fact:{fid}")
         if fact is None or v is None or is_state(fact):
             continue
-        named = check.triggers(fid, v, skip)
+        named = check.triggers(fid, v)
         check.happened(fid, v, named)
         check.judged(fact, v)
         check.plot(fact, v)
@@ -169,12 +167,12 @@ class _Check:
         follows the kind in a key: "c5" of "trigger:c5"."""
         return sorted(((float(v @ self.vectors[k]), k.partition(":")[2]) for k in keys if k in self.vectors), reverse=True)
 
-    def triggers(self, fid: str, v, skip) -> set[str]:
+    def triggers(self, fid: str, v) -> set[str]:
         """The consequences waiting for a fact that this one may be, each with the command to fire it.
-        Returns the ids of those named, and of `skip`."""
+        Returns the ids of those named."""
         from consequence_manager import shown
-        named = set(skip)
-        for score, cid in self._closest(v, [k for k in self.trigger_texts if k.partition(":")[2] not in skip]):
+        named: set[str] = set()
+        for score, cid in self._closest(v, self.trigger_texts):
             if score < LOG_FLOOR:
                 break
             self.log.append(f"{fid} trigger {cid} {score:.2f}")

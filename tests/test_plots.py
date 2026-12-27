@@ -127,18 +127,14 @@ def test_open_plots_are_sorted_most_pressing_first(world):
 
 
 def test_plot_is_the_field_everywhere(world):
-    """The command line says --plot; so do a beat's facts, the opening's and the
-    world tick's developments ("plot": a name or a list). "plots" is the same field."""
-    from world_tick import WorldTick
+    """The command line says --plot; so do a beat's facts and an opening's developments
+    ("plot": a name or a list). "plots" is the same field."""
     notes = NoteManager(world)
     PlotManager(world).add("The Descent", "Down the stairs.")
     [fid] = notes.beat([{"fact": "The stairs creak.", "plot": "The Descent"}])
     assert notes._entry(_load(world, "facts.json"), fid)["plots"] == ["The Descent"]
     [both] = notes.beat([{"fact": "The stairs groan.", "plots": ["The Descent"], "plot": "The Descent"}])
-    WorldTick(world).record([{"fact": "Far off, a door.", "plots": ["The Descent"]}])
-    facts = _load(world, "facts.json")
-    for fid in (both, facts[-1]["id"]):
-        assert notes._entry(facts, fid)["plots"] == ["The Descent"]
+    assert notes._entry(_load(world, "facts.json"), both)["plots"] == ["The Descent"]
 
 
 def test_the_brief_is_ordered_by_plot(world):

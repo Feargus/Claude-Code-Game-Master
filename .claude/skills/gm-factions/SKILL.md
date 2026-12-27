@@ -1,6 +1,6 @@
 ---
 name: gm-factions
-description: Factions — playing what they owe (turns, a plan, a job for the character, an ask), a faction's plot, and a new faction with its members and presence. Load when a [DO] line or the brief says something is owed, for /gm world, and when a faction, its plot or a site of theirs is made.
+description: Factions — playing what they owe (turns, a plan, a job for the character, an ask), a faction's plot, and a new faction with its members and presence. Load when a [DO] line or the brief says something is owed, and when a faction, its plot or a site of theirs is made.
 ---
 
 # Factions
@@ -18,7 +18,7 @@ Factions act as game time passes: the faction bag draws them. However many turns
 
 ## Turns
 
-A turn is one action of one faction; a joker (and `/gm world`) is a turn of every faction at once.
+A turn is one action of one faction; a joker is a turn of every faction at once.
 
 1. **Ask.** Spawn the agent `faction` once for each faction that the `[DO]` names, all in one message, with "You decide for <Name>." and nothing more: it has all that its faction knows, how many turns it has included, and what you added might be what the faction can't know. The call's description is only "Ask <Name>". The agent hands its decisions, and a plan or the offer of a job if it owes one, to the script and answers "Decided for <Name>."; what they are you never learn from it, so don't ask.
 2. **Play.** `bash tools/gm-faction.sh turn` plays them all, in the order they were drawn, each on what the ones before it have changed. The script rolls, moves the powers, presence, relations and plans, and records the facts, each at the time its turn was drawn. You record nothing.

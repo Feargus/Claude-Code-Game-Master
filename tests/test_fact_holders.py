@@ -1,9 +1,8 @@
 """holders: who knows a fact.
 
 In a scene the default is the player plus the NPCs present (party members and
-the scene list; never the dead). --holders replaces
-the default, --secret means nobody (what nobody knows yet), and `gm-note.sh tell`
-adds holders later. Off-screen facts from /gm world default to nobody. A place
+the scene list; never the dead). --holders replaces the default, --secret means
+nobody (what nobody knows yet), and `gm-note.sh tell` adds holders later. A place
 can't be a holder.
 """
 
@@ -16,7 +15,6 @@ import pytest
 
 from note_manager import NoteManager
 from tests.campaign_helpers import refused
-from world_tick import WorldTick, WorldTickError
 
 CAMPAIGN = "tithonus"
 PARTY = ["player", "npc:Inspector Maren Solt"]  # who is there in the test campaign
@@ -90,8 +88,6 @@ def test_a_fact_nobody_knows_names_who_it_is_about(tithonus, capsys):
     _edit_npcs(tithonus, lambda npcs: npcs["Bram Halvorsen"].update(status={"state": "dead"}))
     nm.add_fact("Bram swallowed the key", secret=True)
     assert "known to nobody, though" not in capsys.readouterr().out
-    WorldTick(tithonus).apply([{"fact": "Pell sold the map."}])
-    assert "is known to nobody, though it is about npc:Pell Mardi" in capsys.readouterr().out
 
 
 def test_a_secret_death_does_not_name_the_dead(tithonus):
@@ -115,21 +111,6 @@ def test_tell_adds_only_the_new(tithonus):
         nm.tell("f9999", ["Inspector Maren Solt"])
     with pytest.raises(ValueError, match="place"):
         nm.tell(fid, ["The Orrery"])
-
-
-def test_world_tick_defaults_to_nobody_but_takes_holders(tithonus):
-    applied = WorldTick(tithonus).apply([
-        {"fact": "Pell sold the map."},
-        {"fact": "Quill heard of it.", "holders": ["npc:Marta Quill", "street"]}])
-    assert _fact(tithonus, applied[0]["fact"])["holders"] == []
-    assert _fact(tithonus, applied[1]["fact"])["holders"] == ["npc:Marta Quill", "street"]
-
-
-def test_world_tick_refuses_a_bad_holder_and_keeps_nothing(tithonus):
-    before = (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8")
-    with pytest.raises(WorldTickError, match="is a place"):
-        WorldTick(tithonus).apply([{"fact": "a"}, {"fact": "b", "holders": ["The Orrery"]}])
-    assert (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8") == before
 
 
 def test_cli(tithonus):

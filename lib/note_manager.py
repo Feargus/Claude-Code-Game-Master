@@ -829,28 +829,18 @@ class NoteManager(EntityManager):
         removed = fact_file.load_removed(self.json_ops)
         removed.append(dict(entry, removed=datetime.now(UTC).isoformat()))
         fact_file.save_removed(self.json_ops, removed)
-        self.remove_facts([fact_id])
+        fact_file.save(self.json_ops, [f for f in facts if f.get('id') != entry['id']])
         return {'entry': entry, 'records': records}
 
-    def remove_facts(self, fact_ids) -> int:
-        """Delete the facts with these ids, leaving no trace (undoing a world tick;
-        the GM's removal is remove_fact). Returns how many."""
-        ids = set(fact_ids)
-        facts = fact_file.load(self.json_ops)
-        kept = [f for f in facts if f.get('id') not in ids]
-        if len(kept) != len(facts):
-            fact_file.save(self.json_ops, kept)
-        return len(facts) - len(kept)
-
-    def check(self, fact_ids, skip=(), twins: bool = True) -> list[str]:
+    def check(self, fact_ids, twins: bool = True) -> list[str]:
         """Semantic recall on new facts, printed: the consequences they may trigger,
         a plot they look part of, a person they read like they are about, an
         earlier fact they repeat (not with `twins` False: after an edit)
         (recall_notes.py); a plot or person it is confident of is linked at once.
-        Returns the lines. `skip`: consequence ids not to name."""
+        Returns the lines."""
         from embedder import get_embedder
         from recall_notes import check_facts
-        lines, links = check_facts(self.campaign_dir, fact_ids, get_embedder(), skip, twins)
+        lines, links = check_facts(self.campaign_dir, fact_ids, get_embedder(), twins)
         for kind, fact_id, target in links:
             if kind == "plot":
                 self.set_plots(fact_id, add=[target])
@@ -974,11 +964,12 @@ class NoteManager(EntityManager):
             self.last_fired = fired
         return {"who": cid, "taught": taught, "suggested": suggested}
 
-    def beat(self, items, plots=()) -> list[str]:
+    def beat(self, items, plots=(), check: bool = True) -> list[str]:
         """Several facts of one beat at once, all of them or none; each belongs to `plots` too.
+        `check`: compare them by meaning with what is on record (`check`).
 
         Each item is a fact as `add` takes it (BEAT_FIELDS; "plot", or "plots", is one
-        plot's name or a list, as in the opening and the world tick);
+        plot's name or a list);
         `version_of` may name an earlier item of the same call as
         "#1", "#2", ... (a deception: the truth first, then the false impression
         the fooled one holds). Returns the new ids; raises ValueError with what is wrong in
@@ -1007,7 +998,8 @@ class NoteManager(EntityManager):
         print(f"[SUCCESS] Recorded {', '.join(ids)}")
         for one in new:
             self._say(one, named=True)
-        self.check(ids)
+        if check:
+            self.check(ids)
         return ids
 
     @staticmethod

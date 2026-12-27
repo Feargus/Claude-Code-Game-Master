@@ -16,7 +16,6 @@ from json_ops import JsonOperations
 from note_manager import NoteManager
 from tests.campaign_helpers import refused
 from world_ids import WorldIds
-from world_tick import WorldTick, WorldTickError
 
 CAMPAIGN = "tithonus"
 
@@ -111,20 +110,6 @@ def test_set_about_adds_and_removes(tithonus):
 
 
 # ---------- other writers ----------
-
-def test_world_tick_takes_about_and_finds_names(tithonus):
-    applied = WorldTick(tithonus).apply([
-        {"fact": "Pell sold the map.", "about": ["location:The Orrery"]}])
-    assert _fact(tithonus, applied[0]["fact"])["about"] == [
-        "location:The Orrery", "npc:Pell Mardi"]
-
-
-def test_world_tick_refuses_an_unknown_about_and_keeps_nothing(tithonus):
-    before = (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8")
-    with pytest.raises(WorldTickError, match="No npc 'Nobody'"):
-        WorldTick(tithonus).apply([{"fact": "a"}, {"fact": "b", "about": ["npc:Nobody"]}])
-    assert (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8") == before
-
 
 def test_an_npc_death_is_about_the_npc(tithonus):
     from npc_manager import NPCManager
