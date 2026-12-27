@@ -12,6 +12,7 @@ from itertools import zip_longest
 from typing import Any
 
 import sheet as sheet_mod
+from cli_output import Several
 from entity_aliases import list_order, surname_order
 from entity_manager import EntityManager, is_dead, is_party_member, npcs_usually_at
 from game_time import stored_time
@@ -442,12 +443,21 @@ def _cmd_aim(manager: NPCManager, args) -> None:
         print("\n".join(aims.lines(manager.json_ops, aim)) if aim else "No aim recorded.")
 
 
+class _OfStep(Several):
+    """An option that belongs to the --step it follows: its values, each with the number of that step."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        super().__call__(parser, namespace, [(max(len(namespace.steps) - 1, 0), value) for value in values], option_string)
+
+
 def _set_aim(manager: NPCManager, args) -> None:
     import aims
     from time_manager import parse_duration, parse_time
     times = [parse_time(when) if at else parse_duration(when) for at, when in args.times]
+    reports = {n: ([fact for of, fact in args.tell if of == n], [who for of, who in args.to if of == n])
+               for n in {of for of, _ in (*args.tell, *args.to)}}
     done = aims.set_aim(manager.json_ops, args.name, args.text,
-                        list(zip_longest(args.steps, times)), plots=args.plots)
+                        list(zip_longest(args.steps, times)), plots=args.plots, reports=reports)
     print(f"[SUCCESS] Recorded aim {done['fact']}")
     for step in done["steps"]:
         stops = "; it names the character, so time stops for it" if step["id"] in done["stops"] else ""
@@ -538,6 +548,10 @@ def build_parser():
                        type=lambda when: (True, when), help='when it comes: "YYYY-MM-DD HH:MM"')
     group.add_argument('--due-in', dest='times', action='append', metavar="duration", default=[],
                        type=lambda when: (False, when), help="or how long from now (3d, 12h)")
+    group = p.add_options("[--tell <fact id>... --to <holder>...]",
+                          "What they tell in a step, after that --step; it happens off-screen, whomever it names:")
+    group.add_argument('--tell', action=_OfStep, metavar="fact id", default=[], help="a recorded fact they know")
+    group.add_argument('--to', action=_OfStep, metavar="holder", default=[], help="who learns it (faction:<id>, npc:<name>)")
     p.add_argument('--plot', action='append', dest='plots', metavar="plot", help="a plot it belongs to")
     p = sub.add_parser('stats', run=_cmd_stats, help="attributes, skills and wounds: set them, or show them")
     p.add_argument('name', help="who")

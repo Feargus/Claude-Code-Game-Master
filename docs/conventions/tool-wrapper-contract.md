@@ -119,7 +119,9 @@ is the same is asked for in the same way by every command:
 | `--reason <text>` | why, or what happened, in words |
 | `--remove <what>...` | what is taken off the list |
 | `--secret` | nobody knows it, or only its members do |
+| `--tell <fact id>...` | a recorded fact that somebody learns when it comes to that |
 | `--through <name>...` | what doesn't stop it |
+| `--to <holder>...` | who learns it |
 | `--truth <partial\|wrong>` | a version of a fact that isn't the whole of it, or isn't so |
 | `--version-of <fact id>` | the fact that holds the truth |
 | `--weapon <weapon>` | a weapon: its name alone if it is on record, or with its bonus and its damage |

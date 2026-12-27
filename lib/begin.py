@@ -11,6 +11,8 @@ campaign-overview.json): from then on the scene counts, news come, and factions 
 
 from typing import Any
 
+from cli_output import in_words
+
 
 class BeginError(ValueError):
     """The story can't begin. Nothing was changed."""
@@ -32,10 +34,16 @@ def _by_agents(json_ops, place: str = "<place>") -> list[str]:
     record, so this is missing only when nothing else is. `place`: where the story begins, so that
     nothing is laid at the character's feet there."""
     import cast
+    import factions
     import facts
     import news
+    import regard
     import weave
+    from faction_decisions import ask
     out = []
+    if judging := [factions.known(json_ops)[fid].get("name", fid) for fid in regard.unjudged(json_ops)]:
+        out.append(f"how {in_words(judging)}, who know{'s' if len(judging) == 1 else ''} something of the character, "
+                   f"regard{'s' if len(judging) == 1 else ''} them: {ask(judging)}")
     if cast.lacking(json_ops) and not any(cast.keeps(f) for f in facts.load(json_ops)):
         out.append(f'what the people keep to themselves, and what ties them: ask the agent `secret-keeper`, "{cast.MESSAGE}"')
     if not news.load(json_ops)["written"]:
@@ -45,7 +53,7 @@ def _by_agents(json_ops, place: str = "<place>") -> list[str]:
     return out
 
 
-def _listed(lines: list[str]) -> list[str]:
+def _in_lines(lines: list[str]) -> list[str]:
     """What is missing, one to a line."""
     several = sum("ask the agent" in line for line in lines) > 1
     return [*(f"  - {line}" for line in lines), *(["  Ask all the agents in one message, and wait."] if several else [])]
@@ -62,7 +70,7 @@ def _by_the_gm(json_ops) -> list[str]:
     if not (json_ops.load_json("campaign-overview.json") or {}).get("game_time"):
         out.append('when it starts: bash tools/gm-time.sh set "YYYY-MM-DD HH:MM"')
     if planless := [row.get("name", fid) for fid, row in factions.known(json_ops).items() if not faction_plan.own(json_ops, fid)]:
-        out.append(f"what {' and '.join(planless)} {'is' if len(planless) == 1 else 'are'} after: {ask(planless)}")
+        out.append(f"what {in_words(planless)} {'is' if len(planless) == 1 else 'are'} after: {ask(planless)}")
     return out + _main_plot(json_ops)
 
 
@@ -87,7 +95,7 @@ def not_yet(json_ops) -> list[str]:
         return []
     lines = missing(json_ops)
     return ["", "[DO] The story hasn't begun yet" + (". Still missing:" if lines else "; everything is there."),
-            *_listed(lines), '  Then: bash tools/gm-session.sh begin "<place>" "<who is there>"...']
+            *_in_lines(lines), '  Then: bash tools/gm-session.sh begin "<place>" "<who is there>"...']
 
 
 def begin(session, place: str, names: list[str]) -> str:
@@ -105,7 +113,7 @@ def begin(session, place: str, names: list[str]) -> str:
         lines.append(f"the place: {error}")
     lines += [f"who is there: {error}" for error in scene.unfit(names)]
     if lines := lines or _by_agents(ops, key):
-        raise BeginError("\n".join(["The story can't begin yet. Still missing:", *_listed(lines)]))
+        raise BeginError("\n".join(["The story can't begin yet. Still missing:", *_in_lines(lines)]))
     session.place_party(key)
     if names:
         scene.enter(names)

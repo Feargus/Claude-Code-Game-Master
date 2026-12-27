@@ -443,4 +443,6 @@ class Cards:
         import faction_rules
         lines += [f"  {line}" for line in faction_rules.card_lines(self.json_ops, fid)]
         lines += [f"  rule: {line}" for line in world_rules.holder_lines(self.json_ops, f"faction:{fid}")]
+        if told := (row.get("regard") or {}).get("line"):
+            lines.append(f"  what its people are told of {self.player}: {told}")
         return lines

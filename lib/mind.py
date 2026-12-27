@@ -20,6 +20,8 @@ A person (Person):
 
 A faction (Faction):
 - Its own plan and how far along it is, its own strength in numbers.
+- How it regards the player's character, and what it has learned of them since it last judged
+  them (regard.py). Its members know what they have been told.
 - Of the others what anyone can see: how present they are at each place, and how strong
   they look, in words; their covert strength is nobody's to know. Never what they know or
   are after.
@@ -114,12 +116,15 @@ class Mind:
         return lines
 
     def _street(self) -> list[str]:
-        """What only the street knows: they may have heard it."""
+        """What only the street knows, with the place it is said at: they may have heard it."""
         from factions import knows
         talk = [f for f in self.facts if f.get("fact") and "street" in (f.get("holders") or [])
                 and not knows(self.id, f["holders"], self.npcs)]
         return ["Talk in the streets, which you may have heard or not:",
-                *(f"- {f['fact']}{self._aside(f)}" for f in talk)] if talk else []
+                *(f"- {self._said_at(f)}{f['fact']}{self._aside(f)}" for f in talk)] if talk else []
+
+    def _said_at(self, fact: dict[str, Any]) -> str:
+        return f"{self._place(fact['at'].partition(':')[2])}: " if fact.get("at") else ""
 
     def _aside(self, fact: dict[str, Any]) -> str:
         """What they know of a fact beyond its text: that it isn't so, that someone keeps it
@@ -243,7 +248,19 @@ class Person(Mind):
                     lines.append(f"  {label}: {'; '.join(side[field])}")
             lines += [f"  How it sees {self._name('faction:' + other)}: {tie}"
                       for other, tie in (side.get("ties") or {}).items()]
+            lines += self._its_line(m["id"])
         return lines
+
+    def _its_line(self, fid: str) -> list[str]:
+        """What a member has been told of the player's character."""
+        import regard
+        value, line = regard.standing(self.json_ops, fid), regard.last(self.json_ops, fid).get("line")
+        if not (value or line):
+            return []
+        return [f"  How it stands with {self.player}: {signed(value or 0)}, from -5 (an enemy) over 0 (a stranger) to +5 (one of its own)."
+                + (f" What you have been told: {line}" if line else "")
+                + " It counts when you know who you have before you. What you think of them yourself is your own affair, "
+                  "and to go against the line has its price."]
 
     def _kept(self) -> list[str]:
         """What they keep to themselves (cast.py), and who else they know to be in on it."""
@@ -310,7 +327,7 @@ class Faction(Mind):
 
     def parts(self) -> list[list[str]]:
         return [self._self(), self._world(), self._plans(), self._strength(), self._places(),
-                self._known(), self._street(), self._now()]
+                self._known(), self._street(), self._character(), self._now()]
 
     def _self(self) -> list[str]:
         import faction_rules
@@ -382,38 +399,60 @@ class Faction(Mind):
                 lines.append(f"- {name}: {', '.join(there)}")
         return ["Who is where, for anyone to see (0 to 5, 5: they run it):", *lines] if lines else []
 
+    def _character(self) -> list[str]:
+        """The player's character as it regards them: the number, what its people are told, what it has
+        on the way for them, and what is new to judge them by."""
+        import regard
+        from consequence_manager import sentence, when_words
+        if not self.player:
+            return []
+        if (found := regard.rule(self.json_ops)) is None:
+            return [f"{self.player} is the player's character."]
+        value, before = regard.standing(self.json_ops, self.key), regard.last(self.json_ops, self.key)
+        lines = [*self._scale(found, value), f"What its people are told of them: {before['line']}" if before.get("line") else
+                 "Its people have been told nothing of them so far."]
+        if deed := regard.waiting(self.json_ops, self.key):
+            lines.append(f"What it has on the way for them, once {when_words(deed, self.json_ops)}: {sentence(deed['consequence'])}")
+        if new := regard.to_weigh(self.json_ops, self.key):
+            lines += ["New to it since it last judged them:" if "standing" in before else "It has never judged them. What it knows of them"
+                      + (" (some of it may be in that number already)" if value else "") + ":", *self._by_day(new, self._aside)]
+        return lines
+
+    def _scale(self, found: dict[str, Any], value: int) -> list[str]:
+        """The number, what it means in this world, and how such things are weighed here."""
+        import rule_counter
+        import rule_time
+        import world_rules
+        (low, high), rate = found["range"], rule_time.rate_of(found, world_rules.entry(self.json_ops, found, self.id))
+        return [f"{self.player} is the player's character. How it regards them: {signed(value)}, from {low} (an enemy) over 0 (a stranger) "
+                f"to {signed(high)} (one of its own)." + (f" Left alone, that moves by itself: {rule_time.describe(rate)}." if rate else ""),
+                *(f"  In this world, {label}: {r['text']}" for label, r in rule_counter.outcomes(found)),
+                *(f"  For example: {c['case']} → {c['then']}" for c in found.get("cases") or [] if world_rules.written(c))]
+
     def _now(self) -> list[str]:
-        about = [f"{self.player} is the player's character: nothing it does is aimed at them."] if self.player else []
-        return [*about, *self._time(), *self._turns()]
+        return [*self._time(), *self._turns()]
 
     def _turns(self) -> list[str]:
-        """What it is asked for: a plan, if it has none, the turns to decide, if it isn't one, and
-        a job."""
+        """What it is asked for: a plan, if it has none, to judge the character, the turns to decide, if
+        it isn't one, and a job."""
         import faction_rules
+        import regard
         from faction_plan import own
         from time_stops import stamp
         turns = faction_rules.turns_of(self.json_ops, self.key)
         plan = [] if own(self.json_ops, self.key) else ["It needs a plan. That comes first, before anything else."]
         job = self.key in faction_rules.jobs_owed(self.json_ops)
+        if self.player and regard.judges(self.json_ops, self.key):
+            plan.append(f"It judges {self.player} now, by what is new" + (", before its turns." if turns else "."))
+        elif (turns or job) and regard.standing(self.json_ops, self.key) is not None and regard.to_weigh(self.json_ops, self.key):
+            plan.append(f"If what is new about {self.player} changes how it regards them, it judges them too.")
         if len(turns) > 1:
             when = ", ".join(stamp(datetime.strptime(at, STORED_FORMAT)) if at else "?" for at in turns)
             lines = [f"Time has gone by. It has {len(turns)} turns to decide, one action each, in this order: {when}."]
         else:
             lines = ["It has one turn to decide."] if turns and (job or plan) else [] if turns or job else [
                 "It has no turn to decide at the moment."]
-        return plan + lines + ([f"It has a job to give to {self.player or 'the character'}, the player's character."
-                                f"{self._standing()}"] if job else [])
-
-    def _standing(self) -> str:
-        """How it stands with the player's character, in a sentence."""
-        import world_rules
-        try:
-            rule = world_rules.find_rule(self.json_ops, world_rules.STANDING)
-        except world_rules.RulesError:
-            return ""
-        value = world_rules.entry(self.json_ops, rule, self.id).get("value")
-        low, high = rule["range"]
-        return f" How it stands with them: {signed(value)} ({low} to {signed(high)})." if isinstance(value, int) else ""
+        return plan + lines + ([f"It has a job to give to {self.player or 'the character'}, the player's character."] if job else [])
 
 
 def signed(value: int) -> str:

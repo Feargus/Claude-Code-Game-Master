@@ -8,6 +8,7 @@ could show them what isn't theirs, or change the records, so it is refused befor
     one-view-only.py actor            bash tools/gm-npc.sh mind "<name>"
     one-view-only.py faction          bash tools/gm-faction.sh mind "<name>"
                                       bash tools/gm-faction.sh plan "<name>" <<'EOF' ... EOF
+                                      bash tools/gm-faction.sh regard "<name>" <<'EOF' ... EOF
                                       bash tools/gm-faction.sh decide "<name>" <<'EOF' ... EOF
                                       bash tools/gm-faction.sh job "<name>" write <<'EOF' ... EOF
     one-view-only.py secret-keeper    bash tools/gm-npc.sh cast ["<name>"]
@@ -29,14 +30,15 @@ NAME = r"""(?:"[^"$`\\\n]+"|'[^'\n]+'|[\w.-]+)"""
 READS = {"actor": rf"gm-npc\.sh mind {NAME}", "faction": rf"gm-faction\.sh mind {NAME}",
          "secret-keeper": rf"gm-npc\.sh cast(?: {NAME})?", "newsmonger": r"gm-news\.sh view",
          "plot-weaver": r"(?:gm-plot\.sh threads|gm-consequence\.sh add --help)"}
-HANDS_IN = {"faction": rf"gm-faction\.sh (?:(?:plan|decide) {NAME}|job {NAME} write)", "secret-keeper": r"gm-npc\.sh secrets",
+HANDS_IN = {"faction": rf"gm-faction\.sh (?:(?:plan|regard|decide) {NAME}|job {NAME} write)", "secret-keeper": r"gm-npc\.sh secrets",
             "newsmonger": r"gm-news\.sh write", "plot-weaver": r"gm-plot\.sh weave"}
 REASON = {
     "actor": "[ERROR] You run one command only: bash tools/gm-npc.sh mind \"<your person's name>\". "
              "Everything else the GM tells you.",
-    "faction": "[ERROR] You run these commands only, each by itself: bash tools/gm-faction.sh mind "
+    "faction": "[ERROR] You run these commands only, and nothing else with them: bash tools/gm-faction.sh mind "
                "\"<your faction>\", then bash tools/gm-faction.sh decide \"<your faction>\" <<'EOF', "
-               "your decision, and a last line EOF; for a new plan, plan instead of decide, and for a job, job \"<your faction>\" write.",
+               "your decision, and a last line EOF; instead of decide it is plan for a new plan, regard for how it regards the "
+               "player's character, and for a job, job \"<your faction>\" write.",
     "secret-keeper": "[ERROR] You run two commands only, each by itself: bash tools/gm-npc.sh cast [\"<name>\"], "
                      "then bash tools/gm-npc.sh secrets <<'EOF', what you give them, and a last line EOF.",
     "newsmonger": "[ERROR] You run two commands only, each by itself: bash tools/gm-news.sh view, then "
@@ -53,10 +55,15 @@ def allowed(side: str, command: str) -> bool:
 
 
 def _hands_in(tool: str, command: str) -> bool:
-    """The command, then a text up to the line that ends it, and nothing behind that."""
-    first, *rest = command.strip().split("\n")
-    found = re.fullmatch(rf"bash tools/{tool} <<'(\w+)'", first)
-    return bool(found) and found[1] in rest and rest.index(found[1]) == len(rest) - 1
+    """The command, then a text up to the line that ends it; perhaps another such command behind it,
+    since a faction may owe several things, and nothing else."""
+    lines = [line for line in command.strip().split("\n") if line.strip()]
+    while lines:
+        found = re.fullmatch(rf"bash tools/{tool} <<'(\w+)'", lines[0].strip())
+        if not found or found[1] not in lines[1:]:
+            return False
+        lines = lines[lines.index(found[1], 1) + 1:]
+    return bool(command.strip())
 
 
 def main() -> int:

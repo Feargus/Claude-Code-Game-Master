@@ -12,6 +12,9 @@ the character: then time stops for it. What comes of it is decided when it falls
 aim takes the steps that haven't come yet away, and so does the person's death.
 
 `parting` is the moment to ask: the party leaves people behind, or someone leaves the scene.
+Whoever belongs to a faction is asked then, too, what they tell it of the character: so a
+faction learns what its people want it to learn, and the character can still stop them.
+Telling is a step like any other (`reports`), and off-screen.
 """
 
 import contextlib
@@ -21,6 +24,7 @@ from typing import Any
 
 import facts as fact_file
 import sheet as sheet_mod
+from cli_output import in_words
 from entity_manager import is_dead, is_party_member
 
 QUESTION = ("The scene is over. What do you want now, and what do you do about it in the days to "
@@ -63,9 +67,10 @@ def _base(json_ops) -> str:
     return str(Path(json_ops.world_state_dir).parent.parent)
 
 
-def set_aim(ops, who: str, text: str, planned=(), plots=None) -> dict[str, Any]:
+def set_aim(ops, who: str, text: str, planned=(), plots=None, reports=None) -> dict[str, Any]:
     """Record what someone is after now and the one or two steps they take: `planned`, (what they
-    do, when: a time, or how many minutes from now) for each. Returns {"who", "fact", "steps" (as
+    do, when: a time, or how many minutes from now) for each; `reports`: what they tell in a step,
+    {its number, from 0: (fact ids, who learns them)}. Returns {"who", "fact", "steps" (as
     `steps`), "stops": those that time stops for, by consequence, "dropped": what they were about
     to do and no longer do}; raises ValueError and changes nothing."""
     from game_time import current_time
@@ -84,16 +89,17 @@ def set_aim(ops, who: str, text: str, planned=(), plots=None) -> dict[str, Any]:
     keys, errors = resolve_plots(ops, plots)
     if errors:
         raise ValueError(" ".join(errors))
+    tells = {n: _tells(ops, cid, *what) for n, what in (reports or {}).items()}
     import antagonist
     if (against := antagonist.find(ops)) and against[1] == key and against[0] not in keys:
         keys.append(against[0])                 # what the antagonist does belongs to their plot
     dropped = drop_steps(ops, cid)
-    with_character = [what for what, _ in planned if "player" in ids.mentioned(what)]
+    with_character = [what for n, (what, _) in enumerate(planned) if n not in tells and "player" in ids.mentioned(what)]
     names: list[str] = []
     for _ in planned:
         names.append(_clock_name(key, sheet, [*(ops.load_json("threat-clocks.json") or {}), *names], names))
-    for name, (what, when) in zip(names, planned, strict=True):
-        _start(_base(ops), name, text, what, when, keys, offscreen=what not in with_character)
+    for n, (name, (what, when)) in enumerate(zip(names, planned, strict=True)):
+        _start(_base(ops), name, text, what, when, keys, offscreen=what not in with_character, effects=tells.get(n))
     about = [cid, *(i for i in ids.mentioned(" ".join([text, *(what for what, _ in planned)])) if i != cid)]
     fid = NoteManager(_base(ops)).record_state("aim", cid, text, about, **dict(zip(("clock", "then"), names, strict=False)),
                                                **({"plots": keys} if keys else {}))
@@ -116,7 +122,21 @@ def _checked(planned, now) -> list[tuple[str, Any]]:
     return out
 
 
-def _start(world_state_dir: str, name: str, aim: str, what: str, when, plots: list[str], offscreen: bool) -> None:
+def _tells(ops, cid: str, facts, holders) -> list[dict[str, Any]]:
+    """What someone tells in a step, as effects of its consequence; ValueError if they can't."""
+    from consequence_effects import checked
+    from factions import knows
+    if not facts or not holders:
+        raise ValueError("What they tell and who learns it go together: --tell <fact id>... --to <holder>..., after the --step.")
+    known, npcs = {f["id"]: f.get("holders") for f in fact_file.load(ops)}, ops.load_json("npcs.json") or {}
+    effects = [checked(ops, {"type": "tell", "fact": fact, "holders": list(holders), "by": cid}) for fact in facts]
+    if unknown := [e["fact"] for e in effects if not knows(cid, known[e["fact"]], npcs)]:
+        raise ValueError(f"{cid.partition(':')[2]} doesn't know {', '.join(unknown)}, and can't tell it.")
+    return effects
+
+
+def _start(world_state_dir: str, name: str, aim: str, what: str, when, plots: list[str], offscreen: bool,
+           effects: list[dict[str, Any]] | None = None) -> None:
     """A step's clock, with the consequence it brings."""
     from consequence_manager import ConsequenceManager
     from threat_clocks import ThreatClockManager
@@ -126,7 +146,7 @@ def _start(world_state_dir: str, name: str, aim: str, what: str, when, plots: li
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             ConsequenceManager(world_state_dir).add_consequence(
-                what, trigger_type="on_clock", match=f"{name}:1", plots=plots or None, offscreen=offscreen)
+                what, trigger_type="on_clock", match=f"{name}:1", plots=plots or None, offscreen=offscreen, effects=effects)
     except ValueError:
         clocks.remove_clock(name)
         raise
@@ -193,21 +213,45 @@ def farewell(json_ops, asked: list[str], gone: bool = False) -> list[str]:
     """The [DO] line to ask each of `asked`, and what else to ask whoever is badly hurt."""
     if not asked:
         return []
-    who = " and ".join([", ".join(asked[:-1]), asked[-1]] if len(asked) > 1 else asked)
+    who = in_words(asked)
     verb = ("has gone" if len(asked) == 1 else "have gone") if gone else \
         ("stays behind" if len(asked) == 1 else "stay behind")
     return [f"[DO] {who} {verb}. Ask the actor of each who may come into the story again: "
-            f"\"{QUESTION}\" Then, for each: {_record('<name>')}", *_badly_hurt(json_ops, asked)]
+            f"\"{QUESTION}\" Then, for each: {_record('<name>')}", *_to_their_side(json_ops, asked), *_badly_hurt(json_ops, asked)]
 
 
 def ask(json_ops, name: str) -> list[str]:
     """The [DO] line for one person, whatever has happened since they were last asked."""
-    return [f"[DO] Ask the actor of {name}: \"{QUESTION}\" Then: {_record(name)}", *_badly_hurt(json_ops, [name])]
+    return [f"[DO] Ask the actor of {name}: \"{QUESTION}\" Then: {_record(name)}", *_to_their_side(json_ops, [name]),
+            *_badly_hurt(json_ops, [name])]
 
 
 def _record(name: str) -> str:
     return (f"bash tools/gm-npc.sh aim \"{name}\" \"<what they want>\" --step \"<what they do about it>\" "
             f"--due \"YYYY-MM-DD HH:MM\" [--step \"<the second>\" --due \"...\"]")
+
+
+def _to_their_side(json_ops, names) -> list[str]:
+    """What else to ask those who belong to a faction, and have learned something of the character since
+    their last aim that it doesn't know: whether they tell it, what and when."""
+    import factions
+    from faction_turns import character
+    facts, npcs, sides = fact_file.load(json_ops), json_ops.load_json("npcs.json") or {}, factions.known(json_ops)
+    aims, lines = current(facts), []
+    for name in names:
+        cid = f"npc:{name}"
+        last = fact_file.number(aims.get(cid) or {})
+        new = [f for f in facts if fact_file.number(f) > last and cid in (f.get("holders") or [])
+               and "player" in (f.get("about") or []) and not fact_file.is_state(f) and "private" not in f]
+        for m in factions.memberships(npcs.get(name)):
+            side = sides.get(m["id"], {}).get("name", m["id"])
+            if ids := " ".join(f["id"] for f in new if not factions.knows(f"faction:{m['id']}", f["holders"], npcs)):
+                lines.append(f"  {name} belongs to {side}{' in secret' if m.get('secret') else ''}, which doesn't know {ids}. Ask them in "
+                             f"any case: \"What of it do you tell {side}, and when?\" At once: bash tools/gm-note.sh tell {ids} "
+                             f"faction:{m['id']} --from \"{name}\". Later, so that it can still be stopped: a step, with --tell {ids} "
+                             f"--to faction:{m['id']}")
+    return lines + ([f"  If they tell less, or something else, or don't know {character(json_ops)}'s name, that is a version of theirs "
+                     "first: bash tools/gm-note.sh \"<what they tell>\" --holders \"npc:<name>\" --truth partial --version-of <id>"] if lines else [])
 
 
 def _badly_hurt(json_ops, names) -> list[str]:

@@ -712,7 +712,8 @@ def brief_lines(json_ops) -> list[str]:
     """YOUR WORLD'S RULES in the brief: the plain lines, then each rule (rule_lines) with
     where it stands for the character, the world and the factions, those whose value
     does something (has_effect; gm-rule.sh show has them all). NPCs' and places'
-    values are on their cards."""
+    values are on their cards. Standing the factions judge themselves (regard.py), so of it
+    only what it is and where it stands."""
     lines = [f"- {line}" for line in plain_rules(json_ops)]
     state = load_state(json_ops)
     for rule in rules(json_ops):
@@ -725,7 +726,10 @@ def brief_lines(json_ops) -> list[str]:
         holders += sorted(h for h, values in state.items()
                           if h.startswith("faction:") and rule["name"] in values)
         holders = [h for h in holders if has_effect(entry(json_ops, rule, h, state))]
-        lines += rule_lines(json_ops, rule, holders, brief=True)
+        in_full = rule_lines(json_ops, rule, holders, brief=True)
+        lines += in_full if rule["name"] != STANDING else [
+            in_full[0], "  Each faction judges it itself, by what it learns of the character: never change it (gm-factions)",
+            *(line for line in in_full if line.startswith("  Now, "))]
         if {"npc", "location"} & set(rule["held_by"]):
             lines.append(f"  The values of people and places are on their cards "
                          f"(all: gm-rule.sh show \"{rule['name']}\").")

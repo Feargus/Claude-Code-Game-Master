@@ -149,7 +149,8 @@ def test_the_story_begins(world):
     overview = ops.load_json("campaign-overview.json")
     assert overview["opened"] == overview["game_time"] == "2084-11-15T15:00"
     assert overview["player_position"]["current_location"] == "Pell's Kitchen"
-    assert overview["scene"] == {"location": "Pell's Kitchen", "present": ["Wanda Pell"]}
+    newest = int(ops.load_json("facts.json")[-1]["id"][1:])
+    assert overview["scene"] == {"location": "Pell's Kitchen", "present": ["Wanda Pell"], "after": newest}
     assert begun(ops) and not_yet(ops) == []
     assert "The story has begun already" in refused(begin, SessionManager(world), "Pell's Kitchen", [])
 
@@ -167,6 +168,7 @@ def test_until_then_nobody_learns_anything_by_itself(world):
 
 def test_how_they_stand_before_it_is_where_they_rest(world):
     """A Relation and a Standing set while the campaign is made don't fade by themselves; what is set later does."""
+    import regard
     import rule_time
     import world_rules
     from tests.test_standing import STANDING
@@ -178,6 +180,9 @@ def test_how_they_stand_before_it_is_where_they_rest(world):
         said = _tool(world, "gm-rule.sh", "set", *words)[1]
         assert ("it rests there too" in said) == (words[0] != "Military"), said
     assert (rests("Relation", "pair:tallow+watch"), rests("Standing", "faction:watch"), rests("Military", "faction:watch")) == (-3, 2, 3)
+    assert "how The Watch, who knows something of the character, regards them: ask the agent `faction`" in missing(ops)[0]
+    regard.write(ops, "watch", {"by": 1, "line": "Mara is the late sergeant's girl."})
+    assert rests("Standing", "faction:watch") == 3 and not missing(ops)
     begin(SessionManager(world), "Pell's Kitchen", [])
     assert "rests" not in _tool(world, "gm-rule.sh", "set", "Relation", "tallow+watch", "1")[1]
     assert rests("Relation", "pair:tallow+watch") == -3

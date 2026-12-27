@@ -11,11 +11,11 @@ before that (KINDS):
   {"type": "start_clock", "name", "segments", "on" (time or event), "due_in" ("3d") or "due"
    ("YYYY-MM-DD HH:MM"), "text", "consequence"}
       a clock starts, unless it exists already; due_in counts from then
-  {"type": "tell", "fact", "holders"}
-      they learn a recorded fact
+  {"type": "tell", "fact", "holders", "by"}
+      they learn a recorded fact; `by`: from whom, if somebody tells them (aims.py)
   {"type": "rule", <a world rule's effect>}
       change, rate_of, state or tokens (rule_effects.py), with "of" its holder:
-      {"type": "rule", "change": "Standing", "of": "faction:police", "by": -3}
+      {"type": "rule", "change": "Relation", "of": "kin+hardtop", "by": -3}
 """
 
 import contextlib
@@ -189,14 +189,14 @@ def _check_tell(json_ops, effect: Effect) -> Effect:
     return {**effect, "fact": fact, "holders": holders}
 
 
-def _tell(manager, effect: Effect, _hit) -> list[str]:
+def _tell(manager, effect: Effect, hit: dict[str, Any]) -> list[str]:
     """By the same way as gm-note.sh tell, so what waits for them to learn it fires too; someone
     who knew already learns nothing, which is what ends a chain."""
     from note_manager import NoteManager
     fact, holders = effect["fact"], effect.get("holders") or []
     try:
         notes = NoteManager(manager.base_dir)
-        new = notes.tell(fact, holders)
+        new = notes.tell(fact, holders, by=effect.get("by"), away=bool(hit.get("offscreen")))
     except ValueError as error:
         return [f"could not tell {fact}: {error}"]
     if not new:
@@ -250,7 +250,7 @@ def _rule(manager, effect: Effect, _hit) -> list[str]:
 
 
 def _rule_words(effect: Effect) -> str:
-    """'Standing of faction:police -3', 'Standing of faction:kin: point +1'."""
+    """'Patience of faction:lull -3', 'Patience of faction:lull: point +1'."""
     whose = f" of {effect['of']}" if effect.get("of") else ""
     if "change" in effect:
         how = f"set to {effect['set']}" if "set" in effect else f"{effect['by']:+d}"

@@ -18,6 +18,7 @@ on_npc triggers, a fact's default holders, the ready-threads nudge.
 
 
 from campaign_manager import CampaignManager
+from cli_output import in_words
 from entity_manager import is_dead, is_party_member, npcs_present
 from json_ops import JsonOperations
 
@@ -57,7 +58,9 @@ class SceneManager:
         here = pos.get("current_location", "")
         if listening is None:
             listening = self.listening(overview)
-        overview["scene"] = {"location": here, "present": listed,
+        before = overview.get("scene") or {}
+        began = {"after": before["after"]} if "after" in before and before.get("location") == here else {}
+        overview["scene"] = {"location": here, "present": listed, **began,
                              **({"listening": listening} if listening else {})}
         self.json_ops.save_json(OVERVIEW, overview)
 
@@ -161,10 +164,6 @@ class SceneManager:
         return gone
 
 
-def _names(keys) -> str:
-    return " and ".join([", ".join(keys[:-1]), keys[-1]] if len(keys) > 1 else keys)
-
-
 def listener_names(json_ops, ids) -> list[str]:
     """How the output names listeners: an NPC by their name, a faction by its."""
     from factions import known
@@ -174,7 +173,7 @@ def listener_names(json_ops, ids) -> list[str]:
 
 
 def _cmd_listen(sm, args) -> None:
-    label = lambda ids: _names(listener_names(sm.json_ops, ids))     # noqa: E731
+    label = lambda ids: in_words(listener_names(sm.json_ops, ids))     # noqa: E731
     if args.stop:
         ids = sm._listeners(args.names)
         gone = sm.stop_listening(args.names)
@@ -228,10 +227,10 @@ def _cmd_enter(sm: SceneManager, args) -> None:
     """NPCs join the scene: their cards, then the consequences that waited for them."""
     result = sm.enter(args.names)
     entered, already = result["entered"], result["already"]
-    print(f"[SUCCESS] {_names(entered)} {'is' if len(entered) == 1 else 'are'} here" if entered else
-          f"[SUCCESS] Nothing to do: {_names(already)} {_were(already)} here already")
+    print(f"[SUCCESS] {in_words(entered)} {'is' if len(entered) == 1 else 'are'} here" if entered else
+          f"[SUCCESS] Nothing to do: {in_words(already)} {_were(already)} here already")
     if entered and already:
-        print(f"[NOTE] {_names(already)} {_were(already)} here already")
+        print(f"[NOTE] {in_words(already)} {_were(already)} here already")
     if entered:
         from cards import Cards
         cards = Cards(sm.json_ops)
@@ -244,10 +243,10 @@ def _cmd_leave(sm: SceneManager, args) -> None:
     keys, _ = sm._resolve(args.names)
     gone = sm.leave(args.names)
     away = [k for k in keys if k not in gone]
-    print(f"[SUCCESS] {_names(gone)} left" if gone else
-          f"[SUCCESS] Nothing to do: {_names(away)} {_were(away)}n't in the scene")
+    print(f"[SUCCESS] {in_words(gone)} left" if gone else
+          f"[SUCCESS] Nothing to do: {in_words(away)} {_were(away)}n't in the scene")
     if gone and away:
-        print(f"[NOTE] {_names(away)} {_were(away)}n't in the scene")
+        print(f"[NOTE] {in_words(away)} {_were(away)}n't in the scene")
     from aims import parting
     for line in parting(sm.json_ops, gone, gone=True):
         print(line)

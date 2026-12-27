@@ -147,6 +147,8 @@ def hand_over(json_ops, outgoing: dict[str, Any] | None, canon: str | None) -> l
     to the canon NPC `canon` (a key in npcs.json, or None). Returns notes."""
     notes = []
     if outgoing:
+        import regard
+        regard.forget(json_ops)
         npcs = json_ops.load_json("npcs.json") or {}
         key = _former_record(outgoing, npcs)
         json_ops.save_json("npcs.json", npcs)

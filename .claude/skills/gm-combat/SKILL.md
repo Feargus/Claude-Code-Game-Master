@@ -138,6 +138,6 @@ The fourth wound in head, chest or groin kills. There is no dying state and no r
 bash tools/gm-combat.sh end
 ```
 
-A fight is won by any means, not only by killing: driving the enemy off, an escape, a trick. `end` pays XP for every enemy taken out by itself; driving them off or escaping is an achievement (`gm-growth`). For each faction whose people fought, `end` asks about the two things a fight can change: its Standing (once it learns of it) and its presence here.
+A fight is won by any means, not only by killing: driving the enemy off, an escape, a trick. `end` pays XP for every enemy taken out by itself; driving them off or escaping is an achievement (`gm-growth`). For each faction whose people fought, `end` asks what it learns of the fight, by which it judges the character then, and about its presence here.
 
 **Enemies who come back.** Whoever lives goes on living. The actor of one with a name says what they do next, and what becomes of a ruined arm: healed, or chrome. One of the nameless may get a name after the fight, one at most, and **you don't look for one:** most are glad to be alive and stay out of the character's way. It takes someone with a reason that will still hold next week: maimed, made a fool of before their own people, the last one left of a crew. Then they are a person like any other: they come back when their actor says so, in days rather than weeks, and you play them for who they have become, not as the same thug again.

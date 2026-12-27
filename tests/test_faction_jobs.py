@@ -13,11 +13,12 @@ import faction_jobs as fj
 import faction_rules as fr
 import faction_turns as ft
 import facts as fact_file
+import regard
 import world_rules as wr
 from factions import FactionManager
 from json_ops import JsonOperations
 from mind import mind
-from tests.campaign_helpers import bare_factions, no_facts, site_here, with_plans
+from tests.campaign_helpers import bare_factions, no_facts, site_here, with_plans, with_standing
 
 CAMPAIGN = "tithonus"
 STANDING = {"name": "Standing", "block": "counter", "held_by": "faction", "known": False,
@@ -139,7 +140,7 @@ def job(ops, tithonus):
     """Meridian, which is after the guard posts, owes the character a job."""
     from plot_manager import PlotManager
     from threat_clocks import ThreatClockManager
-    wr.define(ops, [STANDING])
+    with_standing(ops, STANDING)
     PlotManager(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian")
     ThreatClockManager(tithonus).add_clock("Takeover", 3, advance_on="event",
                                             plots=["Hostile Takeover"], text="the buy-out")
@@ -155,8 +156,9 @@ def out(job):
     return job
 
 
-def _standing(ops):
-    return wr.entry(ops, wr.find_rule(ops, "Standing"), f"faction:{M}")["value"]
+def _judges_by(ops) -> list[str]:
+    """What Meridian has learned of the character, to judge them by."""
+    return [f["fact"] for f in regard.to_weigh(ops, M)]
 
 
 def _takeover(ops) -> int:
@@ -169,9 +171,8 @@ def test_the_factions_agent_writes_the_offer(job):
     assert ask.startswith("[DO] Meridian Group has a job for the character (drawn Mon 26 Oct 04:30): ask the agent "
                           "`faction`, \"You decide for Meridian Group.\"")
     assert offer == f"  The job of Meridian Group, when a moment fits: bash tools/gm-faction.sh job {M} offer"
-    wr.change(job, "Standing", f"faction:{M}", to=2)
-    assert "It has a job to give to Noor Halvorsen, the player's character. How it stands with them: +2 (-5 to +5)." \
-        in mind(job, f"faction:{M}")
+    view = mind(job, f"faction:{M}")
+    assert "How it regards them: 0, from -5" in view and "It has a job to give to Noor Halvorsen, the player's character." in view
     assert fj.write(job, "Meridian", OFFER) == "Meridian Group"
     assert fr.owed_lines(job) == []
     assert fr.offer_lines(job) == ["[DO] When a moment fits, Meridian Group has a job for the character (it comes: a "
@@ -218,32 +219,33 @@ def test_the_gm_reads_what_the_character_is_told_and_the_rest_is_sealed(job):
     assert job.load_json("threat-clocks.json")[f"{M} job"]["due_at"] == "2189-10-28T04:30"
     card = FactionManager(job).show("Meridian")
     assert f"Job out for the character: {OFFER['asks']}" in card and OFFER["hides"] not in card
-    assert fr.owed(job) == []
+    assert fr.owed(job) == [] and _judges_by(job) == []                       # its own words say nothing of the character
     with pytest.raises(fj.JobError, match="has a job out already"):
         fj.offer(job, "Meridian")
 
 
-def test_a_job_done_moves_the_plan_and_standing(out):
+def test_a_job_done_moves_the_plan_and_the_faction_knows_it(out):
     lines = "\n".join(fj.outcome(out, "Meridian", "done"))
     assert "Its plan Hostile Takeover is one step closer: clock Takeover at 1/3" in lines
-    assert _takeover(out) == 1 and _standing(out) == 1
+    assert _takeover(out) == 1 and _judges_by(out) == [f"Noor Halvorsen did what Meridian Group had asked: {OFFER['asks']}"]
+    assert "Meridian Group knows it (" in lines and "judges Noor Halvorsen by it" in lines
     assert f"{M} job" not in out.load_json("threat-clocks.json")
     with pytest.raises(fj.JobError, match="has no job out"):
         fj.outcome(out, "Meridian", "done")
 
 
-def test_a_failed_job_costs_standing_and_the_faction_does_it_itself(out):
+def test_a_failed_job_the_faction_does_itself(out):
     """As it had decided for that case: sealed, but for what others notice."""
     lines = "\n".join(fj.outcome(out, "Meridian", "failed", rng=Dice(6, 1)))
-    assert _standing(out) == -1 and _takeover(out) == 1
+    assert _judges_by(out)[0].startswith("Noor Halvorsen didn't do what Meridian Group had asked") and _takeover(out) == 1
     truth, noticed = fact_file.load(out)[-2:]
     assert truth["fact"] == TAKEN and truth["sealed"] and f"What really happened: {truth['id']} [SEALED]" in lines
     assert f"Noticed by the street ({noticed['id']})" in lines and TAKEN not in lines
 
 
-def test_a_refused_job_is_done_by_the_faction_without_a_cost(out):
+def test_so_it_does_with_a_refused_one(out):
     fj.outcome(out, "Meridian", "refused", rng=Dice(1, 6))
-    assert _standing(out) == 0 and _takeover(out) == 0
+    assert _judges_by(out)[0].startswith("Noor Halvorsen said no to what Meridian Group asked") and _takeover(out) == 0
     assert fact_file.load(out)[-1]["fact"] == OFFER["failure"]["happens"]
 
 

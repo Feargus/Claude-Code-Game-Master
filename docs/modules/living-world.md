@@ -147,6 +147,25 @@ of the character, their actor says. Both wait a day for a moment that fits; then
 the job itself, as a turn of its own, and whoever wanted something has found someone else
 (`faction_rules.let_pass`).
 
+**How it regards the character** (`Standing`; with the police the heat) the faction judges itself too
+(`gm-faction.sh regard`, `lib/regard.py`), by what it knows of them: as soon as a scene is over in which
+it has learned something, its agent is asked in the same message as for the turns. The number moves
+when the GM has the turns played, and goes back to its resting point by itself. With it comes a
+line, what the faction's people are told of the character: their actors go by it, and the card shows
+it to the GM. From −3 and from +3 on the faction may do something about them unasked, one thing at a
+time: a consequence sealed until it goes off, which says what it sets out to do and not how it ends.
+
+So what nobody saw costs nothing until it comes out. What a faction learns of the character comes
+- from its people: when a scene ends, the actor of whoever belongs to it is asked what they tell it,
+  and when ([aims](npc-model.md#what-they-are-after-now)). Until then the character can stop them;
+- from its eyes at a site: when the party leaves, a `[CHECK]` names what it may have seen
+  (`regard.may_have_seen`);
+- from anybody else who tells it, and from what everyone knows. That alone is no reason to ask its
+  agent, unless it is about the faction.
+
+A fact that doesn't name the character ("a woman with a chrome arm") isn't held against them: the
+faction doesn't know who it was, until it finds out.
+
 **What really happened is sealed:** the faction's own fact, whose text the GM's tools show only as
 `[SEALED]` (`facts.shown`), so that it can't slip into the narration. Those who know it do act on it:
 the members through their actors, the faction in its next turn. The cards name it, by its id, where

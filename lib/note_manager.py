@@ -686,13 +686,13 @@ class NoteManager(EntityManager):
                              f"tools/gm-note.sh tell {fact_id} \"{teller}\". Nothing was changed.")
         return teller
 
-    def tell(self, fact_id: str, holders, by=None, found_out: bool = False) -> list:
+    def tell(self, fact_id: str, holders, by=None, found_out: bool = False, away: bool = False) -> list:
         """Someone learns a recorded fact: add holders. Returns those who are new
         (already knowing isn't learning: a member knows what their faction knows).
         `by`: who told them (they must hold it or a version of it), or `found_out`: they
         came by it themselves; the fact keeps it under `told`, with the game time and,
-        for a telling, the place. Raises
-        ValueError for an unknown fact or id."""
+        for a telling, the place, unless it was somewhere the character isn't (`away`).
+        Raises ValueError for an unknown fact or id."""
         from factions import knowers
         adding, errors = WorldIds(self.json_ops).resolve_all(holders, holders=True)
         if errors:
@@ -712,7 +712,7 @@ class NoteManager(EntityManager):
             if teller or found_out:
                 told = {'to': new, **({'by': teller} if teller else {})}
                 where, _ = self._where()
-                if where and teller:
+                if where and teller and not away:
                     told['at'] = where
                 game_time = stored_time(self.json_ops)
                 if game_time:

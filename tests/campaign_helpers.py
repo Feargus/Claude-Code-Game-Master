@@ -36,9 +36,9 @@ def put_in_scene(campaign, *names):
     def enter(overview):
         here = (overview.get("player_position") or {}).get("current_location", "")
         scene = overview.get("scene") or {}
-        present = list(scene.get("present") or []) if scene.get("location") == here else []
-        overview["scene"] = {"location": here,
-                             "present": present + [n for n in names if n not in present]}
+        scene = scene if scene.get("location") == here else {}
+        present = list(scene.get("present") or [])
+        overview["scene"] = {**scene, "location": here, "present": present + [n for n in names if n not in present]}
         return overview
     _change(campaign, "campaign-overview.json", enter)
 
@@ -94,6 +94,18 @@ def bare_factions(campaign):
     _change(campaign, "locations.json", withdraw)
     _change(campaign, "plots.json", lambda plots: {
         k: p for k, p in plots.items() if not str(p.get("owner", "")).startswith("faction:")})
+
+
+def with_standing(json_ops, rule):
+    """The world has the rule `Standing`, and every faction has judged the character by all it knew before."""
+    import facts
+    import regard
+    import world_rules
+    world_rules.define(json_ops, [rule])
+    factions, all_of_it = json_ops.load_json("factions.json"), [f["id"] for f in facts.load(json_ops)]
+    for fid, row in factions.items():
+        row["regard"] = {"standing": regard.standing(json_ops, fid), "line": "Noor? As always.", "weighed": all_of_it}
+    json_ops.save_json("factions.json", factions)
 
 
 def with_plans(campaign):

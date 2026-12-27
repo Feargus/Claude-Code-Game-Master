@@ -8,10 +8,12 @@ fact is about, and learns things (on_learn). The record only describes the facti
              "description": "…", "impulses": ["…"], "values": ["…"],
              "leader": "npc:…", "successor": "npc:…",
              "assets": [{"name": "The Mesh", "note": "…"}], "tags": ["corp"],
-             "ties": {"psm": "pays the building's bills; one creature, two logos"}}
+             "ties": {"psm": "pays the building's bills; one creature, two logos"},
+             "regard": {"line": "…", "standing": -3, "weighed": ["f12"]}}
 
 `ties`: how this faction sees each other one it has history with, a line of text;
-the Relation (faction_rules.py) is the number, the tie says why.
+the Relation (faction_rules.py) is the number, the tie says why. `regard`: how it last
+judged the player's character (regard.py); the number is the Standing, a world rule.
 
 Everything else lives where it already has a home: its goal is a plot it owns, its
 secrets are facts it holds, the world's own numbers for it (Patience, Alert) are
@@ -501,11 +503,14 @@ class FactionManager:
     def _world_lines(self, cid: str) -> list[str]:
         import faction_rules
         import facts as fact_file
+        import regard
         import world_rules
         lines = [f"  {line[0].upper()}{line[1:]}" for line in faction_rules.card_lines(
             self.json_ops, cid.partition(":")[2])] if has_file(self.json_ops) else []
         if rules := world_rules.holder_lines(self.json_ops, cid):
             lines += ["  World rules:", *(f"    {r}" for r in rules)]
+        if told := regard.last(self.json_ops, cid.partition(":")[2]).get("line"):
+            lines.append(f"  What its people are told of the character: {told}")
         facts = fact_file.load(self.json_ops)
         held = [f["id"] for f in facts if cid in (f.get("holders") or [])]
         about = [f["id"] for f in facts if cid in (f.get("about") or [])]
@@ -596,6 +601,13 @@ def _cmd_plan(m, args):
     from cli_output import json_input
     name = faction_plan.write(m.json_ops, args.faction, json_input(args.spec, "the plan"))
     print(f"[SUCCESS] The plan of {name} is on record")
+
+
+def _cmd_regard(m, args):
+    import regard
+    from cli_output import json_input
+    name = regard.write(m.json_ops, args.faction, json_input(args.spec, "how it regards them"))
+    print(f"[SUCCESS] How {name} regards the character is on record")
 
 
 def _cmd_turn(m, args):
@@ -734,6 +746,21 @@ EOF
 "truth" is left out when what they hear is so; "holders" left out is the street. Each complex
 action that succeeds for the plan is one step."""
 
+REGARD_HELP = """gm-faction.sh regard "<faction>" <<'EOF'
+{
+  "by": <how much the number changes, 0 if it doesn't>,
+  "line": "<what its people are told of them now; left out if that stays as it was>",
+  "toward": <where the number comes back to by itself, if that changes>,
+  "deed": {"triggers": [{"type": "on_location|on_npc|on_time", "match": "<place|npc|time of day>"}],
+           "shows": "<what the character comes upon>",
+           "happens": "<who was sent, or what was arranged, and what for>",
+           "noticed": [{"fact": "<what others see or hear of it>", "truth": "partial|wrong",
+                        "holders": "street|public|faction:<name>|npc:<name>"}]}
+}
+EOF
+"deed" is for an enemy or a friend, from -3 or +3 on: what the faction does about them unasked,
+one at a time. It says what it sets out to do, never how it ends."""
+
 DECIDE_HELP = """gm-faction.sh decide "<faction>" <<'EOF'
 {
   "action": "<action>", "power": "Military|Economic|Political|Covert",
@@ -849,10 +876,10 @@ def build_parser():
     p = sub.add_parser("show", run=_cmd_show, help="a faction in full: its rule values, members, presence, facts")
     p.add_argument("factions", nargs="+", metavar="faction", help="which")
     sub.add_parser("list", run=_cmd_list, help="every faction, one line each")
-    sub.add_parser("turn", run=_cmd_turn, help="play the turns the factions owe, as they have decided them",
-                   description="Play every turn that is owed, in the order they were drawn: the script rolls what "
-                               "the agent of each faction has decided, records it, and says what others "
-                               "notice of it.")
+    sub.add_parser("turn", run=_cmd_turn, help="play what the factions have decided: their turns, how they regard the character",
+                   description="Play what the agents of the factions have decided. How they regard the character now "
+                               "takes effect; and every turn that is owed is played in the order they were drawn: the "
+                               "script rolls it, records it, and says what others notice of it.")
     p = sub.add_parser("mind", run=_cmd_mind, help="the world as a faction knows it, for the one who decides for it",
                        description="The world as a faction knows it: what it is after and how far along it is, "
                                    "its strength, who is where, and all it knows. Read by the agent who decides "
@@ -870,6 +897,13 @@ def build_parser():
                                    "player says what it is: the script makes the plot, its clock, the signs on the "
                                    "way and what comes of it; how the faction means to get there is sealed.",
                        notes=PLAN_HELP)
+    p.add_argument("faction", help="which")
+    p.add_argument("spec", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
+    p = sub.add_parser("regard", run=_cmd_regard, help="how a faction regards the character, from the one who decides for it",
+                       description="How a faction regards the player's character (its Standing), judged by what it "
+                                   "knows of them, what its people are told, and from -3 or +3 on what it does about "
+                                   "them. Written by the agent who decides for it; takes effect with turn.",
+                       notes=REGARD_HELP)
     p.add_argument("faction", help="which")
     p.add_argument("spec", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
     p = sub.add_parser("job", run=_cmd_job, help="a faction's job for the character: the offer, and how it ended",

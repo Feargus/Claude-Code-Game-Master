@@ -78,6 +78,10 @@ a step falls due off-screen, and the GM decides what comes of it as of any other
 stops for it only if it names the character. The next time they appear, their actor reads the aim as
 their own.
 
+Whoever belongs to a faction, and has learned something of the character that it doesn't know, is
+asked in the same breath what they tell it, and when. That is a step too (`--tell <fact id> --to
+faction:<id>`): the faction learns it when the step falls due, unless somebody has stopped them.
+
 One person may become **the antagonist** (`lib/antagonist.py`): someone the character wronged, or who
 can't have their way beside the character, and who works against them from then on. They own an open
 plot of the kind `antagonist`, there is never more than one, and `gm-plot.sh add` asks for the

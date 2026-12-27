@@ -17,7 +17,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── mobs.json                # kinds of enemy, by name
 ├── locations.json           # places, by name
 ├── factions.json            # factions, by id
-├── faction-decisions.json   # what factions have decided to do, until their turn is played
+├── faction-decisions.json   # what factions have decided, until it is played
 ├── news.json                # the news: what carries it, and the stock of the day
 ├── plots.json               # plots, by name
 ├── facts.json               # what happened or is true, and who knows it
@@ -53,7 +53,7 @@ in UTC.
   "player_position": {"current_location": "The Saffron House#Ilaria's Room",
                       "previous_location": "The Ledger Hall"},
   "scene": {"location": "The Saffron House#Ilaria's Room", "present": ["Jory Fenn"],
-            "listening": ["faction:houses"]},
+            "listening": ["faction:houses"], "after": 118},
   "opened": "1311-04-12T19:30",
   "woven": {"The Sold Contract": "open 2 Ilaria knows her contract is sold …", "Dry Hours": "open 0"},
   "paused": {"note": "Jory stands in the door, and she hasn't answered him.",
@@ -64,7 +64,8 @@ in UTC.
 - `game_time` is the only time that is stored; the date, the weekday and the time of day are
   worked out from it (`lib/game_time.py`).
 - `scene`: who is there besides the party (`gm-scene.sh`), and who hears it without being
-  there. A list that belongs to another place counts as empty.
+  there. A list that belongs to another place counts as empty. `after`: the number of the newest
+  fact when it began; what is newer comes from this scene.
 - `opened`: the time in the story at which it began (`gm-session.sh begin`, `lib/begin.py`). As long as
   it is missing, the world is still being made: the character is nowhere (no `player_position`), and
   nobody learns a fact by being there.
@@ -262,6 +263,8 @@ What waits to happen (`lib/consequence_manager.py`, `gm-consequence.sh`): its tr
       ],
       "plots": ["the plots it belongs to"],
       "offscreen": true,   (OPTIONAL: it happens where the character isn't, so time doesn't stop)
+      "sealed": true,   (OPTIONAL: an agent wrote it, and the GM reads it when it fires)
+      "owner": "faction:houses",   (only with what a faction does about the character: lib/regard.py)
       "fired": {"reason": "…", "at": "ISO timestamp", "game_time": "…"},   (once it has fired)
       "effects": [   (OPTIONAL, carried out by the script each time it fires)
         {"type": "fact", "holders": ["street"], "secret": false, "truth": "wrong | partial",
@@ -270,8 +273,9 @@ What waits to happen (`lib/consequence_manager.py`, `gm-consequence.sh`): its tr
         {"type": "start_clock", "name": "clock name", "segments": 3, "on": "time | event",
          "due_in": "3d (counted from the firing)  | or due: YYYY-MM-DD HH:MM",
          "consequence": "the started clock's outcome (optional): a consequence on its last segment"},
-        {"type": "tell", "fact": "f42", "holders": ["npc:Wren", "street"]},
-        {"type": "rule", "change": "Standing", "of": "faction:police", "by": -3}
+        {"type": "tell", "fact": "f42", "holders": ["npc:Wren", "street"],
+         "by": "npc:Jory Fenn (optional: who tells them)"},
+        {"type": "rule", "change": "Relation", "of": "kin+hardtop", "by": -3}
       ]
     }
   ],
@@ -477,13 +481,17 @@ its own numbers are world rules held by factions.
            "impulses": ["what drives it"], "values": ["what it stands for or never does"],
            "leader": "npc:<key>", "successor": "npc:<key>",
            "assets": [{"name": "The Mesh", "note": "one sentence"}], "tags": ["corp"],
-           "ties": {"psm": "how Lull sees PSM, one line"}}
+           "ties": {"psm": "how Lull sees PSM, one line"},
+           "regard": {"line": "what its people are told of the character", "standing": -3,
+                      "weighed": ["f12", "f31"]}}
 }
 ```
 
 Only `name` and `description` are required. A leader or successor is also a member. `ties`
 (`gm-faction.sh tie`): the history with another faction as this one sees it; the number
-is the Relation (a world rule held by the pair).
+is the Relation (a world rule held by the pair). `regard` (`lib/regard.py`): how it last judged the
+character: what its people are told, the number then (it is `Standing`, a world rule held by the
+faction), and the facts it went by.
 
 **Membership** is on the NPC's sheet, `identity.factions`: `[{"id": "lull"}, {"id": "coven",
 "secret": true}]` (`gm-faction.sh join` / `leave`, `gm-npc.sh create --faction`). An NPC knows

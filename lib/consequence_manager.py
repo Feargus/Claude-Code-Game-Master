@@ -49,7 +49,7 @@ class ConsequenceManager(EntityManager):
                         trigger_type: str | None = None, match: str | None = None,
                         triggers: list[dict[str, str]] | None = None,
                         effects: list[dict[str, Any]] | None = None, plots=None,
-                        offscreen: bool = False, sealed: bool = False) -> str:
+                        offscreen: bool = False, sealed: bool = False, owner: str = "") -> str:
         """Something waits to happen. Returns its id; raises ValueError, and records nothing, when
         any part of it is refused.
 
@@ -59,7 +59,8 @@ class ConsequenceManager(EntityManager):
         ignored, with a note: they are put into words where shown, so a label would only say the
         same thing another way. `effects`: what the script does when it fires
         (consequence_effects.py). `offscreen`: it happens where the character isn't, and never
-        stops time. `sealed`: the GM isn't to read it before it fires (shown)."""
+        stops time. `sealed`: the GM isn't to read it before it fires (shown). `owner`: the faction
+        whose deed it is (regard.py)."""
         given = [*(triggers or []), *([{'type': trigger_type, 'match': match}] if trigger_type else [])]
         text = str(trigger or '').strip()
         if not given and not text:
@@ -74,7 +75,7 @@ class ConsequenceManager(EntityManager):
         data = self.json_ops.load_json(self.consequences_file)
         new = {'id': next_id(data), 'consequence': description, 'triggers': checked,
                'created': self.json_ops.get_timestamp()}
-        for field, value in (('effects', does), ('plots', plot_keys), ('offscreen', offscreen), ('sealed', sealed)):
+        for field, value in (('effects', does), ('plots', plot_keys), ('offscreen', offscreen), ('sealed', sealed), ('owner', owner)):
             if value:
                 new[field] = value
         data.setdefault('active', []).append(new)
@@ -118,7 +119,11 @@ class ConsequenceManager(EntityManager):
         """Carry out the effects of consequences that just fired, after consequences.json is
         saved. Each hit gets `effects_done`: what happened, in words."""
         for hit in hits:
-            if done := carry_out(self, hit):
+            done = carry_out(self, hit)
+            if hit.get('owner'):
+                from regard import went_off
+                done.append(went_off(self.json_ops, hit))
+            if done:
                 hit['effects_done'] = done
             self._keep_recorded(hit)
 
@@ -310,7 +315,7 @@ class ConsequenceManager(EntityManager):
             raise ValueError(f"{c['id']} has fired already: what happened is its facts now "
                              f"(gm-note.sh edit).")
         if c.get('sealed'):
-            raise ValueError(f"{c['id']} is sealed: the agent plot-weaver keeps it up.")
+            raise ValueError(f"{c['id']} is sealed: the agent who wrote it keeps it up.")
         before = c['consequence']
         c['consequence'] = " ".join(str(text).split())
         self.json_ops.save_json(self.consequences_file, data)
@@ -366,8 +371,8 @@ def sentence(text) -> str:
 
 
 def shown(c: dict[str, Any]) -> str:
-    """What a consequence brings, as the GM may read it: one that the plot-weaver wrote is sealed
-    until it fires (weave.py)."""
+    """What a consequence brings, as the GM may read it: what an agent wrote is sealed until it
+    fires (weave.py, regard.py)."""
     return fact_file.SEAL if c.get('sealed') and not c.get('fired') else str(c.get('consequence', '?'))
 
 
@@ -467,8 +472,8 @@ def build_parser():
 Places, people and clocks must exist, but for a clock that a waiting consequence starts.
 
 A world rule's effect (--rule-effect), as a rule's result has it, with "of":
-  '{{"change": "Standing", "of": "faction:police", "by": -4}}'
-  '{{"rate_of": "Standing", "of": "faction:kin", "shift": 1}}'
+  '{{"change": "Relation", "of": "kin+hardtop", "by": -4}}'
+  '{{"rate_of": "Relation", "of": "kin+hardtop", "shift": 1}}'
 
 Examples:
   gm-consequence.sh add "Dekker's crew leans on Auntie Ro" --trigger-type on_location --match "The Lantern noodle stall"
@@ -591,7 +596,7 @@ def _rule_effects(raws) -> list[dict[str, Any]]:
         try:
             given = json.loads(raw)
         except ValueError as error:
-            raise ValueError(f"--rule-effect is JSON, e.g. '{{\"change\": \"Standing\", \"of\": \"faction:police\", "
+            raise ValueError(f"--rule-effect is JSON, e.g. '{{\"change\": \"Relation\", \"of\": \"kin+hardtop\", "
                              f"\"by\": -3}}': {error}") from error
         if not isinstance(given, dict):
             raise ValueError("--rule-effect is one JSON object")

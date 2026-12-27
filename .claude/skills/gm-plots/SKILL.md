@@ -9,7 +9,7 @@ The character has one **main** plot, their own trouble, which carries the campai
 
 ## When the main plot has ended
 
-- **Its end gets a scene of its own:** what it has cost, who is there, what is different now. Whoever has won or lost by it hears of it (facts, `Standing`), and the actors of those who lost say what they want now.
+- **Its end gets a scene of its own:** what it has cost, who is there, what is different now. Whoever has won or lost by it hears of it (a fact they hold; a faction judges the character by it), and the actors of those who lost say what they want now.
 - **Then some quiet.** No new trouble the same evening. The player decides how long it lasts, an evening or weeks (`gm-time.sh advance 3w --through`), and the world goes on meanwhile.
 - **What the character takes up by themselves is the next main plot:** make it, without the questions. If they take up nothing, ask once the quiet is over.
 - **After a success it is bigger:** it reaches more people, or somebody stronger has taken notice. After a failure it is smaller and closer: what can still be saved.

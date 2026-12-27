@@ -137,21 +137,29 @@ def noticed(json_ops, raw: Any, where: str) -> dict[str, Any]:
 # ---------- playing it ----------
 
 def play(json_ops, rng=None) -> list[str]:
-    """Play every turn that is owed, in the order they were drawn, as decided. Returns the lines
-    for the GM: what someone noticed, and what fired. A turn that fails halfway is still owed, and
-    leaves nothing behind."""
+    """Play what the factions have decided: how they regard the character now (regard.py), then
+    every turn that is owed, in the order they were drawn. Returns the lines for the GM: what
+    someone noticed, and what fired. A turn that fails halfway is still owed, and leaves nothing
+    behind."""
     import faction_rules
+    import regard
     from consequence_manager import fired_lines
     from factions import load
     rng = rng or random.Random()
     names = {fid: row.get("name", fid) for fid, row in load(json_ops).items()}
-    queue = faction_rules.turns_owed(json_ops)
-    if not queue:
-        raise TurnError("No faction owes a turn. The faction bag draws them as game time passes.")
-    decided = json_ops.load_json(FILE) or {}
+    queue, decided = faction_rules.turns_owed(json_ops), json_ops.load_json(FILE) or {}
     turns = {fid: len(faction_rules.turns_of(json_ops, fid)) for fid in names}
-    if missing := [names[fid] for fid in names if turns[fid] and len(decided.get(fid) or []) != turns[fid]]:
+    open_yet = [fid for fid in names if turns[fid] and len(decided.get(fid) or []) != turns[fid]]
+    if not queue and not regard.handed_in(json_ops):
+        open_yet = regard.unjudged(json_ops)
+    if missing := [names[fid] for fid in open_yet]:
         raise TurnError(f"No decision yet from {', '.join(missing)}: {ask(missing)}, then run this again.")
+    judged = regard.take_effect(json_ops)
+    if not queue:
+        if not judged:
+            raise TurnError("No faction owes a turn. The faction bag draws them as game time passes.")
+        return [f"[SUCCESS] {judged[0]}", *judged[1:]]
+    decided = json_ops.load_json(FILE) or {}
     entries, fired = [], []
     for owed in queue:
         acting = list(names) if owed["kind"] == faction_rules.JOKER else [owed["kind"]]
@@ -160,7 +168,7 @@ def play(json_ops, rng=None) -> list[str]:
             faction_rules.settle(json_ops, owed["kind"])
             json_ops.save_json(FILE, {fid: left for fid, left in decided.items() if left})
         entries, fired = entries + came, fired + went_off
-    return _report(queue, entries) + [line for c in fired for line in fired_lines(c)]
+    return _report(queue, entries) + [line for c in fired for line in fired_lines(c)] + judged
 
 
 def do_now(json_ops, fid: str, decided: dict[str, Any], rng=None) -> list[str]:

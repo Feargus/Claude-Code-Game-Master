@@ -66,7 +66,7 @@ def test_a_move_resets_the_scene_to_the_party(tithonus):
     LocationManager(tithonus).set_description("The Orrery", "Brass ribs, and a slow model of the planets.")
     move_to(tithonus, "The Orrery")
     scene = _overview(tithonus)["scene"]
-    assert scene == {"location": "The Orrery", "present": []}
+    assert (scene["location"], scene["present"]) == ("The Orrery", [])
     assert set(SceneManager(tithonus).present()) == PARTY
 
 

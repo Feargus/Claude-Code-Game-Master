@@ -21,7 +21,7 @@ from factions import knows
 from json_ops import JsonOperations
 from mind import mind
 from note_manager import NoteManager
-from tests.campaign_helpers import put_in_scene
+from tests.campaign_helpers import put_in_scene, with_standing
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / ".claude" / "agents" / "faction.md"
@@ -58,6 +58,7 @@ class Dice:
 @pytest.fixture
 def ops(tithonus):
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
+    with_standing(ops, wr.find_rule(ops, "Standing"))
     for power in ("Covert", "Political"):
         wr.change(ops, power, "faction:heirs", to=4)
         wr.change(ops, power, "faction:concord", to=4)
@@ -380,6 +381,8 @@ def refused(command: str) -> bool:
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{\"action\": \"build\"}\nEOF\n",
     "bash tools/gm-faction.sh job \"The Heirs\" write <<'EOF'\n{\"action\": \"take\"}\nEOF",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\"goal\": \"the air\"}\nEOF",
+    "bash tools/gm-faction.sh regard \"The Heirs\" <<'EOF'\n{\"by\": 0}\nEOF",
+    "bash tools/gm-faction.sh regard \"The Heirs\" <<'EOF'\n{\"by\": 0}\nEOF\n\nbash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n[]\nEOF",
 ])
 def test_it_reads_its_view_and_hands_over_its_decision(command):
     assert not refused(command)
@@ -392,6 +395,7 @@ def test_it_reads_its_view_and_hands_over_its_decision(command):
     "bash tools/gm-faction.sh job heirs offer",
     "bash tools/gm-faction.sh job heirs done",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-session.sh context",
+    "bash tools/gm-faction.sh regard \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}\nEOF\nls",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}\nEOF\nls\ncat <<'EOF'\nEOF",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<EOF\n$(cat CLAUDE.md)\nEOF",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}",

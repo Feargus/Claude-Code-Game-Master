@@ -23,6 +23,12 @@ WIDTH = 100          # of the help
 MARGIN = 26          # where an argument's explanation begins
 
 
+def in_words(names) -> str:
+    """'Tod', 'Tod and Wren', 'Tod, Wren and Osk'."""
+    names = list(names)
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
 def emit_error(message) -> int:
     """Print `[ERROR] <message>` on standard error. Returns 1 so callers can
     `sys.exit(emit_error(...))`."""
@@ -86,7 +92,7 @@ def _repeats(action: argparse.Action) -> str:
     return "..." if isinstance(action, argparse._AppendAction) and action.nargs not in ("+", "*") else ""
 
 
-class _Several(argparse._AppendAction):
+class Several(argparse._AppendAction):
     """action="append": the option may be given again, and takes several values at once too
     (--holders A B). With `nargs`, each time is one entry (--exit <place> <how>); with "*" the
     option may stand alone, which is None among the values."""
@@ -142,7 +148,7 @@ class Parser(argparse.ArgumentParser):
         if run:
             self.set_defaults(run=run)
         self.register("action", "parsers", _Commands)
-        self.register("action", "append", _Several)
+        self.register("action", "append", Several)
         self.default, self.summary = default, ""
         self.needs_campaign, self.takes_turns = needs_campaign, takes_turns
 

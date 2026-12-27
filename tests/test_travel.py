@@ -246,7 +246,8 @@ def test_together_the_scene_goes_on_in_the_next_place(world):
     (camp / "npcs.json").write_text(json.dumps({n: {"identity": {"name": n}} for n in ("Tally", "Osk", "Ro")}))
 
     def scene():
-        return json.loads((camp / "campaign-overview.json").read_text(encoding="utf-8"))["scene"]
+        now = json.loads((camp / "campaign-overview.json").read_text(encoding="utf-8"))["scene"]
+        return {k: v for k, v in now.items() if k != "after"}                    # which facts there were before it
 
     _run("gm-scene.sh", "enter", "Tally", "Osk")
     ConsequenceManager(ws).add_consequence("The toll man wants a word", trigger_type="on_location", match=STAIR)

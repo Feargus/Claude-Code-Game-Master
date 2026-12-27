@@ -92,7 +92,7 @@ Built around the character, now that they exist. The player sees none of it unti
    ```bash
    bash tools/gm-time.sh set "<YYYY-MM-DD HH:MM>"
    ```
-2. **`Standing`,** how each faction regards the character: a rule that every world has, in its own words. Then a value for each faction that isn't indifferent, from the character's background and trouble. It is also where that faction drifts back to; if the reason is only recent, give it another point (`gm-rule.sh rate "Standing" … --toward N`).
+2. **`Standing`,** how each faction regards the character: a rule that every world has, in its own words. The number is not yours to give: each faction judges the character itself, by what it knows of them (7). So record what that is, by the character's name, wherever they aren't a stranger, from their background and trouble: what they did for it or to it, what it holds against them, what it wants back.
    ```bash
    bash tools/gm-rule.sh define <<'EOF'
    [{"name": "Standing", "block": "counter", "held_by": "faction", "known": false, "range": [-5, 5], "start": 0,
@@ -100,10 +100,12 @@ Built around the character, now that they exist. The player sees none of it unti
      "when": "The character helps, crosses, robs or embarrasses a faction, and it hears of it.",
      "rate": {"by": 1, "every": "14d", "toward": 0},
      "cases": [{"case": "<something the character could do here>", "then": "<-2 with whom, or no change, and why>"}],
-     "results": [{"from": -5, "to": -3, "text": "<enemies: how it shows>", "gm": "Bring their next move against the character into play."},
-                 {"from": 3, "to": 5, "text": "<friends: how it shows>"}]}]
+     "results": [{"from": -5, "to": -3, "text": "<an enemy, in this world: which doors are shut to them, how they are treated, what is passed on about them>"},
+                 {"from": -2, "to": -1, "text": "<not welcome: a hint of it>"},
+                 {"from": 1, "to": 2, "text": "<well liked: a hint of it>"},
+                 {"from": 3, "to": 5, "text": "<one of their own: which doors open, how they are treated, what they are told>"}]}]
    EOF
-   bash tools/gm-rule.sh set "Standing" "faction:<id>" N
+   bash tools/gm-note.sh "<what it knows of the character>" --holders faction:<id> --about player
    ```
 3. **Their places,** 4 to 8: where they sleep, work and drink, the street between, and the place where it starts (a street, a room, a deck), with 2 to 5 exits one can see from there. That place and its exits get what they are like, a sentence or two: what is there every time one comes, not the moment. The others can wait until the story goes there.
    ```bash
@@ -135,7 +137,8 @@ Built around the character, now that they exist. The player sees none of it unti
 7. **What the agents add.** They go by everything on record, so ask them once it is all there, in one message, and wait:
    - `secret-keeper`, "Give the cast what is theirs.": what everyone keeps to themselves, which you don't get to read, and what ties them to each other;
    - `newsmonger`, "Write the news.": what carries the news in this world, and the first of it;
-   - `plot-weaver`, "Weave the plots. The story begins at <place>.": what happens where all these plots cross.
+   - `plot-weaver`, "Weave the plots. The story begins at <place>.": what happens where all these plots cross;
+   - `faction`, "You decide for <Name>.", once for each that knows something of the character: how it regards them, and what its people are told.
 8. **Begin.** The character walks in, with whoever is there:
    ```bash
    bash tools/gm-session.sh begin "<place>" "<who is there>"...

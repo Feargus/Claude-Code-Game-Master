@@ -23,6 +23,7 @@ import io
 from typing import Any
 
 import body
+from cli_output import in_words
 from entity_manager import EntityManager
 
 ADD_ENEMY = 'bash tools/gm-combat.sh add-enemy "<name>" --as "<NPC or mob>"'
@@ -56,8 +57,7 @@ class CombatManager(EntityManager):
                 f"A fight is running ({', '.join(running)}). Add to it with add-enemy, or end "
                 f"it first: gm-combat.sh end (it pays XP for those taken out).")
         import facts
-        newest = max((facts.number(f) for f in facts.load(self.json_ops)), default=0)
-        data = {'active': True, 'combatants': [], 'after': newest}     # the facts there were before it
+        data = {'active': True, 'combatants': [], 'after': facts.newest(self.json_ops)}     # the facts there were before it
         self._save(data)
         return data
 
@@ -332,8 +332,8 @@ class CombatManager(EntityManager):
         return lines + self._companion_lines() if lines else []
 
     def after_fight_lines(self, sides: dict) -> list[str]:
-        """For each faction whose people were in the fight: who, who is down, and the
-        two things a fight can change, its Standing and its presence here."""
+        """For each faction whose people were in the fight: who got away, whether it learns of
+        it (it regards the character accordingly: regard.py), and its presence here."""
         import sites
         names = self._faction_names()
         overview = self.json_ops.load_json("campaign-overview.json") or {}
@@ -343,12 +343,10 @@ class CombatManager(EntityManager):
         lines = []
         for fid, side in sides.items():
             away = [n for n in side['in'] if n not in side['down']]   # the end line names the down
-            escaped = (f"{', '.join(away[:-1])} and {away[-1]}" if len(away) > 1 else
-                       away[0]) + " got away. " if away else ""
-            lines.append(f"[CHECK] {escaped}If {names.get(fid, fid)} learns of this fight, its "
-                         f"Standing will change: bash tools/gm-rule.sh change \"Standing\" "
-                         f"\"faction:{fid}\" -N (word not there yet: a consequence with "
-                         f"--rule-effect)")
+            escaped = f"{in_words(away)} got away. " if away else ""
+            lines.append(f"[CHECK] {escaped}Does {names.get(fid, fid)} learn of this fight, and what? Once it is on "
+                         f"record: bash tools/gm-note.sh tell <id>... faction:{fid}, or, as long as somebody could still "
+                         f"stop it, a consequence with --tell")
             if here in places:
                 now = (places[here].get("presence") or {}).get(fid)
                 lines.append(f"  Its hold on {here} may change too (presence "

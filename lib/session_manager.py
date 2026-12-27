@@ -6,6 +6,7 @@ campaign's story begins (begin.py).
 
 from datetime import UTC, datetime
 
+import facts as fact_file
 from entity_manager import EntityManager
 
 
@@ -72,7 +73,8 @@ class SessionManager(EntityManager):
             left = campaign.get("scene") or {}
             here = str(left.get("location", "")).lower() == before.lower()    # else a stale list
             campaign["scene"] = {"location": key,
-                                 "present": list(left.get("present") or []) if together and here else []}
+                                 "present": list(left.get("present") or []) if together and here else [],
+                                 "after": fact_file.newest(self.json_ops)}
         self.json_ops.save_json(self.campaign_file, campaign)
 
     def pause(self, note: str) -> None:

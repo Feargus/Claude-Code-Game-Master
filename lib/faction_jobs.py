@@ -19,14 +19,15 @@ knows. The offer is a fact of the faction's, so that whoever of its people bring
 and what the character isn't told is another, sealed (facts.shown). Then one of:
 
     job <id> done       the character did it: it counts as the faction's success (its
-                        plan clock moves one segment), and Standing with it +1
+                        plan clock moves one segment)
     job <id> failed     the character failed, or the deadline passed (the clock's
-                        consequence says so): Standing −1, and the faction does it itself
+                        consequence says so): the faction does it itself
     job <id> refused    the character said no: the faction does it itself, at once
 
 What it does itself is what it had decided for that case, rolled and recorded like a turn
-(faction_decisions.py). `job <id> wanted`: the character asks a faction for work, and it owes an
-offer now.
+(faction_decisions.py). How it ended the faction knows, and it regards the character
+accordingly (regard.py). `job <id> wanted`: the character asks a faction for work, and it owes
+an offer now.
 
 An **ask** is a person's: the bag holds 4 `people` tokens and 2 blanks more, a
 faction's share. Drawn, it is owed; `gm-faction.sh ask` draws one person at random from
@@ -45,9 +46,10 @@ import faction_decisions
 import faction_rules
 import faction_turns
 import factions
+import regard
 
-OUTCOMES = ("done", "failed", "refused")
-STANDING_STEP = 1
+OUTCOMES = {"done": "did what {name} had asked", "failed": "didn't do what {name} had asked",
+            "refused": "said no to what {name} asked"}
 TOLD = {"asks": "what the character is told they want done", "pays": "what they get for it",
         "by": "who brings it, and how", "due_in": "a deadline they are told: \"2d\", \"6h\", \"1w\""}
 HIDES = "hides"         # what they aren't told; may be left out
@@ -140,6 +142,7 @@ def offer(json_ops, raw_faction) -> list[str]:
                          **({"hidden": hidden} if hidden else {})}
     json_ops.save_json(factions.FILE, table)
     json_ops.save_json(faction_decisions.FILE, written)
+    regard.weigh(json_ops, fid, [known, hidden])                # its own words: nothing to judge the character by
     faction_rules.settle(json_ops, kind)
     lines = [f"[SUCCESS] {name} has a job for {_player(json_ops)}. It comes: {job['by']}",
              f"  They are told: {job['asks']}", f"  It pays: {job['pays']}",
@@ -153,15 +156,15 @@ def offer(json_ops, raw_faction) -> list[str]:
     return [*lines, f"  How it ends: bash tools/gm-faction.sh job {fid} done|failed|refused"]
 
 
-def _faction_fact(json_ops, fid: str, text: str, sealed: bool = False) -> str:
-    """Something the faction, and so each of its people, knows. Its id, '' without a text."""
+def _faction_fact(json_ops, fid: str, text: str, sealed: bool = False, also=()) -> str:
+    """Something the faction, and so each of its people, knows, and `also`. Its id, '' without a text."""
     import io
 
     from note_manager import NoteManager
     if not text:
         return ""
     with contextlib.redirect_stdout(io.StringIO()):
-        return NoteManager(_base(json_ops)).add_fact(text, check=False, holders=[f"faction:{fid}"], nowhere=True, sealed=sealed)
+        return NoteManager(_base(json_ops)).add_fact(text, check=False, holders=[f"faction:{fid}", *also], nowhere=True, sealed=sealed)
 
 
 def wanted(json_ops, raw_faction) -> list[str]:
@@ -206,17 +209,15 @@ def outcome(json_ops, raw_faction, result: str, rng=None) -> list[str]:
     json_ops.save_json(factions.FILE, table)
     with contextlib.redirect_stdout(sys.stderr):
         ThreatClockManager(_base(json_ops)).remove_clock(_clock_name(fid))
-    name = _name(json_ops, fid)
+    name, player = _name(json_ops, fid), _player(json_ops)
+    ended = _faction_fact(json_ops, fid, f"{player} {OUTCOMES[result].format(name=name)}: {job['asks']}", also=["player"])
+    knows = f"  {name} knows it ({ended}), and judges {player} by it."
     if result == "done":
-        lines = [f"[SUCCESS] {_player(json_ops)} did {name}'s job: {_describe(job['action'])}"]
-        lines += _plan_step(json_ops, fid, job["action"])
-        lines += _standing(json_ops, fid, +STANDING_STEP, f"did {name}'s job")
-        return [*lines, "  Record what they did as facts (gm-note.sh beat): the truth for those who saw it, "
-                        "versions for the others."]
-    lines = [f"[SUCCESS] {name}'s job was {'refused' if result == 'refused' else 'not done'}: {name} does it itself."]
-    if result == "failed":
-        lines += _standing(json_ops, fid, -STANDING_STEP, f"failed {name}'s job")
-    return lines + faction_decisions.do_now(json_ops, fid, job, rng)
+        return [f"[SUCCESS] {player} did {name}'s job: {_describe(job['action'])}",
+                *_plan_step(json_ops, fid, job["action"]), knows,
+                "  Record how they did it as facts (gm-note.sh beat): the truth for those who saw it, versions for the others."]
+    return [f"[SUCCESS] {name}'s job was {'refused' if result == 'refused' else 'not done'}: {name} does it itself.", knows,
+            *faction_decisions.do_now(json_ops, fid, job, rng)]
 
 
 def _plan_step(json_ops, fid: str, action: dict[str, Any]) -> list[str]:
@@ -231,16 +232,6 @@ def _plan_step(json_ops, fid: str, action: dict[str, Any]) -> list[str]:
     return [f"  Its plan {plot} is one step closer: clock {clock} at {after.get('current')}/{after.get('max')}",
             *(line for c in after.get("fired") or [] for line in fired_lines(c)),
             *(f"  {line}" for line in faction_decisions.succeeded(plot, after))]
-
-
-def _standing(json_ops, fid: str, by: int, why: str) -> list[str]:
-    import world_rules
-    try:
-        report = world_rules.change(json_ops, world_rules.STANDING, f"faction:{fid}", by=by,
-                                    cause=why)
-    except world_rules.RulesError:
-        return ["  (this world has no Standing rule: nothing to change)"]
-    return [f"  Standing of {_name(json_ops, fid)}: {report.get('before')} → {report.get('after')}"]
 
 
 # ---------- asks ----------
@@ -276,8 +267,7 @@ def ask(json_ops, rng=None, again: bool = False) -> list[str]:
         if not people:
             raise JobError("Nobody has an attitude toward the character yet, so nobody can ask "
                            "(gm-npc.sh attitude \"<npc>\" \"<adjectives>\").")
-        newest = max((fact_file.number(f) for f in fact_file.load(json_ops)), default=0)
-        token = {**token, "who": (rng or random).choice(people), "after": newest, **({"again": True} if again else {})}
+        token = {**token, "who": (rng or random).choice(people), "after": fact_file.newest(json_ops), **({"again": True} if again else {})}
         rule_bag.set_owed(json_ops, faction_rules.BAG, "world", [*queue[:i], token, *queue[i + 1:]],
                           f"{token['who']} wants something of the character")
     who, player = token["who"], _player(json_ops)

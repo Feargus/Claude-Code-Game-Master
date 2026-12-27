@@ -96,5 +96,5 @@ def test_an_option_that_may_be_repeated_takes_several_values():
     for tool in TOOLS:
         for parser in every_command(tool):
             for action in parser._shown():
-                if type(action).__name__ in ("_AppendAction", "_Several") and not isinstance(action.nargs, int):
+                if type(action).__name__ in ("_AppendAction", "Several") and not isinstance(action.nargs, int):
                     assert action.nargs in ("+", "*"), f"{parser.prog} {action.option_strings}"

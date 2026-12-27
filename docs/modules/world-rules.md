@@ -109,7 +109,9 @@ through `world_rules.change`.
 
 **`Standing`** (`world_rules.STANDING`): how each faction regards the character. Every
 campaign defines it, and scripts read it by this name, so a rule of that name must be a
-counter held by factions. A faction's own point is a holder's rate `toward`
+counter held by factions. Its number is each faction's own to give
+([how it judges](living-world.md#factions-act-by-themselves)), so the brief shows only what
+it is and where it stands, and no new fact is held against its cases. A faction's own point is a holder's rate `toward`
 (`gm-rule.sh rate --toward`). While a campaign is made, `gm-rule.sh set` puts that point
 where it puts the value, and so it does for a pair's Relation (`faction_rules.rests_there`):
 how they stand at the start is how it has long been.

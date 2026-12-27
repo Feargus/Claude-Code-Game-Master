@@ -73,6 +73,7 @@ class Trip:
         scene = self.session._scene() or {}
         here = str(scene.get("location", "")).lower() == self.start.lower()
         self.company = list(scene.get("present") or []) if here and not together else []
+        self.after = scene.get("after") if here else None
 
     def _way(self) -> list[ways.Leg]:
         """The legs of the trip; none within a site, for a cut, or from a place that is gone."""
@@ -157,9 +158,9 @@ class Trip:
 
     def _company(self) -> str:
         """" with Tally and Old Iron": who came along (--together), beside the party."""
-        from scene_manager import _names
+        from cli_output import in_words
         present = (self.session._scene() or {}).get("present") if self.together else []
-        return f" with {_names(present)}" if present else ""
+        return f" with {in_words(present)}" if present else ""
 
     def _arrived(self) -> None:
         self._print(f"[SUCCESS] Moved to {self.goal}{self._company()}{self._time()}", self.legs)
@@ -215,7 +216,8 @@ class Trip:
             print_fired([c for m in self.clock.moments for c in m["fired"]])
         if self.session.location().lower() != self.start.lower():
             import aims
-            for line in aims.parting(self.ops, self.company):
+            import regard
+            for line in [*aims.parting(self.ops, self.company), *regard.may_have_seen(self.ops, self.start, self.after)]:
                 print(line)
 
     def _passed_line(self, place: str) -> str:

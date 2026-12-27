@@ -82,8 +82,9 @@ def do_line(json_ops, when: str = "The plots have moved") -> list[str]:
 # ---------- what the agent reads ----------
 
 def _mine(json_ops) -> list[dict[str, Any]]:
-    """The crossings that still wait."""
-    return [c for c in (json_ops.load_json("consequences.json") or {}).get("active", []) if c.get("sealed") and not c.get("fired")]
+    """The crossings that still wait; what is sealed and has an owner is a faction's deed (regard.py)."""
+    return [c for c in (json_ops.load_json("consequences.json") or {}).get("active", [])
+            if c.get("sealed") and not c.get("fired") and not c.get("owner")]
 
 
 class Threads(Cast):
@@ -241,7 +242,7 @@ def weave(json_ops, spec: Any) -> tuple[int, int]:
     if problems:
         raise WeaveError(" ".join(problems) + " Nothing was changed.")
     with json_ops.all_or_nothing():
-        _let_go(json_ops, drop)
+        let_go(json_ops, drop)
         for i, crossing in enumerate(checked, 1):
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
@@ -255,7 +256,6 @@ def weave(json_ops, spec: Any) -> tuple[int, int]:
 
 def _crossing(json_ops, raw: Any) -> dict[str, Any]:
     """One crossing as the consequence it becomes (add_consequence), or WeaveError."""
-    from faction_decisions import noticed
     from plot_manager import resolve_plots
     from world_ids import WorldIds
     if not isinstance(raw, dict) or set(raw) - set(FIELDS):
@@ -264,29 +264,37 @@ def _crossing(json_ops, raw: Any) -> dict[str, Any]:
     keys, errors = resolve_plots(json_ops, raw.get("between") or [])
     if len(keys) != 2 or any((plots[key].get("status") or "open") != "open" for key in keys):
         raise WeaveError(" ".join(errors) or "\"between\" names two plots that are open.")
-    text = {k: " ".join(str(raw.get(k) or "").split()) for k in ("shows", "happens")}
-    if not all(text.values()):
-        raise WeaveError("\"shows\" says what there is to see, hear or hold, \"happens\" what is behind it.")
     given = raw.get("holders") or []
     known, errors = WorldIds(json_ops).resolve_all([given] if isinstance(given, str) else given, holders=True)
     if errors or not known or not all(cid.startswith(("npc:", "faction:")) for cid in known):
         raise WeaveError("\"holders\" lists the people and factions who know what is behind it. " + " ".join(errors))
+    return {**waits(json_ops, raw, {"holders": known, "sealed": True}), "plots": keys}
+
+
+def waits(json_ops, raw: dict[str, Any], behind_it: dict[str, Any]) -> dict[str, Any]:
+    """Something sealed that waits to be come upon, as the consequence it becomes (add_consequence): `raw` has
+    what sets it off, what there is to see of it, what is behind it, and what others have noticed.
+    `behind_it`: who knows what is behind it, as a fact's fields. Raises ValueError."""
+    from consequence_triggers import checked as checked_trigger
+    from faction_decisions import noticed
+    text = {k: " ".join(str(raw.get(k) or "").split()) for k in ("shows", "happens")}
+    if not all(text.values()):
+        raise WeaveError("\"shows\" says what there is to see, hear or hold, \"happens\" what is behind it.")
     triggers = raw.get("triggers")
     if not isinstance(triggers, list) or not triggers or not all(isinstance(t, dict) and t.get("type") and t.get("match") for t in triggers):
         raise WeaveError("\"triggers\" is a list: [{\"type\": \"on_location\", \"match\": \"<place>\"}].")
     seen = raw.get("noticed") or []
     seen = [noticed(json_ops, item, "\"noticed\"") for item in (seen if isinstance(seen, list) else [seen])]
     there = all(t["type"] in THERE for t in triggers)            # else it happens off-screen, and the street sees it
-    behind_it = {"truth": "partial", "version_of": "#1"}
-    facts = [{"fact": text["happens"], "holders": known, "sealed": True},
-             {"fact": text["shows"], **behind_it, **({} if there else {"holders": ["street"]})},
+    facts = [{"fact": text["happens"], **behind_it},
+             {"fact": text["shows"], "truth": "partial", "version_of": "#1", **({} if there else {"holders": ["street"]})},
              *({**item, **({"version_of": "#1"} if item.get("truth") else {})} for item in seen)]
-    return {"description": text["shows"], "triggers": [{"type": t["type"], "match": t["match"]} for t in triggers],
-            "effects": [{"type": "facts", "facts": facts}], "plots": keys, "offscreen": not there, "sealed": True}
+    return {"description": text["shows"], "triggers": [checked_trigger(json_ops, {"type": t["type"], "match": t["match"]}) for t in triggers],
+            "effects": [{"type": "facts", "facts": facts}], "offscreen": not there, "sealed": True}
 
 
-def _let_go(json_ops, ids: list[str]) -> None:
-    """Crossings that no longer fit are over without having happened."""
+def let_go(json_ops, ids: list[str]) -> None:
+    """What was sealed and no longer fits is over without having happened."""
     store = json_ops.load_json("consequences.json") or {}
     gone = [dict(c, resolved=json_ops.get_timestamp()) for c in store.get("active", []) if c["id"] in ids]
     if gone:

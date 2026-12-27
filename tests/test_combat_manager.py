@@ -137,7 +137,7 @@ def test_each_command_says_what_it_did(tithonus):
 def test_a_kind_of_enemy_belongs_to_a_faction_and_the_fight_says_whose(tithonus):
     """A mob can be a faction's people (`gm-mob.sh --faction`); an NPC's open
     memberships count the same. Each fight line names who it fights for, and the
-    end asks, per faction, about its Standing and its presence here."""
+    end asks, per faction, what it learns of the fight, and about its presence here."""
     import subprocess
     import sys
     from pathlib import Path
@@ -170,13 +170,13 @@ def test_a_kind_of_enemy_belongs_to_a_faction_and_the_fight_says_whose(tithonus)
                             "heirs": {"in": ["a hired blade"], "down": []}}
     lines = m.after_fight_lines(out["sides"])
     assert lines[:2] == [
-        '[CHECK] tower guard 2 got away. If The Tenured learns of this fight, its Standing will '
-        'change: bash tools/gm-rule.sh change "Standing" "faction:tenured" -N (word not there '
-        'yet: a consequence with --rule-effect)',
+        '[CHECK] tower guard 2 got away. Does The Tenured learn of this fight, and what? Once it is on '
+        'record: bash tools/gm-note.sh tell <id>... faction:tenured, or, as long as somebody could still '
+        'stop it, a consequence with --tell',
         '  Its hold on The Helix Wards may change too (presence now 1): bash tools/'
         'gm-location.sh presence "The Helix Wards" tenured=N']
-    assert lines[2].startswith("[CHECK] a hired blade got away. If The Heirs learns")
+    assert lines[2].startswith("[CHECK] a hired blade got away. Does The Heirs learn")
     all_down = m.after_fight_lines({"tenured": {"in": ["tower guard 1"], "down": ["tower guard 1"]}})
-    assert all_down[0].startswith("[CHECK] If The Tenured learns of this fight")
+    assert all_down[0].startswith("[CHECK] Does The Tenured learn of this fight")
     two = m.after_fight_lines({"tenured": {"in": ["a", "b", "c"], "down": []}})
-    assert two[0].startswith("[CHECK] a, b and c got away. If")
+    assert two[0].startswith("[CHECK] a, b and c got away. Does")

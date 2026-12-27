@@ -146,6 +146,7 @@ class _Check:
 
     def __init__(self, campaign_dir, embedder, fact_ids=()):
         from embedding_store import EmbeddingStore, case_texts, event_texts, trigger_texts
+        from world_rules import STANDING
         self.folder = Path(campaign_dir)
         self.store = _load(self.folder / "consequences.json") or {}
         self.clocks = _load(self.folder / "threat-clocks.json") or {}
@@ -153,7 +154,8 @@ class _Check:
         self.facts = {f["id"]: f for f in _load(self.folder / "facts.json") or [] if isinstance(f, dict) and f.get("id")}
         self.waiting = {c["id"]: c for c in self.store.get("active", []) if isinstance(c, dict) and c.get("id")}
         self.trigger_texts = trigger_texts(self.store)
-        self.events, self.cases = list(event_texts(self.store)), list(case_texts(self.ruleset, written_only=True))
+        self.events = list(event_texts(self.store))
+        self.cases = [k for k in case_texts(self.ruleset, written_only=True) if not k.startswith(f"case:{STANDING}:")]    # the factions judge it
         new = [f"fact:{fid}" for fid in fact_ids]
         self.vectors = EmbeddingStore(self.folder).embed(
             embedder, [*new, *self.trigger_texts, *self.events, *self.cases] if new else self.events)
@@ -209,11 +211,9 @@ class _Check:
     def judged(self, fact, v) -> None:
         """The case written for a world rule that a new fact reads most like, from
         CASE_NOTE: how the rule is judged there, with the command to change it if this
-        fact does. Standing is how the factions regard the character, so what they have no
-        part in and don't know of (a faction's turn) is no case of it."""
+        fact does."""
         import world_rules
-        fid, theirs = fact["id"], {"player", "public"} & {*(fact.get("about") or []), *(fact.get("holders") or [])}
-        ranked = self._closest(v, [k for k in self.cases if theirs or not k.startswith(f"case:{world_rules.STANDING}:")])
+        fid, ranked = fact["id"], self._closest(v, self.cases)
         if not ranked or ranked[0][0] < LOG_FLOOR:
             return
         score, case = ranked[0]

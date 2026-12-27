@@ -243,8 +243,8 @@ The character's and the world's values move from the start; a faction's, a perso
 or a place's from its first value (`gm-rule.sh set` at creation if it should move from
 the start). One holder can get its own rate: `gm-rule.sh rate "<rule>" [holder] --by N
 [--every 90d]`, or the effect `rate_of`: `{"rate_of": "Sea level", "by": 1}` (a warm
-year speeds the sea up). And its own point: `--toward N` (a faction's standing rests
-at +2, another's at −1), or `--shift N` to move the one it has; the effect takes
+year speeds the sea up). And its own point: `--toward N` (one gang's Patience rests
+at 4, another's at 1), or `--shift N` to move the one it has; the effect takes
 `"toward": N` or `"shift": N` the same way (a debt repaid: the point rests one higher
 from now on). A change of the value itself (`gm-rule.sh change`) is at once, and the
 rate then carries it back toward the point.
@@ -607,7 +607,7 @@ The effects, a fixed list:
 | `{"change": "<rule>", "by": N}` or `"set": N` (a plane: `"axis": "<axis>"` too) | Bleed 6 sets Panic: `{"change": "Panic", "set": 6}` |
 | the same with `"of": "<holder>"` | a gang's Patience at 0 raises the character's Heat: `{"change": "Heat", "by": 2, "of": "player"}` |
 | `{"rate_of": "<rule>", "by": N}` (`of` too) | a warm year: `{"rate_of": "Sea level", "by": 1}` |
-| `{"rate_of": "<rule>", "toward": N}` or `"shift": N` (`by` too; `of` too) | a betrayal remembered: `{"rate_of": "Standing", "shift": -1, "of": "faction:kin"}` |
+| `{"rate_of": "<rule>", "toward": N}` or `"shift": N` (`by` too; `of` too) | a betrayal remembered: `{"rate_of": "Relation", "shift": -1, "of": "kin+hardtop"}` |
 | `{"state": "<rule>", "to": "<state>"}` (`of` too; an allowed move only) | Need at 5: `{"state": "Addiction", "to": "hooked"}` |
 | `{"tokens": "<bag>", "add": {"<kind>": N}}` or `"remove"` (`of` too) | a failed roll on the job: `{"tokens": "The Job", "add": {"trouble": 1}}` |
 | `{"clock": "<name>", "start": N, "text": "...", "due_in": "3d"}` (`"on": "event"`, `"consequence": "..."` too) | Patience at 0 starts their retaliation |
@@ -661,10 +661,10 @@ The other way round, a consequence can change a rule when it fires, with the sam
 effects a result has (`change`, `rate_of`, `state`, `tokens`), each with `of`:
 
 ```bash
-bash tools/gm-consequence.sh add "The precinct learns who shot Officer Hale" "the witness talks" \
-  --trigger-type on_learn --match "faction:police learns f31" \
-  --rule-effect '{"change": "Standing", "of": "faction:police", "by": -4}' \
-  --rule-effect '{"rate_of": "Standing", "of": "faction:police", "shift": -1}'
+bash tools/gm-consequence.sh add "The Kin learn who sold their route" "the driver talks" \
+  --trigger-type on_learn --match "faction:kin learns f31" \
+  --rule-effect '{"change": "Relation", "of": "kin+hardtop", "by": -4}' \
+  --rule-effect '{"rate_of": "Relation", "of": "kin+hardtop", "shift": -1}'
 ```
 
 ### The repo's faction rules: power, Relation and the faction bag
@@ -710,11 +710,13 @@ byproducts of plots and deals: a consequence's `--rule-effect '{"rate_of": "Rela
 
 `Standing` is how each faction regards the character, and the scripts read it by this
 name: a counter held by factions (another shape is refused). It is the heat, too: the
-police's standing is how hot the character is. You define it in the world's own words, with
-the factions' first values, once the character exists: `/new-game` → E 2 has its form. It is
-usually hidden, since the player reads it from how they are treated, and it drifts back to
-each faction's own point (laying low): above 0 for old friends, below for those who hate
-what the character is.
+police's standing is how hot the character is. You define it in the world's own words, once
+the character exists (`/new-game` → E 2 has its form); from then on each faction judges the
+character itself, by what it knows of them, and you never change the number (`gm-factions` →
+How a faction regards the character). Its cases are examples of how such things are weighed
+in this world: the factions' agents read them. It is usually hidden, since the player reads
+it from how they are treated, and it drifts back to each faction's own point (laying low):
+above 0 for old friends, below for those who hate what the character is.
 
 ## 4. Writing them down
 

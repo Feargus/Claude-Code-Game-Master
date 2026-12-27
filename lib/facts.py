@@ -73,6 +73,11 @@ def number(fact: dict[str, Any]) -> int:
     return int(digits) if digits.isdigit() else 0
 
 
+def newest(json_ops) -> int:
+    """The number of the newest fact, 0 without any: what is recorded from now on has a higher one."""
+    return max((number(f) for f in load(json_ops)), default=0)
+
+
 def newest_first(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(facts, key=number, reverse=True)
 
