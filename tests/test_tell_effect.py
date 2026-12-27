@@ -103,9 +103,9 @@ def test_cli_tells_flags(tithonus):
     run = lambda *a: subprocess.run(  # noqa: E731
         [sys.executable, str(root / "lib" / "consequence_manager.py"), *a],
         capture_output=True, text=True, cwd=str(Path(tithonus).parent))
-    r = run("add", "x", "y", "--tells", fid)
+    r = run("add", "x", "y", "--tell", fid)
     assert r.returncode != 0 and "go together" in (r.stdout + r.stderr)
-    r = run("add", "The witness talks", "y", "--tells", fid, "--to", "Pell Mardi", "--to", "public")
+    r = run("add", "The witness talks", "y", "--tell", fid, "--to", "Pell Mardi", "--to", "public")
     assert r.returncode == 0, r.stderr
     from lib.consequence_manager import describe_effects
     stored = json.loads((Path(tithonus) / "campaigns" / "tithonus"
@@ -114,12 +114,12 @@ def test_cli_tells_flags(tithonus):
 
 
 def test_several_tells_each_go_to_every_holder(tithonus):
-    """--tells given twice: each fact goes to all the --to holders, none is dropped."""
+    """--tell given twice: each fact goes to all the --to holders, none is dropped."""
     first, second = _secret(tithonus), _secret(tithonus, "Noor hid the priest's ledger")
     root = Path(__file__).resolve().parent.parent
     r = subprocess.run([sys.executable, str(root / "lib" / "consequence_manager.py"), "add",
-                        "The witness talks", "y", "--tells", first, "--to", "Pell Mardi",
-                        "--tells", second, "--to", "street"],
+                        "The witness talks", "y", "--tell", first, "--to", "Pell Mardi",
+                        "--tell", second, "--to", "street"],
                        capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     assert r.returncode == 0, r.stderr
     stored = json.loads((Path(tithonus) / "campaigns" / CAMPAIGN

@@ -36,7 +36,7 @@ def given(**ties) -> dict:
          "noticed": [{"fact": CRUMBS, "holders": "street", "truth": "partial"}]},
         {"who": YUSRA, "fact": LOAN, "also": [MARTA],
          "noticed": [{"fact": "Yusra Lind counts her takings twice.", "holders": f"npc:{MARTA}"}]}],
-        "ties": [{"between": [DOV, YUSRA], "fact": CARDS, "known": ["street"],
+        "ties": [{"between": [DOV, YUSRA], "fact": CARDS, "also": ["street"],
                   "regards": {DOV: "fond, competitive", YUSRA: "amused"}, **ties}]}
 
 
@@ -127,11 +127,11 @@ def test_what_they_keep_to_themselves_is_sealed_and_from_before_the_story(ops):
     assert recorded(ops, LOAN)["holders"] == [f"npc:{YUSRA}", f"npc:{MARTA}"]
 
 
-@pytest.mark.parametrize("known, sealed", [(["street"], False), ([], True)])
-def test_a_tie_is_sealed_if_only_the_two_know_of_it(ops, known, sealed):
-    cast.give(ops, given(fact=KISS, known=known))
+@pytest.mark.parametrize("also, sealed", [(["street"], False), ([], True)])
+def test_a_tie_is_sealed_if_only_the_two_know_of_it(ops, also, sealed):
+    cast.give(ops, given(fact=KISS, also=also))
     tie = recorded(ops, KISS)
-    assert tie["holders"] == [f"npc:{DOV}", f"npc:{YUSRA}", *known] and tie.get("sealed", False) == sealed
+    assert tie["holders"] == [f"npc:{DOV}", f"npc:{YUSRA}", *also] and tie.get("sealed", False) == sealed
 
 
 def test_how_they_regard_each_other_is_an_attitude(ops):
@@ -191,14 +191,14 @@ def test_their_actors_know_it(ops):
 
 
 def test_two_who_share_a_secret_know_that_it_is_one(ops):
-    cast.give(ops, given(fact=KISS, known=[]))
+    cast.give(ops, given(fact=KISS, also=[]))
     assert f"- {KISS} (hardly anyone knows this)" in mind(ops, DOV)
     assert KISS not in mind(ops, MARTA)
 
 
 def test_the_gm_doesnt(ops, tithonus):
     from tests.campaign_helpers import put_in_scene
-    cast.give(ops, given(fact=KISS, known=[]))
+    cast.give(ops, given(fact=KISS, also=[]))
     put_in_scene(ops.world_state_dir, DOV)
     rat = recorded(ops, RAT)["id"]
     out = {words: subprocess.run(["bash", str(ROOT / "tools" / words[0]), *words[1:]], capture_output=True, text=True).stdout

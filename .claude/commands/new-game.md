@@ -118,7 +118,7 @@ short id that never changes:
 ```bash
 bash tools/gm-faction.sh create "<name>" --id <short id> --kind "<gang, megacorp…>" \
   --description "<what it is, a sentence or two>" \
-  --impulse "<what drives it, a sentence>" --value "<what it stands for or never does>"
+  --impulses "<what drives it, a sentence>"... --values "<what it stands for or never does>"...
 ```
 One to three impulses, one or two values; a value only where the faction really cares.
 **No named people yet,** but the leaders the frame needs (a faction's boss the whole city knows by
@@ -276,7 +276,7 @@ bash tools/gm-session.sh opening <<'EOF'
             {"name": "<what you can see>", "position": "<where it is>", "path": "<how one gets there>",
              "description": "<what it is like, a sentence or two>", "aliases": ["<short name>"]},
             {"name": "<the place>#<a room in it>", "description": "<what it is like>"}],
-  "npcs": [{"name": "<Name>", "who": "<who they are>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
+  "npcs": [{"name": "<Name>", "role": "<who they are>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
             "aliases": ["<short name>"], "physique": "<…>", "style": "<…>",
             "presence": "<…>", "big_five": "<O1 C0 E2 A-1 N1>", "voice": "<…>",
             "character_knows": "<what the character knows of them; leave out for a stranger>"}],
@@ -288,7 +288,7 @@ bash tools/gm-session.sh opening <<'EOF'
   "developments": [
     {"fact": "<the premise, or a secret>", "holders": ["<who knows it>"]},
     {"fact": "<what the opponent is doing>", "holders": ["<the opponent: npc:<name> or faction:<id>>"],
-     "clock": {"name": "<short name, one to three words>", "text": "<the opponent's aim>",
+     "clock": {"name": "<short name, one to four words>", "text": "<the opponent's aim>",
                "segments": 4, "due_in": "<3d>",
                "consequence": "<what happens in the world when it fills>"}}]
 }

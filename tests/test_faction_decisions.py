@@ -378,7 +378,7 @@ def refused(command: str) -> bool:
     'bash tools/gm-faction.sh mind "The Heirs"',
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{\n  \"action\": \"build\"\n}\nEOF",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{\"action\": \"build\"}\nEOF\n",
-    "bash tools/gm-faction.sh job write \"The Heirs\" <<'EOF'\n{\"action\": \"take\"}\nEOF",
+    "bash tools/gm-faction.sh job \"The Heirs\" write <<'EOF'\n{\"action\": \"take\"}\nEOF",
     "bash tools/gm-faction.sh plan \"The Heirs\" <<'EOF'\n{\"goal\": \"the air\"}\nEOF",
 ])
 def test_it_reads_its_view_and_hands_over_its_decision(command):
@@ -389,8 +389,8 @@ def test_it_reads_its_view_and_hands_over_its_decision(command):
     'bash tools/gm-npc.sh mind "Ottilie Marchbank"',
     "bash tools/gm-faction.sh show heirs",
     "bash tools/gm-faction.sh turn",
-    "bash tools/gm-faction.sh job offer heirs",
-    "bash tools/gm-faction.sh job done heirs",
+    "bash tools/gm-faction.sh job heirs offer",
+    "bash tools/gm-faction.sh job heirs done",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}\nEOF\nbash tools/gm-session.sh context",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<'EOF'\n{}\nEOF\nls\ncat <<'EOF'\nEOF",
     "bash tools/gm-faction.sh decide \"The Heirs\" <<EOF\n$(cat CLAUDE.md)\nEOF",

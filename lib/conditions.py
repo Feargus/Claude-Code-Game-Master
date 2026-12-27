@@ -20,14 +20,14 @@ def build_parser():
     p.add_argument("condition", help="one or two words")
     p = sub.add_parser("remove", help="they don't have it any more")
     p.add_argument("condition", help="as it is on the sheet")
-    sub.add_parser("check", help="the ones they have")
+    sub.add_parser("show", help="the ones they have")
     return parser
 
 
 def main():
     from player_manager import PlayerManager
     args = build_parser().parse_args()
-    action = "list" if args.action == "check" else args.action
+    action = "list" if args.action == "show" else args.action
     if not PlayerManager().modify_condition(action, getattr(args, "condition", None)).get("success"):
         sys.exit(1)
 

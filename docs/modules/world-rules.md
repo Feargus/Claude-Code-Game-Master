@@ -96,7 +96,7 @@ bag options it uses, open to any bag: `top_up` (below N tokens, add some, and a 
 that ran out) and `"owed": true` on a result (the drawn token waits in the holder's
 `owed` queue; `rule_bag.owed`, `settle`). `gm-faction.sh turn` plays the turns in the queue, a
 joker being one of every faction
-([who decides what they do](living-world.md#factions-act-by-themselves)); `gm-faction.sh job offer` settles a faction's job
+([who decides what they do](living-world.md#factions-act-by-themselves)); `gm-faction.sh job <faction> offer` settles a faction's job
 token (`job:<id>`), `gm-faction.sh ask` a `people` token (`lib/faction_jobs.py`).
 `faction_rules.owed_lines` and `offer_lines` say what is owed, after a time step, at a move and in
 the brief.

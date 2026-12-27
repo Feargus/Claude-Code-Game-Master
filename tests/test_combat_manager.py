@@ -106,9 +106,9 @@ def test_each_command_says_what_it_did(tithonus):
     def run(*words):
         return subprocess.run(["bash", str(tool), *words], capture_output=True, text=True, env=env)
     companion = "  With the character: Inspector Maren Solt (unhurt)"
-    assert run("header").stdout == "No fight running.\n"
+    assert run("show").stdout == "No fight running.\n"
     assert run("start").stdout.startswith("[SUCCESS] A fight has begun; add each enemy: bash tools/")
-    assert run("header").stdout.startswith("A fight has begun, with no enemies yet")
+    assert run("show").stdout.startswith("A fight has begun, with no enemies yet")
     assert run("add-enemy", "rat 1", "1").stdout.splitlines() == [
         "[SUCCESS] rat 1 joins the fight (1 wound take them out)", "  rat 1: ○", companion]
     assert run("add-enemy", "rat 2", "2").stdout.splitlines()[0] == (

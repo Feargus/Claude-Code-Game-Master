@@ -121,7 +121,7 @@ bash tools/gm-faction.sh plan "<name>" <<'EOF'
 EOF
 ```
 
-- **`name`** (one to three words) and **`goal`** (a line) are what the GM reads: what the faction is after, not how.
+- **`name`** (one to four words) and **`goal`** (a line) are what the GM reads: what the faction is after, not how.
 - **`plan`** is how it means to get there, in two or three sentences, told from outside, with names. Its own people know it, and nobody else.
 - **`steps`**: 2 to 4. Each takes a faction several days.
 - **`signs`** are what others hear on the way, once that many steps are done: one if it takes 2 or 3 steps, two if it takes 4, never with the last step. Told as people would tell it, half the truth (`partial`) or a wrong idea of it (`wrong`); `holders` as above, the street if you leave it out.
@@ -137,13 +137,13 @@ Your view says so. Then the faction wants something done by someone who isn't on
 - **It is an offer:** they can say no, haggle, or do it another way than you think.
 
 ```
-bash tools/gm-faction.sh job write "<name>" <<'EOF'
+bash tools/gm-faction.sh job "<name>" write <<'EOF'
 {
   "action": "spy", "power": "Covert", "rival": "The Tallow Court", "at": "The Old Pump House",
   "asks": "Get a green ledger out of the Old Pump House and bring it to the ferry landing. It is ours; the Court only has it in keeping.",
   "pays": "Four hundred, a quarter of it now.",
   "by": "a boy with a folded note, wherever they sleep; the note isn't signed",
-  "due": "3d",
+  "due_in": "3d",
   "hides": "The ledger was never theirs. It names the councillors who take money from the Tallow Court, and they mean to sell it back to them page by page.",
   "success": {
     "happens": "Two of its own people took the green ledger out of the Old Pump House at low water.",
@@ -157,7 +157,7 @@ bash tools/gm-faction.sh job write "<name>" <<'EOF'
 EOF
 ```
 
-- **`asks`, `pays`, `by`, `due`** are what the character learns: what is to be done, as the one who brings it puts it; what they get; who brings it and how (somebody by name, somebody nobody knows, a note, a call), whether or not that shows who is behind it; and by when (`"2d"`, `"6h"`).
+- **`asks`, `pays`, `by`, `due_in`** are what the character learns: what is to be done, as the one who brings it puts it; what they get; who brings it and how (somebody by name, somebody nobody knows, a note, a call), whether or not that shows who is behind it; and by when (`"2d"`, `"6h"`).
 - **`hides`** is what they aren't told: what it is really for, or what is dangerous about it. Leave it out if nothing is kept back.
 - **`action`** and what it needs, a complex one, is the same step in the terms of a turn. **`success`** and **`failure`** are for the case that they say no or fail, and the faction has to do it itself.
 

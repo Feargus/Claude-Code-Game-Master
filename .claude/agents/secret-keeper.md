@@ -61,7 +61,7 @@ bash tools/gm-npc.sh secrets <<'EOF'
      "noticed": [{"fact": "Whenever there is a form to sign, Tomas Reik has left his glasses at home. Nobody has ever seen him wear any.", "holders": "street", "truth": "partial"}]}
   ],
   "ties": [
-    {"between": ["Tomas Reik", "Sister Agata"], "fact": "Tomas Reik lets Sister Agata ride the last tram for nothing, since she sat up with his wife the winter she died. They have never talked about it.", "known": ["street"],
+    {"between": ["Tomas Reik", "Sister Agata"], "fact": "Tomas Reik lets Sister Agata ride the last tram for nothing, since she sat up with his wife the winter she died. They have never talked about it.", "also": ["street"],
      "regards": {"Tomas Reik": "grateful, shy", "Sister Agata": "protective"}}
   ]
 }
@@ -72,7 +72,7 @@ EOF
 - **`at`**: where it can be found, exactly as the list of places has it; left out if it is nowhere in particular.
 - **`also`**: who else is in on it; left out if nobody is.
 - **`holders`** of what was noticed: `street` (talk among people), a name, or `faction:<name>`. **`truth`**: `partial`, or `wrong` where they misread it; left out where it is so.
-- **`known`**: who else knows of the tie: `street`, a name, `faction:<name>`; left out if only the two do.
+- **`also`** of a tie: who else knows of it, `street`, a name, `faction:<name>`; left out if only the two do.
 
 If the script refuses it, put right what it says and hand it all over again. The call's description is only "Give", and the JSON starts with `{` on a line of its own, as above: the player may be looking on.
 

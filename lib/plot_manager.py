@@ -35,12 +35,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 import facts as fact_file
 from entity_manager import EntityManager, npcs_present
 from game_time import STORED_FORMAT, stored_time
+from validators import SHORT, short_name
 
 PLOTS = "plots.json"
 OWNERS = ("player", "npc", "faction")              # whose goal a plot can be
 INVOLVED = ("npc", "location", "faction")          # who and what it can involve
-MAX_KEY_WORDS = 4
-MAX_KEY_CHARS = 30
 # The kinds of plot, in the order the brief and gm-plot.sh list sort them (the
 # last tie-breaker). Add a kind here, where it belongs; nowhere else lists them.
 PLOT_KINDS = {
@@ -62,15 +61,11 @@ class PlotError(ValueError):
 
 def check_key(raw) -> str:
     """A new plot's short name, tidied, or PlotError."""
-    key = " ".join(str(raw or "").split())
+    key = short_name(raw)
     if not key:
-        raise PlotError('A plot needs a short name, e.g. "Eleventh Question".')
-    if ":" in key or len(key.split()) > MAX_KEY_WORDS or len(key) > MAX_KEY_CHARS:
-        raise PlotError(
-            f"A plot's name is a short key, one to {MAX_KEY_WORDS} words and at most "
-            f"{MAX_KEY_CHARS} characters, without a colon (\"Eleventh Question\"): facts, "
-            f"clocks and consequences point at it, so it has to stay the same. What the plot "
-            f"is after goes into --goal. Got '{key}'.")
+        raise PlotError(f"A plot's name is {SHORT} (\"Eleventh Question\"): facts, clocks and consequences "
+                        f"point at it, so it has to stay the same. What the plot is after goes into --goal. "
+                        f"Got '{raw}'.")
     return key
 
 
@@ -448,7 +443,7 @@ WEAVE_HELP = """gm-plot.sh weave <<'EOF'
     {"between": ["<plot>", "<plot>"],
      "triggers": [{"type": "<what it waits for>", "match": "<which>"}],
      "shows": "<what there is to see, hear or hold>", "happens": "<what is behind it>",
-     "known_to": ["<who knows what is behind it>"],
+     "holders": ["<who knows what is behind it>"],
      "noticed": [{"fact": "<what others get of it>", "holders": "street", "truth": "partial|wrong"}]}
   ],
   "drop": ["<id of an earlier one that no longer fits>"]
@@ -498,7 +493,7 @@ def build_parser():
         p.add_argument("outcome", metavar="text", help="what came of it")
         p.add_argument("--next", metavar="plot", default="", help="the plot that replaces it (add it first)")
     p = sub.add_parser("show", help="a plot in full: its clocks, consequences and facts")
-    p.add_argument("key", metavar="plot", help="its name")
+    p.add_argument("keys", nargs="+", metavar="plot", help="which")
     sub.add_parser("threads", help="all the plots, the hidden parts too, for the one who weaves them together",
                    description="All the plots with everything on record of them, the hidden parts too. Read by the "
                                "agent plot-weaver, never by you.")
@@ -548,7 +543,8 @@ def main() -> int:
             from faction_plan import after
             print("\n".join([ACHIEVEMENT, *loose_ends(m.waiting(key)), *after(m.json_ops, key)]))
         elif args.action == "show":
-            print(m.show(args.key))
+            from cli_output import show_each
+            return show_each(args.keys, m.show)
         elif args.action == "threads":
             import weave
             print(weave.view(m.json_ops))

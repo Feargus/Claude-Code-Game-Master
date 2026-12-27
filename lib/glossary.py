@@ -26,7 +26,6 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 
 BIBLE = "world-bible.json"
-MAX_TERM_CHARS = 40
 
 
 class GlossaryError(ValueError):
@@ -64,13 +63,10 @@ def check_entries(value: Any) -> list[str]:
 
 
 def _term(raw: str) -> str:
-    term = " ".join(str(raw or "").split())
+    from validators import SHORT, short_name
+    term = short_name(raw)
     if not term:
-        raise GlossaryError("A glossary entry needs a term.")
-    if len(term) > MAX_TERM_CHARS or ":" in term:
-        raise GlossaryError(f"A term is a word or a short name, at most {MAX_TERM_CHARS} "
-                            f"characters and without a colon; what it means goes into the "
-                            f"description. Got '{term}'.")
+        raise GlossaryError(f"A term is {SHORT}; what it means goes into the description. Got '{raw}'.")
     return term
 
 
@@ -85,6 +81,14 @@ def _save(json_ops, entries: dict[str, dict[str, Any]]) -> None:
     bible = json_ops.load_json(BIBLE) or {}
     bible["glossary"] = entries
     json_ops.save_json(BIBLE, bible)
+
+
+def meaning(json_ops, raw_term: str) -> str:
+    """A term and what it means, in a line; raises GlossaryError."""
+    term = find(json_ops, raw_term)
+    if not term:
+        raise GlossaryError(_missing(json_ops, raw_term))
+    return f"{term}: {glossary(json_ops)[term].get('description', '')}"
 
 
 def add(json_ops, raw_term: str, description: str, plots=()) -> str:
@@ -129,8 +133,8 @@ def build_parser():
     parser = Parser("gm-glossary.sh", "the world's own words: its things, institutions and slang.")
     sub = parser.add_subparsers(dest="action")
     sub.add_parser("list", help="every term with its meaning")
-    p = sub.add_parser("show", help="what one term means here")
-    p.add_argument("term", help="the term")
+    p = sub.add_parser("show", help="what a term means here")
+    p.add_argument("terms", nargs="+", metavar="term", help="which")
     p = sub.add_parser("add", help="a new term")
     p.add_argument("term", help="the word or short name")
     p.add_argument("description", metavar="meaning", help="what it means here, in a line")
@@ -159,10 +163,8 @@ def main() -> int:
             if not glossary(ops):
                 print("The glossary is empty.")
         elif args.action == "show":
-            term = find(ops, args.term)
-            if not term:
-                raise GlossaryError(_missing(ops, args.term))
-            print(f"{term}: {glossary(ops)[term].get('description', '')}")
+            from cli_output import show_each
+            return show_each(args.terms, lambda raw: meaning(ops, raw))
         elif args.action == "add":
             term = add(ops, args.term, args.description, args.plots)
             print(f"[SUCCESS] Added to the glossary: {term}")

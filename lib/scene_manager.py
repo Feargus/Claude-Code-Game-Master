@@ -120,8 +120,7 @@ class SceneManager:
         ids = WorldIds(self.json_ops)
         keys, errors = [], []
         for raw in names:
-            raw = str(raw).strip()
-            cid, error = ids.resolve(raw if raw.lower().startswith("npc:") else f"npc:{raw}")
+            cid, error = ids.resolve_as(raw, ("npc",))
             if error:
                 errors.append(error)
             elif cid[4:] not in keys:

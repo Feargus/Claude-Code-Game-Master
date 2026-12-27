@@ -11,7 +11,7 @@ happens where two of them cross, and tells nobody:
         "triggers": [{"type": "on_location", "match": "Cooper's Bend"}],
         "shows": "The notice at the landing is written on the back of a page of green ledger paper.",
         "happens": "A clerk of the Tallow Court took the last pages of the green ledger for it.",
-        "known_to": ["Tomas Reik"],
+        "holders": ["Tomas Reik"],
         "noticed": [{"fact": "The notices are on good green paper.", "holders": "street"}]}],
      "drop": ["c31"]}
     EOF
@@ -41,7 +41,7 @@ MESSAGE = "Weave the plots."
 AT_ONCE, WAITING = 2, 4         # crossings at most: new ones at once, and waiting in all
 FACTS = 12                      # how many of a plot's facts are read: the newest
 PATH = 8                        # how many of the character's places and people
-FIELDS = ("between", "triggers", "shows", "happens", "known_to", "noticed")
+FIELDS = ("between", "triggers", "shows", "happens", "holders", "noticed")
 THERE = ("on_location", "on_npc")            # the character is there when these fire
 
 
@@ -231,10 +231,10 @@ def _crossing(json_ops, raw: Any) -> dict[str, Any]:
     text = {k: " ".join(str(raw.get(k) or "").split()) for k in ("shows", "happens")}
     if not all(text.values()):
         raise WeaveError("\"shows\" says what there is to see, hear or hold, \"happens\" what is behind it.")
-    given = raw.get("known_to") or []
+    given = raw.get("holders") or []
     known, errors = WorldIds(json_ops).resolve_all([given] if isinstance(given, str) else given, holders=True)
     if errors or not known or not all(cid.startswith(("npc:", "faction:")) for cid in known):
-        raise WeaveError("\"known_to\" lists the people and factions who know what is behind it. " + " ".join(errors))
+        raise WeaveError("\"holders\" lists the people and factions who know what is behind it. " + " ".join(errors))
     triggers = raw.get("triggers")
     if not isinstance(triggers, list) or not triggers or not all(isinstance(t, dict) and t.get("type") and t.get("match") for t in triggers):
         raise WeaveError("\"triggers\" is a list: [{\"type\": \"on_location\", \"match\": \"<place>\"}].")

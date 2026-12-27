@@ -205,9 +205,11 @@ class CharacterCreator(EntityManager):
         except world_rules.RulesError as error:
             return {"success": False, "error": str(error)}
         if canon:
-            resolved = self._find_entity_name("npcs.json", canon)
-            if not resolved:
-                return {"success": False, "error": f'no NPC named "{canon}" in this campaign'}
+            from world_ids import WorldIds
+            cid, error = WorldIds(self.json_ops).resolve_as(canon, ("npc",))
+            if error:
+                return {"success": False, "error": error}
+            resolved = cid.partition(":")[2]
             npc = (self.json_ops.load_json("npcs.json") or {})[resolved]
             data = sheet_mod.merge(_answers_from(npc), data)
             data["identity"]["name"] = resolved

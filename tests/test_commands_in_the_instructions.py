@@ -1,6 +1,7 @@
-"""Every tool command written in the GM's instructions exists: the tool, the command and each
-option, as the tool itself knows them (its parser: lib/cli_output.py)."""
+"""Every tool command written in the GM's instructions exists, and every one that the tools print:
+the tool, the command and each option, as the tool itself knows them (its parser: lib/cli_output.py)."""
 
+import ast
 import re
 
 import pytest
@@ -13,6 +14,9 @@ INSTRUCTIONS = sorted(p.relative_to(ROOT) for p in (
     *CLAUDE.glob("agents/*.md")))
 CODE = re.compile(r"```(.*?)```|`([^`\n]+)`", re.S)
 CALL = re.compile(r"(gm-[a-z-]+\.sh)((?:(?!gm-[a-z-]+\.sh|<<'EOF'|\n|&&|;|#).)*)")
+
+# Outside of code: up to a bracket, a comma or the end of the sentence.
+PRINTED = re.compile(r"""tools/(gm-[a-z-]+\.sh)((?: (?:"[^"\n]*"|[^`;,()\n". ]|\.(?! ))+)*)""")
 
 
 def calls(text: str) -> list[tuple[str, str]]:
@@ -56,6 +60,30 @@ def wrong_with(tool: str, words: str) -> str:
 def test_every_command_in_the_instructions_exists(path):
     text = (ROOT / path).read_text(encoding="utf-8")
     wrong = [f"{tool}{words.rstrip()}: {why}" for tool, words in calls(text) if (why := wrong_with(tool, words))]
+    assert not wrong, "\n".join(wrong)
+
+
+def said(source: str) -> list[str]:
+    """The texts in a module that it can print: every string but the docstrings, with X for what is
+    filled in."""
+    tree = ast.parse(source)
+    skip = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
+    skip |= {id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr) for part in ast.walk(node) if part is not node}
+    texts = []
+    for node in ast.walk(tree):
+        if id(node) not in skip and isinstance(node, ast.JoinedStr):
+            texts.append("".join(part.value if isinstance(part, ast.Constant) else "X" for part in node.values))
+        elif id(node) not in skip and isinstance(node, ast.Constant) and isinstance(node.value, str):
+            texts.append(node.value)
+    return texts
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "lib").glob("*.py")), ids=lambda p: p.stem)
+def test_every_command_the_tools_print_exists(path):
+    """What a command prints ends with the next command, ready to run (docs/conventions/output.md)."""
+    wrong = [f"{tool}{words}: {why}" for text in said(path.read_text(encoding="utf-8"))
+             for tool, words in PRINTED.findall(text)
+             if (why := wrong_with(tool, words)) not in ("", "no command")]
     assert not wrong, "\n".join(wrong)
 
 

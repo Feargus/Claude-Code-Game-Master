@@ -14,8 +14,10 @@
 Item ids come with items that have ids. The stored id uses the exact
 existing key ("npc:Auntie Ro"), so there is no separate table to keep in sync.
 Input is forgiving: "npc:auntie-ro", "Auntie Ro" or an alias resolve to the same
-id, and the player's name resolves to `player`. Anything unknown is refused
-with close matches, so a typo never becomes a new, empty id.
+id, the player's name resolves to `player`, and `here` to the place the character is at.
+Anything unknown is refused with close matches, so a typo never becomes a new, empty id.
+Every command finds people, places and factions through this module, so each takes the same
+names (docs/conventions/tool-wrapper-contract.md).
 """
 
 import difflib
@@ -35,7 +37,8 @@ KINDS = ("npc", "location", "faction")
 LATER = {"item": "items with ids"}
 TABLE_FILES = {"npc": "npcs.json", "location": "locations.json", "faction": "factions.json",
                "player": "character.json"}
-RESERVED = ("player", "anyone") + RUNGS  # words ids and triggers use
+HERE = "here"
+RESERVED = ("player", "anyone", HERE) + RUNGS  # words ids and triggers use
 CLOCKS_FILE = "threat-clocks.json"
 
 
@@ -200,10 +203,18 @@ class WorldIds:
             return "", f"No {kind} '{rest}'{self._suggest(rest, kinds=(kind,))}"
         return f"{kind}:{key}", ""
 
+    def here(self) -> str:
+        """The key of the place the character is at, or ''."""
+        position = (self.json_ops.load_json("campaign-overview.json") or {}).get("player_position") or {}
+        return (position.get("current_location") or "") if isinstance(position, dict) else ""
+
     def _resolve_bare(self, text: str) -> tuple[str, str]:
         low = text.lower()
         if low in RUNGS:
             return low, ""
+        if low == HERE:
+            here = self.here()
+            return (f"location:{here}", "") if here else ("", "The character is nowhere yet, so 'here' is no place.")
         if self._is_player(text):
             return "player", ""
         hits = [f"{kind}:{key}" for kind in KINDS
@@ -288,7 +299,8 @@ class WorldIds:
         if error:
             return "", error
         if cid.partition(":")[0] not in kinds:
-            return "", f"'{text}' is {cid}, not {wanted}."
+            return "", (f"'{text}' is the player's character, not {wanted} (gm-player.sh, gm-body.sh)."
+                        if cid == "player" else f"'{text}' is {cid}, not {wanted}.")
         return cid, ""
 
     @staticmethod

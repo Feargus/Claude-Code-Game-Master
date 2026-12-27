@@ -261,7 +261,7 @@ def test_a_new_fact_names_the_consequence_it_may_trigger_and_the_log_keeps_it(
                                           holders=["player"], nowhere=True)
     printed = capsys.readouterr().out
     assert f"{fid} may trigger {cid} " in printed
-    assert f"gm-consequence.sh fire {cid} --by {fid}" in printed
+    assert f"gm-consequence.sh fire {cid} --because {fid}" in printed
     stored = cm.json_ops.load_json("consequences.json")["active"]
     assert not any(c["id"] == cid and c.get("fired") for c in stored)               # not fired
     from lib.embedder import FakeEmbedder

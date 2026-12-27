@@ -194,17 +194,18 @@ def test_a_usual_place_after_nowhere(tithonus):
     assert npc["places"]["usual"] == ["The Orrery"]
 
 
-def test_untag_location_finds_a_place_however_it_is_written(tithonus, capsys):
-    """Case, punctuation and a title aside."""
+def test_a_usual_place_is_added_and_taken_off_by_any_of_its_names(tithonus, capsys):
     from lib.npc_manager import NPCManager
-    path = _cdir(tithonus) / "npcs.json"
-    npcs = json.loads(path.read_text(encoding="utf-8"))
-    npcs["Pell Mardi"]["places"]["usual"] = ["Strand House", "strand-house"]
-    path.write_text(json.dumps(npcs))
+    from lib.world_ids import change_aliases
     nm = NPCManager(tithonus)
-    assert nm.untag_location("Pell Mardi", "Strand House")    # both spellings go
-    assert _tags(tithonus, "Pell Mardi") == []
-    assert not nm.untag_location("Pell Mardi", "The Orrery")
+    change_aliases(nm.json_ops, "location", "Strand House", ["Strand's"])
+    for name in ("Strand's", "location:Strand House", "strand house"):
+        nm.create_npc("The Voice", "lives on a chip", "neutral", nowhere=True, another=True)
+        assert nm.tag_location("The Voice", name) and _tags(tithonus, "The Voice") == ["Strand House"]
+        assert nm.tag_location("The Voice", "The Orrery", remove=[name])
+        assert _tags(tithonus, "The Voice") == ["The Orrery"]
+        assert nm.tag_location("The Voice", remove=["The Orrery"]) and _tags(tithonus, "The Voice") == []
+    assert not nm.tag_location("The Voice", remove=["The Orrery"])
     assert "has no usual place 'The Orrery'" in capsys.readouterr().err
 
 

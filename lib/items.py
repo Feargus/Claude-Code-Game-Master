@@ -33,20 +33,9 @@ class ItemError(ValueError):
 
 
 def _resolve(json_ops, who: str) -> tuple[str, str]:
-    """(kind, key) for `player`, `here` (the current place), an NPC or a place, by
-    name, alias or id."""
-    text = str(who or "").strip()
-    if text.lower() == "player":
-        return "player", ""
-    if text.lower() == "here":
-        overview = json_ops.load_json("campaign-overview.json") or {}
-        pos = overview.get("player_position") or {}
-        here = pos.get("current_location", "") if isinstance(pos, dict) else ""
-        if not here:
-            raise ItemError("The character is nowhere yet, so 'here' is no place.")
-        return "location", here
+    """(kind, key) for the character, an NPC or a place, by name, alias or id."""
     from world_ids import WorldIds
-    cid, error = WorldIds(json_ops).resolve_as(text, ("npc", "location"))
+    cid, error = WorldIds(json_ops).resolve_as(who, ("player", "npc", "location"))
     if error:
         raise ItemError(f"{error} An item goes from or to the player, an NPC or a place "
                         f"('here' for the current one).")
@@ -224,7 +213,7 @@ def _find(json_ops, name: str, holder: str | None):
         places = ", ".join(dict.fromkeys(_where(stores, kind, key, place)
                                          for kind, key, place, *_ in found))
         raise ItemError(f"More than one has an item called '{name}': {places}. Say whose: "
-                        f"--with player, an NPC or a place.")
+                        f"--of player, an NPC or a place.")
     return (stores, *found[0])
 
 
@@ -309,14 +298,14 @@ def build_parser():
     p = sub.add_parser("rename", help="the story calls it something else; its state is its note's (describe)")
     p.add_argument("item", help="its name")
     p.add_argument("new_name", help="its new name")
-    p.add_argument("--with", dest="holder", metavar="whose",
+    p.add_argument("--of", dest="holder", metavar="whose",
                    help="player, an NPC, a place or here, when more than one has an item by that name")
     p = sub.add_parser("describe", help="a new note for an item where it is: its state changed, or more is known")
     p.add_argument("item", help="its name")
     p.add_argument("note", nargs="?",
                    help='the whole note: what it does, its state, where it came from ("" takes it off)')
     p.add_argument("--where", metavar="text", help="where exactly it is now, in the place or on the person")
-    p.add_argument("--with", dest="holder", metavar="whose",
+    p.add_argument("--of", dest="holder", metavar="whose",
                    help="player, an NPC, a place or here, when more than one has an item by that name")
     return parser
 

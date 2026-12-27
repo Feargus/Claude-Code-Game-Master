@@ -123,7 +123,7 @@ M = "meridian-group"
 TAKEN = "Two of Meridian's people keep Pell Mardi in the pump house."
 OFFER = {"action": "take", "power": "Covert", "who": "Pell Mardi",
          "asks": "Bring Pell Mardi to the pump house. He owes us a week's wages.", "pays": "Three hundred.",
-         "by": "a call without a name", "due": "2d", "hides": "Pell Mardi has seen their books.",
+         "by": "a call without a name", "due_in": "2d", "hides": "Pell Mardi has seen their books.",
          "success": {"happens": TAKEN, "noticed": [{"fact": "Pell Mardi hasn't come to work.", "truth": "partial"}]},
          "failure": {"happens": "Pell Mardi got away from two of Meridian's people."}}
 
@@ -168,14 +168,14 @@ def test_the_factions_agent_writes_the_offer(job):
     [ask, offer] = fr.owed_lines(job)
     assert ask.startswith("[DO] Meridian Group has a job for the character (drawn Mon 26 Oct 04:30): ask the agent "
                           "`faction`, \"You decide for Meridian Group.\"")
-    assert offer == f"  The job of Meridian Group, when a moment fits: bash tools/gm-faction.sh job offer {M}"
+    assert offer == f"  The job of Meridian Group, when a moment fits: bash tools/gm-faction.sh job {M} offer"
     wr.change(job, "Standing", f"faction:{M}", to=2)
     assert "It has a job to give to Noor Halvorsen, the player's character. How it stands with them: +2 (-5 to +5)." \
         in mind(job, f"faction:{M}")
     assert fj.write(job, "Meridian", OFFER) == "Meridian Group"
     assert fr.owed_lines(job) == []
     assert fr.offer_lines(job) == ["[DO] When a moment fits, Meridian Group has a job for the character (it comes: a "
-                                   f"call without a name): bash tools/gm-faction.sh job offer {M} (how: gm-factions)"]
+                                   f"call without a name): bash tools/gm-faction.sh job {M} offer (how: gm-factions)"]
 
 
 def test_a_job_is_asked_for_together_with_the_turns(job):
@@ -194,7 +194,7 @@ def test_a_job_is_asked_for_together_with_the_turns(job):
 
 
 @pytest.mark.parametrize("change, says", [
-    ({"due": ""}, '"due"'), ({"due": "soon"}, '"due"'), ({"by": ""}, '"by"'), ({"asks": None}, '"asks"'),
+    ({"due_in": ""}, '"due_in"'), ({"due_in": "soon"}, '"due_in"'), ({"by": ""}, '"by"'), ({"asks": None}, '"asks"'),
     ({"action": "build"}, "complex action"), ({"failure": None}, "in both cases"), ({"who": "Nobody"}, "Nobody"),
 ])
 def test_what_an_offer_must_say(job, change, says):
@@ -253,7 +253,7 @@ def test_the_deadline_passing_says_the_job_failed(out, tithonus):
     manager.advance(3 * 24 * 60, through_all=True)
     fired = [c["consequence"] for m in manager.moments
              for c in m["fired"] + [f for clock in m["clocks"].values() for f in clock.get("fired", [])]]
-    assert any(f"gm-faction.sh job failed {M}" in c for c in fired)
+    assert any(f"gm-faction.sh job {M} failed" in c for c in fired)
 
 
 def test_an_offer_nobody_could_make_goes_after_a_day(job):
@@ -267,7 +267,7 @@ def test_an_offer_nobody_could_make_goes_after_a_day(job):
 def test_the_character_can_ask_for_work(ops):
     with_plans(ops.world_state_dir)
     _owe(ops)
-    with pytest.raises(fj.JobError, match="job wanted meridian-group"):
+    with pytest.raises(fj.JobError, match="job meridian-group wanted"):
         fj.offer(ops, "Meridian")
     assert fj.wanted(ops, "Meridian")[0].startswith("[DO] Meridian Group has a job for the character")
     fj.wanted(ops, "Meridian")
@@ -281,7 +281,7 @@ def test_the_agents_example_is_an_offer(job, tithonus):
     from lib.location_manager import LocationManager
     agent = Path(__file__).resolve().parent.parent / ".claude" / "agents" / "faction.md"
     text = agent.read_text(encoding="utf-8")
-    text = text[text.index("gm-faction.sh job write"):]
+    text = text[text.index("gm-faction.sh job \"<name>\" write"):]
     example = json.loads(text[text.index("<<'EOF'\n") + 8:text.index("\nEOF")])
     FactionManager(job).create("The Tallow Court", "A court of moneylenders.", fid="tallow")
     LocationManager(tithonus).add_location("The Old Pump House", "below the Keel", "A shut pump house.",

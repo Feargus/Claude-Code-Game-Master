@@ -8,7 +8,7 @@ gm-npc.sh cast), and hands in (`give`, gm-npc.sh secrets):
 
     {"private": [{"who": "Tod", "fact": "...", "at": "The Dry Quay", "also": ["Wren"],
                   "noticed": [{"fact": "...", "holders": "street", "truth": "partial"}]}],
-     "ties": [{"between": ["Tod", "Wren"], "fact": "...", "known": "street",
+     "ties": [{"between": ["Tod", "Wren"], "fact": "...", "also": "street",
                "regards": {"Tod": "fond, exasperated", "Wren": "protective"}}]}
 
 - What someone keeps to themselves is a fact flagged `private`: its first holder is the one
@@ -42,7 +42,7 @@ MOST = 15                               # people at once: more of them would be 
 LOT = ("harmless", "weighs")
 MESSAGE = "Give the cast what is theirs."
 FIELDS = {"private": ("who", "fact", "at", "also", "noticed"),
-          "ties": ("between", "fact", "known", "regards")}
+          "ties": ("between", "fact", "also", "regards")}
 
 
 def lot(name: str) -> str:
@@ -310,8 +310,8 @@ class _Check:
             if error or cid and cid not in both:
                 self.errors.append(f"{where}, \"regards\": {error or f'{name} is not one of the two.'}")
             regards[cid] = words
-        known = [h for h in self._holders(raw.get("known"), f"{where}, \"known\"") if h not in both]
-        return {"between": both, "fact": _text(raw["fact"]), "known": known, "regards": regards}
+        also = [h for h in self._holders(raw.get("also"), f"{where}, \"also\"") if h not in both]
+        return {"between": both, "fact": _text(raw["fact"]), "also": also, "regards": regards}
 
 
 class _Record:
@@ -338,7 +338,7 @@ class _Record:
                 version = {"truth": hint["truth"], "version_of": truth} if hint.get("truth") else {}
                 self._fact(hint["fact"], hint["holders"], nowhere=True, **version)
         for t in ties:
-            self._fact(t["fact"], [*t["between"], *t["known"]], nowhere=True, sealed=not t["known"])
+            self._fact(t["fact"], [*t["between"], *t["also"]], nowhere=True, sealed=not t["also"])
             for who, words in t["regards"].items():
                 if words:
                     other = next(cid for cid in t["between"] if cid != who)

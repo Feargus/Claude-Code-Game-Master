@@ -48,6 +48,71 @@ has its line and every word its explanation. `tests/test_commands_in_the_instruc
 checks that every command written in `CLAUDE.md`, the skills, the command files and the
 agents exists, with its options.
 
+## How a command takes its words
+
+The GM learns a few commands from its instructions and guesses the others from them. So what
+is the same is asked for in the same way by every command:
+
+- **The command, then whom or what it is about, then the rest:** `gm-npc.sh item "<npc>" add …`,
+  `gm-location.sh item "<place>" add …`, `gm-faction.sh job "<faction>" offer`.
+- **A person, a place or a faction goes by any name it has:** its own (in any case, without a
+  title), an alias, or its id; a location in a site also by its own name alone; the character by
+  `player` or their name; `here` is the place they are at. A site stands for all of its
+  locations, except where only the site can have it (a faction's presence). `lib/world_ids.py` finds
+  them for every command, and no module looks a name up by itself. Plots and clocks are found by
+  `resolve_plots` and `find_clock`.
+- **A name that isn't on record is refused,** with those that are close. It is never answered with
+  "nothing found": that would be wrong.
+- **An option that may be given again takes several values at once too:** `--holders player
+  npc:Tod` (`action="append"`; `Parser` does the rest).
+- **`list` has every record in a line, `show` one or several in full.** A tool with one thing to
+  show (a body, a scene, a fight, the time) has only `show`. A command that adds to a list takes
+  something off it with `--remove <what>...`.
+- **A short name** (a plot's, a clock's, a rule's, a term's, an item's) is one to four words, at most
+  40 characters (`short_name`, `lib/validators.py`).
+- **An option means one thing.** Those that several commands have:
+
+| Option | Means |
+|---|---|
+| `--about <who or what>...` | whom or what a fact concerns |
+| `--add <what>...` | what is added to what is there |
+| `--alias <name>...` | a shorter name |
+| `--also <holder>...` | who knows it besides |
+| `--another` | it really is another one, though the name is close |
+| `--at <place>` | where something happens or happened |
+| `--because <fact id>` | the recorded fact that is the reason |
+| `--cause <text>` | how somebody died |
+| `--concealed` | hidden, at the place or on the person |
+| `--due <time>` | the point in time when it is due |
+| `--due-in <duration>` | how long from now it is due |
+| `--faction <faction>...` | the side somebody is on |
+| `--from <npc>` | who told it |
+| `--full` | all of it, not an excerpt |
+| `--holders <holder>...` | who knows it |
+| `--like <text>` | the closest in meaning |
+| `--limit <N>` | how many at most |
+| `--location <place>...` | where somebody is usually found |
+| `--note <text>` | more about it, in a line |
+| `--nowhere` | in no place |
+| `--of <whose>` | whose it is, if not the character's or if that isn't clear |
+| `--plot <plot>...` | a plot it belongs to |
+| `--reason <text>` | why, or what happened, in words |
+| `--remove <what>...` | what is taken off the list |
+| `--secret` | nobody knows it, or only its members do |
+| `--through <name>...` | what doesn't stop it |
+| `--truth <partial\|wrong>` | a version of a fact that isn't the whole of it, or isn't so |
+| `--version-of <fact id>` | the fact that holds the truth |
+| `--when <time>` | when it happened |
+| `--where <text>` | where exactly, in words |
+| `--with <what>...` | what is used, or applies |
+
+The fields of a sheet, a stat block and a faction are options by their own names (`--drive`,
+`--attr`, `--impulses`). In the JSON that the GM and the agents write, the same things have the
+same names: `holders` and `also`, `at`, `about`, `truth`, `version_of`, `plot`, `due` for a time and
+`due_in` for a duration.
+
+`tests/test_help.py` checks the commands against this table.
+
 ## Which world-state, which campaign
 
 - `world-state/` in the project's folder, unless `GM_WORLD_STATE_BASE` names another: the

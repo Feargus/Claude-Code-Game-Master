@@ -59,8 +59,8 @@ def test_rules_are_defined_once_and_checked(ops):
 
 
 @pytest.mark.parametrize("change, why", [
-    ({"name": "A: b"}, "short key"),
-    ({"name": "One two three four"}, "short key"),
+    ({"name": "A: b"}, "name is short"),
+    ({"name": "One two three four five"}, "name is short"),
     ({"block": "meter"}, "'block' must be one of"),
     ({"held_by": "god"}, "'held_by' must be one of"),
     ({"range": [6, 0]}, "'range' must be"),

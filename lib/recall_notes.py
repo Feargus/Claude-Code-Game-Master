@@ -151,7 +151,7 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
                 named.add(cid)
                 out.append(f"  {fid} may trigger {cid} \"{triggers['trigger:' + cid]}\" "
                            f"({score:.2f}) → {effects.get(cid, '')}")
-                out.append(f"    If it does: bash tools/gm-consequence.sh fire {cid} --by {fid}")
+                out.append(f"    If it does: bash tools/gm-consequence.sh fire {cid} --because {fid}")
         out += _happened(campaign_dir, fid, v, vectors, events, named, store, log)
         out += _judged(fact, v, vectors, cases, ruleset, log)
         if not fact.get("plots"):
@@ -257,7 +257,7 @@ def _judged(fact, v, vectors, cases, ruleset, log) -> list[str]:
         how = how.replace(" [holder]", "")
     return [f"[CHECK] {fid} reads like a case of {name} ({score:.2f}): "
             f"{world_rules.case_line(rule['cases'][int(number) - 1])}",
-            f"  If it changes {name}: bash tools/{how} --for \"<what happened>\""]
+            f"  If it changes {name}: bash tools/{how} --reason \"<what happened>\""]
 
 
 def check_events(campaign_dir, keys, embedder) -> list[str]:

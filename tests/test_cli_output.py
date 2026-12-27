@@ -45,7 +45,7 @@ gm-ferry.sh — the ferry: who crosses, and when.
 
   gm-ferry.sh list
       who is waiting
-  gm-ferry.sh add <name> [<bag>] --to <shore> [--with <name>]... [--seat bow|stern]
+  gm-ferry.sh add <name> [<bag>] --to <shore> [--with <name>...] [--seat bow|stern]
           [--way <shore> <how>]... [--coin <coin> | --free]
       someone crosses
 
@@ -63,7 +63,7 @@ def test_a_commands_help_explains_each_word(capsys):
             _tool().parse_args(words)
         assert done.value.code == 0
         assert capsys.readouterr().out == """\
-Usage: gm-ferry.sh add <name> [<bag>] --to <shore> [--with <name>]... [--seat bow|stern]
+Usage: gm-ferry.sh add <name> [<bag>] --to <shore> [--with <name>...] [--seat bow|stern]
                [--way <shore> <how>]... [--coin <coin> | --free]
 
 Someone crosses, paid or not.
@@ -79,6 +79,13 @@ Someone crosses, paid or not.
 
 The dead ride free.
 """
+
+
+def test_an_option_that_may_be_repeated_takes_several_values_at_once():
+    """--with Ada Tod is --with Ada --with Tod, in every tool; an option of two values stays one entry."""
+    words = _tool().parse_args(["add", "Wren", "--to", "Ost", "--with", "Ada", "Tod", "--with", "Bo", "--way", "Rill", "by foot", "--way", "Skerry", "by boat"])
+    assert words.others == ["Ada", "Tod", "Bo"] and words.way == [["Rill", "by foot"], ["Skerry", "by boat"]]
+    assert _tool().parse_args(["add", "Wren", "--to", "Ost"]).others is None
 
 
 def test_no_words_are_the_default_command_or_the_help(capsys):
@@ -108,10 +115,10 @@ def test_a_mistake_in_a_command_is_one_error_naming_the_tool(tithonus):
     def run(tool, *words):
         return subprocess.run(["bash", str(ROOT / "tools" / tool), *words],
                               capture_output=True, text=True, env=env)
-    r = run("gm-note.sh", "Rook came in.", "--holders", "player", "npc:Kelvin", "Ash")
+    r = run("gm-npc.sh", "promote", "Kelvin", "Ash")
     assert r.returncode == 1 and r.stdout == ""
     assert r.stderr.strip() == (
-        '[ERROR] gm-note.sh: unrecognized arguments: npc:Kelvin Ash. A name of several '
+        '[ERROR] gm-npc.sh: unrecognized arguments: Ash. A name of several '
         'words goes in quotes, as one argument (--about "npc:Sister Agata").')
     r = run("gm-player.sh", "item")
     assert r.returncode == 1

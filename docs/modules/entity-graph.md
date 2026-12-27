@@ -9,10 +9,13 @@ loosely, stores the exact name, and refuses what it can't find.
 
 `resolve_entity_name` (`lib/entity_aliases.py`) tries, in this order: the exact name; the same in
 another case; an alias; the name without accents, punctuation, brackets and a title in front (`the`,
-`lady`, `captain`, …); and for a location in a site, its own name, if no other site has one like it.
-`lib/world_ids.py` puts ids on top of that (`player`, `npc:`, `location:`, `faction:`, `street`,
-`public`). What it doesn't know is refused, with the close names in the message, so a typo never
-becomes a new, empty person.
+`lady`, `captain`, …; one that is a word of its own too, like `inspector` or `judge`, only where two
+names are left); for a location in a site, its own name, if no other site has one like it; and a title
+with an alias ("Commander Feyre"). `lib/world_ids.py` puts ids on top of that (`player`, `npc:`,
+`location:`, `faction:`, `street`, `public`), and `here` for the place the character is at. What it
+doesn't know is refused, with the close names in the message, so a typo never becomes a new, empty
+person. No command looks a name up in another way ([how a command takes its
+words](../conventions/tool-wrapper-contract.md#how-a-command-takes-its-words)).
 
 A name that is only a title finds nobody.
 

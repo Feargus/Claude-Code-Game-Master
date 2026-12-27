@@ -23,12 +23,12 @@ SPEC = {
               {"name": "The Mercy Line stairwells", "position": "down into the Rust",
                "description": "Wet concrete stairs that smell of rust.",
                "path": "a rusted door"}],
-    "npcs": [{"name": "Auntie Ro", "who": "runs the noodle stall", "attitude": "friendly",
+    "npcs": [{"name": "Auntie Ro", "role": "runs the noodle stall", "attitude": "friendly",
               "aliases": ["Ro"], "location": "The Lantern noodle stall"},
-             {"name": "Dekker", "who": "a Reclaimer crew boss", "attitude": "hostile"},
-             {"name": "Mags Teller", "who": "a fixer", "aliases": ["Mags"], "nowhere": True,
+             {"name": "Dekker", "role": "a Reclaimer crew boss", "attitude": "hostile"},
+             {"name": "Mags Teller", "role": "a fixer", "aliases": ["Mags"], "nowhere": True,
               "present": False},
-             {"name": "Seraphine Halcyon-Vey", "who": "the sleeve's first owner",
+             {"name": "Seraphine Halcyon-Vey", "role": "the sleeve's first owner",
               "aliases": [], "nowhere": True, "present": False}],
     "plot": {"name": "The Writ", "kind": "main",
              "hook": "Dekker's crew walks into the market with a writ for a sleeve.",
@@ -270,9 +270,9 @@ def test_a_new_npc_with_a_long_name_needs_aliases(world):
     spec = json.loads(json.dumps(SPEC))
     del spec["npcs"][2]["aliases"]                       # Mags Teller
     del spec["npcs"][3]["aliases"]                       # Seraphine Halcyon-Vey
-    spec["npcs"].append({"name": "Brother Aurelio", "who": "a preacher", "present": False,
+    spec["npcs"].append({"name": "Brother Aurelio", "role": "a preacher", "present": False,
                          "aliases": ["Aurelio"]})
-    spec["npcs"].append({"name": "Sir Wren", "who": "a knight", "present": False})
+    spec["npcs"].append({"name": "Sir Wren", "role": "a knight", "present": False})
     with pytest.raises(OpeningError, match='none given for Mags Teller, Seraphine Halcyon-Vey\\.'):
         Opening(ws).apply(json.loads(json.dumps(spec)))
     assert _load(camp, "npcs.json") == {}

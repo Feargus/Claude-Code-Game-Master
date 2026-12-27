@@ -16,7 +16,7 @@ everywhere.
   than 4 tokens per faction and the people left it gets one of each faction's, one
   people, half as many blanks, and a joker and a faction's job token if it has none
   left. Every drawn token but a blank is owed: a faction token a turn, a joker a turn of every faction
-  at once, a job token a job offered to the character (`gm-faction.sh job offer`), a people
+  at once, a job token a job offered to the character (`gm-faction.sh job <faction> offer`), a people
   token an ask (`gm-faction.sh ask`, faction_jobs.py). However many turns are owed, the GM
   gets one message (`owed_lines`), each faction is asked once for all of its own, and
   `gm-faction.sh turn` plays them in the order they were drawn. A job or an ask waits a day
@@ -238,7 +238,7 @@ def owed_lines(json_ops) -> list[str]:
     lines = [f"[DO] {head}: {', '.join(steps)} (how: gm-factions)"]
     if len(drawn) > 1:
         lines.append(f"  Drawn, in order: {', '.join(_whose(names, o['kind']) for o in drawn)}")
-    lines += [f"  The job of {names[fid]}, when a moment fits: bash tools/gm-faction.sh job offer {fid}" for fid in jobs]
+    lines += [f"  The job of {names[fid]}, when a moment fits: bash tools/gm-faction.sh job {fid} offer" for fid in jobs]
     return lines + (["  What they are after then: bash tools/gm-plot.sh list"] if planless else [])
 
 
@@ -267,7 +267,7 @@ def offer_lines(json_ops) -> list[str]:
     from faction_decisions import FILE
     names, written = factions.known(json_ops), json_ops.load_json(FILE) or {}
     lines = [f"{names[fid].get('name', fid)} has a job for the character (it comes: {written[job_kind(fid)]['by']}): "
-             f"bash tools/gm-faction.sh job offer {fid}" for fid in jobs_owed(json_ops) if job_kind(fid) in written]
+             f"bash tools/gm-faction.sh job {fid} offer" for fid in jobs_owed(json_ops) if job_kind(fid) in written]
     asks = [o for o in owed(json_ops) if o["kind"] == PEOPLE and not brought(json_ops, o)]
     if asks:
         nobody = sum(1 for o in asks if not o.get("who"))

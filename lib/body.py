@@ -471,7 +471,7 @@ def build_parser():
                                    "wounded again.")
     p.add_argument("zones", nargs="+", metavar="zone", help="the zones treated in this session")
     p.add_argument("--doctor", action="store_true", help="a doctor's treatment (their profession)")
-    p.add_argument("--with", dest="supply", metavar="item", default="", help="a medpack or the like, used up")
+    p.add_argument("--with", dest="supply", metavar="what", default="", help="a medpack or the like, used up")
     p = sub.add_parser("note", help="the story of a zone's wounds, in words")
     p.add_argument("zone", help="where")
     p.add_argument("text", help='what one sees of it ("" clears it)')
@@ -492,7 +492,7 @@ def build_parser():
     p = sub.add_parser("remove", help="armor taken off, or cyberware taken out")
     p.add_argument("name", help="which")
     for p in dict.fromkeys(sub.choices.values()):
-        p.add_argument("--of", metavar="npc", default="", help="whose body, if not the character's: a "
+        p.add_argument("--of", metavar="whose", default="", help="whose body, if not the character's: a "
                                                                "companion's, a friend's")
     return parser
 

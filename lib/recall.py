@@ -4,7 +4,7 @@
 `gm-note.sh find --like "<question>"` (docs/modules/campaign-memory.md). The ranking:
 
 - **Who knows it is a hard filter** (`--held-by`, `--hidden`, `--secret`, `--truth`,
-  `--text`, `--since`/`--until`): those are recorded, not guessed.
+  `--words`, `--since`/`--until`): those are recorded, not guessed.
 - **What comes from matching words is a bonus, never a filter.** `about` and `at`
   are found by names in the text, and plots are linked by hand, so all three can
   be missing ("the clown came back" isn't linked to Pagliacci). With `--like`,
@@ -134,7 +134,7 @@ def _bonus(fact: dict, abouts, place, plot_key, newest: int) -> float:
 
 REASONS = {"held_by": "not held by {v}", "hidden": "the character knows it",
            "secret": "someone knows it", "truth": "not {v}",
-           "text": "lacks the words of --text", "since": "before {v}", "until": "after {v}"}
+           "text": "lacks the words of --words", "since": "before {v}", "until": "after {v}"}
 
 
 def _why_out(notes, fact: dict, hard: dict) -> str:

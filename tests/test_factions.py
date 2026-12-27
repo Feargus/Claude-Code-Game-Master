@@ -185,13 +185,16 @@ def test_the_command_line(tithonus):
                               capture_output=True, text=True, env=env)
 
     made = run("create", "Grey Hands", "--description", "Pickpockets of the third floor.",
-               "--impulse", "Take what isn't nailed down.", "--tag", "gang", "--id", "grey")
+               "--impulses", "Take what isn't nailed down.", "--tags", "gang", "--id", "grey")
     assert made.returncode == 0 and "[SUCCESS] Faction faction:grey" in made.stdout, made.stderr
     assert run("alias", "grey", "the Hands").returncode == 0
     listed = run("list").stdout
     assert "faction:grey — Grey Hands: Pickpockets" in listed and "faction:concord" in listed
-    changed = run("set", "the Hands", "kind", "gang")
+    changed = run("set", "the Hands", "--kind", "gang", "--impulses", "Never the same pocket twice.", "Share.")
     assert changed.returncode == 0 and "faction:grey kind set" in changed.stdout
+    assert "faction:grey impulses set (was: Take what isn't nailed down.)" in changed.stdout
+    assert "Never the same pocket twice.\n    - Share.\n" in run("show", "grey").stdout
+    assert run("set", "the Hands").stderr.startswith("[ERROR] Say what changes: --name, --description")
     bad = run("show", "Nobody")
     assert bad.returncode == 1 and bad.stderr.startswith("[ERROR]") and not bad.stdout
 
@@ -469,7 +472,7 @@ def test_a_dead_leader_is_marked_and_the_successor_named(manager, ops, tithonus)
     NPCManager(tithonus).kill_npc("Pell Mardi", "test")
     assert "Leader: Pell Mardi (dead)" in manager.show("Meridian")
     notes = succession(ops, "npc:Pell Mardi")
-    assert notes and "Inspector Maren Solt takes over" in notes[0] and "set meridian-group leader" in notes[0]
+    assert notes and "Inspector Maren Solt takes over" in notes[0] and "set meridian-group --leader" in notes[0]
     assert "name another successor" in succession(ops, "npc:Inspector Maren Solt")[0]
 
 

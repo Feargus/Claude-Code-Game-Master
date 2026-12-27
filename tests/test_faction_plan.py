@@ -133,7 +133,7 @@ def test_what_waits_on_its_steps_comes_out_as_they_succeed(beaten, tithonus):
     ({"steps": "3"}, '"steps"'), ({"signs": []}, "at least one"), ({"power": "Covert"}, "No field power"),
     ({"signs": [{**PLAN["signs"][0], "after": 3}]}, "1 to 2"),
     ({"signs": [{**PLAN["signs"][0], "holders": "npc:Nobody"}]}, "Nobody"),
-    ({"name": "Guards in Debt to the Group"}, "one to three words"), ({"name": "hostile takeover"}, "another name"),
+    ({"name": "Guards in Debt to the Group"}, "one to four words"), ({"name": "hostile takeover"}, "another name"),
     ({"action": "build"}, "gm-faction.sh decide"),
 ])
 def test_what_a_plan_must_say(beaten, change, says):

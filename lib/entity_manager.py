@@ -11,7 +11,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from campaign_manager import CampaignManager
-from entity_aliases import resolve_entity_name
 from json_ops import JsonOperations
 from validators import Validators
 
@@ -176,27 +175,6 @@ class EntityManager:
 
         entities[name].update(updates)
         return self._save_entities(filename, entities)
-
-    def _get_entity(self, filename: str, name: str) -> dict | None:
-        """Get a single entity by name.
-
-        Exact match first, then alias-aware resolution (case/title/parenthetical
-        drift, explicit `aliases`). Returns the entity dict if found, else None.
-        """
-        entities = self._load_entities(filename)
-        if name in entities:
-            return entities[name]
-        key = resolve_entity_name(name, entities)
-        return entities.get(key) if key else None
-
-    def _find_entity_name(self, filename: str, name: str) -> str | None:
-        """Find the actual entity key via alias-aware resolution.
-
-        Resolution order: exact -> case-insensitive -> explicit aliases ->
-        normalized (title/parenthetical-insensitive) equality. None if unresolved.
-        """
-        entities = self._load_entities(filename)
-        return resolve_entity_name(name, entities)
 
     def get_timestamp(self) -> str:
         """Get current UTC timestamp in ISO format."""

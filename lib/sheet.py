@@ -228,7 +228,6 @@ def look_line(sheet: dict[str, Any]) -> str:
 # ---------- items ----------
 
 ITEM_PLACES = ("gear", "inventory")
-MAX_ITEM_WORDS, MAX_ITEM_CHARS = 4, 40         # of an item's name
 
 
 # Who has a mannerism and who a tell is drawn by lot, so that a habit the player notices
@@ -264,17 +263,25 @@ def to_give(name: str, npc: dict[str, Any]) -> list[str]:
             f'{command} --physique "..." --voice "..." --drive "..."{flags}']
 
 
+def item_words(action: str, words: list[str]) -> tuple[str | None, str]:
+    """(gear, inventory or None; the item) from the words after item add, remove or move: where they
+    keep it is a word of its own, before the item or after it."""
+    places = [word for word in words if word in ITEM_PLACES]
+    names = [word for word in words if word not in ITEM_PLACES]
+    if len(names) != 1 or len(places) > 1 or (action == "add" and not places):
+        form = 'gear|inventory "<name>: <note>"' if action == "add" else '[gear|inventory] "<item>"'
+        raise SheetError(f"Usage: item … {action} {form} (the item in quotes, as one word)")
+    return (places or [None])[0], names[0]
+
+
 def item_name(raw: Any) -> str:
     """A new name for an item, tidied. SheetError when it says more than what it is."""
-    name = " ".join(str(raw or "").split())
-    if not name:
-        raise SheetError("An item needs a name.")
-    if (re.search(r"[()\[\]:;,]", name) or len(name.split()) > MAX_ITEM_WORDS
-            or len(name) > MAX_ITEM_CHARS):
-        raise SheetError(
-            f"An item's name is short and stays: one to {MAX_ITEM_WORDS} words, without brackets, "
-            f"commas or a colon. What it does, its state and where it came from are its note: "
-            f"\"Arc wrench: heavy, can deliver a stunning shock\". Got '{name}'.")
+    from validators import SHORT, short_name
+    name = short_name(raw)
+    if not name or re.search(r"[()\[\];,]", name):
+        raise SheetError(f"An item's name is {SHORT}, brackets or commas, and it stays. What it does, its state "
+                         f"and where it came from are its note: \"Arc wrench: heavy, can deliver a stunning shock\". "
+                         f"Got '{raw}'.")
     return name
 
 

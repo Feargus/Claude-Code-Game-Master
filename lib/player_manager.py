@@ -476,10 +476,10 @@ EOF""")
     p.add_argument('item_action', choices=['add', 'remove', 'move', 'list'],
                    help="they have it, don't have it any more, or keep it elsewhere now; or list everything")
     p.add_argument('words', nargs='*', metavar="[[gear|inventory] <item>]",
-                   help='add: where they keep it, then "<name>: <note>" (gear "slim pistol: two shots left"); '
-                        "remove and move: its name. gear: worn or within reach; inventory: packed away")
+                   help='add: where they keep it and "<name>: <note>" (gear "slim pistol: two shots left"); '
+                        "remove: its name; move: its name and where to. gear: worn or within reach; "
+                        "inventory: packed away")
     p.add_argument('--concealed', action='store_true', help="hidden on them")
-    p.add_argument('--to', choices=sheet_mod.ITEM_PLACES, help="move: where to")
     p = sub.add_parser('loot', help="several items at once into the inventory, and credits")
     p.add_argument('--credits', type=int, metavar="N", default=0, help="how many they gain")
     p.add_argument('--items', nargs='+', metavar="item", default=[], help='each "<name>: <note>"')
@@ -567,24 +567,12 @@ def main():
         amount = None if args.amount is None else _int(args.amount, "credits amount")
         result = manager.modify_credits(amount)
     elif args.action == 'item':
-        words = list(args.words)
-        place = None
-        if args.item_action == 'add':
-            if len(words) != 2 or words[0] not in sheet_mod.ITEM_PLACES:
-                print('[ERROR] Usage: gm-player.sh item add gear|inventory "<name>: <note>" '
-                      '[--concealed]', file=sys.stderr)
-                sys.exit(1)
-            place, words = words[0], words[1:]
-        elif args.item_action == 'remove' and len(words) == 2 and words[0] in sheet_mod.ITEM_PLACES:
-            place, words = words[0], words[1:]
-        elif args.item_action in ('remove', 'move') and len(words) != 1:
-            form = ('remove [gear|inventory] "<item>"' if args.item_action == 'remove'
-                    else 'move "<item>" [--to gear|inventory]')
-            print(f'[ERROR] Usage: gm-player.sh item {form} (the item\'s name in quotes)',
-                  file=sys.stderr)
+        try:
+            words = (None, None) if args.item_action == 'list' else sheet_mod.item_words(args.item_action, args.words)
+        except sheet_mod.SheetError as error:
+            print(f"[ERROR] {error}", file=sys.stderr)
             sys.exit(1)
-        result = manager.item(args.item_action, place or args.to, words[0] if words else None,
-                              args.concealed)
+        result = manager.item(args.item_action, *words, args.concealed)
     elif args.action == 'loot':
         if not args.items and args.credits == 0:
             print("[ERROR] Provide --items and/or --credits", file=sys.stderr)

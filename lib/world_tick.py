@@ -274,7 +274,7 @@ EOF
   at           where it happened; left out: nowhere in particular
   truth        "partial" or "wrong", with "version_of": "<fact id>": a cover story, a planted lie
   plot         the plot it belongs to, with its clock and its consequence; several: a list
-  clock        a time limit: name (one to three words), text (what it is about), segments, and due_in ("3d") or due ("YYYY-MM-DD HH:MM"), or "on": "event" for one that moves by hand; consequence: what happens when it is full
+  clock        a time limit: name (one to four words), text (what it is about), segments, and due_in ("3d") or due ("YYYY-MM-DD HH:MM"), or "on": "event" for one that moves by hand; consequence: what happens when it is full
   consequence  what waits to happen: text, and triggers, each a type and its match as in gm-consequence.sh add --help
 All are optional but fact.""")
     p.add_argument("developments", nargs="?", metavar="JSON", help=JSON_AFTER)

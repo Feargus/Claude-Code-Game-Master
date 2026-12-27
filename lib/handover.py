@@ -66,7 +66,7 @@ def _move_in_factions(json_ops, old: str, new: str) -> list[str]:
             if new == "player":
                 del row[field]
                 notes.append(f"{old} was the {field} of faction:{fid}; the character leads no "
-                             f"faction yet: set another with gm-faction.sh set {fid} {field} <npc>.")
+                             f"faction yet: set another with gm-faction.sh set {fid} --{field} <npc>.")
             else:
                 row[field] = new
     json_ops.save_json(factions.FILE, table)

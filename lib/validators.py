@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""The check of a new name (a person, a place)."""
+"""The checks of a new name: of a person or a place, and the short one of what commands,
+triggers and facts point at (a plot, a clock, a world rule, a term, an item)."""
+
+WORDS, CHARS = 4, 40
+SHORT = f"short, one to four words, at most {CHARS} characters, without a colon"
+
+
+def short_name(raw) -> str:
+    """A short name, tidied (single spaces), or '' if it isn't one (SHORT)."""
+    name = " ".join(str(raw or "").split())
+    return name if ":" not in name and len(name.split()) <= WORDS and len(name) <= CHARS else ""
 
 
 class Validators:

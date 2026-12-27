@@ -144,29 +144,29 @@ def test_a_case_from_play_and_the_players_word_on_it(tithonus):
 
 
 def test_a_change_for_what_happened_is_a_case_from_play(tithonus):
-    """--for keeps what happened, with the change, as a case of the rule (and for whom,
+    """--reason keeps what happened, with the change, as a case of the rule (and for whom,
     when others hold the rule too); rules.log gives it as the cause. A set is a
     correction: no case."""
     ops = _ops(tithonus)
     grudge = {"name": "Grudge", "block": "counter", "held_by": "faction", "range": [0, 5],
               "summary": "What a faction holds against the character.", "when": "Slights."}
     wr.define(ops, [SEALS, grudge])
-    r = _run(tithonus, "change", "Seals", "+1", "--for", "A crew replaces the valve bank under the Orrery")
+    r = _run(tithonus, "change", "Seals", "+1", "--reason", "A crew replaces the valve bank under the Orrery")
     assert r.returncode == 0, r.stderr
     assert "[NOTE] Seals: case 3 from play: A crew replaces the valve bank under the Orrery → +1" in r.stdout
     assert wr.find_rule(ops, "Seals")["cases"][2]["then"] == "+1"
     log = (Path(tithonus) / "campaigns" / CAMPAIGN / "rules.log").read_text(encoding="utf-8")
     assert "by command: A crew replaces the valve bank under the Orrery" in log
-    r = _run(tithonus, "change", "Grudge", "The Tenured", "+2", "--for", "Noor Halvorsen burns their banner")
+    r = _run(tithonus, "change", "Grudge", "The Tenured", "+2", "--reason", "Noor Halvorsen burns their banner")
     assert "→ +2 for The Tenured" in r.stdout, r.stdout + r.stderr
-    wrong = _run(tithonus, "set", "Seals", "2", "--for", "a mistake")
+    wrong = _run(tithonus, "set", "Seals", "2", "--reason", "a mistake")
     assert wrong.returncode == 1 and "a set is a correction" in wrong.stderr
     curfew = {"name": "Curfew", "block": "states", "held_by": "world", "start": "off",
               "summary": "Whether the streets are shut at night.", "when": "An order.",
               "states": {"off": {"text": "Streets open.", "moves": {"on": "an order"}},
                          "on": {"text": "Streets shut.", "moves": {"off": "an order"}}}}
     wr.define(ops, [curfew])
-    r = _run(tithonus, "move", "Curfew", "on", "--for", "Riots in the Keel")
+    r = _run(tithonus, "move", "Curfew", "on", "--reason", "Riots in the Keel")
     assert "[NOTE] Curfew: case 1 from play: Riots in the Keel → on" in r.stdout, r.stdout + r.stderr
 
 
@@ -196,7 +196,7 @@ def test_a_new_fact_that_reads_like_a_case_names_it(tithonus, capsys):
     assert f"[CHECK] {fid} reads like a case of Seals (" in printed
     assert "Case: A crew replaces the valve bank feeding the Crown's doors → +1" in printed
     assert ('  If it changes Seals: bash tools/gm-rule.sh change "Seals" +N|-N '
-            '--for "<what happened>"') in printed
+            '--reason "<what happened>"') in printed
     log = (Path(tithonus) / "campaigns" / CAMPAIGN / "recall-check.log").read_text(encoding="utf-8")
     assert f"{fid} case Seals:2 " in log
     notes.add_fact("Rain fell on the quiet market.", holders=["player"], nowhere=True)

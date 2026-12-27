@@ -22,12 +22,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from entity_manager import EntityManager
 from game_time import STORED_FORMAT, current_time
+from validators import SHORT, short_name
 
 # A clock is named by a short key ("Tracker", "Slow scrub"): triggers, commands
 # and the brief use it, so it must stay as it is. What the clock is about goes
 # into its `text`, which can be reworded freely.
-MAX_NAME_WORDS = 3
-MAX_NAME_CHARS = 30
 
 
 def clock_of(trigger) -> tuple[str, int | None]:
@@ -109,16 +108,11 @@ def clock_lines(clocks, store, signs: bool = False) -> list[str]:
 
 def check_name(raw) -> str:
     """A new clock's short name, tidied (single spaces), or ValueError."""
-    name = " ".join(str(raw or "").split())
+    name = short_name(raw)
     if not name:
-        raise ValueError("A clock needs a short name, e.g. \"Tracker\".")
-    if ":" in name or len(name.split()) > MAX_NAME_WORDS or len(name) > MAX_NAME_CHARS:
-        raise ValueError(
-            f"A clock's name is a short key, one to {MAX_NAME_WORDS} words and at most "
-            f"{MAX_NAME_CHARS} characters, without a colon (\"Tracker\", \"Slow scrub\"): "
-            f"triggers and commands use it, so it has to stay the same. Put what the clock "
-            f"is about into its text (gm-clock.sh add \"<short name>\" N --text \"...\"); "
-            f"got '{name}'.")
+        raise ValueError(f"A clock's name is {SHORT} (\"Tracker\", \"Slow scrub\"): triggers and commands use "
+                         f"it, so it has to stay the same. Put what the clock is about into its text "
+                         f"(gm-clock.sh add \"<short name>\" N --text \"...\"); got '{raw}'.")
     return name
 
 
@@ -409,6 +403,20 @@ class ThreatClockManager(EntityManager):
             self.json_ops.save_json("consequences.json", store)
         return [c.get("id") for c in removed]
 
+    def show(self, raw: str) -> str:
+        """One clock in full: how far it is, its plots, and what waits on each of its segments. Raises
+        ValueError for one that isn't on record."""
+        from consequence_manager import sentence, shown
+        clocks = self.get_clocks()
+        key = self._find(clocks, raw)
+        if not key:
+            raise ValueError(self._missing(raw))
+        clock, plots = clocks[key], clocks[key].get("plots") or []
+        waits = waiting_on(self.json_ops.load_json("consequences.json"), {key: clock}).get(key, [])
+        return "\n".join([self.render({key: clock}), *([f"  Plot: {', '.join(plots)}"] if plots else []),
+                          *(f"  {'When full' if segment == clock.get('max') else f'At {segment}'} ({c['id']}): "
+                            f"{sentence(shown(c))}" for segment, c in waits)])
+
     def get_clocks(self) -> dict[str, Any]:
         return self._load()
 
@@ -462,6 +470,8 @@ def build_parser():
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("list", help="the clocks, the most urgent first; those that have played out as a number")
     p.add_argument("--all", action="store_true", help="those that have played out too")
+    p = sub.add_parser("show", help="one in full: how far it is, and what it brings on the way")
+    p.add_argument("names", nargs="+", metavar="clock", help="which")
     p = sub.add_parser("add", help="a new clock", description=(
         "A new clock. A time clock (the default) fills evenly as game time passes and is full when it "
         "is due (--due-in, --due; neither: one day per segment); an event clock (--on event) moves "
@@ -469,7 +479,7 @@ def build_parser():
         "becomes a fact, leave it out and add the consequence with gm-consequence.sh add ... "
         "--trigger-type on_clock --match \"<name>\" --fact; a sign on the way with --match "
         "\"<name>:<segment>\"."))
-    p.add_argument("name", help='a short key of one to three words ("Tracker", "Slow scrub"): '
+    p.add_argument("name", help='a short key of one to four words ("Tracker", "Slow scrub"): '
                    "triggers and commands use it, so it never changes")
     p.add_argument("segments", type=int, help="how many steps until it is full")
     p.add_argument("--text", help="what the clock is about")
@@ -517,6 +527,9 @@ def main():
     def line(clock_name: str, clock: dict[str, Any]) -> str:
         return m.render({clock_name: clock})
 
+    if args.action == "show":
+        from cli_output import show_each
+        sys.exit(show_each(args.names, m.show))
     try:
         if args.action == "add":
             from time_manager import TimeError, parse_duration, parse_time

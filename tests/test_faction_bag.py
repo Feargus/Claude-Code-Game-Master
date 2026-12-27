@@ -157,7 +157,7 @@ def test_what_is_for_the_character_is_one_message_too(ops):
     ops.save_json(faction_decisions.FILE, {"job:heirs": {"by": "a letter"}})             # the offer is written
     assert fr.offer_lines(ops) == [
         "[DO] Each of these when a moment fits (how: gm-factions):",
-        "  The Heirs has a job for the character (it comes: a letter): bash tools/gm-faction.sh job offer heirs",
+        "  The Heirs has a job for the character (it comes: a letter): bash tools/gm-faction.sh job heirs offer",
         "  someone the character knows wants something, 2 times: bash tools/gm-faction.sh ask"]
 
 

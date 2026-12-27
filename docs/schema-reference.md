@@ -294,7 +294,7 @@ never given twice.
 `on_death` is an **event trigger**: its `match` is an NPC's key in `npcs.json` (resolved
 when the consequence is added) or `player`, and it fires only inside `gm-npc.sh kill` /
 `gm-player.sh kill`, never on the scene check. `gm-consequence.sh fire <id>` fires any
-consequence by hand; `--by <fact id>` records the fact that fulfilled it (`fact` in its
+consequence by hand; `--because <fact id>` records the fact that fulfilled it (`fact` in its
 provenance entry). `on_fact` is an event trigger too, matched by the GM: its `match` is
 the awaited event in words; a new fact is compared with it by meaning, and named when it may be
 the one. `on_rule` fires when a world rule reaches a value or enters a state. `on_clock` is an event trigger whose `match` is
@@ -314,8 +314,8 @@ after `consequences.json` is saved; a clock of that name that already exists is 
 is. The fired consequence comes back with `effects_done` (what happened, in words; not
 saved).
 
-A `tell` effect (`--tells <fact id> --to <holder>`, checked when added; one per fact when
-`--tells` is given several times, each to all the `--to` holders) adds holders to
+A `tell` effect (`--tell <fact id> --to <holder>`, checked when added; one per fact when
+`--tell` names several, each to all the `--to` holders) adds holders to
 the fact through `gm-note.sh tell`'s own path, so their `on_learn` consequences fire too
 and are listed in `effects_done`. Someone who already knows learns nothing, which is what
 ends a chain.
@@ -340,7 +340,7 @@ and `sealed`; `"version_of": "#1"` is the first of them.
 
 ## threat-clocks.json
 
-Clocks by name, one to three words that never change (`lib/threat_clocks.py`, `gm-clock.sh`).
+Clocks by name, one to four words that never change (`lib/threat_clocks.py`, `gm-clock.sh`).
 
 ```json
 {

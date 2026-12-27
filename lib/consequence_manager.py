@@ -873,6 +873,13 @@ class ConsequenceManager(EntityManager):
 
         return False
 
+    def show(self, consequence_id: str) -> str:
+        """One in full, whether it waits, has fired or is resolved; raises ValueError."""
+        every = {c['id'].lower(): c for c in [*self.list_resolved(), *self.check_pending()]}
+        if str(consequence_id).lower() not in every:
+            raise ValueError(f"No consequence '{consequence_id}' (gm-consequence.sh list has those that wait).")
+        return "\n".join(show_lines(every[str(consequence_id).lower()], self.json_ops))
+
     def list_resolved(self) -> list[dict[str, Any]]:
         """
         Get all resolved consequences
@@ -1131,7 +1138,7 @@ Examples:
   gm-consequence.sh add "Patrols double on the Mile and the stations check IDs" --trigger-type on_clock --match "Crackdown:2" --offscreen --fact --holders street
   gm-consequence.sh add "The Fork bargains" "someone is alone with the chip"
   gm-consequence.sh add "Word gets out" "the job goes loud" --starts-clock "Vendetta" --clock-segments 3 --clock-on event
-  gm-consequence.sh add "The witness reaches the Palimpsest" --trigger-type on_clock --match "Witness" --tells f42 --to "npc:Sister Lacuna\""""))
+  gm-consequence.sh add "The witness reaches the Palimpsest" --trigger-type on_clock --match "Witness" --tell f42 --to "npc:Sister Lacuna\""""))
     p.add_argument("description", metavar="what happens", help="what you read when it fires")
     p.add_argument("trigger", metavar="fact it waits for", nargs="?",
                    help="the short form of --trigger-type on_fact --match")
@@ -1163,8 +1170,8 @@ Examples:
     group.add_argument("--about", action="append", metavar="who or what", default=[],
                        help="who or what it concerns, besides the names in it")
     group.add_argument("--at", metavar="place", help="where it will happen")
-    group = p.add_options("[--tells <fact id>... --to <holder>...]", "Who learns recorded facts when it fires:")
-    group.add_argument("--tells", action="append", metavar="fact id", default=[], help="a fact")
+    group = p.add_options("[--tell <fact id>... --to <holder>...]", "Who learns recorded facts when it fires:")
+    group.add_argument("--tell", action="append", metavar="fact id", default=[], help="a fact")
     group.add_argument("--to", action="append", metavar="holder", default=[], help="who learns it, or each of them")
     p.add_argument("--rule-effect", dest="rule_effects", action="append", metavar="JSON", default=[],
                    help="what it does to a world rule (below)")
@@ -1187,7 +1194,7 @@ Examples:
     sub.add_parser("tick", help="fire what matches the scene now; a move and passing time do it by themselves")
     p = sub.add_parser("fire", help="fire one by hand: what it waits for has happened")
     p.add_argument("id", help="the consequence (c12)")
-    p.add_argument("--by", dest="by_fact", metavar="fact id", help="the recorded fact that it waited for")
+    p.add_argument("--because", dest="by_fact", metavar="fact id", help="the recorded fact that it waited for")
     p.add_argument("--reason", metavar="text", help="or what happened")
     p = sub.add_parser("show", help="one in full: what it waits for or why it fired, its effects and plots")
     p.add_argument("ids", nargs="+", metavar="id", help="the consequence")
@@ -1233,9 +1240,9 @@ def main():
         elif any(fact_fields.values()):
             sys.exit(emit_error("--holders, --secret, --truth, --version-of, --about and --at "
                                 "describe the fact it becomes: give --fact too"))
-        if bool(args.tells) != bool(args.to):
-            sys.exit(emit_error("--tells <fact id> and --to <holder> go together"))
-        for fact_id in dict.fromkeys(args.tells):
+        if bool(args.tell) != bool(args.to):
+            sys.exit(emit_error("--tell <fact id> and --to <holder> go together"))
+        for fact_id in dict.fromkeys(args.tell):
             effects.append({'type': 'tell', 'fact': fact_id, 'holders': list(args.to)})
         effects += _rule_effects(args.rule_effects)
         if args.starts_clock:
@@ -1273,10 +1280,8 @@ def main():
                       + (f"; when it fires, {then}" if then else ""))
 
     elif args.action == 'show':
-        every = {c['id'].lower(): c for c in [*manager.list_resolved(), *manager.check_pending()]}
-        if unknown := [i for i in args.ids if i.lower() not in every]:
-            sys.exit(emit_error(f"No consequence {', '.join(unknown)}: gm-consequence.sh list has those that wait"))
-        print("\n".join(line for i in args.ids for line in show_lines(every[i.lower()], manager.json_ops)))
+        from cli_output import show_each
+        sys.exit(show_each(args.ids, manager.show))
 
     elif args.action == 'tick':
         print_fired(manager.tick_from_session()['fired'])

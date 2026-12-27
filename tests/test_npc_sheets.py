@@ -125,6 +125,9 @@ def test_player_set_and_item_commands(world):
     assert r.stdout == '[SUCCESS] Added "the ribbon" to gear\n'
     r = run("item", "move", "ribbon")
     assert r.stdout == '[SUCCESS] Moved "the ribbon" to inventory\n'
+    assert run("item", "move", "ribbon", "gear").stdout == '[SUCCESS] Moved "the ribbon" to gear\n'
+    assert run("item", "move", "inventory", "ribbon").stdout == '[SUCCESS] Moved "the ribbon" to inventory\n'
+    assert run("item", "add", "a coin").stderr.startswith("[ERROR] Usage: item … add gear|inventory")
     r = run("item", "remove", "gear", "ribbon")
     assert r.returncode == 1 and r.stderr.startswith("[ERROR] No item 'ribbon' in gear.")
     r = run("loot", "--credits", "3", "--items", "scrap")
@@ -319,6 +322,7 @@ def test_the_list_without_factions_has_no_headings(world):
     (camp / "npcs.json").write_text(json.dumps({
         "Rook Vane": _npc("a fence"),
         "Sister Agata": {"identity": {}, "places": {"usual": ["The Pens"]}}}))
+    (camp / "locations.json").write_text(json.dumps({"The Pens": {}, "Ashgate": {}}))
     assert listed() == "Sister Agata\nRook Vane - a fence\n"
     assert listed("--location", "the pens") == "Sister Agata\n"
     assert listed("--location", "Ashgate") == "No NPC is usually found there.\n"

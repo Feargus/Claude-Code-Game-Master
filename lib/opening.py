@@ -220,14 +220,14 @@ class Opening:
         key = self._resolve(name, "npc")
         if key:
             return key
-        if not str(entry.get("who") or "").strip():
-            raise OpeningError(f"The new NPC '{name}' needs \"who\": who they are.")
+        if not str(entry.get("role") or "").strip():
+            raise OpeningError(f"The new NPC '{name}' needs a \"role\": who they are.")
         nowhere = bool(entry.get("nowhere"))
         usual = _as_list(entry.get("location")) or ([] if nowhere else [place])
-        fields = {flag: str(entry[key]) for flag in TEXT_FIELDS
+        fields = {flag: str(entry[key]) for flag in TEXT_FIELDS if flag != "role"
                   for key in (flag, flag.replace("-", "_")) if entry.get(key)}
         if not NPCManager(self.wsd).create_npc(
-                name, entry["who"], entry.get("attitude"), locations=usual,
+                name, entry["role"], entry.get("attitude"), locations=usual,
                 nowhere=nowhere, aliases=_as_list(entry.get("aliases")), fields=fields,
                 another=bool(entry.get("another"))):
             raise OpeningError(f"The NPC '{name}' was refused")
@@ -380,7 +380,7 @@ def add_command(sub) -> None:
             "path": "visible from here", "description": "<what it is like>",
             "aliases": ["the Lantern"]}},
            {{"name": "Lanternside#<a room or an alley of it>", "description": "<what it is like>"}}],
- "npcs": [{{"name": "Auntie Ro", "aliases": ["Ro"], "who": "<who they are>",
+ "npcs": [{{"name": "Auntie Ro", "aliases": ["Ro"], "role": "<who they are>",
            "attitude": "fond, wary", "physique": "...", "style": "...", "presence": "...",
            "big_five": "O0 C2 E1 A1 N-1", "voice": "...",
            "character_knows": "<what the character knows of them>"}}],
@@ -398,7 +398,7 @@ EOF
   time          the start, as gm-time.sh set takes it; left out if it is set already
   place         a new one needs a position and a description, one on record only its name (and a description, if it has none yet)
   exits         as the place; the position may be left out ("next to <the place>"). Once any place is on record, a new place needs an exit to one. A room or an alley of the place needs no path
-  npcs          a new one needs who, and aliases if the name has several words ([]: there is no shorter one); one on record only the name. Left out: attitude if they have none, character_knows for a stranger. Also: location, where they are usually found, if not here (a list), or "nowhere": true; "present": false, not in the scene; any other field of the sheet (drive, values, fears, ...)
+  npcs          a new one needs a role, and aliases if the name has several words ([]: there is no shorter one); one on record only the name. Left out: attitude if they have none, character_knows for a stranger. Also: location, where they are usually found, if not here (a list), or "nowhere": true; "present": false, not in the scene; any other field of the sheet (drive, values, fears, ...)
   plot          one on record: its name alone, with "hook" beside it. Kinds: {", ".join(PLOT_KINDS)}
   developments  what has happened by the start, with the fields of gm-session.sh world-tick --help; they belong to this plot unless they name another
 "another": true in an entry says that a new place or person whose name is close to one on record is someone or somewhere else.""")

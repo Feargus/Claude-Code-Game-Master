@@ -47,20 +47,6 @@ book's own words, checked against `current-document.txt`. A *handful* of faction
 records of their own. The attributes and growth are always this game's; the book's own
 rules are written into `ruleset.json` with `gm-rule.sh define`.
 
-## Leftover census machinery
-
-`gm-extract.sh` still exposes `normalize`, `cap`, `reconcile`, `stub-npcs`,
-`integrity`, and the four extractor agents. Using them to build **full records**
-front-loads a closed graph so integrity can pass — including stubs for `the
-desert` and walk-ons a plot string named. **`/import` must not run the census.**
-The extractor agents do have one sanctioned use: the light one-sentence **World
-Index** (`gm-extract.sh write-index`, capped at 6 agents) — a scannable roster of
-what exists, pointers not records. Operators repairing a legacy gazetteer import
-use the operations guide.
-
-`integrity` failing strict on unresolved names is the old product saying the
-wiki is incomplete. The new product says those names are not on stage yet.
-
 ## Where an import goes wrong
 
 - A punctuated campaign name splitting across two directories: every name goes

@@ -28,7 +28,7 @@ HOOK = ROOT / ".claude" / "hooks" / "one-view-only.py"
 SHOWS = "A crate of pump seals stands on the counter, addressed to the Heirs."
 BEHIND = "The Heirs' crate of pump seals was put off at the wrong counter by a tired carter."
 CROSSING = {"between": ["The Dry Valve", "Hull Shares"], "triggers": [{"type": "on_location", "match": "The Crown"}],
-            "shows": SHOWS, "happens": BEHIND, "known_to": ["npc:Yusra Lind", "faction:heirs"],
+            "shows": SHOWS, "happens": BEHIND, "holders": ["npc:Yusra Lind", "faction:heirs"],
             "noticed": [{"fact": "The Heirs have lost a crate.", "holders": "street", "truth": "partial"}]}
 
 
@@ -147,7 +147,7 @@ def test_what_happens_elsewhere_the_street_has_seen(ops, tithonus):
     ({"between": ["Hull Shares"]}, "two plots that are open"), ({"between": ["Hull Shares", "Nothing"]}, "No plot 'Nothing'"),
     ({"triggers": []}, '"triggers" is a list'), ({"triggers": [{"type": "on_location", "match": "Atlantis"}]}, "Atlantis"),
     ({"triggers": [{"type": "on_a_whim", "match": "x"}]}, "Unknown trigger"), ({"shows": ""}, '"shows" says'),
-    ({"happens": None}, '"happens" what'), ({"known_to": []}, '"known_to" lists'), ({"known_to": ["player"]}, '"known_to" lists'),
+    ({"happens": None}, '"happens" what'), ({"holders": []}, '"holders" lists'), ({"holders": ["player"]}, '"holders" lists'),
     ({"noticed": [{"fact": "A crate is gone.", "holders": "player"}]}, "is the GM's to say"), ({"secret": True}, "it is an object with"),
 ])
 def test_what_a_crossing_must_be(ops, change, says):

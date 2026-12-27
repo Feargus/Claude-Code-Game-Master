@@ -41,13 +41,10 @@ class NPCManager(EntityManager):
     def _npc_key(self, name: str) -> str:
         """The NPC's key through the shared resolver, or '' (error printed)."""
         from world_ids import WorldIds
-        raw = str(name).strip()
-        cid, error = WorldIds(self.json_ops).resolve(
-            raw if raw.lower().startswith("npc:") else f"npc:{raw}")
+        cid, error = WorldIds(self.json_ops).resolve_as(name, ("npc",))
         if error:
             print(f"[ERROR] {error}", file=sys.stderr)
-            return ""
-        return cid[4:]
+        return cid.partition(":")[2]
 
     def _usual_places(self, locations) -> tuple:
         """(location keys, errors) for where an NPC is usually found."""
@@ -55,8 +52,7 @@ class NPCManager(EntityManager):
         ids = WorldIds(self.json_ops)
         keys, errors = [], []
         for raw in locations or []:
-            raw = str(raw).strip()
-            cid, error = ids.resolve(raw if raw.lower().startswith("location:") else f"location:{raw}")
+            cid, error = ids.resolve_as(raw, ("location",))
             if error:
                 errors.append(f"{error} (a new place: gm-location.sh add \"<name>\" \"<where>\" --exit \"<place>\" \"<how>\" first)")
             elif cid[9:] not in keys:
@@ -174,7 +170,7 @@ class NPCManager(EntityManager):
         elsewhere = usual and not any(sites.same_site(where, place) for where in usual)
         if here and not elsewhere:
             print(f"[CHECK] Was {name} here for what happened before ({len(here)} fact(s) at "
-                  f"{place[9:]})? bash tools/gm-note.sh witness \"{name}\" [--from \"YYYY-MM-DD HH:MM\"] "
+                  f"{place[9:]})? bash tools/gm-note.sh witness \"{name}\" [--since \"YYYY-MM-DD HH:MM\"] "
                   f"(--dry-run to see what they would learn)")
 
     # ---------- changing ----------
@@ -204,10 +200,11 @@ class NPCManager(EntityManager):
         (stat_block.py). Merges into what is there. Returns {"name", "entry",
         "warnings"}; raises stat_block.StatError, or ValueError for an unknown NPC."""
         from stat_block import check, merged
-        key = self._find_entity_name(self.npcs_file, name)
-        if not key:
-            raise ValueError(f"NPC '{name}' not found")
-        npcs = self._npcs()
+        from world_ids import WorldIds
+        cid, error = WorldIds(self.json_ops).resolve_as(name, ("npc",))
+        if error:
+            raise ValueError(error)
+        key, npcs = cid.partition(":")[2], self._npcs()
         entry = merged(npcs[key], attrs, skills, remove_skills, wounds)
         warnings = check(entry, self.campaign_dir)
         if attrs or skills or remove_skills or wounds is not None:
@@ -215,48 +212,30 @@ class NPCManager(EntityManager):
             self._save(npcs)
         return {"name": key, "entry": entry, "warnings": warnings}
 
-    def tag_location(self, name: str, *locations: str) -> bool:
-        """Add usual places (known locations only, close matches suggested)."""
+    def tag_location(self, name: str, *locations: str, remove=()) -> bool:
+        """Add usual places, and take off those in `remove`."""
         key = self._npc_key(name)
         if not key:
             return False
+        npcs = self._npcs()
+        usual = sheet_mod.section(npcs[key], "places").setdefault("usual", [])
         places, errors = self._usual_places(locations)
-        if errors or not places:
-            for error in errors or ["Give at least one place."]:
-                print(f"[ERROR] {error}", file=sys.stderr)
+        gone, more = self._usual_places(remove)
+        errors += more
+        if strange := [p for p in gone if p not in usual]:
+            errors.append(f"{key} has no usual place {', '.join(repr(p) for p in strange)}; "
+                          f"usually found: {', '.join(usual) or 'nowhere yet'}")
+        if not places and not gone and not errors:
+            errors = ["Give at least one place, or --remove <place>."]
+        if errors:
+            print("\n".join(f"[ERROR] {error}" for error in errors), file=sys.stderr)
             return False
-        npcs = self._npcs()
-        usual = sheet_mod.section(npcs[key], "places").setdefault("usual", [])
-        added = [p for p in places if p.lower() not in {t.lower() for t in usual}]
-        usual.extend(added)
+        now = [p for p in dict.fromkeys([*usual, *places]) if p not in gone]
+        npcs[key]["places"]["usual"] = now
         if not self._save(npcs):
             return False
-        print(f"[SUCCESS] {key} usually found: {', '.join(usual)}" + ("" if added else " (no change)"))
-        return True
-
-    def untag_location(self, name: str, *locations: str) -> bool:
-        """Remove usual places (matched loosely: case, punctuation, titles)."""
-        from entity_aliases import normalize_entity_name
-        key = self._npc_key(name)
-        if not key:
-            return False
-        npcs = self._npcs()
-        usual = sheet_mod.section(npcs[key], "places").setdefault("usual", [])
-
-        def same(a, b):
-            return a.lower() == b.lower() or (
-                normalize_entity_name(a) and normalize_entity_name(a) == normalize_entity_name(b))
-
-        missing = [raw for raw in locations if not any(same(raw, t) for t in usual)]
-        if missing:
-            print(f"[ERROR] {key} has no usual place {', '.join(repr(m) for m in missing)}; "
-                  f"usually found: {', '.join(usual) or 'nowhere yet'}", file=sys.stderr)
-            return False
-        npcs[key]["places"]["usual"] = [t for t in usual if not any(same(r, t) for r in locations)]
-        if not self._save(npcs):
-            return False
-        left = npcs[key]["places"]["usual"]
-        print(f"[SUCCESS] {key} usually found: {', '.join(left) or 'nowhere (no usual place left)'}")
+        print(f"[SUCCESS] {key} usually found: {', '.join(now) or 'nowhere (no usual place left)'}"
+              + (" (no change)" if now == usual else ""))
         return True
 
     def item(self, name: str, action: str, place: str | None = None,
@@ -293,10 +272,9 @@ class NPCManager(EntityManager):
         present; a death elsewhere or earlier says so. The death fact is recorded
         first: if it is refused, nobody dies. A cover story ("old age" for a
         poisoning) is a wrong version of this fact, recorded with gm-note.sh."""
-        key = self._find_entity_name(self.npcs_file, name)
+        key = self._npc_key(name)
         if not key:
-            print(f"[ERROR] NPC {name} not found", file=sys.stderr)
-            return {'success': False, 'error': f"NPC {name} not found"}
+            return {'success': False, 'error': f"No NPC {name}"}
         npcs = self._npcs()
         if is_dead(npcs[key]):
             print(f"[ERROR] {key} is already dead", file=sys.stderr)
@@ -371,11 +349,14 @@ class NPCManager(EntityManager):
 
     # ---------- showing ----------
 
-    def show(self, name: str) -> str | None:
-        """The whole sheet, readable, plus what they know and feel about the player."""
-        key = self._npc_key(name)
-        if not key:
-            return None
+    def show(self, name: str) -> str:
+        """The whole sheet, readable, plus what they know and feel about the player. Raises
+        ValueError for someone who isn't on record."""
+        from world_ids import WorldIds
+        cid, error = WorldIds(self.json_ops).resolve_as(name, ("npc",))
+        if error:
+            raise ValueError(error)
+        key = cid.partition(":")[2]
         npc = self._npcs()[key]
         lines = [f"=== {key} ==="]
         if sheet_mod.aliases(npc):
@@ -408,10 +389,16 @@ class NPCManager(EntityManager):
             lines += [f"  {fact_line(f)}" for f in known[:8]]
         return "\n".join(lines)
 
-    def list_npcs(self, filter_location: str | None = None) -> dict[str, dict]:
-        """Every NPC, or those usually found at a place (a site: in its locations too)."""
-        npcs = self._npcs()
-        return npcs_usually_at(npcs, filter_location) if filter_location else npcs
+    def list_npcs(self, place: str | None = None) -> dict[str, dict]:
+        """Every NPC, or those usually found at a place (a site: in its locations too). Raises
+        ValueError for a place that isn't on record."""
+        if not place:
+            return self._npcs()
+        from world_ids import WorldIds
+        cid, error = WorldIds(self.json_ops).resolve_as(place, ("location",))
+        if error:
+            raise ValueError(error)
+        return npcs_usually_at(self._npcs(), cid.partition(":")[2])
 
 
 def list_lines(npcs: dict[str, Any], factions: dict[str, Any]) -> list[str]:
@@ -561,11 +548,11 @@ SECRETS_HELP = """gm-npc.sh secrets <<'EOF'
                "noticed": [{"fact": "<what somebody has seen or heard of it>", "truth": "partial|wrong",
                             "holders": "street|npc:<name>|faction:<name>"}]}],
   "ties": [{"between": ["<npc>", "<npc>"], "fact": "<what is or was between them>",
-            "known": ["<who else knows it: street, npc:<name>, faction:<name>>"],
+            "also": ["<who else knows it: street, npc:<name>, faction:<name>>"],
             "regards": {"<npc>": "<adjectives>", "<npc>": "<adjectives>"}}]
 }
 EOF
-"at" and "also" may be left out, "known" too: then only the two know of the tie, and it is sealed.
+"at" and "also" may be left out: without "also" only the one, or the two, know of it, and it is sealed.
 "truth" is left out when what somebody noticed is so."""
 
 
@@ -646,17 +633,16 @@ def build_parser():
     p.add_argument('name', help="who")
     p.add_argument('aliases', nargs='*', metavar="name", help="each to add")
     p.add_argument('--remove', action='append', metavar="name", default=[], help="one to take off")
-    for action, how in (('tag-location', "a place where they are usually found"),
-                        ('untag-location', "a place where they aren't any more")):
-        p = sub.add_parser(action, help=how)
-        p.add_argument('name', help="who")
-        p.add_argument('locations', nargs='+', metavar="place", help="each place on record")
+    p = sub.add_parser('tag-location', help="where they are usually found")
+    p.add_argument('name', help="who")
+    p.add_argument('locations', nargs='*', metavar="place", help="each to add, on record")
+    p.add_argument('--remove', action='append', metavar="place", default=[], help="one where they aren't any more")
     p = sub.add_parser('item', help="what they carry")
     p.add_argument('name', help="who")
     p.add_argument('item_action', choices=['add', 'remove'], help="they have it, or don't any more")
     p.add_argument('words', nargs='+', metavar="[gear|inventory] <item>",
-                   help='add: where they keep it, then "<name>: <note>" (gear "slim pistol: two shots left"); '
-                        'remove: its name')
+                   help='add: where they keep it and "<name>: <note>" (gear "slim pistol: two shots left"); '
+                        "remove: its name. gear: worn or within reach; inventory: packed away")
     p.add_argument('--concealed', action='store_true', help="hidden on them")
     p = sub.add_parser('kill', help="they die: a fact, and what waited for their death",
                        description="They die. The death is a fact, by default here, now and known to the "
@@ -668,16 +654,16 @@ def build_parser():
     where.add_argument('--nowhere', action='store_true', help="nowhere in particular")
     p.add_argument('--when', metavar="time", help='when, if earlier than now: "YYYY-MM-DD HH:MM"')
     knows = p.add_mutually_exclusive_group()
-    knows.add_argument('--holders', action='append', metavar="id",
+    knows.add_argument('--holders', action='append', metavar="holder",
                        help="who knows of it, instead of the people present")
-    knows.add_argument('--also', action='append', metavar="id", help="who else knows of it")
+    knows.add_argument('--also', action='append', metavar="holder", help="who else knows of it")
     knows.add_argument('--secret', action='store_true', help="nobody knows of it yet")
     for action, how in (('promote', "they join the party: present wherever the character is"),
                         ('demote', "they leave the party")):
         p = sub.add_parser(action, help=how)
         p.add_argument('name', help="who")
     p = sub.add_parser('show', help="the whole sheet, and what they know and feel about the character")
-    p.add_argument('name', help="who")
+    p.add_argument('names', nargs='+', metavar="npc", help="who")
     p = sub.add_parser('mind', help="the world as they know it, for the one who plays them",
                        description="The world as they know it: who they are, all they know, what they "
                                    "believe wrongly as if it were so, and the place as they see it. Read "
@@ -717,10 +703,8 @@ def main():
     manager = NPCManager()
 
     if args.action == 'show':
-        text = manager.show(args.name)
-        if text is None:
-            sys.exit(1)
-        print("\n".join([text, *book_lines(manager, args.name)]))
+        from cli_output import show_each
+        sys.exit(show_each(args.names, lambda name: "\n".join([manager.show(name), *book_lines(manager, name)])))
     elif args.action == 'cast':
         from cast import view
         key = manager._npc_key(args.name) if args.name else ""
@@ -801,23 +785,15 @@ def main():
             sys.exit(1)
         print(f"{key}: also called {', '.join(aliases)}" if aliases else f"{key}: no aliases")
     elif args.action == 'tag-location':
-        if not manager.tag_location(args.name, *args.locations):
-            sys.exit(1)
-    elif args.action == 'untag-location':
-        if not manager.untag_location(args.name, *args.locations):
+        if not manager.tag_location(args.name, *args.locations, remove=args.remove):
             sys.exit(1)
     elif args.action == 'item':
-        words = args.words
-        if args.item_action == 'add':
-            if len(words) != 2 or words[0] not in sheet_mod.ITEM_PLACES:
-                print('[ERROR] item "<npc>" add gear|inventory "<name>: <note>" [--concealed]', file=sys.stderr)
-                sys.exit(1)
-            ok = manager.item(args.name, 'add', words[0], words[1], args.concealed)
-        elif len(words) == 2 and words[0] in sheet_mod.ITEM_PLACES:
-            ok = manager.item(args.name, 'remove', words[0], words[1])
-        else:
-            ok = manager.item(args.name, 'remove', None, " ".join(words))
-        if not ok:
+        try:
+            words = sheet_mod.item_words(args.item_action, args.words)
+        except sheet_mod.SheetError as error:
+            print(f"[ERROR] {error}", file=sys.stderr)
+            sys.exit(1)
+        if not manager.item(args.name, args.item_action, *words, args.concealed):
             sys.exit(1)
     elif args.action == 'kill':
         result = manager.kill_npc(args.name, args.cause, **death_fact(args))
@@ -834,8 +810,12 @@ def main():
         if (find(manager.json_ops) or ("", ""))[1] == result['name']:
             print("\n".join(next_step(manager.json_ops)))
     elif args.action == 'list':
+        from cli_output import emit_error
         from factions import known
-        lines = list_lines(manager.list_npcs(args.location), known(manager.json_ops))
+        try:
+            lines = list_lines(manager.list_npcs(args.location), known(manager.json_ops))
+        except ValueError as error:
+            sys.exit(emit_error(str(error)))
         print("\n".join(lines) if lines else
               "No NPC is usually found there." if args.location else "No NPCs yet.")
     elif args.action in ('promote', 'demote'):

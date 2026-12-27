@@ -21,6 +21,6 @@ def test_long_lists_say_how_to_narrow_them(isolated_world_state):
         notes.add_fact(f"Thing {i} happened.", holders=["player"])
     recent = _run("recent").stdout.strip().splitlines()
     assert len(recent) == 11 and recent[-1].startswith("+2 older: narrow it with gm-note.sh find --about")
-    found = _run("find", "--text", "happened").stdout.strip().splitlines()
+    found = _run("find", "--words", "happened").stdout.strip().splitlines()
     assert len(found) == 11 and found[-1] == "+2 more: add another filter, or --limit 0 for all"
-    assert len(_run("find", "--text", "happened", "--limit", "0").stdout.strip().splitlines()) == 12
+    assert len(_run("find", "--words", "happened", "--limit", "0").stdout.strip().splitlines()) == 12

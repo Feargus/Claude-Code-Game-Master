@@ -133,7 +133,7 @@ def test_the_commands(tithonus, ops):
     assert r.stdout.strip() == '[SUCCESS] "Pry bar" from Noor Halvorsen to Pell Mardi\'s gear (concealed)'
     r = run("gm-item.sh", "give", "Pry bar", "player", "Inspector Maren Solt")
     assert r.returncode == 1 and r.stderr.startswith("[ERROR] No item 'Pry bar'")
-    r = run("gm-location.sh", "item", "add", "The Orrery", "a rusted key", "--concealed")
+    r = run("gm-location.sh", "item", "The Orrery", "add", "a rusted key", "--concealed")
     assert r.returncode == 0 and "is hidden at The Orrery" in r.stdout
     assert json.loads(json.dumps(ops.load_json("locations.json")["The Orrery"]["items"])) == \
         [{"name": "a rusted key", "concealed": True}]
@@ -180,10 +180,10 @@ def test_a_rename_is_refused_when_unclear_and_changes_nothing(ops):
     stores = ("character.json", "npcs.json", "locations.json")
     before = [ops.load_json(f) for f in stores]
     for args, message in ((("Pry bar", "Old pry bar"), "More than one has an item called 'Pry bar': "
-                           "Pell Mardi's inventory, at The Orrery. Say whose: --with"),
+                           "Pell Mardi's inventory, at The Orrery. Say whose: --of"),
                           (("Lantern", "Lamp"), "No item 'Lantern':"),
                           (("Pry bar", "Old pry bar", "Inspector Maren Solt"), "No item 'Pry bar' with Inspector Maren Solt"),
-                          (("Pry bar", "  "), "An item needs a name"),
+                          (("Pry bar", "  "), "An item's name is short"),
                           (("Pry bar", "Pry bar", "Pell Mardi"), "called 'Pry bar' already")):
         with pytest.raises(ItemError, match=message):
             rename(ops, *args)
@@ -194,7 +194,7 @@ def test_a_rename_is_refused_when_unclear_and_changes_nothing(ops):
 
 def test_the_rename_command(tithonus, ops):
     r = subprocess.run(["bash", str(ROOT / "tools" / "gm-item.sh"), "rename", "Pry bar",
-                        "Old pry bar", "--with", "player"], capture_output=True, text=True,
+                        "Old pry bar", "--of", "player"], capture_output=True, text=True,
                        env=dict(os.environ, GM_WORLD_STATE_BASE=tithonus))
     assert r.returncode == 0, r.stderr
     assert r.stdout == '[SUCCESS] "Pry bar" is now "Old pry bar" (Noor Halvorsen\'s gear)\n'

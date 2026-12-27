@@ -85,7 +85,7 @@ Every rule has these, whatever its block (the block's own fields follow below):
 }
 ```
 
-- **`name`**: a short key, one to three words, at most 30 characters, no colon.
+- **`name`**: a short key, one to four words, at most 40 characters, no colon.
   Commands use it, so it never changes. What the rule is about goes into the summary.
 - **`held_by`**: who has a value of it: `player`, `npc`, `faction`, `location`,
   `world`, or a list of them. Each holder has its own value: with `"faction"`, every
@@ -129,7 +129,7 @@ any." What the player says goes into them.
 
 The brief shows them under the rule's When, and so does `gm-rule.sh list`: judge by
 them in play. The player's cases are the rule's own (`canon`). In play the GM's
-judgments join them as cases from play: a change by hand with `--for "<what
+judgments join them as cases from play: a change by hand with `--reason "<what
 happened>"`, a close call that changes nothing with `gm-rule.sh case "<rule>" "<what
 happened>" "no change: <why>"`. The player confirms them, bans them (never judge so)
 or removes them: `gm-rule.sh case "<rule>" <n> --confirm|--ban|--remove`, the numbers
@@ -691,7 +691,7 @@ RULES:
   drawn every 2 h + 6 h ÷ the number of factions, topped up (one of each faction's, one
   people, half as many blanks, a joker or a job token that ran out) when fewer than 4 per
   faction and the people remain; a faction created in play gets its share at once. A
-  drawn faction owes a turn, its job token a job (`gm-faction.sh job offer`), a people
+  drawn faction owes a turn, its job token a job (`gm-faction.sh job <faction> offer`), a people
   token an ask (`gm-faction.sh ask`), a joker a full turn: each is a `[DO]` line at the
   end of the time step or journey that drew it, and in the brief. A faction's turn still
   owed comes back each time time passes; a job or an ask, at each move. To make one faction

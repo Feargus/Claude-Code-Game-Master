@@ -170,7 +170,7 @@ EOF
 
 `fact` is what happened, one line; the rest is optional. `holders` is who knows it, starting with whoever did it or saw it; without it nobody does, for what nobody knows yet. `gm-session.sh world-tick --help` explains every field (`about`, `at`, a cover story or a planted lie, the plot, the clock, the consequence and its triggers).
 
-It applies all of them (warns if more than 3). If any part is invalid, nothing from the tick is kept: fix it and send the whole list again. Afterwards it lists the consequences waiting on an event: if a development fulfils one, fire it (`gm-consequence.sh fire <id> --by <fact id>`). `gm-session.sh world-tick-rollback` undoes the last tick: its facts, consequences and clocks. Tell the player only what the character could know, or nothing, and let the rest surface in play. `/gm world` does not end the session.
+It applies all of them (warns if more than 3). If any part is invalid, nothing from the tick is kept: fix it and send the whole list again. Afterwards it lists the consequences waiting on an event: if a development fulfils one, fire it (`gm-consequence.sh fire <id> --because <fact id>`). `gm-session.sh world-tick-rollback` undoes the last tick: its facts, consequences and clocks. Tell the player only what the character could know, or nothing, and let the rest surface in play. `/gm world` does not end the session.
 
 ---
 

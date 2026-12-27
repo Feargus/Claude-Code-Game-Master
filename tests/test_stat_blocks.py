@@ -90,7 +90,7 @@ def test_bad_values_are_refused_and_odd_ones_warned(world):
             manager.set_stats("Rook", **kwargs)
     with pytest.raises(ValueError, match="no skill 'Tact'"):
         manager.set_stats("Rook", remove_skills=["Tact"])
-    with pytest.raises(ValueError, match="not found"):
+    with pytest.raises(ValueError, match="No npc 'Nobody'"):
         manager.set_stats("Nobody", wounds=2)
     warnings = manager.set_stats("Rook", {"STR": 30}, {"Tecch": 2})["warnings"]
     assert any("d30 is outside" in w for w in warnings)

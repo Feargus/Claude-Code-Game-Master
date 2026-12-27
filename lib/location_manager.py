@@ -255,7 +255,7 @@ class LocationManager(EntityManager):
         if error:
             raise LocationError(error)
         key = cid.partition(":")[2]
-        before = str((self._get_entity(self.locations_file, key) or {}).get("description") or "").strip()
+        before = str((self._load_entities(self.locations_file).get(key) or {}).get("description") or "").strip()
         now = f"{sentence(before)} {text}" if add and before else text
         if not self._update_entity(self.locations_file, key, {"description": now}):
             raise LocationError(f"The description of {key} couldn't be saved.")
@@ -302,15 +302,14 @@ def list_lines(keys: list[str]) -> list[str]:
     return lines
 
 
-def _show(manager, name: str) -> str | None:
+def _show(manager, name: str) -> str:
     """A place as the GM reads it: where it is, its other names, then its card, the
-    one a move there prints (cards.py). None, with the error printed, if unknown."""
+    one a move there prints (cards.py). Raises ValueError for one that isn't on record."""
     from cards import Cards
     from world_ids import WorldIds
     cid, error = WorldIds(manager.json_ops).resolve_as(name, ("location",))
     if error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return None
+        raise ValueError(error)
     key = cid.partition(":")[2]
     place = (manager.json_ops.load_json(manager.locations_file) or {}).get(key) or {}
     lines = [f"=== {key} ==="]
@@ -401,13 +400,13 @@ def build_parser():
     p = sub.add_parser('item', help="what the story left or hid at a place",
                        description="What the story left or hid at a place, not all that is there. From a "
                                    "person's hands: gm-item.sh give.")
-    p.add_argument('item_action', choices=['add', 'remove'], help="put it there, or take it away")
     p.add_argument('name', metavar="place", help="where")
+    p.add_argument('item_action', choices=['add', 'remove'], help="put it there, or take it away")
     p.add_argument('item', help='add: "<name>: <note>" ("rusted key: opens the crypt"); remove: its name')
     p.add_argument('--concealed', action='store_true', help="hidden there")
     p.add_argument('--where', metavar="text", default='', help='where in the place ("behind the mirror")')
     p = sub.add_parser('show', help="a place's card: where it is, its exits, what a move there prints")
-    p.add_argument('name', metavar="place", help="which")
+    p.add_argument('names', nargs='+', metavar="place", help="which")
     p = sub.add_parser('connections', help="a place's exits, in one line")
     p.add_argument('name', metavar="place", help="which")
     sub.add_parser('list', help="every place, the locations under their site")
@@ -468,10 +467,8 @@ def main():
         _presence(manager, args)
 
     elif args.action == 'show':
-        text = _show(manager, args.name)
-        if text is None:
-            sys.exit(1)
-        print(text)
+        from cli_output import show_each
+        sys.exit(show_each(args.names, lambda name: _show(manager, name)))
 
     elif args.action == 'item':
         import items

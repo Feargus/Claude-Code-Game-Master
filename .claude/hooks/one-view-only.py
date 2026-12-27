@@ -9,7 +9,7 @@ could show them what isn't theirs, or change the records, so it is refused befor
     one-view-only.py faction          bash tools/gm-faction.sh mind "<name>"
                                       bash tools/gm-faction.sh plan "<name>" <<'EOF' ... EOF
                                       bash tools/gm-faction.sh decide "<name>" <<'EOF' ... EOF
-                                      bash tools/gm-faction.sh job write "<name>" <<'EOF' ... EOF
+                                      bash tools/gm-faction.sh job "<name>" write <<'EOF' ... EOF
     one-view-only.py secret-keeper    bash tools/gm-npc.sh cast ["<name>"]
                                       bash tools/gm-npc.sh secrets <<'EOF' ... EOF
     one-view-only.py newsmonger       bash tools/gm-news.sh view
@@ -29,14 +29,14 @@ NAME = r"""(?:"[^"$`\\\n]+"|'[^'\n]+'|[\w.-]+)"""
 READS = {"actor": rf"gm-npc\.sh mind {NAME}", "faction": rf"gm-faction\.sh mind {NAME}",
          "secret-keeper": rf"gm-npc\.sh cast(?: {NAME})?", "newsmonger": r"gm-news\.sh view",
          "plot-weaver": r"(?:gm-plot\.sh threads|gm-consequence\.sh add --help)"}
-HANDS_IN = {"faction": rf"gm-faction\.sh (?:plan|decide|job write) {NAME}", "secret-keeper": r"gm-npc\.sh secrets",
+HANDS_IN = {"faction": rf"gm-faction\.sh (?:(?:plan|decide) {NAME}|job {NAME} write)", "secret-keeper": r"gm-npc\.sh secrets",
             "newsmonger": r"gm-news\.sh write", "plot-weaver": r"gm-plot\.sh weave"}
 REASON = {
     "actor": "[ERROR] You run one command only: bash tools/gm-npc.sh mind \"<your person's name>\". "
              "Everything else the GM tells you.",
     "faction": "[ERROR] You run these commands only, each by itself: bash tools/gm-faction.sh mind "
                "\"<your faction>\", then bash tools/gm-faction.sh decide \"<your faction>\" <<'EOF', "
-               "your decision, and a last line EOF; for a new plan, plan instead of decide, and for a job, job write.",
+               "your decision, and a last line EOF; for a new plan, plan instead of decide, and for a job, job \"<your faction>\" write.",
     "secret-keeper": "[ERROR] You run two commands only, each by itself: bash tools/gm-npc.sh cast [\"<name>\"], "
                      "then bash tools/gm-npc.sh secrets <<'EOF', what you give them, and a last line EOF.",
     "newsmonger": "[ERROR] You run two commands only, each by itself: bash tools/gm-news.sh view, then "

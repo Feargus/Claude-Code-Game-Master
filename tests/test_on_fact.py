@@ -2,7 +2,7 @@
 
 No script guesses whether a fact fulfils an event. A recorded fact names the
 consequences it may trigger (test_recall.py); the GM fires a fitting one with
-`fire <id> --by <fact id>`.
+`fire <id> --because <fact id>`.
 """
 
 import json

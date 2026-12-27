@@ -385,7 +385,7 @@ def build_parser():
     p.add_argument('name', help="which one")
     p.add_argument('op', choices=['add', 'remove'], help="whether it comes or goes")
     p.add_argument('condition', help="prone, blinded, ...")
-    sub.add_parser('header', help="the fight as it stands")
+    sub.add_parser('show', help="the fight as it stands")
     sub.add_parser('end', help="the fight is over: XP for each enemy taken out (wounds squared, times 10)")
     return parser
 
@@ -395,7 +395,7 @@ def main():
     args = build_parser().parse_args()
 
     m = CombatManager()
-    if args.action == 'header':
+    if args.action == 'show':
         print(m.header())
         return
     actions = {

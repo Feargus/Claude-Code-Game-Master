@@ -358,8 +358,8 @@ def build_parser():
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("list", help="this campaign's kinds of enemy, and the repo's examples (the scale)")
     p.add_argument("--faction", help="only the kinds that are this faction's people")
-    p = sub.add_parser("show", help="one of them")
-    p.add_argument("name", metavar="mob", help="its name")
+    p = sub.add_parser("show", help="one of them in full")
+    p.add_argument("names", nargs="+", metavar="mob", help="which")
     p = sub.add_parser("add", help="a new kind of enemy")
     p.add_argument("name", metavar="mob", help="what they are called")
     p.add_argument("--note", metavar="text", help="one line on what they are (needed)")
@@ -384,9 +384,12 @@ def main() -> int:
         if args.action == "list":
             _list(mobs, names, args.faction)
         elif args.action == "show":
-            key, entry, where = mobs.find(args.name)
-            print(describe(key, entry, names)
-                  + ("" if where == "campaign" else "\n  (a repo example mob)"))
+            from cli_output import show_each
+
+            def one(name: str) -> str:
+                key, entry, where = mobs.find(name)
+                return describe(key, entry, names) + ("" if where == "campaign" else "\n  (a repo example mob)")
+            return show_each(args.names, one)
         else:
             create = args.action == "add"
             current = {} if create else mobs.campaign().get(

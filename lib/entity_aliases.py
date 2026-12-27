@@ -25,6 +25,15 @@ _TITLES = {
     "captain", "lieutenant", "sergeant", "general", "admiral",
     "the", "saint", "st",
 }
+# Titles that are words of their own too ("Judge Street", "the Warden"): they go only where a
+# first and a last name are left ("Deputy Commander Lucan Feyre" is Lucan Feyre).
+_RANKS = {
+    "agent", "aunt", "auntie", "bishop", "brother", "cardinal", "chairman", "chief", "colonel", "commandant",
+    "commander", "commissioner", "constable", "corporal", "councillor", "councilor", "counsellor", "deacon",
+    "deputy", "detective", "director", "father", "governor", "inspector", "judge", "madam", "madame", "magistrate",
+    "major", "marshal", "mayor", "minister", "miss", "mister", "mother", "officer", "pastor", "president", "professor",
+    "prof", "reverend", "secretary", "senator", "sheriff", "sister", "superintendent", "uncle", "warden",
+}
 
 _PAREN_RE = re.compile(r"\([^)]*\)")
 _NONWORD_RE = re.compile(r"[^\w\s]")
@@ -53,16 +62,22 @@ def normalize_entity_name(name: str) -> str:
     """Canonicalize an entity name for loose matching.
 
     Lowercases, folds diacritics, removes parentheticals and punctuation, strips
-    leading title tokens. Returns "" for empty/None or a name that is nothing but titles.
+    leading titles. Returns "" for empty/None or a name that is nothing but titles.
     """
-    if not name:
-        return ""
-    s = _PAREN_RE.sub(" ", _fold(name))
-    s = _NONWORD_RE.sub(" ", s)
-    tokens = s.split()
+    tokens = _words(name)
     while tokens and tokens[0] in _TITLES:
         tokens.pop(0)
-    return " ".join(tokens)
+    bare = _without_titles(tokens)
+    return " ".join(bare if len(bare) > 1 else tokens)
+
+
+def _words(name: str) -> list[str]:
+    return _NONWORD_RE.sub(" ", _PAREN_RE.sub(" ", _fold(name or ""))).split()
+
+
+def _without_titles(words: list[str]) -> list[str]:
+    start = next((n for n, word in enumerate(words) if word not in _TITLES and word not in _RANKS), len(words))
+    return words[start:]
 
 
 def aliases_of(data, aliases_key="aliases"):
@@ -118,7 +133,17 @@ def resolve_entity_name(query, entities, aliases_key="aliases"):
             if normalize_entity_name(k) == q_norm:
                 return k
 
-    return _in_a_site(keys, q_lower, q_norm)
+    return _in_a_site(keys, q_lower, q_norm) or _by_title(query, entities, aliases_key)
+
+
+def _by_title(query: str, entities, aliases_key: str):
+    """Someone by a title and an alias ("Commander Feyre" for Deputy Commander Lucan Feyre, called
+    Feyre), when only one has both; else None."""
+    words = _words(query)
+    title, bare = [w for w in words if w in _TITLES or w in _RANKS], " ".join(_without_titles(words))
+    found = [k for k, data in entities.items() if title and bare and set(title) <= set(_words(k))
+             and bare in [normalize_entity_name(a) for a in (aliases_of(data, aliases_key) if isinstance(data, dict) else [])]]
+    return found[0] if len(found) == 1 else None
 
 
 def _in_a_site(keys, q_lower: str, q_norm: str):

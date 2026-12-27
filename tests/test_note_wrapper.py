@@ -33,7 +33,7 @@ def test_a_fact_is_recorded_and_subcommands_are_not(tithonus):
     before = _facts(tithonus)
     r = _run(tithonus, "truth", fid, "partial")
     assert r.returncode == 0 and "[PARTIAL]" in r.stdout, r.stdout + r.stderr
-    r = _run(tithonus, "find", "--text", "dawn")
+    r = _run(tithonus, "find", "--words", "dawn")
     assert r.returncode == 0 and "The drop is at dawn" in r.stdout
     assert len(_facts(tithonus)) == len(before)          # `truth` and `find` recorded nothing
 

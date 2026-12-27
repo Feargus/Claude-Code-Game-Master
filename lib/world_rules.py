@@ -48,7 +48,7 @@ signs; every output marks it).
     gm-rule.sh reveal|hide "<rule>" [holder]   ·   break "<rule>" [holder]
     gm-rule.sh mark "<rule>" [holder] "<mark>"   ·   rate "<rule>" [holder] --by N [--every 90d]
     gm-rule.sh define <<'EOF' [...rules...] EOF   ·   plain <<'EOF' lines EOF   ·   remove "<rule>"
-    gm-rule.sh cases ["<rule>"] [--like "<what happened>"]   (change and move take --for)
+    gm-rule.sh cases ["<rule>"] [--like "<what happened>"]   (change and move take --reason)
     gm-rule.sh case "<rule>" "<what happened>" "<how it was judged>"
     gm-rule.sh case "<rule>" <n> --confirm | --ban | --remove
 """
@@ -77,8 +77,6 @@ CASE_FIELDS = ("case", "then", "status", "game_time")
 # A case's status: the player's (`canon`, the default), the GM's from play (`improvised`),
 # or a judgment never to make again (`banned`); only the player changes them.
 CASE_STATUSES = ("canon", "improvised", "banned")
-MAX_NAME_WORDS = 3
-MAX_NAME_CHARS = 30
 # What the GM does with a rule of each block, for refusals that point the way.
 HOW = {"counter": 'gm-rule.sh change "{name}" [holder] +N|-N',
        "roll": 'gm-rule.sh roll "{name}"',
@@ -142,14 +140,11 @@ def find_rule(json_ops, raw) -> dict[str, Any]:
 
 
 def _name(raw) -> str:
-    name = " ".join(str(raw or "").split())
+    from validators import SHORT, short_name
+    name = short_name(raw)
     if not name:
-        raise RulesError('A rule needs a name, a short key such as "Bleed" or "Sea level".')
-    if ":" in name or len(name.split()) > MAX_NAME_WORDS or len(name) > MAX_NAME_CHARS:
-        raise RulesError(f"A rule's name is a short key, one to {MAX_NAME_WORDS} words and at "
-                         f"most {MAX_NAME_CHARS} characters, without a colon: commands and "
-                         f"triggers use it, so it never changes. What the rule is about goes "
-                         f"into its summary. Got '{name}'.")
+        raise RulesError(f"A rule's name is {SHORT} (\"Bleed\", \"Sea level\"): commands and triggers use it, so "
+                         f"it never changes. What the rule is about goes into its summary. Got '{raw}'.")
     return name
 
 
@@ -871,7 +866,7 @@ def _cmd_change(ops, args):
                         cause=f"command: {because}" if because else "command")
     else:
         if because:
-            raise RulesError("--for goes with change or move: a set is a correction.")
+            raise RulesError("--reason goes with change or move: a set is a correction.")
         if not value.lstrip("-").isdigit():
             raise RulesError(f"A value is a whole number; got '{value}'.")
         report = change(ops, name, holder, to=int(value), axis=args.axis)
@@ -906,7 +901,7 @@ def _cmd_move(ops, args):
     name, holder, value = _rule_and_holder(args.words, True)
     because = _because(args)
     if because and args.action == "set":
-        raise RulesError("--for goes with change or move: a set is a correction.")
+        raise RulesError("--reason goes with change or move: a set is a correction.")
     report = rule_states.move(ops, name, holder, value, force=args.action == "set",
                               cause=(f"command: {because}" if because else "command")
                               if args.action == "move" else "set")
@@ -1128,10 +1123,10 @@ def build_parser():
         if action in ("change", "set"):
             p.add_argument("--axis", help="a plane: along which of its two axes")
         if action in ("change", "set", "move"):
-            p.add_argument("--for", dest="because", metavar="what happened",
-                           help="kept as a case from play, with this change")
+            p.add_argument("--reason", dest="because", metavar="text",
+                           help="what happened: kept as a case from play, with this change")
         if action == "roll":
-            p.add_argument("--with", action="append", dest="named", metavar="amount", default=[],
+            p.add_argument("--with", action="append", dest="named", metavar="what", default=[],
                            help="a named amount of the rule that applies now")
         if action == "rate":
             p.add_argument("--by", type=int, metavar="N", help="how much, each time")
@@ -1158,7 +1153,7 @@ def build_parser():
     p.add_argument("rule", help="its name")
     p = sub.add_parser("cases", help="how the rules are judged: their cases, numbered")
     p.add_argument("rule", nargs="?", help="only this rule's")
-    p.add_argument("--like", metavar="what happened", help="the cases closest in meaning, best first")
+    p.add_argument("--like", metavar="text", help="the cases closest in meaning to what happened, best first")
     p.add_argument("--limit", type=int, metavar="N", default=10, help="with --like: how many (10; 0: all)")
     p = sub.add_parser("case", help="a judgment made in play, kept; or the player's word on a case",
                        description="A judgment made in play, kept as a case from play. Or the player's word on "

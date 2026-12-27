@@ -81,7 +81,22 @@ def _written(action: argparse.Action) -> str:
 
 
 def _repeats(action: argparse.Action) -> str:
-    return "..." if isinstance(action, argparse._AppendAction) and action.nargs != "+" else ""
+    return "..." if isinstance(action, argparse._AppendAction) and action.nargs not in ("+", "*") else ""
+
+
+class _Several(argparse._AppendAction):
+    """action="append": the option may be given again, and takes several values at once too
+    (--holders A B). With `nargs`, each time is one entry (--exit <place> <how>); with "*" the
+    option may stand alone, which is None among the values."""
+
+    def __init__(self, option_strings, dest, nargs=None, **kwargs):
+        super().__init__(option_strings, dest, nargs=nargs or "+", **kwargs)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if self.nargs in ("+", "*"):
+            setattr(namespace, self.dest, [*(getattr(namespace, self.dest, None) or []), *(values or [None])])
+        else:
+            super().__call__(parser, namespace, values, option_string)
 
 
 class _Commands(argparse._SubParsersAction):
@@ -115,6 +130,7 @@ class Parser(argparse.ArgumentParser):
                  takes_turns=True, **kwargs):
         super().__init__(prog=prog, description=description, epilog=notes, **kwargs)
         self.register("action", "parsers", _Commands)
+        self.register("action", "append", _Several)
         self.default, self.summary = default, ""
         self.needs_campaign, self.takes_turns = needs_campaign, takes_turns
 
@@ -294,6 +310,22 @@ def _explained(action: argparse.Action) -> str:
     if len(head) + 2 > MARGIN:
         return "\n".join([head, *(pad + line for line in body)])
     return "\n".join([head.ljust(MARGIN) + body[0], *(pad + line for line in body[1:])])
+
+
+def show_each(names, show) -> int:
+    """Print `show(name)` for each name, a blank line between two, and an [ERROR] for each that
+    isn't on record (ValueError). Returns the exit code."""
+    texts, errors = [], []
+    for name in names:
+        try:
+            texts.append(show(name))
+        except ValueError as error:
+            errors.append(str(error))
+    if texts:
+        print("\n\n".join(texts))
+    for error in errors:
+        emit_error(error)
+    return 1 if errors else 0
 
 
 # ---------- input ----------

@@ -116,7 +116,8 @@ def test_one_in_full(tithonus):
     assert show(cid) == f"{cid} (FIRED, not resolved yet): The bolts are new.\n  Because: at The Crown; recorded {fid}\n"
     cm.resolve(cid)
     assert show(cid.upper()).startswith(f"{cid} (resolved): ")
-    assert show(cid, "c999").startswith("[ERROR] No consequence c999")
+    several = show(cid, "c999")                              # those found, then what is wrong with the rest
+    assert several.startswith(f"{cid} (resolved): ") and "[ERROR] No consequence 'c999'" in several
 
 
 def test_every_match_fires_with_its_effects(tithonus):

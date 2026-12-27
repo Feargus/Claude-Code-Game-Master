@@ -222,9 +222,9 @@ def test_a_clock_has_a_short_name_and_a_text(tithonus):
     """The name is the key triggers and commands use; what the clock is about is
     its text. A description as the name is refused, and says where it goes."""
     m = ThreatClockManager(tithonus)
-    with pytest.raises(ValueError, match="short key"):
+    with pytest.raises(ValueError, match="name is short"):
         m.add_clock("Slow scrub (stops if the flush needle is removed)", 4)
-    with pytest.raises(ValueError, match="short key"):
+    with pytest.raises(ValueError, match="name is short"):
         m.add_clock("Hunt:2", 4)
     m.add_clock("Slow  scrub", 4, advance_on="event",
                 text="Stops if the flush needle is removed with fine tools")

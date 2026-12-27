@@ -37,7 +37,7 @@ def test_a_plot_has_a_short_key_and_the_new_fields(world):
     assert p["owner"] == "npc:Pell Mardi" and p["goal"] == "keep his crew alive"
     assert p["involves"] == ["npc:Mother Oduya", "location:The Well"]
     assert p["status"] == "open" and p["stands"] == "The timer runs." and p["kind"] == "main"
-    for raw, why in (("The Long and Winding Road Down", "short key"), ("Plot: two", "short key"),
+    for raw, why in (("The Long and Winding Road Down", "name is short"), ("Plot: two", "name is short"),
                      ("the descent", "already"), ("Descent", "close to the plot")):
         with pytest.raises(PlotError, match=why):
             pm.add(raw, "x")

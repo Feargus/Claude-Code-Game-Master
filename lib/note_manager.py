@@ -927,7 +927,8 @@ class NoteManager:
 
         held_by: holder ids (or names); each must know it: an NPC knows what their
         factions know, and a fact held by `public` counts as known to everyone
-        (`street` doesn't: who belongs to the street isn't recorded). about: ids it must be about. secret: nobody
+        (`street` doesn't: who belongs to the street isn't recorded). about: ids it must be about, a site with its
+        locations, as for `at`. secret: nobody
         knows it. hidden: the player doesn't. truth: wrong or partial. text:
         every word must occur. Matching facts get `public: True` when only
         `public` made a held_by match. Raises ValueError for an unknown id.
@@ -961,7 +962,8 @@ class NoteManager:
                     continue
                 if any(not mine[h] & set(known) for h in holders):
                     f = dict(f, public=True)
-            if abouts and not all(a in (f.get('about') or []) for a in abouts):
+            if not all(any(c == a or a.startswith("location:") and sites.at(c, a) for c in f.get('about') or [])
+                       for a in abouts):
                 continue
             if secret and known != []:
                 continue
@@ -1229,8 +1231,8 @@ EOF
         "Secrets, facts only others hold and wrong beliefs are listed, not taught."))
     p.add_argument("who", metavar="npc", help="who was there")
     p.add_argument("--at", metavar="place", help="where, if not here")
-    p.add_argument("--from", dest="since", metavar="time", help='only from then on: "YYYY-MM-DD HH:MM"')
-    p.add_argument("--to", dest="until", metavar="time", help='only until then: "YYYY-MM-DD HH:MM"')
+    p.add_argument("--since", metavar="time", help='only from then on: "YYYY-MM-DD HH:MM"')
+    p.add_argument("--until", metavar="time", help='only until then: "YYYY-MM-DD HH:MM"')
     p.add_argument("--include", action="append", metavar="fact id", default=[],
                    help="one of the facts only listed that they could have perceived: they learn it too")
     p.add_argument("--dry-run", dest="dry_run", action="store_true", help="only list what they would learn")
@@ -1266,7 +1268,7 @@ EOF
     p.add_argument("--remove", action="append", metavar="plot", default=[], help="they don't")
     p = sub.add_parser("holders", help="take off who was put on a fact by mistake; who learns it: tell")
     p.add_argument("fact_id", help="the fact")
-    p.add_argument("--remove", action="extend", nargs="+", metavar="holder", required=True, help="who doesn't know it")
+    p.add_argument("--remove", action="append", metavar="holder", required=True, help="who doesn't know it")
     p = sub.add_parser("remove", help="take out a fact recorded by mistake, or twice")
     p.add_argument("fact_id", help="the fact")
 
@@ -1282,10 +1284,10 @@ EOF
     hidden.add_argument("--secret", action="store_true", help="known to nobody")
     hidden.add_argument("--hidden", action="store_true", help="not known to the player")
     p.add_argument("--truth", choices=TRUTH_VALUES, help="only the partial, or the wrong ones")
-    p.add_argument("--text", metavar="words", help="with all of these words in it")
+    p.add_argument("--words", dest="text", metavar="words", help="with all of these words in it")
     p.add_argument("--at", metavar="place", help="that happened there")
     p.add_argument("--plot", metavar="plot", help="that belong to it")
-    p.add_argument("--like", metavar="question",
+    p.add_argument("--like", metavar="text",
                    help="ranked by meaning, the best first (\"have we met a clown before?\"); --about, --at "
                         "and --plot then exclude nothing, they raise a fact's rank")
     p.add_argument("-n", "--limit", type=int, metavar="N", default=10, help="how many at most (10); 0: all")

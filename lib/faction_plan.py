@@ -36,7 +36,7 @@ import facts as fact_file
 from faction_decisions import noticed
 from faction_turns import TurnError, base_folder
 
-TEXTS = {"name": "what the plan is called, one to three words", "goal": "what it is after, a line",
+TEXTS = {"name": "what the plan is called, one to four words", "goal": "what it is after, a line",
          "plan": "how it means to get there", "then": "what has changed for everyone once it has worked"}
 FIELDS = (*TEXTS, "steps", "signs")
 STEPS = range(2, 7)
@@ -125,12 +125,10 @@ def _checked(json_ops, spec: Any) -> dict[str, Any]:
 def _taken(json_ops, name: str) -> list[str]:
     """Why a plan can't be called this: its plot and its clock share the name for good."""
     from plot_manager import PlotError, PlotManager
-    from threat_clocks import check_name
+    from validators import SHORT, short_name
     from world_ids import find_clock
-    try:
-        check_name(name)
-    except ValueError:
-        return ["\"name\" is short: one to three words, at most 30 characters, without a colon."]
+    if not short_name(name):
+        return [f"\"name\" is {SHORT}."]
     try:
         PlotManager(base_folder(json_ops)).new_key(name)
         free = not find_clock(json_ops.load_json("threat-clocks.json") or {}, name)

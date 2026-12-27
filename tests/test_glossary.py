@@ -31,7 +31,7 @@ def test_add_show_and_reword(tithonus):
     assert g.find(ops, "lantern PAPERS") == "Lantern papers"
     with pytest.raises(g.GlossaryError, match="in the glossary already"):
         g.add(ops, "LANTERN papers", "x")
-    for term, text, why in (("", "x", "needs a term"), ("A: b", "x", "without a colon"),
+    for term, text, why in (("", "x", "A term is short"), ("A: b", "x", "without a colon"),
                             ("ghost", "", "what the term means")):
         with pytest.raises(g.GlossaryError, match=why):
             g.add(ops, term, text)

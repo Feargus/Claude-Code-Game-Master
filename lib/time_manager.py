@@ -361,7 +361,7 @@ def print_clocks(moved: dict[str, dict]) -> None:
 
 def add_through(parser) -> None:
     """--through, as `advance` and a trip (travel.py) take it; `through` reads it."""
-    parser.add_argument("--through", action="append", nargs="?", metavar="name", default=[],
+    parser.add_argument("--through", action="append", nargs="*", metavar="name", default=[],
                         help='don\'t stop for this: a world rule ("<rule>", or "<rule>:<outcome>"), a '
                              "consequence's id or a clock. Without a name: stop for nothing (a montage)")
 
@@ -374,7 +374,7 @@ def build_parser():
     from cli_output import Parser
     parser = Parser("gm-time.sh", "the in-game time, a real date and time.", default="show")
     sub = parser.add_subparsers(dest="action")
-    sub.add_parser("show", help="what time it is; gm-time.sh alone shows it too")
+    sub.add_parser("show", help="what time it is, as the tool alone says too")
     p = sub.add_parser("advance", help="let time pass, up to the first moment with something to play now",
                        description="Let time pass. It goes from one moment at which something changes to "
                                    "the next (a clock, a world rule, a consequence), each printed with its "

@@ -33,7 +33,7 @@ def test_credits_change_with_just_the_amount(tithonus):
 def test_conditions_take_just_the_condition(tithonus):
     assert _run(tithonus, "gm-condition.sh", "add", "grappled").returncode == 0
     assert "grappled" in _sheet(tithonus)["status"]["conditions"]
-    assert "grappled" in _run(tithonus, "gm-condition.sh", "check").stdout
+    assert "grappled" in _run(tithonus, "gm-condition.sh", "show").stdout
     assert _run(tithonus, "gm-condition.sh", "remove", "grappled").returncode == 0
     assert "grappled" not in _sheet(tithonus)["status"]["conditions"]
 

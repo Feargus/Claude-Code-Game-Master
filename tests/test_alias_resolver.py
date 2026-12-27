@@ -30,6 +30,16 @@ def test_captain_vane_resolves_to_vane():
     assert resolve_entity_name("Captain Vane", entities) == "Vane"
 
 
+def test_someone_is_found_without_their_title_or_by_it_and_an_alias():
+    """The story says "Lucan Feyre" and "Commander Feyre". A title that is a word of its own too
+    goes only where two names are left: Judge Street is no "Street"."""
+    entities = {"Deputy Commander Lucan Feyre": {"identity": {"aliases": ["Feyre"]}}, "Sister Agata Morrow": {}, "Judge Street": {}}
+    for name in ("Lucan Feyre", "Commander Lucan Feyre", "Commander Feyre"):
+        assert resolve_entity_name(name, entities) == "Deputy Commander Lucan Feyre"
+    assert resolve_entity_name("Agata Morrow", entities) == "Sister Agata Morrow"
+    assert [resolve_entity_name(name, entities) for name in ("Inspector Feyre", "Street", "Commander")] == [None] * 3
+
+
 def test_parenthetical_drift_resolves():
     entities = {"Station 435 (End of the Line)": {}, "Desperado Club": {}}
     assert resolve_entity_name("Station 435 (end of line)", entities) == "Station 435 (End of the Line)"

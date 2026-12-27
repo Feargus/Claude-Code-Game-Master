@@ -49,7 +49,7 @@ It waits, like anything in this story, until something sets it off. The characte
 
 What waits where the character never goes never happens. Take a place where they live, work, have been or are bound for, or somebody they know.
 
-**A building is all of its rooms:** `Harbour Office` goes off in whatever room of it the character is, `Harbour Office#Archive` only in the archive. What there is to see in one room waits for that room. If the room isn't on record, take another place, or write it so that they can come upon it anywhere in the building.
+**A site is all of its locations,** like a building with its rooms: `Harbour Office` goes off wherever in it the character is, `Harbour Office#Archive` only in the archive. What there is to see in one location waits for that one. If it isn't on record, take another place, or write it so that they can come upon it anywhere in the site.
 
 ## How you hand it over
 
@@ -62,7 +62,7 @@ bash tools/gm-plot.sh weave <<'EOF'
       "triggers": [{"type": "on_location", "match": "Cooper's Bend"}],
       "shows": "The notice that closes the landing at Cooper's Bend is written on the back of a page of green ledger paper. Half a column of figures shows through, with initials beside it.",
       "happens": "The Tallow Court had no paper at hand for the notices at Cooper's Bend, and Tomas Reik gave its clerk the last pages of the green ledger, which he should have burned.",
-      "known_to": ["Tomas Reik"],
+      "holders": ["Tomas Reik"],
       "noticed": [
         {"fact": "The notices at Cooper's Bend are on such good paper that people take them home to write on.", "holders": "street", "truth": "partial"}
       ]
@@ -74,7 +74,7 @@ EOF
 ```
 
 - **`shows`** is what the character comes upon, as anybody there could see or hear it, in the present tense. It says nothing of what is behind it.
-- **`happens`** is what is behind it: what really happened, in one or two sentences, in the past tense, told from outside, with names and places. It stays sealed until somebody looks into it. **`known_to`** says which people and factions know it.
+- **`happens`** is what is behind it: what really happened, in one or two sentences, in the past tense, told from outside, with names and places. It stays sealed until somebody looks into it. **`holders`** says which people and factions know it.
 - **`noticed`** is what others get of it, each group by itself: `street`, `faction:<name>` or a person; `truth` is `partial` where something is missing, `wrong` where they misread it, and left out where it is so. Leave the list out if nobody noticed anything.
 - **`drop`** takes back one of yours that still waits and no longer fits, after what has happened since. Look at each of them first.
 - If nothing crosses: `{"crossings": []}`.

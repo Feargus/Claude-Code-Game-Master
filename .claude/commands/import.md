@@ -130,8 +130,8 @@ is yours, the person and tense of every reply: second person, present tense, unl
 player asked for another.
 
 The factions are records of their own, not part of the bible (`gm-faction.sh create
-"Thieves of the Maul" --id thieves --kind "guild" --description "…" --impulse "…"
---value "…"`, then `--id yara` for the Priesthood of Yara), and so are their ties
+"Thieves of the Maul" --id thieves --kind "guild" --description "…" --impulses "…"
+--values "…"`, then `--id yara` for the Priesthood of Yara), and so are their ties
 (`gm-faction.sh tie yara thieves "preys on them"`, `gm-faction.sh tie thieves yara
 "fears them"`).
 
@@ -225,7 +225,7 @@ bash tools/gm-session.sh opening <<'EOF'
             "description": "<what it is like, from the book>"},
   "exits": [{"name": "<what you can see from here>", "path": "<how one gets there>",
              "description": "<what it is like, a sentence or two>"}],
-  "npcs": [{"name": "<Name>", "who": "<who they are, in the book>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
+  "npcs": [{"name": "<Name>", "role": "<who they are, in the book>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
             "aliases": ["<short name the story uses>"], "physique": "<…>", "style": "<…>",
             "presence": "<…>", "big_five": "<O1 C0 E2 A-1 N1>", "voice": "<…>"}],
   "plot": {"name": "<short name, one to four words>", "kind": "main",
@@ -236,7 +236,7 @@ bash tools/gm-session.sh opening <<'EOF'
   "developments": [
     {"fact": "<what is true here that the book establishes>", "holders": ["<who knows it>"]},
     {"fact": "<what the opponent is doing>", "holders": [],
-     "clock": {"name": "<short name, one to three words>", "text": "<the opponent's aim>",
+     "clock": {"name": "<short name, one to four words>", "text": "<the opponent's aim>",
                "segments": 4, "due_in": "<3d>",
                "consequence": "<what happens in the world when it fills>"}}]
 }

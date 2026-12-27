@@ -264,8 +264,6 @@ class FactionManager:
         if field in LIST_FIELDS:
             value = _tags(given) if field == "tags" else _lines(given)
         else:
-            if len(given) > 1:
-                raise FactionError(f"{field} is one value; put it in quotes.")
             value = " ".join(given[0].split()) if given else ""
             if field in ("name", "description") and not value:
                 raise FactionError(f"A faction's {field} can't be empty.")
@@ -522,15 +520,19 @@ class FactionManager:
 
 
 def _cmd_create(m, args):
-    fid = m.create(args.name, args.description, args.id, args.kind, args.impulse, args.value,
-                   args.alias, args.tag, args.leader, args.successor, args.another)
+    fid = m.create(args.name, args.description, args.id, args.kind or "", args.impulses or [], args.values or [],
+                   args.alias, args.tags or [], args.leader or "", args.successor or "", args.another)
     print(f"[SUCCESS] Faction faction:{fid} ({args.name})")
 
 
 def _cmd_set(m, args):
-    fid, before = m.set_field(args.faction, args.field, args.values)
-    was = "; ".join(before) if isinstance(before, list) else before
-    print(f"[SUCCESS] faction:{fid} {args.field} set" + (f" (was: {was})" if was else ""))
+    given = {option: value for option in ("name", *FIELD_OPTIONS) if (value := getattr(args, option)) is not None}
+    if not given:
+        raise FactionError("Say what changes: --name, " + ", ".join(f"--{option}" for option in FIELD_OPTIONS) + ".")
+    for option, value in given.items():
+        fid, before = m.set_field(args.faction, option, value if option in LIST_FIELDS else [value])
+        was = "; ".join(before) if isinstance(before, list) else before
+        print(f"[SUCCESS] faction:{fid} {option} set" + (f" (was: {was})" if was else ""))
 
 
 def _cmd_alias(m, args):
@@ -542,7 +544,12 @@ def _cmd_alias(m, args):
 
 
 def _cmd_asset(m, args):
-    fid, assets = m.asset(args.faction, args.name, args.note, args.remove)
+    if not args.name and not args.remove:
+        raise FactionError("Give the asset and what it is, or --remove <name>.")
+    for name in args.remove:
+        fid, assets = m.asset(args.faction, name, remove=True)
+    if args.name:
+        fid, assets = m.asset(args.faction, args.name, args.note)
     print(f"faction:{fid} assets: {', '.join(a['name'] for a in assets) or 'none'}")
 
 
@@ -558,6 +565,11 @@ def _cmd_leave(m, args):
     if done["lost"]:
         print(f"  No longer knows (only the faction did): {', '.join(done['lost'])}. What they "
               f"take along is told with gm-note.sh tell <id> \"npc:{done['npc']}\".")
+
+
+def _cmd_show(m, args):
+    from cli_output import show_each
+    return show_each(args.factions, m.show)
 
 
 def _cmd_mind(m, args):
@@ -667,13 +679,13 @@ def succession(json_ops, cid: str) -> list[str]:
         if row.get("leader") == cid:
             heir = row.get("successor", "")
             out.append(f"{cid.partition(':')[2]} led {row.get('name', fid)}: " + (
-                f"{heir.partition(':')[2]} takes over (bash tools/gm-faction.sh set {fid} leader "
+                f"{heir.partition(':')[2]} takes over (bash tools/gm-faction.sh set {fid} --leader "
                 f"\"{heir}\", then set a new successor); its impulses may shift with the new leader."
                 if heir else f"it has no successor: who takes over is a plot of its own "
-                f"(gm-faction.sh set {fid} leader <npc>)."))
+                f"(gm-faction.sh set {fid} --leader <npc>)."))
         elif row.get("successor") == cid:
             out.append(f"{cid.partition(':')[2]} was to lead {row.get('name', fid)}: name another "
-                       f"successor (gm-faction.sh set {fid} successor <npc>).")
+                       f"successor (gm-faction.sh set {fid} --successor <npc>).")
     return out
 
 
@@ -702,11 +714,11 @@ def _tags(given) -> list[str]:
 
 # ---------- the command line ----------
 
-JOB_HELP = """gm-faction.sh job write "<faction>" <<'EOF'
+JOB_HELP = """gm-faction.sh job "<faction>" write <<'EOF'
 {
   "action": "<a complex action>", "power": "...", and what it needs (gm-faction.sh decide --help),
   "asks": "<what the character is told they want done>", "pays": "<what they get for it>",
-  "by": "<who brings it, and how>", "due": "2d", "hides": "<what they aren't told>",
+  "by": "<who brings it, and how>", "due_in": "2d", "hides": "<what they aren't told>",
   "success": {"happens": "...", "noticed": [...]}, "failure": {"happens": "...", "noticed": [...]}
 }
 EOF
@@ -715,7 +727,7 @@ EOF
 
 PLAN_HELP = """gm-faction.sh plan "<faction>" <<'EOF'
 {
-  "name": "<one to three words>", "goal": "<what it is after, a line>",
+  "name": "<one to four words>", "goal": "<what it is after, a line>",
   "plan": "<how it means to get there; only the faction knows it>", "steps": <2 to 6>,
   "signs": [{"after": <steps done by then>, "fact": "<what others hear>", "truth": "partial|wrong",
              "holders": "street|public|faction:<name>|npc:<name>"}],
@@ -753,6 +765,21 @@ A complex action that succeeds moves the plan clock of the faction's plot: its o
 "plot"; none with "plot": "none"."""
 
 
+# The options that write a faction's fields, the same for a new one and for a change.
+FIELD_OPTIONS = {"description": ("text", "what it is, a sentence or two"), "kind": ("text", "gang, syndicate, megacorp, ..."),
+                 "impulses": ("text", "what drives it"), "values": ("text", "what it stands for, or never does"),
+                 "tags": ("word", "corp, gang, police, ..."), "leader": ("npc", "who runs it"),
+                 "successor": ("npc", "who takes over after them")}
+
+
+def _add_fields(p, new: bool) -> None:
+    for option, (metavar, what) in FIELD_OPTIONS.items():
+        if option in LIST_FIELDS:
+            p.add_argument(f"--{option}", action="append", metavar=metavar, help=what)
+        else:
+            p.add_argument(f"--{option}", metavar=metavar, required=new and option == "description", help=what)
+
+
 def build_parser():
     from cli_output import JSON_AFTER, Parser
     parser = Parser(
@@ -764,34 +791,26 @@ def build_parser():
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("create", help="a new faction")
     p.add_argument("name", help="its name")
-    p.add_argument("--description", metavar="text", required=True, help="what it is, a sentence or two")
     p.add_argument("--id", default="", help='its short id, which never changes ("lull"); without it, made '
                                             "from the name")
-    p.add_argument("--kind", metavar="text", default="", help="gang, syndicate, megacorp, ...")
-    p.add_argument("--impulse", action="append", metavar="text", default=[], help="what drives it")
-    p.add_argument("--value", action="append", metavar="text", default=[],
-                   help="what it stands for, or never does")
+    _add_fields(p, new=True)
     p.add_argument("--alias", action="append", metavar="name", default=[], help="a shorter name")
-    p.add_argument("--tag", action="append", metavar="word", default=[], help="corp, gang, police, ...")
-    p.add_argument("--leader", metavar="npc", default="", help="who runs it")
-    p.add_argument("--successor", metavar="npc", default="", help="who takes over after them")
     p.add_argument("--another", action="store_true", help="another faction, though the name is close")
-    p = sub.add_parser("set", help="replace one field", notes="gm-faction.sh set lull impulses \"never pay "
-                                                              "twice\" \"keep the harbour\"")
+    p = sub.add_parser("set", help="replace fields of a faction",
+                       description="Replace fields of a faction. Of impulses, values and tags the whole list: "
+                                   "--impulses \"never pay twice\" \"keep the harbour\". \"\" clears one.")
     p.add_argument("faction", help="which")
-    p.add_argument("field", choices=(*TEXT_FIELDS, *PEOPLE_FIELDS, *LIST_FIELDS), help="which field")
-    p.add_argument("values", nargs="*", metavar="value",
-                   help="its new value; for impulses, values and tags the whole list, each its own "
-                        "argument; none clears it")
+    p.add_argument("--name", metavar="text", help="another name; its id stays")
+    _add_fields(p, new=False)
     p = sub.add_parser("alias", help="shorter names")
     p.add_argument("faction", help="which")
     p.add_argument("aliases", nargs="*", metavar="name", help="each to add")
     p.add_argument("--remove", action="append", metavar="name", default=[], help="one to take off")
     p = sub.add_parser("asset", help="something of its own with a name: a ship, a patent, a safe house")
     p.add_argument("faction", help="whose")
-    p.add_argument("name", help="what it is called")
+    p.add_argument("name", nargs="?", help="what it is called")
     p.add_argument("note", nargs="?", default="", help="what it is, one sentence")
-    p.add_argument("--remove", action="store_true", help="it is gone")
+    p.add_argument("--remove", action="append", metavar="name", default=[], help="one that is gone")
     p = sub.add_parser("tie", help="how one faction sees another, in a line",
                        description="How one faction sees another, in a line: a history between them. The "
                                    "number of it is the Relation (gm-rule.sh).")
@@ -810,7 +829,7 @@ def build_parser():
     p.add_argument("faction", help="which")
     p.add_argument("npc", help="who")
     p = sub.add_parser("show", help="a faction in full: its rule values, members, presence, facts")
-    p.add_argument("faction", help="which")
+    p.add_argument("factions", nargs="+", metavar="faction", help="which")
     sub.add_parser("list", help="every faction, one line each")
     sub.add_parser("turn", help="play the turns the factions owe, as they have decided them",
                    description="Play every turn that is owed, in the order they were drawn: the script rolls what "
@@ -841,9 +860,9 @@ def build_parser():
                                    "the offer (write); you make it when a moment fits (offer), and its deadline "
                                    "runs from then. Then how it ended: done, failed or refused. When the character "
                                    "asks a faction for work: wanted.", notes=JOB_HELP)
+    p.add_argument("faction", help="whose job")
     p.add_argument("what", choices=("offer", "done", "failed", "refused", "wanted", "write"),
                    help="make the offer, say how the job ended, or have one written")
-    p.add_argument("faction", help="whose job")
     p.add_argument("spec", nargs="?", metavar="JSON", default="-", help="write: " + JSON_AFTER)
     p = sub.add_parser("ask", help="one of the character's people, drawn at random, wants something: what to ask their actor")
     p.add_argument("--again", action="store_true", help="draw someone else, once: the first can't fit")
@@ -862,21 +881,20 @@ def main() -> int:
         return 1
     m = FactionManager(JsonOperations(str(campaign)))
     try:
-        COMMANDS[args.action](m, args)
+        return COMMANDS[args.action](m, args) or 0
     except (FactionError, ValueError) as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1
     finally:
         for note in m.notes:
             print(f"[NOTE] {note}")
-    return 0
 
 
 COMMANDS = {
     "create": _cmd_create, "set": _cmd_set, "alias": _cmd_alias, "asset": _cmd_asset,
     "join": lambda m, args: _print_join(m.join(args.faction, args.npc, args.secret), args.secret),
     "leave": _cmd_leave, "tie": _cmd_tie, "turn": _cmd_turn, "joker": _cmd_joker,
-    "mind": _cmd_mind, "decide": _cmd_decide, "show": lambda m, args: print(m.show(args.faction)), "list": _cmd_list,
+    "mind": _cmd_mind, "decide": _cmd_decide, "show": _cmd_show, "list": _cmd_list,
     "plan": _cmd_plan, "job": _cmd_job, "ask": _cmd_ask, "owed": _cmd_owed,
 }
 
