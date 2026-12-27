@@ -99,8 +99,10 @@ is the same is asked for in the same way by every command:
 | `--another` | it really is another one, though the name is close |
 | `--at <place>` | where something happens or happened |
 | `--because <fact id>` | the recorded fact that is the reason |
+| `--bonus <N>` | of a weapon: counts like skill |
 | `--cause <text>` | how somebody died |
 | `--concealed` | hidden, at the place or on the person |
+| `--damage <N>` | of a weapon: counts for the wounds, once it has hit |
 | `--due <time>` | the point in time when it is due |
 | `--due-in <duration>` | how long from now it is due |
 | `--faction <faction>...` | the side somebody is on |
@@ -120,6 +122,7 @@ is the same is asked for in the same way by every command:
 | `--through <name>...` | what doesn't stop it |
 | `--truth <partial\|wrong>` | a version of a fact that isn't the whole of it, or isn't so |
 | `--version-of <fact id>` | the fact that holds the truth |
+| `--weapon <weapon>` | a weapon: its name alone if it is on record, or with its bonus and its damage |
 | `--when <time>` | when it happened |
 | `--where <text>` | where exactly, in words |
 | `--with <what>...` | what is used, or applies |

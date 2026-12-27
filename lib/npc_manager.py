@@ -206,11 +206,12 @@ class NPCManager(EntityManager):
         return now
 
     def item(self, name: str, action: str, place: str | None = None,
-             item_name: str | None = None, concealed: bool = False) -> None:
-        """add ("<name>: <note>", to gear or inventory) or remove (by name)."""
+             item_name: str | None = None, concealed: bool = False, bonus: int | None = None,
+             damage: int | None = None) -> None:
+        """add ("<name>: <note>", to gear or inventory, with a weapon's numbers) or remove (by name)."""
         key, npcs = self.key(name), self._npcs()
         if action == "add":
-            entry = sheet_mod.add_item(npcs[key], place, **sheet_mod.new_item(item_name, concealed))
+            entry = sheet_mod.add_item(npcs[key], place, sheet_mod.new_item(item_name, concealed, bonus, damage))
             done = f"Added \"{entry['name']}\" to {key}'s {place}"
         else:
             entry = sheet_mod.remove_item(npcs[key], item_name, place)
@@ -558,6 +559,7 @@ def build_parser():
                    help='add: where they keep it and "<name>: <note>" (gear "slim pistol: two shots left"); '
                         "remove: its name. gear: worn or within reach; inventory: packed away")
     p.add_argument('--concealed', action='store_true', help="hidden on them")
+    sheet_mod.add_weapon_flags(p)
     p = sub.add_parser('kill', run=_cmd_kill, help="they die: a fact, and what waited for their death",
                        description="They die. The death is a fact, by default here, now and known to the "
                                    "people present, and the consequences waiting for it fire.")
@@ -648,7 +650,8 @@ def _cmd_tag_location(manager, args) -> None:
 
 
 def _cmd_item(manager, args) -> None:
-    manager.item(args.name, args.item_action, *sheet_mod.item_words(args.item_action, args.words), args.concealed)
+    manager.item(args.name, args.item_action, *sheet_mod.item_words(args.item_action, args.words), args.concealed,
+                 args.bonus, args.damage)
 
 
 def _cmd_kill(manager, args) -> None:

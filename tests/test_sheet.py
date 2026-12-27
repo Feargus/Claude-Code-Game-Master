@@ -62,15 +62,15 @@ def test_set_fields_by_flag_and_clear_with_empty():
 
 def test_items_gear_is_seen_inventory_is_not():
     sheet = S.blank("player", "Lullaby")
-    S.add_item(sheet, "gear", "pipe")
-    S.add_item(sheet, "gear", "holdout pistol", concealed=True)
-    S.add_item(sheet, "inventory", "the stolen chip")
+    S.add_item(sheet, "gear", {"name": "pipe"})
+    S.add_item(sheet, "gear", {"name": "holdout pistol", "concealed": True})
+    S.add_item(sheet, "inventory", {"name": "the stolen chip"})
     assert S.visible_items(sheet) == ["pipe"]
     assert S.remove_item(sheet, "chip") == {"name": "the stolen chip", "place": "inventory"}
     with pytest.raises(S.SheetError, match="Carried: pipe, holdout pistol"):
         S.remove_item(sheet, "chip")
     with pytest.raises(S.SheetError, match="gear or inventory"):
-        S.add_item(sheet, "pockets", "x")
+        S.add_item(sheet, "pockets", {"name": "x"})
 
 
 def test_a_player_becomes_an_npc_and_an_npc_a_player():
@@ -87,10 +87,11 @@ def test_a_player_becomes_an_npc_and_an_npc_a_player():
 def test_describe_shows_what_is_filled_in():
     sheet = S.blank("npc", "Ro")
     S.set_fields(sheet, {"role": "noodle cook", "voice": "Sit. Eat."})
-    S.add_item(sheet, "gear", "cleaver", note="always sharp")
+    S.add_item(sheet, "gear", {"name": "cleaver", "note": "always sharp"})
+    S.add_item(sheet, "gear", {"name": "axe", "note": "from the fire box", "bonus": -2, "damage": 10})
     lines = S.describe(sheet)
     assert "role: noodle cook" in lines and "voice: Sit. Eat." in lines
-    assert "gear: cleaver (always sharp)" in lines
+    assert "gear: cleaver (always sharp); axe (bonus -2, damage +10, from the fire box)" in lines
     assert not any(line.startswith("name:") for line in lines)
 
 

@@ -7,6 +7,7 @@ tracker:
                  "skills": {"Handguns": 4, "Guard": 3, "default": 0}}  default = not listed
     "body":     {"wounds": 3}                       how many take them out
     "identity": {"background": "one line"}          a mob's note
+    "items":    {"gear": [{"name": "pipe", "damage": 5}]}   a mob's weapons (attack.py)
 
 A skill not listed counts the block's `default` if it has one, else 0 for the
 common skills (the Common column of the gm-skills index) and −3 for the rest
@@ -21,7 +22,8 @@ Everything is checked before it is saved; the GM never edits these files by hand
     gm-mob.sh list [--faction <faction>]
     gm-mob.sh show "<mob>"
     gm-mob.sh add "<mob>" --note "..." [--faction <faction>] [--attr STR=14]... [--skill Brawling=3]... [--wounds N]
-    gm-mob.sh stats "<mob>" [--attr ...] [--skill ...] [--remove-skill X] [--wounds N] [--note ...] [--faction ...]
+              [--weapon "<name>" <bonus> <damage>]...
+    gm-mob.sh stats "<mob>" [any of these] [--remove-skill X] [--remove-weapon X]
 
 A kind of enemy can be one faction's people (`--faction`, in identity.factions): the
 fight names it, and its end asks about that faction's Standing and presence.
@@ -32,6 +34,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import sheet as sheet_mod
 import skills as skill_list
 from sheet import ATTRIBUTES, SheetError, check_die
 from sheet import check as sheet_check
@@ -159,6 +162,29 @@ def merged(entry: dict[str, Any], attrs=None, skills=None, remove_skills=None,
     return out
 
 
+def set_weapons(entry: dict[str, Any], given, gone=()) -> None:
+    """The weapons of a kind of enemy: each given one, [name, bonus, damage], is added or takes the
+    place of one by that name; those in `gone` go. Raises StatError."""
+    if not (given or gone):
+        return
+    have = {i["name"].lower(): i for i in sheet_mod.items(entry, "gear")}
+    for name in gone or []:
+        if have.pop(name.strip().lower(), None) is None:
+            raise StatError(f"There is no weapon '{name}' to remove.")
+    for name, *numbers in given or []:
+        try:
+            weapon = sheet_mod.new_item(name, False, *(int(n) for n in numbers))
+        except SheetError as error:
+            raise StatError(str(error)) from error
+        except ValueError:
+            raise StatError(f"--weapon \"{name}\": its bonus and its damage are whole numbers, not "
+                            f"{' and '.join(numbers)}.") from None
+        have[weapon["name"].lower()] = weapon
+    entry["items"] = {**(entry.get("items") or {}), "gear": list(have.values())}
+    if not have:
+        del entry["items"]
+
+
 def is_sketch(entry: dict[str, Any]) -> bool:
     """A mob without attributes or wounds yet: it can't be rolled or fought."""
     return not ((entry.get("stats") or {}).get("attributes")
@@ -209,6 +235,8 @@ def describe(name: str, entry: dict[str, Any], factions: dict | None = None,
         lines.append(f"  not listed: {skills['default']} (the default, common skills included)")
     elif not listed:
         lines.append(f"  not listed: {NOT_LISTED}")
+    if armed := sheet_mod.items(entry, "gear"):
+        lines.append("  weapons: " + ", ".join(f"{i['name']} ({sheet_mod.weapon_words(i) or 'no numbers'})" for i in armed))
     lines.append(f"  wounds: {(entry.get('body') or {}).get('wounds', '(not set)')}")
     lines += [f"  {line}" for line in not_ready(name, entry)]
     return "\n".join(lines)
@@ -345,12 +373,17 @@ def add_stat_options(p) -> None:
     p.add_argument("--wounds", type=int, metavar="N", help="how many wounds take them out")
 
 
+def _add_weapon_option(p) -> None:
+    p.add_argument("--weapon", nargs=3, action="append", metavar=("name", "bonus", "damage"), default=[],
+                   help="a weapon and its two numbers, an ordinary one 0 5 (gm-combat, Weapons)")
+
+
 def build_parser():
     from cli_output import Parser
     parser = Parser("gm-mob.sh", "kinds of enemy: interchangeable, with stats and no personality.", manager=Mobs,
                     notes="Make one when it first appears, fitted to the scene, with its stats.\n"
                           'gm-mob.sh add "street thug" --note "hired muscle with a pipe" --attr STR=10 '
-                          "--attr default=8 --skill Brawling=2 --wounds 2")
+                          "--attr default=8 --skill Bludgeons=2 --wounds 2 --weapon \"pipe\" 0 5")
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("list", run=_cmd_list, help="this campaign's kinds of enemy, and the repo's examples (the scale)")
     p.add_argument("--faction", help="only the kinds that are this faction's people")
@@ -361,11 +394,15 @@ def build_parser():
     p.add_argument("--note", metavar="text", help="one line on what they are (needed)")
     p.add_argument("--faction", help="whose people they are")
     add_stat_options(p)
+    _add_weapon_option(p)
     p = sub.add_parser("stats", run=_cmd_save, help="change one: only what is given changes")
     p.add_argument("name", metavar="mob", help="its name")
     p.add_argument("--note", metavar="text", help="one line on what they are")
     p.add_argument("--faction", help='whose people they are ("" for nobody\'s)')
     add_stat_options(p)
+    _add_weapon_option(p)
+    p.add_argument("--remove-weapon", dest="remove_weapon", action="append", metavar="weapon", default=[],
+                   help="a weapon they don't have any more")
     p.add_argument("--remove-skill", dest="remove_skill", action="append", metavar="skill", default=[],
                    help="a skill they don't list any more")
     return parser
@@ -387,6 +424,7 @@ def _cmd_save(mobs: "Mobs", args) -> None:
     current = {} if create else mobs.campaign().get(mobs._key(mobs.campaign(), args.name) or "", {})
     entry = merged(current, parse_pairs(args.attr, "attr"), parse_pairs(args.skill, "skill"),
                    getattr(args, "remove_skill", []), args.wounds, args.note)
+    set_weapons(entry, args.weapon, getattr(args, "remove_weapon", []))
     if args.faction is not None:
         set_faction(entry, mobs.json_ops, args.faction)
     warnings = mobs.save(args.name, entry, create)

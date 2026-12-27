@@ -291,6 +291,15 @@ class CombatManager(EntityManager):
         return [item["name"] + (f": {item['effect']}" if item.get("effect") else "") for item in chrome] \
             + ([f"hurt before the fight: {c['before']}"] if c.get('before') else [])
 
+    def _armed(self, c: dict[str, Any]) -> list[str]:
+        """The weapons on an enemy's sheet, by the names an attack calls them (attack.py)."""
+        from sheet import weapons
+        from skill_contest import find_sheet
+        with contextlib.suppress(ValueError):                   # no sheet: nothing to say
+            if names := [i["name"] for i in weapons(find_sheet(self.campaign_dir, c.get('npc') or c.get('as') or c['name']))]:
+                return [f"armed: {', '.join(names)}"]
+        return []
+
     def _faction_names(self) -> dict[str, str]:
         import factions
         return {fid: f.get('name', fid) for fid, f in factions.known(self.json_ops).items()}
@@ -309,14 +318,14 @@ class CombatManager(EntityManager):
 
     def fighter_lines(self) -> list[str]:
         """One indented line per enemy: who they fight for, their wounds as boxes, where they
-        were hit, their notes and conditions, and what someone with a name brings; then who
-        stands with the character."""
+        were hit, their notes and conditions, their weapons, and what someone with a name
+        brings; then who stands with the character."""
         lines, npcs = [], self._npcs()
         names = self._faction_names()
         for c in self._load().get('combatants') or []:
             boxes = '●' * c['taken'] + '○' * (c['wounds'] - c['taken'])
             out = ', out' if c['taken'] >= c['wounds'] else ''
-            extra = ', '.join(self._hits(c) + c['notes'] + c['conditions'] + self._brings(c, npcs))
+            extra = ', '.join(self._hits(c) + c['notes'] + c['conditions'] + self._armed(c) + self._brings(c, npcs))
             sheet = f" [rolls as {c['as']}]" if c.get('as') and c['as'].lower() != c['name'].lower() else ""
             side = "".join(f", {names.get(fid, fid)}" for fid in c.get('factions') or [])
             lines.append(f"  {c['name']}{side}{sheet}: {boxes}{out}" + (f" ({extra})" if extra else ""))

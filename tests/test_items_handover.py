@@ -14,7 +14,7 @@ import pytest
 
 import sheet
 from cards import Cards
-from items import ItemError, add_to_place, describe, give, remove_from_place, rename
+from items import ItemError, add_to_place, card_lines, describe, give, remove_from_place, rename
 from json_ops import JsonOperations
 
 CAMPAIGN = "tithonus"
@@ -192,6 +192,34 @@ def test_a_rename_is_refused_when_unclear_and_changes_nothing(ops):
     assert _names(_npc_items(ops, "Pell Mardi")["inventory"]) == ["Pry bar"]
 
 
+def test_a_weapons_numbers_go_with_it(tithonus, ops):
+    """Wherever it goes; whether it is hidden, and where exactly, is decided anew."""
+    from player_manager import PlayerManager
+    player = PlayerManager(tithonus)
+    player.item("add", "gear", "Slug pistol: four rounds left", True, damage=5)
+    player.item("move", "inventory", "Slug pistol")
+    pistol = {"name": "Slug pistol", "note": "four rounds left", "damage": 5}
+    assert _with(ops, "player", "inventory", "Slug pistol") == {**pistol, "concealed": True}
+    give(ops, "Slug pistol", "player", "Inspector Maren Solt", into="gear")
+    assert _with(ops, "npc", "gear", "Slug pistol") == pistol
+    said = describe(ops, "Slug pistol", bonus=-1, damage=0)
+    assert said.endswith("bonus -1 (was: no bonus); damage +0 (was: damage +5)")
+    give(ops, "Slug pistol", "Inspector Maren Solt", "The Orrery", where="under a seat")
+    [left] = [i for i in ops.load_json("locations.json")["The Orrery"]["items"] if i["name"] == "Slug pistol"]
+    assert left == {**pistol, "bonus": -1, "damage": 0, "where": "under a seat"}
+    describe(ops, "Slug pistol", bonus=0)
+    assert "bonus" not in ops.load_json("locations.json")["The Orrery"]["items"][-1]
+    assert "Left here: Slug pistol (damage +0, four rounds left), under a seat" in \
+        "\n".join(card_lines(ops.load_json("locations.json")["The Orrery"]))
+    with pytest.raises(ItemError, match="already"):
+        describe(ops, "Slug pistol", damage=0)
+
+
+def _with(ops, kind, place, name):
+    sheet = ops.load_json("character.json") if kind == "player" else ops.load_json("npcs.json")["Inspector Maren Solt"]
+    return next(i for i in sheet["items"][place] if isinstance(i, dict) and i["name"] == name)
+
+
 def test_the_rename_command(tithonus, ops):
     r = subprocess.run(["bash", str(ROOT / "tools" / "gm-item.sh"), "rename", "Pry bar",
                         "Old pry bar", "--of", "player"], capture_output=True, text=True,
@@ -216,5 +244,5 @@ def test_an_items_note_is_changed_where_it_is(ops):
     assert _npc_items(ops, "Pell Mardi")["inventory"] == [{"name": "Pry bar"}]
     with pytest.raises(ItemError, match="nothing was changed"):
         describe(ops, "Pry bar", "")
-    with pytest.raises(ItemError, match="A new note, or --where"):
+    with pytest.raises(ItemError, match="A new note, --where"):
         describe(ops, "Pry bar")

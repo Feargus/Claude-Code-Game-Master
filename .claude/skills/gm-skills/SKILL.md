@@ -119,10 +119,10 @@ Every roll is a contest between an **active** side, which acts, and a **reactive
 
 ```
 bash tools/gm-skill-contest.sh \
-  --active Fearghas "Long guns" AGI DFT ITU \
-  --reactive "street thug" Evasion AGI ITU NRV \
-  --active-adv DFT "combat stim" --reactive-dis NRV "surprised" \
-  --mod +2 "braced on the car roof" --mod -2 "darkness"
+  --active Fearghas Persuasion PRS EMP ITU \
+  --reactive "Dock boss" Composure LOG NRV NRV \
+  --active-adv EMP "well rested" --reactive-dis NRV "frightened" \
+  --mod +2 "he owes Fearghas" --mod -5 "it could cost him the dock"
 
 bash tools/gm-skill-contest.sh --active Fearghas Larceny DFT DFT LOG --reactive-dc 20 "sturdy lock"
 bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas Endurance VIG VIG ITU
@@ -136,11 +136,13 @@ bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas 
     --skill Handguns=4 --skill Guard=3 --wounds 3
   bash tools/gm-npc.sh stats "Rook" --skill Insight=2        # later: merged in
   bash tools/gm-mob.sh add "Mastiff" --note "military war-chassis, IFF ripped out" \
-    --attr STR=18 --attr VIG=18 --attr default=10 --skill Brawling=6 --wounds 6
+    --attr STR=18 --attr VIG=18 --attr default=10 --skill Brawling=6 --wounds 6 \
+    --weapon "hydraulic jaws" 0 8
   ```
   `--attr default=N` is the die for every attribute not listed; `--skill default=N` the value for untrained skills (otherwise −3). The script checks every value and warns about a skill that isn't canon or improvised.
 - **Decide the stats before the roll that needs them,** and don't change them because of how a roll went: they are facts about the world, and the world doesn't get harder after a failure.
 - **Advantage and disadvantage** belong to an attribute and affect all its dice in the roll. Each flag takes the attribute and a reason. Repeat the flag to stack them. See [Advantage or modifier](#advantage-or-modifier) for which to use.
+- **An attack** has more to it: the weapon, where it is aimed, what is in the way (`gm-combat`).
 - **`--mod`** is one net list, relative to the active side: positive helps the active side, negative helps the reactive side. Leave out anything that affects both sides equally. Every modifier has a label.
 - **Difficulties:** easy 15, normal 20, hard 25, very hard 30, extreme 35 or more.
 
@@ -165,9 +167,9 @@ The script prints one line, such as `quality: 7`. Quality 0 or more means the **
 
 | Quality | Result |
 |---|---|
-| Above 20 | Critical success: more than they hoped for, a bonus or a flourish, a window opens. |
-| 11 to 20 | Clean success: it looks easy, with an extra benefit. |
-| 0 to 10 | Success with a cost that fits the activity: materials when crafting, time when traveling, a wrong target or zone in combat. |
+| 20 and more | Critical success: more than they hoped for, a bonus or a flourish, a window opens. |
+| 10 to 19 | Clean success: it looks easy, with an extra benefit. |
+| 0 to 9 | Success with a cost that fits the activity: materials when crafting, time when traveling, an opening for somebody else in a fight. |
 | −1 to −10 | Failure: the goal is denied, and something small but visible is spent. |
 | −11 to −20 | Bad failure: a clear failure plus a complication. |
 | Below −20 | Critical failure: a mishap. |

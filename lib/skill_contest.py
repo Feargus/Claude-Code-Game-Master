@@ -16,7 +16,10 @@ possible loss, which turns that loss into the narrowest possible win.
 
 The player's skill also learns from every contest it is rolled in (growth.py):
 close results teach, and enough learnings raise the skill and grant XP. That
-happens silently; the output stays the quality alone.
+happens silently.
+
+A contest can be an attack (attack.py): then a weapon, a zone and what is in the way
+belong to it, and after the quality it says how many wounds a hit deals.
 """
 
 import argparse
@@ -27,6 +30,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import attack as attacks
 import sheet as sheet_mod
 import skills as skill_list
 from campaign_manager import CampaignManager
@@ -94,22 +98,25 @@ def apply_luck(quality: int, player_role: str | None, luck: int) -> int | None:
 
 
 def resolve_contest(rng, active: dict[str, Any], reactive: dict[str, Any],
-                    mods: list[dict[str, Any]], luck: int = 0) -> dict[str, Any]:
+                    mods: list[dict[str, Any]], luck: int = 0,
+                    attack: dict[str, Any] | None = None) -> dict[str, Any]:
     """Roll a contest. Touches no files, so it can be tested on its own."""
     active_total = roll_side(rng, active)
     reactive_total = roll_side(rng, reactive)
-    raw_quality = active_total - reactive_total + sum(mod["value"] for mod in mods)
+    raw_quality = active_total - reactive_total + sum(mod["value"] for mod in [*mods, *(attack or {}).get("to_hit", [])])
 
     player_role = "active" if active.get("is_player") else \
         "reactive" if reactive.get("is_player") else None
     rescued = apply_luck(raw_quality, player_role, luck)
 
+    quality = raw_quality if rescued is None else rescued
     return {
         "active_total": active_total,
         "reactive_total": reactive_total,
         "raw_quality": raw_quality,
-        "quality": raw_quality if rescued is None else rescued,
+        "quality": quality,
         "lucky": rescued is not None,
+        **(attacks.outcome(attack, quality) if attack else {}),
     }
 
 
@@ -270,56 +277,62 @@ def spend_luck(campaign_dir: Path) -> None:
     ops.save_json("character.json", character)
 
 
-def format_log_entry(time: str, active: dict[str, Any], reactive: dict[str, Any],
-                     mods: list[dict[str, Any]], result: dict[str, Any]) -> str:
+def format_log_entry(time: str, **fields) -> str:
     """One roll as a block of labeled lines, followed by a blank line."""
-    fields = {"active": active, "reactive": reactive, "mods": mods, "result": result}
     lines = [f"time: {time}"]
-    lines += [f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in fields.items()]
+    lines += [f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in fields.items() if value is not None]
     return "\n".join(lines) + "\n\n"
 
 
-def write_log(campaign_dir: Path, active: dict[str, Any], reactive: dict[str, Any],
-              mods: list[dict[str, Any]], result: dict[str, Any]) -> None:
+def write_log(campaign_dir: Path, **fields) -> None:
+    """`fields`: active, reactive, mods, attack (None if it is none) and result."""
     time = datetime.now().isoformat(timespec="seconds")
     with (campaign_dir / LOG_FILE).open("a", encoding="utf-8") as f:
-        f.write(format_log_entry(time, active, reactive, mods, result))
+        f.write(format_log_entry(time, **fields))
 
 
-def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
-    """The full contest: look up both sides, roll, spend luck, write the log."""
+def _sides(campaign_dir: Path, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The active and the reactive side, ready to roll. Raises ContestError for two that can't meet."""
     if args.active_dc and args.reactive_dc:
         raise ContestError("Both sides are DCs, so nothing rolls. At least one side needs a skill.")
-    if args.active_dc and (args.active_adv or args.active_dis):
+    if (args.active_dc and (args.active_adv or args.active_dis)) or \
+            (args.reactive_dc and (args.reactive_adv or args.reactive_dis)):
         raise ContestError("A DC doesn't roll, so it can't have advantage or disadvantage.")
-    if args.reactive_dc and (args.reactive_adv or args.reactive_dis):
-        raise ContestError("A DC doesn't roll, so it can't have advantage or disadvantage.")
-
-    campaign_dir = CampaignManager().get_active_campaign_dir()
-    if campaign_dir is None:
-        raise ContestError("No active campaign.")
-
     active = build_dc(args.active_dc) if args.active_dc else \
         build_side(campaign_dir, args.active, args.active_adv, args.active_dis)
     reactive = build_dc(args.reactive_dc) if args.reactive_dc else \
         build_side(campaign_dir, args.reactive, args.reactive_adv, args.reactive_dis)
     if active.get("is_player") and reactive.get("is_player"):
         raise ContestError("The player can't be on both sides of a contest.")
+    return active, reactive
 
+
+def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
+    """The full contest: look up both sides, roll, spend luck, write the log. An attack's result has
+    `lines` too, for the GM."""
+    campaign_dir = CampaignManager().get_active_campaign_dir()
+    if campaign_dir is None:
+        raise ContestError("No active campaign.")
+    active, reactive = _sides(campaign_dir, args)
     mods = [{"value": _whole_number(value), "label": label} for value, label in args.mod or []]
+    attack = attacks.build(args, active, reactive, find_sheet(campaign_dir, args.active[0]) if args.active else None)
+    if attack and attack["bonus"]:
+        mods.append({"value": attack["bonus"], "label": attack["weapon"]})
 
     luck = 0
     if active.get("is_player") or reactive.get("is_player"):
         character = JsonOperations(str(campaign_dir)).load_json("character.json")
         luck = (sheet_mod.get(character, "stats", "luck") or {}).get("current", 0)
 
-    result = resolve_contest(rng, active, reactive, mods, luck)
+    result = resolve_contest(rng, active, reactive, mods, luck, attack)
     if result["lucky"]:
         spend_luck(campaign_dir)
     player = active if active.get("is_player") else reactive if reactive.get("is_player") else None
     if player is not None:
         result["learned"] = practise(campaign_dir, player["skill"], result["quality"])
-    write_log(campaign_dir, active, reactive, mods, result)
+    write_log(campaign_dir, active=active, reactive=reactive, mods=mods, attack=attack, result=result)
+    if attack:
+        result["lines"] = attacks.lines(JsonOperations(str(campaign_dir)), attack, result, reactive)
     return result
 
 
@@ -340,11 +353,12 @@ def build_parser():
         "gm-skill-contest.sh", "Roll a skill contest between an active side, which acts, and a reactive "
         "side, which resists. A side is someone with a sheet (their name, the skill and three "
         "attributes), or, when it is nobody, a difficulty: a lock, a wall to climb, the cold. Prints "
-        "the quality: 0 or more, and the active side succeeds.",
+        "the quality: 0 or more, and the active side succeeds; for an attack the wounds of a hit too.",
         run=_cmd_contest,
-        notes='gm-skill-contest.sh --active Fearghas "Long guns" DFT AGI ITU --reactive rat Evasion AGI '
-              'ITU NRV --reactive-dis NRV "exhausted" --mod -2 "darkness"\n'
-              "Skills, difficulties and what counts as an advantage: the gm-skills skill.")
+        notes='gm-skill-contest.sh --active Fearghas Larceny DFT DFT LOG --reactive-dc 20 "sturdy lock"\n'
+              'gm-skill-contest.sh --active Fearghas "Long guns" DFT AGI ITU --reactive rat Evasion AGI '
+              'ITU NRV --reactive-dis NRV "exhausted" --weapon "Hunting rifle" --aim chest --to-hit -2 "dusk"\n'
+              "Skills, difficulties and what counts as an advantage: the gm-skills skill. Attacks: gm-combat.")
     spec = ("name", "skill", "ATTR", "ATTR", "ATTR")
     who = "a character, an NPC or a mob, the skill they use and its three attributes"
     active = parser.add_mutually_exclusive_group(required=True)
@@ -363,8 +377,18 @@ def build_parser():
                             help=f"{what}: on which attribute, and why")
     parser.add_argument("--mod", nargs=2, action="append", metavar=("N", "label"),
                         help="a modifier for the active side (minus: against it), and what it is")
+    group = parser.add_options('[--weapon <weapon> [<bonus> <damage>]] [--aim <zone>] [--to-hit <N> <label>]...',
+                               "An attack, by the active side (gm-combat):")
+    group.add_argument("--weapon", nargs="+", metavar="weapon",
+                       help="with what: a thing of theirs, or anything with its two numbers (\"fire axe\" -2 10); "
+                            "left out for a blow with bare hands")
+    group.add_argument("--aim", metavar="zone", help=f"where: {', '.join(attacks.AIM)}; the chest if left out. What it "
+                                                     "costs is counted by itself")
+    group.add_argument("--to-hit", nargs=2, action="append", metavar=("N", "label"),
+                       help="what only decides whether it hits, and what it is: cover, bad sight, a small target")
     return parser
 
 
 def _cmd_contest(args) -> None:
-    print(format_result(run_contest(args)))
+    result = run_contest(args)
+    print("\n".join([format_result(result), *result.get("lines", [])]))

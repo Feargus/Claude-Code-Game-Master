@@ -46,6 +46,18 @@
     },
     "body": {
       "wounds": 2
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "pipe",
+          "damage": 5
+        },
+        {
+          "name": "knife",
+          "damage": 5
+        }
+      ]
     }
   },
   "ganger": {
@@ -71,6 +83,18 @@
     },
     "body": {
       "wounds": 2
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "cheap pistol",
+          "damage": 5
+        },
+        {
+          "name": "machete",
+          "damage": 5
+        }
+      ]
     }
   },
   "corp guard": {
@@ -97,6 +121,19 @@
     },
     "body": {
       "wounds": 2
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "service pistol",
+          "damage": 5
+        },
+        {
+          "name": "submachine gun",
+          "bonus": 2,
+          "damage": 5
+        }
+      ]
     }
   },
   "repo agent": {
@@ -125,6 +162,14 @@
     },
     "body": {
       "wounds": 3
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "service pistol",
+          "damage": 5
+        }
+      ]
     }
   },
   "combat merc": {
@@ -155,6 +200,18 @@
     },
     "body": {
       "wounds": 4
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "assault rifle",
+          "damage": 10
+        },
+        {
+          "name": "heavy pistol",
+          "damage": 8
+        }
+      ]
     }
   }
 }

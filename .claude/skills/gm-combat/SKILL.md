@@ -30,22 +30,52 @@ There is no initiative roll. The GM decides who acts when, from the situation.
 
 ## Attack and defense
 
-- **Attack:** the attacker's weapon skill, as the active side, against the defender's Guard (close combat) or Evasion (ranged).
+The attacker's weapon skill, as the active side, against the defender's Guard (close combat) or Evasion (ranged). Say with what and where it is aimed, and the script counts the rest, the wounds too:
+
+```
+bash tools/gm-skill-contest.sh --active Fearghas Handguns DFT ITU NRV \
+  --reactive "street thug" Evasion AGI ITU NRV \
+  --weapon "Slug pistol" --aim right_arm --to-hit -2 "legs behind a crate"
+```
+
+- **`--weapon`:** a thing of the attacker's, by its name (the fight lists what enemies are armed with), or whatever they grab, with its two numbers: `--weapon "fire axe" -2 10`. A blow with bare hands has none, only `--aim`; to hold, trip or push somebody takes neither, and does no wounds.
 - **Several attackers:** a defender facing several attackers in the same beat defends against each, at −1 per other attacker: [several things at once](../gm-skills/SKILL.md#several-things-at-once). Flanking is this and nothing more.
-- **Where it lands:** where the attacker aimed. With no aim stated, pick the zone from the fiction. A low quality may land in a neighboring zone instead: aimed at the head, it hits the shoulder. Zones: head, chest, groin, left arm, right arm, left leg, right leg.
+- **Surprise:** the surprised side has disadvantage on ITU.
 
-## Common situations
+## Weapons
 
-Sorted by [advantage or modifier](../gm-skills/SKILL.md#advantage-or-modifier).
+A weapon has two numbers. Its **bonus** counts like skill: it hits more easily, and harder. Its **damage** counts only once it has hit. Examples, for a feeling of what fits:
 
-| Situation | How |
-|---|---|
-| Cover | Modifier against the attacker. Full cover blocks the attack. |
-| Surprise | The surprised side has disadvantage on ITU. |
+| Weapon | Bonus | Damage |
+|---|---|---|
+| Bare hands | 0 | 0 |
+| Knife, pipe, pistol | 0 | +5 |
+| Submachine gun, burst | +2 | +5 |
+| Heavy pistol, good blade | 0 | +8 |
+| Assault rifle | 0 | +10 |
+| Shotgun, close | +2 | +10 |
+| Sledgehammer | −2 | +10 |
+| Sniper rifle, braced | +2 | +15 |
+
+They stand on the item: `--bonus` and `--damage` with `gm-player.sh item`, `gm-npc.sh item` and `gm-location.sh item … add`, and later with `gm-item.sh describe`; a kind of enemy has them with its stats (`gm-mob.sh add … --weapon "pipe" 0 5`). A weapon without numbers counts as 0 and +5.
+
+## Aiming, and what is in the way
+
+These decide only whether it hits: whoever hits through the gap hits as hard as ever. **Aiming** is counted by itself: the chest, or nothing in particular, 0; a leg −2; an arm, a hand or the groin −4; the head −6. A hit lands where it was aimed. The rest is `--to-hit N "<what>"`:
+
+| | −2 | −4 | Worse |
+|---|---|---|---|
+| **Cover** | legs hidden | only head and gun show | full cover: no shot |
+| **Sight** | dusk, rain | dark, thick smoke | blind: −6 |
+| **Size** | a dog | a rat, a small drone | |
+
+**Distance takes force too,** so it is a `--mod`: far for this weapon −2, at its limit −4, beyond it no shot.
+
+Each fact counts once. Where only the head shows, aiming at it is the −6, and the cover isn't added. How somebody moves is in the dice already (firing on the move, zigzagging).
 
 ## Wounds
 
-A hit deals **1 + quality ÷ 5 wounds**, rounded down: quality 0–4 is 1 wound, 5–9 is 2, 10–14 is 3. Weapons don't change this.
+A hit deals **1 wound, and 1 more for every full 10 points** of its quality and the weapon's damage together. The script says how many, with the command that records them.
 
 **The character, and anyone with a name who is hurt on their side** (a companion above all): a body with zones. The script applies armor and cyberware itself, and prints what happened.
 

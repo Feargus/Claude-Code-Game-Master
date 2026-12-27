@@ -4,6 +4,7 @@ from typing import Any
 
 import sites
 from entity_manager import EntityManager
+from sheet import add_weapon_flags
 from validators import refused
 from world_ids import WorldIds
 
@@ -289,6 +290,7 @@ def build_parser():
     p.add_argument('item', help='add: "<name>: <note>" ("rusted key: opens the crypt"); remove: its name')
     p.add_argument('--concealed', action='store_true', help="hidden there")
     p.add_argument('--where', metavar="text", default='', help='where in the place ("behind the mirror")')
+    add_weapon_flags(p)
     p = sub.add_parser('show', run=_cmd_show, help="a place's card: where it is, its exits, what a move there prints")
     p.add_argument('names', nargs='+', metavar="place", help="which")
     p = sub.add_parser('connections', run=_cmd_connections, help="a place's exits, in one line")
@@ -344,7 +346,7 @@ def _cmd_presence(manager, args) -> None:
 
 def _cmd_item(manager, args) -> None:
     import items
-    print(items.add_to_place(manager.json_ops, args.name, args.item, args.concealed, args.where)
+    print(items.add_to_place(manager.json_ops, args.name, args.item, args.concealed, args.where, args.bonus, args.damage)
           if args.item_action == 'add' else items.remove_from_place(manager.json_ops, args.name, args.item))
 
 

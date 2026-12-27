@@ -6,6 +6,7 @@ exactly what was rolled.
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -54,7 +55,7 @@ def campaign(isolated_world_state):
             "identity": {"name": "Fearghas"}, "progress": {"level": 2, "xp": 0},
             "stats": {"attributes": {"DFT": 14, "AGI": 12, "ITU": 10},
                       "skills": {"Long guns": 2}, "luck": {"current": 3, "max": 3}},
-            "body": {"zones": {}},
+            "body": {"zones": {}}, "items": {"gear": [{"name": "Hunting rifle", "damage": 10}]},
         },
         "npcs.json": {
             "Dekker": {"identity": {"name": "Dekker"},
@@ -77,6 +78,7 @@ def _args(*words):
 
 
 SHOOT = ("--active", "Fearghas", "Long guns", "DFT", "AGI", "ITU")
+FIRE = (*SHOOT, "--weapon", "Hunting rifle")                # at somebody who evades: an attack (test_attacks.py)
 DODGE = ("--reactive", "Dekker", "Evasion", "AGI", "ITU", "NRV")
 
 
@@ -165,7 +167,7 @@ def test_format_mentions_luck_only_when_spent():
 
 def test_player_against_npc_uses_both_sheets(campaign):
     dice = ScriptedDice(10, 8, 6, 3, 3, 3)
-    result = run_contest(_args(*SHOOT, *DODGE), dice)
+    result = run_contest(_args(*FIRE, *DODGE), dice)
     assert result["active_total"] == 10 + 8 + 6 + 2
     assert result["reactive_total"] == 3 + 3 + 3 + 1
 
@@ -173,7 +175,7 @@ def test_player_against_npc_uses_both_sheets(campaign):
 def test_sheet_die_sizes_limit_the_roll(campaign):
     """Dekker's dice are d8: a 9 is impossible, and ScriptedDice would object."""
     with pytest.raises(AssertionError):
-        run_contest(_args(*SHOOT, *DODGE), ScriptedDice(1, 1, 1, 9, 1, 1))
+        run_contest(_args(*FIRE, *DODGE), ScriptedDice(1, 1, 1, 9, 1, 1))
 
 
 def test_names_ignore_case(campaign):
@@ -183,13 +185,13 @@ def test_names_ignore_case(campaign):
 
 def test_campaign_mob_and_default_die(campaign):
     """cockroach sets AGI, and the rest come from its default of 4."""
-    args = _args(*SHOOT, "--reactive", "cockroach", "Evasion", "AGI", "ITU", "NRV")
+    args = _args(*FIRE, "--reactive", "cockroach", "Evasion", "AGI", "ITU", "NRV")
     result = run_contest(args, ScriptedDice(5, 5, 5, 9, 4, 4))
     assert result["reactive_total"] == 9 + 4 + 4 + 3
 
 
 def test_repo_mob(campaign):
-    args = _args(*SHOOT, "--reactive", "rat", "Evasion", "AGI", "ITU", "NRV")
+    args = _args(*FIRE, "--reactive", "rat", "Evasion", "AGI", "ITU", "NRV")
     result = run_contest(args, ScriptedDice(5, 5, 5, 12, 10, 8))
     assert result["reactive_total"] == 12 + 10 + 8 + 2
 
@@ -228,7 +230,7 @@ def _log_blocks(campaign):
 
 
 def test_every_roll_is_logged_with_its_dice_and_labels(campaign):
-    run_contest(_args(*SHOOT, *DODGE, "--mod", "-2", "darkness"), ScriptedDice(1, 2, 3, 4, 5, 6))
+    run_contest(_args(*FIRE, *DODGE, "--mod", "-2", "darkness"), ScriptedDice(1, 2, 3, 4, 5, 6))
     entry = _log_blocks(campaign)[0]
     assert entry["active"]["dice"]["DFT"]["rolled"] == [1]
     assert entry["reactive"]["skill"] == "Evasion"
@@ -238,10 +240,12 @@ def test_every_roll_is_logged_with_its_dice_and_labels(campaign):
 
 def test_log_gives_each_part_its_own_line_and_separates_rolls(campaign):
     for _ in range(2):
-        run_contest(_args(*SHOOT, *DODGE), ScriptedDice(1, 2, 3, 4, 5, 6))
+        run_contest(_args(*FIRE, *DODGE), ScriptedDice(1, 2, 3, 4, 5, 6))
     blocks = _log_blocks(campaign)
     assert len(blocks) == 2
-    assert list(blocks[1]) == ["time", "active", "reactive", "mods", "result"]
+    assert list(blocks[1]) == ["time", "active", "reactive", "mods", "attack", "result"]
+    run_contest(_args(*SHOOT, "--reactive-dc", "10", "door"), ScriptedDice(1, 2, 3))
+    assert list(_log_blocks(campaign)[2]) == ["time", "active", "reactive", "mods", "result"]     # no attack
 
 
 def test_a_missing_skill_counts_minus_three_and_is_logged_as_untrained(campaign):
@@ -271,20 +275,20 @@ def test_a_listed_skill_is_logged_as_trained(campaign):
 
 
 def test_a_sheet_can_set_its_own_untrained_value(campaign):
-    args = _args(*SHOOT, "--reactive", "cockroach", "Tech", "LOG", "ITU", "NRV")
+    args = _args(*FIRE, "--reactive", "cockroach", "Tech", "LOG", "ITU", "NRV")
     result = run_contest(args, ScriptedDice(5, 5, 5, 3, 3, 3))
     assert result["reactive_total"] == 9 - 3
 
 
 def test_default_is_not_a_skill(campaign):
     """A skill called "default" is never looked up as the sheet's default."""
-    args = _args(*SHOOT, "--reactive", "cockroach", "default", "AGI", "ITU", "NRV")
+    args = _args(*FIRE, "--reactive", "cockroach", "default", "AGI", "ITU", "NRV")
     with pytest.raises(ContestError, match="'default' is not a skill"):
         run_contest(args, ScriptedDice(5, 5, 5, 3, 3, 3))
 
 
 def test_advantage_reasons_are_logged(campaign):
-    args = _args(*SHOOT, *DODGE, "--active-adv", "dft", "rested",
+    args = _args(*FIRE, *DODGE, "--active-adv", "dft", "rested",
                  "--active-adv", "DFT", "stim", "--reactive-dis", "ITU", "surprised")
     run_contest(args, ScriptedDice(*[1] * 9))
     entry = _log_blocks(campaign)[0]
@@ -326,11 +330,10 @@ def _run(*words):
 
 
 def test_wrapper_prints_only_the_quality(campaign):
-    result = _run(*SHOOT, *DODGE, "--active-adv", "DFT", "rested", "--mod", "-2", "darkness",
-                  "--mod", "+1", "good feint")
+    result = _run(*SHOOT, "--reactive-dc", "18", "a bottle on a wall", "--active-adv", "DFT", "rested",
+                  "--mod", "-2", "darkness", "--mod", "+1", "a rest for the barrel")
     assert result.returncode == 0, result.stderr
-    words = result.stdout.split()
-    assert words[0] == "quality:" and int(words[1]) is not None
+    assert re.fullmatch(r"quality: -?\d+( \(lucky\))?\n", result.stdout)
 
 
 def test_wrapper_reports_errors_on_stderr(campaign):
@@ -357,7 +360,7 @@ def test_enough_learnings_raise_the_skill_and_grant_xp(campaign):
     sheet = json.loads((campaign / "character.json").read_text())
     sheet["progress"]["practice"] = {"Long guns": 7}
     (campaign / "character.json").write_text(json.dumps(sheet))
-    result = run_contest(_args(*SHOOT, *DODGE), ScriptedDice(4, 4, 4, 4, 4, 4))  # 12+2 vs 12+1
+    result = run_contest(_args(*FIRE, *DODGE), ScriptedDice(4, 4, 4, 4, 4, 4))  # 12+2 vs 12+1
     assert result["learned"] == [{"skill": "Long guns", "value": 3, "xp": 30}]
     sheet = json.loads((campaign / "character.json").read_text())
     assert sheet["stats"]["skills"]["Long guns"] == 3 and sheet["progress"]["xp"] == 30
@@ -376,27 +379,27 @@ def test_an_alias_or_a_first_name_finds_the_player_and_npcs(campaign):
     character["identity"]["aliases"] = ["Grey"]
     (campaign / "character.json").write_text(json.dumps(character))
 
-    args = _args("--active", "grey", "Long guns", "DFT", "AGI", "ITU",
+    args = _args("--active", "grey", "Long guns", "DFT", "AGI", "ITU", "--weapon", "rifle",
                  "--reactive", "dek", "Evasion", "AGI", "ITU", "NRV")
     run_contest(args, ScriptedDice(5, 5, 5, 4, 4, 4))
     block = _log_blocks(campaign)[-1]
     assert block["active"]["name"] == "Fearghas" and block["active"]["is_player"]
     assert block["reactive"]["name"] == "Dekker"      # the log names the sheet
 
-    args = _args(*SHOOT, "--reactive", "ilse varga", "Evasion", "AGI", "ITU", "NRV")   # no title
+    args = _args(*FIRE, "--reactive", "ilse varga", "Evasion", "AGI", "ITU", "NRV")   # no title
     run_contest(args, ScriptedDice(5, 5, 5, 4, 4, 4))
     assert _log_blocks(campaign)[-1]["reactive"]["name"] == "Captain Ilse Varga"
 
 
 def test_an_unknown_name_gets_close_matches_and_the_commands(campaign):
     with pytest.raises(ContestError) as refused:
-        run_contest(_args(*SHOOT, "--reactive", "Dekkar", "Evasion", "AGI", "ITU", "NRV"),
+        run_contest(_args(*FIRE, "--reactive", "Dekkar", "Evasion", "AGI", "ITU", "NRV"),
                     ScriptedDice(5, 5, 5))
     message = str(refused.value)
     assert "did you mean: npc:Dekker" in message
     assert "gm-npc.sh create" in message and "npcs.json" not in message
     with pytest.raises(ContestError, match="Mobs like it: cockroach"):
-        run_contest(_args(*SHOOT, "--reactive", "cockroch", "Evasion", "AGI", "ITU", "NRV"),
+        run_contest(_args(*FIRE, "--reactive", "cockroch", "Evasion", "AGI", "ITU", "NRV"),
                     ScriptedDice(5, 5, 5))
 
 
@@ -440,7 +443,7 @@ def test_a_roll_without_the_skills_anchor_is_refused(campaign):
         run_contest(_args("--active", "Fearghas", "Long guns", "AGI", "AGI", "ITU", *DODGE),
                     ScriptedDice(*[1] * 6))
     with pytest.raises(ContestError, match="Evasion is anchored on AGI"):     # either side
-        run_contest(_args(*SHOOT, "--reactive", "Dekker", "Evasion", "ITU", "ITU", "NRV"),
+        run_contest(_args(*FIRE, "--reactive", "Dekker", "Evasion", "ITU", "ITU", "NRV"),
                     ScriptedDice(*[1] * 6))
     assert not (campaign / "skill-contest.log").exists()
 

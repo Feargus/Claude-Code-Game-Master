@@ -177,6 +177,28 @@ def test_cli(world):
     assert r.returncode == 0 and "Mastiff: ○○○○○○" in r.stdout
 
 
+def test_a_kind_of_enemy_has_weapons(tithonus):
+    def run(*words):
+        done = subprocess.run(["bash", str(Path(__file__).resolve().parent.parent / "tools" / "gm-mob.sh"), *words],
+                              capture_output=True, text=True, env=dict(os.environ, GM_WORLD_STATE_BASE=str(tithonus)))
+        return done.stdout + done.stderr
+    run("add", "stevedore", "--note", "a hook and a grudge", "--attr", "default=10", "--wounds", "2",
+        "--weapon", "boat hook", "0", "5", "--weapon", "flare gun", "-2", "5")
+    assert "  weapons: boat hook (damage +5), flare gun (bonus -2, damage +5)\n" in run("show", "stevedore")
+    run("stats", "stevedore", "--weapon", "boat hook", "1", "6", "--remove-weapon", "flare gun")
+    assert "  weapons: boat hook (bonus +1, damage +6)\n" in run("show", "stevedore")
+    assert "whole numbers, not a lot and 5" in run("stats", "stevedore", "--weapon", "net", "a lot", "5")
+    assert "no weapon 'net'" in run("stats", "stevedore", "--remove-weapon", "net")
+    run("stats", "stevedore", "--remove-weapon", "boat hook")
+    assert "weapons:" not in run("show", "stevedore")
+
+
+def test_the_repos_examples_are_armed():
+    """All but the rat, which bites."""
+    armed = {name: [i for i in (mob.get("items") or {}).get("gear", []) if "damage" in i] for name, mob in Mobs.repo().items()}
+    assert [name for name, weapons in armed.items() if not weapons] == ["rat"]
+
+
 def test_the_list_says_once_what_a_skill_not_listed_counts(world):
     """One line for all the mobs, at the end; only one with a default of its own has a
     line about it. A mob shown alone says it itself."""

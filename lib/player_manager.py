@@ -234,12 +234,12 @@ class PlayerManager(EntityManager):
         return current + amount
 
     def item(self, action: str, place: str | None = None, name: str | None = None,
-             concealed: bool = False) -> None:
-        """add ("<name>: <note>", to gear or inventory), remove (by name, from `place` or
-        either), move (to `place`, or the other one)."""
+             concealed: bool = False, bonus: int | None = None, damage: int | None = None) -> None:
+        """add ("<name>: <note>", to gear or inventory, with a weapon's numbers), remove (by name, from
+        `place` or either), move (to `place`, or the other one)."""
         char = self._sheet()
         if action == 'add':
-            entry = sheet_mod.add_item(char, place, **sheet_mod.new_item(name, concealed))
+            entry = sheet_mod.add_item(char, place, sheet_mod.new_item(name, concealed, bonus, damage))
             done = f"Added \"{entry['name']}\" to {place}"
         elif action == 'remove':
             entry = sheet_mod.remove_item(char, name, place)
@@ -247,8 +247,7 @@ class PlayerManager(EntityManager):
         else:
             entry = sheet_mod.remove_item(char, name)
             target = place or ('inventory' if entry['place'] == 'gear' else 'gear')
-            sheet_mod.add_item(char, target, entry['name'], concealed or entry.get('concealed', False),
-                               entry.get('note', ''))
+            sheet_mod.add_item(char, target, {**sheet_mod.keeps(entry), 'concealed': concealed or entry.get('concealed')})
             done = f"Moved \"{entry['name']}\" to {target}"
         self._save(char)
         print(f"[SUCCESS] {done}")
@@ -267,7 +266,7 @@ class PlayerManager(EntityManager):
         char = self._sheet()
         try:
             for new in items:
-                sheet_mod.add_item(char, 'inventory', **sheet_mod.new_item(new))
+                sheet_mod.add_item(char, 'inventory', sheet_mod.new_item(new))
         except sheet_mod.SheetError as error:
             raise sheet_mod.SheetError(f"{error} Nothing of the loot was kept.") from error
         possessions = sheet_mod.section(char, "possessions")
@@ -332,7 +331,7 @@ def build_parser():
  "untrained": ["<a common skill they lack>"],
  "body": {"armor": [{"name": "Padded jacket", "zones": {"chest": 1, "left_arm": 1}}],
           "cyberware": [{"name": "Reflex wire", "zone": "chest", "effect": "quick starts"}]},
- "items": {"gear": ["<name>: <note>", {"name": "holdout pistol", "note": "two shots", "concealed": true}],
+ "items": {"gear": ["<name>: <note>", {"name": "holdout pistol", "note": "two shots", "damage": 5, "concealed": true}],
            "inventory": ["..."]},
  "possessions": {"credits": 20, "vehicles": ["..."], "lodging": ["..."]},
  "rules": {"<a world rule>": 1}}
@@ -362,6 +361,7 @@ EOF""")
                         "remove: its name; move: its name and where to. gear: worn or within reach; "
                         "inventory: packed away")
     p.add_argument('--concealed', action='store_true', help="hidden on them")
+    sheet_mod.add_weapon_flags(p)
     p = sub.add_parser('loot', run=_cmd_loot, help="several items at once into the inventory, and credits")
     p.add_argument('--credits', type=int, metavar="N", default=0, help="how many they gain")
     p.add_argument('--items', nargs='+', metavar="item", default=[], help='each "<name>: <note>"')
@@ -424,7 +424,8 @@ def _cmd_item(manager, args) -> None:
     if args.item_action == 'list':
         print("\n".join(manager.item_lines()))
     else:
-        manager.item(args.item_action, *sheet_mod.item_words(args.item_action, args.words), args.concealed)
+        manager.item(args.item_action, *sheet_mod.item_words(args.item_action, args.words), args.concealed,
+                     args.bonus, args.damage)
 
 
 def _cmd_loot(manager, args) -> None:

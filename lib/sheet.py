@@ -288,10 +288,16 @@ def item_name(raw: Any) -> str:
     return name
 
 
-def new_item(value: Any, concealed: bool = False) -> dict[str, Any]:
-    """An item that is new, as the GM gives it: "<name>: <note>", a name alone, or
-    {"name", "note"?, "concealed"?}. Its name is checked; what is on record already is
-    read with `item`."""
+# A weapon's two numbers (attack.py): the bonus counts like skill, the damage only once it has hit.
+WEAPON = ("bonus", "damage")
+# What stays with an item wherever it goes. Whether it is concealed, and where exactly it is, is
+# decided each time it changes hands (items.py).
+KEEPS = ("name", "note", *WEAPON)
+
+
+def new_item(value: Any, concealed: bool = False, bonus: int | None = None, damage: int | None = None) -> dict[str, Any]:
+    """An item that is new, as the GM gives it: "<name>: <note>", a name alone, or an object with
+    the fields of `item`. Its name is checked; what is on record already is read with `item`."""
     if isinstance(value, dict):
         entry = item(value)
     else:
@@ -303,21 +309,47 @@ def new_item(value: Any, concealed: bool = False) -> dict[str, Any]:
         del entry["note"]
     if concealed:
         entry["concealed"] = True
-    return entry
+    return item({**entry, **{k: v for k, v in (("bonus", bonus), ("damage", damage)) if v is not None}})
 
 
 def item(value: Any) -> dict[str, Any]:
-    """An item as stored: {"name", "note"?, "concealed"?, "where"?}, the last saying where exactly in
-    a place or on a person (items.py). A plain string is a name."""
+    """An item as stored: {"name", "note"?, "bonus"?, "damage"?, "concealed"?, "where"?}: the numbers of a
+    weapon, and where exactly it is, in a place or on a person (items.py). A plain string is a name."""
     if isinstance(value, str):
         return {"name": value}
     if isinstance(value, dict) and isinstance(value.get("name"), str) and value["name"]:
-        unknown = set(value) - {"name", "concealed", "note", "where"}
+        unknown = set(value) - {*KEEPS, "concealed", "where"}
         if unknown:
-            raise SheetError(f"An item has a name, and may be concealed or have a note; "
-                             f"not {', '.join(sorted(unknown))}.")
-        return dict(value)
+            raise SheetError(f"An item has a name, and may have a note, a weapon's bonus and damage, and be "
+                             f"concealed; not {', '.join(sorted(unknown))}.")
+        for field in WEAPON:
+            if field in value and (not isinstance(value[field], int) or isinstance(value[field], bool)):
+                raise SheetError(f"A weapon's {field} is a whole number, not {value[field]!r}.")
+        return {k: v for k, v in value.items() if (k, v) != ("bonus", 0)}
     raise SheetError(f"An item is a name or {{\"name\": ...}}, not {value!r}.")
+
+
+def keeps(entry: dict[str, Any]) -> dict[str, Any]:
+    """What stays with an item that changes hands."""
+    return {k: entry[k] for k in KEEPS if k in entry}
+
+
+def weapon_words(entry: dict[str, Any]) -> str:
+    """A weapon's numbers as they are shown: "damage +5", "bonus +2, damage +15"; '' for any other item."""
+    return ", ".join(f"{field} {entry[field]:+d}" for field in WEAPON if field in entry)
+
+
+def weapons(sheet: dict[str, Any]) -> list[dict[str, Any]]:
+    """What they have on them that has a weapon's numbers."""
+    return [i for place in ITEM_PLACES for i in items(sheet, place) if weapon_words(i)]
+
+
+def add_weapon_flags(parser) -> None:
+    """--bonus and --damage, on every command that writes an item."""
+    parser.add_argument("--bonus", type=int, metavar="N",
+                        help="of a weapon: counts like skill, in the roll and for the wounds")
+    parser.add_argument("--damage", type=int, metavar="N",
+                        help="of a weapon: counts for the wounds once it has hit (a pistol: +5; gm-combat, Weapons)")
 
 
 def items(sheet: dict[str, Any], place: str) -> list[dict[str, Any]]:
@@ -447,19 +479,11 @@ def set_fields(sheet: dict[str, Any], values: dict[str, str]) -> list[str]:
 
 # ---------- items ----------
 
-def add_item(sheet: dict[str, Any], place: str, name: str, concealed: bool = False,
-             note: str = "", where: str = "") -> dict[str, Any]:
+def add_item(sheet: dict[str, Any], place: str, entry: dict[str, Any]) -> dict[str, Any]:
+    """Put an item (new_item, or one from somewhere else) into their gear or inventory."""
     if place not in ITEM_PLACES:
         raise SheetError(f"An item goes into gear or inventory, not {place!r}.")
-    if not str(name).strip():
-        raise SheetError("An item needs a name.")
-    entry = {"name": str(name).strip()}
-    if concealed:
-        entry["concealed"] = True
-    if note:
-        entry["note"] = note
-    if where:
-        entry["where"] = where
+    entry = item({k: v for k, v in entry.items() if not (v is None or v is False or v == "")})
     section(sheet, "items").setdefault(place, []).append(entry)
     return entry
 
@@ -488,7 +512,8 @@ def remove_item(sheet: dict[str, Any], name: str, only: str | None = None) -> di
 # ---------- showing ----------
 
 def _item_text(entry: dict[str, Any]) -> str:
-    extra = [x for x in ("concealed" if entry.get("concealed") else "", entry.get("where"), entry.get("note")) if x]
+    extra = [x for x in (weapon_words(entry), "concealed" if entry.get("concealed") else "", entry.get("where"),
+                         entry.get("note")) if x]
     return entry["name"] + (f" ({', '.join(extra)})" if extra else "")
 
 
