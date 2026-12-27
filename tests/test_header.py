@@ -5,8 +5,8 @@ still healing; a level-up due."""
 
 from pathlib import Path
 
-from lib import header
-from lib.json_ops import JsonOperations
+import header
+from json_ops import JsonOperations
 from tests.campaign_helpers import still
 
 CAMPAIGN = "tithonus"
@@ -52,7 +52,7 @@ def test_the_date_and_the_credits_every_time(tithonus):
 def test_the_values_the_player_may_see(tithonus):
     """The campaign's rules held by the world, then those held by the character, in each
     kind's own summary, unless hidden; nothing held by anyone else."""
-    from lib import world_rules
+    import world_rules
     ops = _ops(tithonus)
 
     def rule(name, **more):
@@ -90,8 +90,8 @@ def test_the_worst_wound_and_a_level_up(tithonus):
 def test_amounts_are_in_the_worlds_money(tithonus, capsys):
     """The bible's `currency` (plural) names the money wherever an amount is shown;
     without it, credits. The data and the commands stay `credits`."""
-    from lib.player_manager import PlayerManager
-    from lib.world_bible import currency, problems
+    from player_manager import PlayerManager
+    from world_bible import currency, problems
     ops = _ops(tithonus)
     assert currency(ops) == "credits"
     _set(ops, "world-bible.json", lambda b: b.update(currency="tallies"))

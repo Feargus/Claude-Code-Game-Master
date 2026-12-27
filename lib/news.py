@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The news: what is said on the papers, screens and wires of a world, and how it reaches the
 character, a piece at a time and inside the scene.
 
@@ -31,13 +30,9 @@ news.json:
 """
 
 import random
-import sys
 import zlib
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 from game_time import STORED_FORMAT, current_time
@@ -320,20 +315,22 @@ something that is being said."""
 
 
 def build_parser():
+    from campaign_manager import active_files
     from cli_output import JSON_AFTER, Parser
     parser = Parser("gm-news.sh", "the news of the world: what comes along of it, and what carries it.",
+                    manager=active_files,
                     notes="A piece of it comes along by itself every few hours of the game, with a journey or as "
                           "time passes. The agent newsmonger writes it, a stock for each day.")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("read", help="the character looks at the news, or a scene opens with some",
+    p = sub.add_parser("read", run=_cmd_read, help="the character looks at the news, or a scene opens with some",
                        description="Some of the day's news, for the scene to carry. What is on record behind it, the "
                                    "character knows from then on; the rest is made up.")
     p.add_argument("n", nargs="?", type=int, default=0, metavar="N", help=f"how many; left out: {READ[0]} to {READ[1]}, by the dice")
-    sub.add_parser("list", help="what carries the news here, and today's stock, seen and unseen")
-    sub.add_parser("view", help="what the one who writes the news knows", description=(
+    sub.add_parser("list", run=_cmd_list, help="what carries the news here, and today's stock, seen and unseen")
+    sub.add_parser("view", run=_cmd_view, help="what the one who writes the news knows", description=(
         "All that the one who writes the news knows: the world, what is public or said in the street, what "
         "carries the news. Read by the agent newsmonger."))
-    p = sub.add_parser("write", help="a new stock, from the one who writes the news", notes=WRITE_HELP)
+    p = sub.add_parser("write", run=_cmd_write, help="a new stock, from the one who writes the news", notes=WRITE_HELP)
     p.add_argument("news", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
     return parser
 
@@ -348,28 +345,18 @@ def _listed(json_ops) -> list[str]:
               + (f" [on record: {', '.join(item['from'])}]" if item.get("from") else "") for item in data["items"])]
 
 
-def main() -> int:
-    from campaign_manager import CampaignManager
-    from cli_output import emit_error, json_input
-    from json_ops import JsonOperations
-    args = build_parser().parse_args()
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        return emit_error("No active campaign.")
-    ops = JsonOperations(str(campaign))
-    try:
-        if args.action == "read":
-            print("\n".join(read(ops, args.n)))
-        elif args.action == "list":
-            print("\n".join(_listed(ops)))
-        elif args.action == "view":
-            print(view(ops))
-        else:
-            print(f"[SUCCESS] {write(ops, json_input(args.news, 'the news'))} items are in the news")
-    except ValueError as error:
-        return emit_error(error)
-    return 0
+def _cmd_read(ops, args) -> None:
+    print("\n".join(read(ops, args.n)))
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_list(ops, _args) -> None:
+    print("\n".join(_listed(ops)))
+
+
+def _cmd_view(ops, _args) -> None:
+    print(view(ops))
+
+
+def _cmd_write(ops, args) -> None:
+    from cli_output import json_input
+    print(f"[SUCCESS] {write(ops, json_input(args.news, 'the news'))} items are in the news")

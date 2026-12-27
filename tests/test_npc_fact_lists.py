@@ -12,7 +12,7 @@ These tests mutate only the hermetic `tithonus` copy: they add a present NPC
 import json
 from pathlib import Path
 
-from lib.session_manager import SessionManager
+from session_manager import SessionManager
 from tests.campaign_helpers import no_facts, put_in_scene
 from tests.sheets import npc
 
@@ -52,7 +52,7 @@ def _add_facts(world, texts, **fields):
 def _record(world, texts):
     """Facts recorded as gm-note.sh does, known to the player only: the names in
     the text are what they are about. Returns their ids."""
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     ids = [NoteManager(world).add_fact(t, holders=["player"], nowhere=True) for t in texts]
     assert all(ids)
     return ids

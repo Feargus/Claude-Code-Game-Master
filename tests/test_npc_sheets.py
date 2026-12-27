@@ -9,10 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from lib.note_manager import NoteManager
-from lib.npc_manager import NPCManager, list_lines
-from lib.player_manager import PlayerManager
-from lib.session_manager import SessionManager
+from note_manager import NoteManager
+from npc_manager import NPCManager, list_lines
+from player_manager import PlayerManager
+from session_manager import SessionManager
+from tests.campaign_helpers import refused
 from tests.sheets import player
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,16 +55,14 @@ def test_create_needs_little_and_the_attitude_becomes_a_fact(world, capsys):
     assert [(f["fact"], f["attitude"]) for f in feeling] == [("wary", True)]
     assert feeling[0]["holders"] == ["npc:Tod Brask"] and "at" not in feeling[0]
     assert NPCManager(ws).create_npc("Benno", "a handler", locations=["The Pens"])  # no attitude
-    assert not NPCManager(ws).create_npc(
+    assert "one or more adjectives" in refused(NPCManager(ws).create_npc,
         "Seo", "a cook", "fond of him; feeds him for free and tells him so", locations=["The Pens"])
-    assert "one or more adjectives" in capsys.readouterr().err
     assert NPCManager(ws).create_npc("Seo", "a cook", "Fond,  exasperated.", locations=["The Pens"])
     out = capsys.readouterr().out
-    fid = out.split("; attitude ")[1].split()[0]
+    fid = out.split("; attitude ")[-1].split()[0]
     assert [f["fact"] for f in NoteManager(ws).show([fid])] == ["Fond, exasperated"]
     assert NoteManager(ws).find(held_by=["npc:Benno"]) == []
-    assert not NPCManager(ws).create_npc("Bad", "x", nowhere=True, fields={"big-five": "ENTJ"})
-    assert "Big Five" in capsys.readouterr().err
+    assert "Big Five" in refused(NPCManager(ws).create_npc, "Bad", "x", nowhere=True, fields={"big-five": "ENTJ"})
 
 
 def test_set_items_party_and_show(world, capsys):
@@ -71,21 +70,22 @@ def test_set_items_party_and_show(world, capsys):
     manager = NPCManager(ws)
     manager.create_npc("Tod", "a mechanic", nowhere=True)
     assert manager.set_fields("tod", {"tells": "wipes his hands when he lies"})
-    assert manager.item("Tod", "add", "gear", "torque wrench: on loan from Ruth")
-    assert manager.item("Tod", "add", "inventory", "a chip", concealed=False)
-    assert manager.set_party("Tod", True)
+    manager.item("Tod", "add", "gear", "torque wrench: on loan from Ruth")
+    manager.item("Tod", "add", "inventory", "a chip", concealed=False)
+    manager.set_party("Tod", True)
     sheet = _npcs(camp)["Tod"]
     assert sheet["status"] == {"party_member": True}
     assert sheet["items"] == {"gear": [{"name": "torque wrench", "note": "on loan from Ruth"}],
                               "inventory": [{"name": "a chip"}]}
-    assert not manager.item("Tod", "add", "gear", "torque wrench (on loan from Ruth)")
+    refused(manager.item, "Tod", "add", "gear", "torque wrench (on loan from Ruth)")
     NoteManager(ws).add_fact("Tod trusts Lullaby now.", holders=["npc:Tod"],
                              about=["npc:Tod", "player"])
     capsys.readouterr()
     shown = manager.show("Tod")
     assert "tells: wipes his hands when he lies" in shown and "party member" in shown
     assert "Tod trusts Lullaby now." in shown
-    assert manager.set_party("Tod", False) and "party_member" not in _npcs(camp)["Tod"]["status"]
+    manager.set_party("Tod", False)
+    assert "party_member" not in _npcs(camp)["Tod"]["status"]
 
 
 def test_the_brief_says_who_plays_someone_and_what_others_see_of_them(world):
@@ -116,7 +116,7 @@ def test_player_set_and_item_commands(world):
     ws, camp = world
 
     def run(*args):
-        return subprocess.run([sys.executable, str(ROOT / "lib" / "player_manager.py"), *args],
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "player_manager", *args],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
 
     r = run("set", "--style", "a pink ribbon in a chest seam", "--big-five", "O0 C1 E-2 A2 N1")
@@ -141,11 +141,11 @@ def test_player_set_and_item_commands(world):
 def test_a_person_can_start_as_a_sketch(world):
     """Someone named in the story (a dead examiner, a director nobody has met)
     is a record from the start: a name and any few fields, no usual place."""
-    from lib.cards import Cards
-    from lib.note_manager import NoteManager
+    from cards import Cards
+    from note_manager import NoteManager
     ws, camp = world
     manager = NPCManager(ws)
-    assert not manager.create_npc("Ruth Okonedo")              # who is she?
+    refused(manager.create_npc, "Ruth Okonedo")              # who is she?
     assert manager.create_npc("Ruth Okonedo", fields={"background": "passed the ones others would fail"},
                               aliases=["Ruth"])
     sheet = manager._npcs()["Ruth Okonedo"]
@@ -163,7 +163,7 @@ def test_a_person_can_start_as_a_sketch(world):
 
 def _named(*habits) -> str:
     """A name whose lot is exactly these habits."""
-    from lib.sheet import drawn
+    from sheet import drawn
     return next(n for n in (f"Tod{i}" for i in range(200)) if drawn(n) == list(habits))
 
 
@@ -172,7 +172,7 @@ def test_who_has_a_mannerism_or_a_tell_is_drawn_by_lot():
     each other. Then a habit the player notices gives nothing away by itself."""
     from collections import Counter
 
-    from lib.sheet import drawn
+    from sheet import drawn
     lots = Counter(tuple(drawn(f"Person {i}")) for i in range(1000))
     assert set(lots) == {(), ("mannerisms",), ("tells",), ("mannerisms", "tells")}
     assert all(200 < n < 300 for n in lots.values())
@@ -185,7 +185,7 @@ def test_a_new_npc_comes_without_the_habits_the_lot_decides(world):
     ws, camp = world
 
     def npc(*words):
-        return subprocess.run([sys.executable, str(ROOT / "lib" / "npc_manager.py"), *words],
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "npc_manager", *words],
                               capture_output=True, text=True, env={**os.environ, "GM_WORLD_STATE_BASE": ws})
 
     assert "--voice" in npc("create", "--help").stdout and "--tells" not in npc("create", "--help").stdout
@@ -198,8 +198,8 @@ def test_a_new_npc_comes_without_the_habits_the_lot_decides(world):
 
 
 def test_the_card_asks_for_what_the_lot_gave_and_their_actor_reads_when_each_is_seen(world):
-    from lib.cards import Cards
-    from lib.mind import mind
+    from cards import Cards
+    from mind import mind
     ws, camp = world
     manager = NPCManager(ws)
 
@@ -228,8 +228,8 @@ def test_the_card_asks_for_what_the_lot_gave_and_their_actor_reads_when_each_is_
 def test_an_attitude_is_a_flagged_fact_and_the_newest_counts(world, capsys):
     """A fact flagged as an attitude, holding only the adjectives; its holder and `about` say whose
     attitude it is, and towards whom."""
-    from lib.note_manager import NoteManager, fact_text
-    from lib.session_manager import SessionManager
+    from note_manager import NoteManager, fact_text
+    from session_manager import SessionManager
     ws, camp = world
     manager = NPCManager(ws)
     manager.create_npc("Tod Brask", "a pit mechanic", "wary", locations=["The Pens"])
@@ -262,8 +262,8 @@ def test_an_attitude_is_a_flagged_fact_and_the_newest_counts(world, capsys):
 
 def test_nothing_on_a_card_or_in_a_fact_list_is_cut(world):
     """A fact cut short can drop its turn, and the GM can't tell."""
-    from lib.cards import Cards
-    from lib.note_manager import NoteManager, fact_line
+    from cards import Cards
+    from note_manager import NoteManager, fact_line
     ws, camp = world
     long = "Tod fixed the pump " + "and then, slowly, " * 20 + "it was a lie."
     fid = NoteManager(ws).add_fact(long, holders=["player"], at="The Pens")
@@ -314,7 +314,7 @@ def test_the_list_without_factions_has_no_headings(world):
         "Sister Agata", "Rook Vane - a fence"]
 
     def listed(*words):
-        done = subprocess.run([sys.executable, str(ROOT / "lib" / "npc_manager.py"), "list", *words],
+        done = subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "npc_manager", "list", *words],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
         assert done.returncode == 0, done.stderr
         return done.stdout

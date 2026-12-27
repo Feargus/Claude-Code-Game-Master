@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from lib import rule_budget
-from lib import world_rules as wr
-from lib.faction_rules import is_built_in
-from lib.json_ops import JsonOperations
-from lib.time_manager import TimeManager
+import rule_budget
+import world_rules as wr
+from faction_rules import is_built_in
+from json_ops import JsonOperations
 from tests.campaign_helpers import still
+from time_manager import TimeManager
 
 ROOT = Path(__file__).resolve().parent.parent
 

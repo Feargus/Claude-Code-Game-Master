@@ -2,7 +2,7 @@
 of a size where it has none."""
 
 
-from lib import book_bible
+import book_bible
 
 SAMPLE = (
     "Chapter One\nThe spice must flow. Paul looked across the dunes.\n\n"

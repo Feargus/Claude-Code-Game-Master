@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The plane: two values read together (the gm-rules skill). Its results belong
 to regions of the plane, not to each axis alone: much chrome is fine with a strong
 anchor, and cyberpsychosis without one.
@@ -26,13 +25,9 @@ Stored per holder: {"axes": {"Chrome": 3, "Anchor": 6}, "on": ["Steady"], ...}.
 """
 
 import re
-import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+from rule_common import has_text, hidden_word, holder_word, if_hidden, is_int
 
 FIELDS = ("axes", "start", "rates", "regions")
 HOLDS = True
@@ -80,7 +75,6 @@ def regions_on(rule: dict[str, Any], point: dict[str, int]) -> list[str]:
 
 def check(rule: dict[str, Any], problems: list[str]) -> None:
     """A plane's own fields, checked and tidied."""
-    import rule_effects
     import rule_time
     axes = rule.get("axes")
     if not (isinstance(axes, dict) and len(axes) == 2 and all(
@@ -102,25 +96,26 @@ def check(rule: dict[str, Any], problems: list[str]) -> None:
     if not isinstance(regions, list) or not regions:
         problems.append('\'regions\' is a list: [{"name": "Steady", "where": "Chrome <= Anchor", "text": "..."}]')
         return
-    names = []
     for region in regions:
-        if not isinstance(region, dict) or not str(region.get("name") or "").strip():
-            problems.append("every region has a 'name'")
-            continue
-        name = region["name"] = " ".join(region["name"].split())
-        problems += [f"region '{name}' has no '{k}'" for k in region if k not in REGION_FIELDS]
-        if name.lower() in names:
-            problems.append(f"two regions are called '{name}'")
-        names.append(name.lower())
-        try:
-            parse(region.get("where", ""), axes)
-        except ValueError as error:
-            problems.append(f"region '{name}': 'where': {error}")
-        if not isinstance(region.get("text"), str) or not region["text"].strip():
-            problems.append(f"region '{name}' needs a 'text': what it means in the fiction")
-        else:
-            region["text"] = " ".join(region["text"].split())
-        rule_effects.check_shape(region, name, problems)
+        _check_region(region, axes, problems)
+    names = [r["name"] for r in regions if isinstance(r, dict) and str(r.get("name") or "").strip()]
+    problems += [f"two regions are called '{name}'" for i, name in enumerate(names)
+                 if name.lower() in {other.lower() for other in names[:i]}]
+
+
+def _check_region(region: Any, axes: dict[str, Any], problems: list[str]) -> None:
+    import rule_effects
+    if not isinstance(region, dict) or not str(region.get("name") or "").strip():
+        problems.append("every region has a 'name'")
+        return
+    name = region["name"] = " ".join(region["name"].split())
+    problems += [f"region '{name}' has no '{k}'" for k in region if k not in REGION_FIELDS]
+    try:
+        parse(region.get("where", ""), axes)
+    except ValueError as error:
+        problems.append(f"region '{name}': 'where': {error}")
+    has_text(region, f"region '{name}'", "what it means in the fiction", problems)
+    rule_effects.check_shape(region, name, problems)
 
 
 def find_axis(rule, raw) -> str:

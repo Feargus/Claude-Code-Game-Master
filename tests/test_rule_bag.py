@@ -7,12 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from lib import rule_bag
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.json_ops import JsonOperations
-from lib.time_manager import TimeManager
+import rule_bag
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from json_ops import JsonOperations
+from rule_common import HIDDEN
 from tests.campaign_helpers import still
+from time_manager import TimeManager
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -149,11 +150,11 @@ def test_a_tokens_effect_names_a_bag_and_its_kinds(tithonus):
 def test_bags_in_the_brief_the_cards_and_the_summary(tithonus, ops):
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "The Melt")))
     assert text.startswith("The Melt (bag: 6 calm year, 3 warm year, 1 collapse, drawn put back, "
-                           "held by the world; " + wr.HIDDEN)
+                           "held by the world; " + HIDDEN)
     assert "  Drawn by itself every 360d of game time." in text
     assert 'Command: gm-rule.sh draw "The Melt" [N]; put|take "The Melt" <kind> N' in text
     rule_bag.put(ops, "The Job", "The Orrery", "trouble", 1)
-    from lib.cards import Cards
+    from cards import Cards
     assert "Rule here: The Job: 2 clean, 2 trouble (bag)" in Cards(ops).location_card("The Orrery")
     assert wr.check_values(ops, "location:The Orrery", {"The Job": {"clean": 5}}) == [
         ("The Job", {"tokens": {"clean": 5}})]

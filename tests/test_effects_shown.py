@@ -6,9 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager, describe_effects
-from lib.note_manager import NoteManager
-from lib.session_manager import SessionManager
+from consequence_manager import ConsequenceManager, describe_effects
+from note_manager import NoteManager
+from session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -45,6 +45,6 @@ def test_brief_and_check_show_effects(tithonus):
             f"(3 segments, advanced by hand); tells {fid} to street.") in brief
     then = (f"when it fires, starts clock 'Vendetta' (3 segments, advanced by hand); "
             f"tells {fid} to street")
-    out = subprocess.run([sys.executable, str(ROOT / "lib" / "consequence_manager.py"), "list"],
+    out = subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "consequence_manager", "list"],
                          capture_output=True, text=True, cwd=str(Path(tithonus).parent)).stdout
     assert f"  {cid} " in out and then in out

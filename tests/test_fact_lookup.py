@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.note_manager import NoteManager, fact_details, fact_line
+from note_manager import NoteManager, fact_details, fact_line
 from tests.sheets import npc, player
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,7 +81,7 @@ def test_cli(notes):
     _, ws = notes
 
     def run(*args):
-        return subprocess.run([sys.executable, str(ROOT / "lib" / "note_manager.py"), *args],
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "note_manager", *args],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
 
     r = run("find", "--about", "Seraphine", "-n", "1")

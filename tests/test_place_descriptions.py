@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from lib.location_manager import LocationError, LocationManager
-from lib.session_manager import SessionManager
+from location_manager import LocationError, LocationManager
+from session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMP = ("campaigns", "tithonus")
@@ -35,7 +35,7 @@ def test_a_place_can_be_bare_until_the_story_goes_there(tithonus, capsys):
     """A place named in the story but not yet seen is a bare place: where it is,
     no description. A move there is refused until it is described, so a place is
     still on disk before it is narrated."""
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     locations = LocationManager(tithonus)
     assert locations.add_location("The Kettle", "two streets down", exits=[NEAR])
     assert "(sketch)" in capsys.readouterr().out

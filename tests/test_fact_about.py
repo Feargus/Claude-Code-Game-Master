@@ -12,10 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from lib.json_ops import JsonOperations
-from lib.note_manager import NoteManager
-from lib.world_ids import WorldIds
-from lib.world_tick import WorldTick, WorldTickError
+from json_ops import JsonOperations
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
+from world_ids import WorldIds
+from world_tick import WorldTick, WorldTickError
 
 CAMPAIGN = "tithonus"
 
@@ -91,9 +92,8 @@ def test_no_names_no_about_field(tithonus):
 
 def test_an_unknown_id_refuses_the_fact(tithonus, capsys):
     before = (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8")
-    assert NoteManager(tithonus).add_fact("x", about=["npc:Pell Mardy"]) == ""
-    err = capsys.readouterr().err
-    assert "did you mean: npc:Pell Mardi" in err and "not recorded" in err
+    err = refused(NoteManager(tithonus).add_fact, "x", about=["npc:Pell Mardy"])
+    assert "did you mean: npc:Pell Mardi" in err and "Nothing was recorded." in err
     assert (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8") == before
 
 
@@ -121,13 +121,13 @@ def test_world_tick_takes_about_and_finds_names(tithonus):
 
 def test_world_tick_refuses_an_unknown_about_and_keeps_nothing(tithonus):
     before = (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8")
-    with pytest.raises(WorldTickError, match="about"):
+    with pytest.raises(WorldTickError, match="No npc 'Nobody'"):
         WorldTick(tithonus).apply([{"fact": "a"}, {"fact": "b", "about": ["npc:Nobody"]}])
     assert (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8") == before
 
 
 def test_an_npc_death_is_about_the_npc(tithonus):
-    from lib.npc_manager import NPCManager
+    from npc_manager import NPCManager
     result = NPCManager(tithonus).kill_npc("Pell Mardi", cause="fell")
     assert _fact(tithonus, result["fact"])["about"] == ["npc:Pell Mardi"]
 
@@ -135,7 +135,7 @@ def test_an_npc_death_is_about_the_npc(tithonus):
 def test_cli(tithonus):
     root = Path(__file__).resolve().parent.parent
     run = lambda *a: subprocess.run(  # noqa: E731
-        [sys.executable, str(root / "lib" / "note_manager.py"), *a],
+        [sys.executable, str(root / "lib" / "tool.py"), "note_manager", *a],
         capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     r = run("add", "Solt hums", "--about", "The Orrery", "--not-about", "Inspector Maren Solt")
     assert r.returncode == 0, r.stderr
@@ -144,4 +144,4 @@ def test_cli(tithonus):
     r = run("about", fid, "--add", "player")
     assert r.returncode == 0 and "location:The Orrery, player" in r.stdout
     r = run("add", "Somebody hums", "--about", "npc:Nobody")
-    assert r.returncode == 1 and "not recorded" in r.stderr
+    assert r.returncode == 1 and "Nothing was recorded." in r.stderr

@@ -12,9 +12,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.note_manager import NoteManager
-from lib.world_tick import WorldTick
+from consequence_manager import ConsequenceManager
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
+from world_tick import WorldTick
 
 CAMPAIGN = "tithonus"
 
@@ -40,10 +41,10 @@ def test_match_is_checked_and_made_canonical(tithonus):
     assert _stored(tithonus, cid)["triggers"][0]["match"] == "street learns about:player"
     cid = _on_learn(tithonus, "anyone learns about location:the orrery")
     assert _stored(tithonus, cid)["triggers"][0]["match"] == "anyone learns about:location:The Orrery"
-    assert _on_learn(tithonus, "npc:Pell Mardi learns f9999") == ""       # no such fact
-    assert _on_learn(tithonus, "npc:Pell Mardy learns " + fid) == ""      # no such NPC
-    assert _on_learn(tithonus, "location:The Orrery learns " + fid) == ""  # a place can't
-    assert _on_learn(tithonus, "Pell knows " + fid) == ""           # no "learns"
+    refused(_on_learn, tithonus, "npc:Pell Mardi learns f9999")       # no such fact
+    refused(_on_learn, tithonus, "npc:Pell Mardy learns " + fid)      # no such NPC
+    refused(_on_learn, tithonus, "location:The Orrery learns " + fid)  # a place can't
+    refused(_on_learn, tithonus, "Pell knows " + fid)           # no "learns"
 
 
 def test_tell_fires_for_the_fact_and_for_anyone(tithonus):
@@ -112,7 +113,7 @@ def test_cli_tell_prints_what_fired(tithonus):
     fid = nm.add_fact("The code is 0451", secret=True)
     _on_learn(tithonus, f"anyone learns {fid}", "The secret is out")
     root = Path(__file__).resolve().parent.parent
-    r = subprocess.run([sys.executable, str(root / "lib" / "note_manager.py"), "tell", fid, "street"],
+    r = subprocess.run([sys.executable, str(root / "lib" / "tool.py"), "note_manager", "tell", fid, "street"],
                        capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     assert r.returncode == 0, r.stderr
     assert f"Told {fid} to street" in r.stdout and "The secret is out" in r.stdout

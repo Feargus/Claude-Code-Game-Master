@@ -49,8 +49,7 @@ per holder; a roll doesn't), `check`, `default`, `outcomes` (what can carry effe
 `rule_lines`, `holder_line`, `summary`, `start` and `set_start` (starting values),
 `on_redefine` (fit a holder's value to a redefined rule, or say why not),
 `apply_time` (what time moves) and `report_lines`. A new block is a new module and a
-line in `BLOCKS`. `RulesError` lives in `rule_errors.py`, so that it is one class
-however `world_rules.py` is loaded (as the script behind `gm-rule.sh`, or imported).
+line in `BLOCKS`. What the blocks share, `RulesError` too, is in `lib/rule_common.py`.
 
 Built: the **counter** (`lib/rule_counter.py`: a number in a range; results by range, cumulative unless they
 have a `to`; options: a **rate**, `lib/rule_time.py`, applied by `time_manager.py` on every
@@ -85,7 +84,7 @@ so). What is checked when the rules are defined: the shape of each effect, that 
 change names a rule that exists and can be held by the same holder (or its `of`), and
 not its own rule. A rule other rules' effects change can't be removed.
 
-**A consequence's rule effects** (`consequence_manager.py`, `"type": "rule"`, `gm-consequence.sh
+**A consequence's rule effects** (`consequence_effects.py`, `"type": "rule"`, `gm-consequence.sh
 add --rule-effect`): `change`, `rate_of`, `state` or `tokens`, checked when the consequence
 is added as a rule's are, `of` resolved to its holder, run through `rule_effects.run` when it
 fires.
@@ -120,6 +119,6 @@ holder's, on top. When a rate is defined or set, the output says where it takes 
 in the world's words (`rule_time.heading_check`: "goes down by itself, 1 every 7d, to 0
 (\"Cascade\", at 0)"), so a sign set the wrong way round shows at once.
 
-**`on_rule`** (`consequence_manager.py`, an event trigger like `on_clock`): the match is
+**`on_rule`** (`consequence_triggers.py`, an event trigger like `on_clock`): the match is
 stored as `"<rule>:<value>@<holder>"`; `world_rules.change` fires it for every value the
 change reached, after the effects. How the GM uses all this: the `gm-rules` skill.

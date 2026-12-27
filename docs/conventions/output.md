@@ -87,7 +87,7 @@ one gets a letter and a number, in the order made.
 ## Triggers in words
 
 A consequence's trigger is shown in as few words as it takes, the same words while it
-waits and in the reason it fired with (`trigger_words`, `lib/consequence_manager.py`):
+waits and in the reason it fired with (`trigger_words`, `lib/consequence_triggers.py`):
 
 | Trigger | Waits for | Fired because |
 |---|---|---|
@@ -129,10 +129,14 @@ knows is still hidden from the character.
 - A function that can't do its job raises an error whose message says what is wrong and
   how to fix it (the module's own error class, or `ValueError`). It never prints
   `[ERROR]` and returns `False`, `{}` or `""`.
-- The command line catches it, prints `[ERROR] <message>` on standard error (not
-  `Error:`, not standard output) and exits with 1.
+- The command line catches it (`Parser.run`, `lib/cli_output.py`), prints `[ERROR] <message>`
+  on standard error (not `Error:`, not standard output) and exits with 1. Every error of ours is a
+  `ValueError`, except the one for a damaged file (below); any other is a bug, and shows where
+  it happened.
+- Several things wrong at once are one error that says them all (`refused`, `lib/validators.py`).
 - A file that can't be read or written raises `JsonFileError` (`lib/json_ops.py`), which
-  stops any command with one plain message.
+  stops any command with one plain message. It is no `ValueError`, so nothing that catches
+  those on the way carries on with a damaged file.
 - A refusal says that nothing was changed, when that isn't obvious: "Nothing was recorded."
 
 ## Words

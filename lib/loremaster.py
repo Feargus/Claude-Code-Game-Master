@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The Loremaster: the chapter of the source book that fits a place (gm-lore.sh), in a campaign
 made from a book (/import).
 
@@ -10,11 +9,8 @@ search refuses it (gm-extract.sh wait).
 """
 
 import json
-import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 from book_bible import segment_into_chapters
 from book_search import BookError, excerpt, has_book, passages
@@ -26,7 +22,7 @@ BEGINNING = 1500            # characters of a chapter kept in the cache and show
 
 
 class Loremaster(EntityManager):
-    def __init__(self, world_state_dir: str = None):
+    def __init__(self, world_state_dir: str | None = None):
         """Raises BookError in a campaign without a book, or whose book isn't indexed yet."""
         super().__init__(world_state_dir)
         from rag.vector_store import CampaignVectorStore
@@ -108,23 +104,14 @@ def build_parser():
     from cli_output import Parser
     parser = Parser(
         "gm-lore.sh", "What the source book says of a place: the chapter that fits it, and how it begins. For "
-                      "a campaign made from a book (/import). Kept for each place, so asking again costs nothing.")
+                      "a campaign made from a book (/import). Kept for each place, so asking again costs nothing.",
+        run=_cmd_brief)
     parser.add_argument("location", nargs="+", metavar="place", help="a place, or what to look for")
     parser.add_argument("--full", action="store_true", help="the whole chapter")
     parser.add_argument("--important", action="store_true", help="read afresh, for a big moment")
     return parser
 
 
-def main() -> int:
-    from cli_output import emit_error
-    args = build_parser().parse_args()
-    try:
-        brief = Loremaster().brief_for(" ".join(args.location), important=args.important, full=args.full)
-    except BookError as error:
-        return emit_error(error)
-    print("\n".join(brief_lines(brief)))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_brief(args) -> None:
+    print("\n".join(brief_lines(Loremaster().brief_for(
+        " ".join(args.location), important=args.important, full=args.full))))

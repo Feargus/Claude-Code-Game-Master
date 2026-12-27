@@ -8,8 +8,9 @@ consequences it may trigger (test_recall.py); the GM fires a fitting one with
 import json
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.note_manager import NoteManager
+from consequence_manager import ConsequenceManager
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
 
 CAMPAIGN = "tithonus"
 
@@ -46,5 +47,5 @@ def test_fire_by_unknown_fact_is_refused(tithonus):
     _clear_consequences(tithonus)
     cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("x", "y", trigger_type="on_fact", match="z")
-    assert cm.fire(cid, by_fact="f999") == {}
+    refused(cm.fire, cid, by_fact="f999")
     assert "provenance" not in _load(tithonus, "consequences.json")

@@ -7,10 +7,10 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.session_manager import SessionManager
-from lib.threat_clocks import ThreatClockManager
-from lib.time_manager import TimeManager
+from consequence_manager import ConsequenceManager
+from session_manager import SessionManager
+from threat_clocks import ThreatClockManager
+from time_manager import TimeManager
 
 DOOM = "The floor collapses and the level is lost."
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,7 +25,7 @@ def _doom(world):
 
 
 def test_the_outcome_is_a_consequence_from_the_start(tithonus):
-    from lib.plot_manager import PlotManager
+    from plot_manager import PlotManager
     PlotManager(tithonus).add("Deep Descent", "Down.", another=True)
     m = ThreatClockManager(tithonus)
     made = m.add_clock("Floor Collapse", 2, advance_on="event", consequence=DOOM,
@@ -76,7 +76,7 @@ def test_time_passing_fires_the_clock_it_fills(tithonus):
 
 def test_a_full_clock_is_announced_once(tithonus, capsys):
     """By what it fires; only one that brings nothing gets a line of its own."""
-    from lib.time_manager import print_clocks
+    from time_manager import print_clocks
     TimeManager(tithonus).set_time(datetime(2189, 10, 26, 10, 0))
     m = ThreatClockManager(tithonus)
     m.add_clock("Pulse", 1, consequence=DOOM)

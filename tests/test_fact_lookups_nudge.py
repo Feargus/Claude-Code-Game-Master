@@ -4,7 +4,7 @@ narrow it."""
 import subprocess
 from pathlib import Path
 
-from lib.note_manager import NoteManager
+from note_manager import NoteManager
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 

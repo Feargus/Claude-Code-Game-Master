@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The world's rules: a campaign's own mechanics, built from a few building blocks.
 
 A campaign adds its own rules to the shared ones (skill contests, wounds, growth):
@@ -61,7 +60,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
+from rule_common import RulesError, one_holder
 
 RULESET = "ruleset.json"
 STATE = "rule-state.json"
@@ -85,9 +84,6 @@ HOW = {"counter": 'gm-rule.sh change "{name}" [holder] +N|-N',
        "bag": 'gm-rule.sh draw "{name}" [holder]',
        "budget": 'gm-rule.sh split "{name}" [holder] <part>=N ...'}
 
-
-from rule_common import HIDDEN, one_holder  # noqa: E402, F401  (HIDDEN for who imports this module)
-from rule_errors import RulesError  # noqa: E402  (one class, however this module is imported)
 
 
 def block(which):
@@ -838,51 +834,65 @@ def _stdin_text() -> str:
     return "" if sys.stdin.isatty() else sys.stdin.read()
 
 
-def _cmd_list(ops, args):
-    found = rules(ops)
+def _cmd_list(ops, _args) -> None:
     lines = [f"- {line}" for line in plain_rules(ops)]
-    for rule in found:
+    for rule in rules(ops):
         lines += rule_lines(ops, rule)
-    return ({"rules": found, "plain_rules": plain_rules(ops), "state": load_state(ops)},
-            "\n".join(lines) or "This campaign has no rules of its own (gm-rule.sh define).")
+    print("\n".join(lines) or "This campaign has no rules of its own (gm-rule.sh define).")
 
 
-def _cmd_show(ops, args):
+def _cmd_show(ops, args) -> None:
     name, holder, _ = _rule_and_holder(args.words, False)
     rule = find_rule(ops, name)
-    holders = [resolve_holder(ops, rule, holder)] if holder else None
-    return ({"rule": rule, "state": {h: v[rule["name"]] for h, v in load_state(ops).items()
-                                     if rule["name"] in v}},
-            "\n".join(rule_lines(ops, rule, holders)))
+    print("\n".join(rule_lines(ops, rule, [resolve_holder(ops, rule, holder)] if holder else None)))
 
 
-def _cmd_change(ops, args):
-    if args.action == "set" and _block_of(ops, args.words) == "states":
-        return _cmd_move(ops, args)
+def _cmd_change(ops, args) -> None:
     name, holder, value = _rule_and_holder(args.words, True)
     because = _because(args)
-    if args.action == "change":
-        report = change(ops, name, holder, by=_amount(value), axis=args.axis,
-                        cause=f"command: {because}" if because else "command")
-    else:
-        if because:
-            raise RulesError("--reason goes with change or move: a set is a correction.")
-        if not value.lstrip("-").isdigit():
-            raise RulesError(f"A value is a whole number; got '{value}'.")
-        report = change(ops, name, holder, to=int(value), axis=args.axis)
+    report = change(ops, name, holder, by=_amount(value), axis=args.axis, cause=_cause(because))
     lines = change_lines(ops, report)
     if because:
         judged = f"{args.axis} {_amount(value):+d}" if args.axis else f"{_amount(value):+d}"
         lines += _case_from_play(ops, report, because, judged)
-    return report, "\n".join(lines)
+    print("\n".join(lines))
+
+
+def _cmd_set(ops, args) -> None:
+    if _because(args):
+        raise RulesError("--reason goes with change or move: a set is a correction.")
+    name, holder, value = _rule_and_holder(args.words, True)
+    if _block_of(ops, args.words) == "states":
+        import rule_states
+        report = rule_states.move(ops, name, holder, value, force=True, cause="set")
+        print("\n".join(rule_states.move_lines(ops, report)))
+        return
+    if not value.lstrip("-").isdigit():
+        raise RulesError(f"A value is a whole number; got '{value}'.")
+    print("\n".join(change_lines(ops, change(ops, name, holder, to=int(value), axis=args.axis))))
+
+
+def _cmd_move(ops, args) -> None:
+    import rule_states
+    name, holder, value = _rule_and_holder(args.words, True)
+    because = _because(args)
+    report = rule_states.move(ops, name, holder, value, cause=_cause(because))
+    lines = rule_states.move_lines(ops, report)
+    if because:
+        lines += _case_from_play(ops, report, because, str(report["after"]))   # the state
+    print("\n".join(lines))
 
 
 def _because(args) -> str:
-    return " ".join(str(getattr(args, "because", None) or "").split())
+    return " ".join(str(args.because or "").split())
+
+
+def _cause(because: str) -> str:
+    return f"command: {because}" if because else "command"
 
 
 def _case_from_play(ops, report: dict[str, Any], because: str, judged: str) -> list[str]:
-    """A change by hand with --for: what happened becomes a case of the rule, with how
+    """A change by hand with --reason: what happened becomes a case of the rule, with how
     it was judged (and for whom, when others hold the rule too)."""
     rule = find_rule(ops, report["rule"])
     if rule.get("repo"):
@@ -896,87 +906,64 @@ def _case_from_play(ops, report: dict[str, Any], because: str, judged: str) -> l
     return [f"[NOTE] {rule['name']}: case {number} from play: {because} → {judged}"]
 
 
-def _cmd_move(ops, args):
-    import rule_states
-    name, holder, value = _rule_and_holder(args.words, True)
-    because = _because(args)
-    if because and args.action == "set":
-        raise RulesError("--reason goes with change or move: a set is a correction.")
-    report = rule_states.move(ops, name, holder, value, force=args.action == "set",
-                              cause=(f"command: {because}" if because else "command")
-                              if args.action == "move" else "set")
-    lines = rule_states.move_lines(ops, report)
-    if because:
-        lines += _case_from_play(ops, report, because, str(report["after"]))   # the state
-    return report, "\n".join(lines)
-
-
-def _cmd_roll(ops, args):
+def _cmd_roll(ops, args) -> None:
     import rule_roll
     name, holder, _ = _rule_and_holder(args.words, False)
-    report = rule_roll.roll(ops, name, holder, args.named)
-    return report, "\n".join(rule_roll.roll_lines(ops, report))
+    print("\n".join(rule_roll.roll_lines(ops, rule_roll.roll(ops, name, holder, args.named))))
 
 
-def _cmd_split(ops, args):
+def _cmd_split(ops, args) -> None:
     import rule_budget
-    words = args.words
-    first = [i for i, word in enumerate(words) if "=" in word]
-    head = words[:first[0]] if first else words
+    first = [i for i, word in enumerate(args.words) if "=" in word]
+    head = args.words[:first[0]] if first else args.words
     name, holder, _ = _rule_and_holder(head, False)
-    report = rule_budget.split(ops, name, holder, words[len(head):])
-    return report, "\n".join(rule_budget.split_lines(ops, report))
+    print("\n".join(rule_budget.split_lines(ops, rule_budget.split(ops, name, holder, args.words[len(head):]))))
 
 
-def _cmd_refill(ops, args):
+def _cmd_refill(ops, args) -> None:
+    import rule_bag
+    import rule_budget
     name, holder, _ = _rule_and_holder(args.words, False)
     if _block_of(ops, args.words) == "budget":
-        import rule_budget
-        report = rule_budget.refill(ops, name, holder)
-        return report, rule_budget.refill_line(ops, report)
-    import rule_bag
-    report = rule_bag.refill(ops, name, holder)
-    return report, rule_bag.put_line(ops, report)
+        print(rule_budget.refill_line(ops, rule_budget.refill(ops, name, holder)))
+    else:
+        print(rule_bag.put_line(ops, rule_bag.refill(ops, name, holder)))
 
 
-def _cmd_draw(ops, args):
+def _cmd_draw(ops, args) -> None:
     import rule_bag
     words, count = args.words, 1
     if len(words) > 1 and words[-1].isdigit():
         count, words = int(words[-1]), words[:-1]
     name, holder, _ = _rule_and_holder(words, False)
-    report = rule_bag.draw(ops, name, holder, count)
-    return report, "\n".join(rule_bag.draw_lines(ops, report))
+    print("\n".join(rule_bag.draw_lines(ops, rule_bag.draw(ops, name, holder, count))))
 
 
-def _cmd_put(ops, args):
+def _cmd_put(ops, args) -> None:
+    """Tokens into a bag (put) or out of it (take)."""
     import rule_bag
     words = args.words
     if len(words) < 3 or not words[-1].isdigit():
         raise RulesError(f'Give "<bag>" [holder] <kind> N: gm-rule.sh {args.action} "The Job" trouble 1.')
     amount = int(words[-1]) * (1 if args.action == "put" else -1)
     name, holder, kind = _rule_and_holder(words[:-1], True)
-    report = rule_bag.put(ops, name, holder, kind, amount)
-    return report, rule_bag.put_line(ops, report)
+    print(rule_bag.put_line(ops, rule_bag.put(ops, name, holder, kind, amount)))
 
 
-def _cmd_break(ops, args):
+def _cmd_break(ops, args) -> None:
     name, holder, _ = _rule_and_holder(args.words, False)
-    report = break_streak(ops, name, holder)
-    return report, "\n".join(change_lines(ops, report))
+    print("\n".join(change_lines(ops, break_streak(ops, name, holder))))
 
 
-def _cmd_mark(ops, args):
+def _cmd_mark(ops, args) -> None:
     name, holder, text = _rule_and_holder(args.words, True)
     done = mark(ops, name, holder, text)
-    message = f"[SUCCESS] {done['rule']} ({holder_name(ops, done['holder'])}): marks " \
-              f"{'; '.join(done['marks'])}"
+    print(f"[SUCCESS] {done['rule']} ({holder_name(ops, done['holder'])}): marks {'; '.join(done['marks'])}")
     if done["at_limit"]:
-        message += f"\nDo now: {done['at_limit']}"
-    return done, message
+        print(f"Do now: {done['at_limit']}")
 
 
-def _cmd_rate(ops, args):
+def _cmd_rate(ops, args) -> None:
     import rule_time
     name, holder, _ = _rule_and_holder(args.words, False)
     if args.by is None and args.every is None and args.toward is None and args.shift is None:
@@ -985,29 +972,25 @@ def _cmd_rate(ops, args):
                                   toward=args.toward, shift=args.shift)
     rule = find_rule(ops, name)
     who = holder_name(ops, resolve_holder(ops, rule, holder))
-    check = rule_time.heading_check(rule, new, who)
-    return ({"before": old, "after": new},
-            f"[SUCCESS] {rule['name']} ({who}): rate {rule_time.describe(old, rule['name'])} → "
-            f"{rule_time.describe(new, rule['name'])}" + (f"\n{check}" if check else ""))
+    print(f"[SUCCESS] {rule['name']} ({who}): rate {rule_time.describe(old, rule['name'])} → "
+          f"{rule_time.describe(new, rule['name'])}")
+    if check := rule_time.heading_check(rule, new, who):
+        print(check)
 
 
-def _cmd_known(ops, args):
+def _cmd_known(ops, args) -> None:
+    """A holder's value becomes known to the player (reveal), or hidden (hide)."""
     name, holder, _ = _rule_and_holder(args.words, False)
     rule, who = set_known(ops, name, holder, known=args.action == "reveal")
     state = "known: the player may see it" if args.action == "reveal" else \
         "hidden: the player sees only its signs"
-    return ({"rule": rule, "holder": who, "known": args.action == "reveal"},
-            f"[SUCCESS] {rule} ({holder_name(ops, who)}) is {state}.")
+    print(f"[SUCCESS] {rule} ({holder_name(ops, who)}) is {state}.")
 
 
-def _cmd_define(ops, args):
-    from cli_output import json_input
-    try:
-        given = json_input(None, "the rules")
-    except ValueError as error:
-        raise RulesError(str(error)) from error
+def _cmd_define(ops, _args) -> None:
     import rule_time
-    done = define(ops, given)
+    from cli_output import json_input
+    done = define(ops, json_input(None, "the rules"))
     lines = [f"[SUCCESS] {n}: {h}" for n, h in done]
     for n, _ in done:
         rule = find_rule(ops, n)
@@ -1018,107 +1001,99 @@ def _cmd_define(ops, args):
               f"(gm-rules, \"Cases\"): write three to five with the player, then define it "
               f"again with them (its values are kept)"
               for n, _ in done if n.lower() != STANDING.lower() and not find_rule(ops, n).get("cases")]
-    return {"defined": [{"name": n, "how": h} for n, h in done]}, "\n".join(lines)
+    print("\n".join(lines))
 
 
-def _cmd_plain(ops, args):
-    kept = set_plain(ops, _stdin_text().splitlines())
-    return {"plain_rules": kept}, f"[SUCCESS] {len(kept)} plain rule lines."
+def _cmd_plain(ops, _args) -> None:
+    print(f"[SUCCESS] {len(set_plain(ops, _stdin_text().splitlines()))} plain rule lines.")
 
 
-def _cmd_remove(ops, args):
+def _cmd_remove(ops, args) -> None:
     name = find_rule(ops, args.rule)["name"]
-    dropped = remove(ops, name)
-    return ({"removed": name, "values": dropped},
-            f"[SUCCESS] {name} removed, with {dropped} holders' values.")
+    print(f"[SUCCESS] {name} removed, with {remove(ops, name)} holders' values.")
 
 
-def _cmd_cases(ops, args):
+def _cmd_cases(ops, args) -> None:
     if args.like:
-        ranked = ranked_cases(ops, args.like, args.rule)
-        if not ranked:
-            return {"cases": []}, "No rule here has cases yet."
-        import recall
-        lines = ["Cases ranked by meaning, best first (a score compares only within this question):"]
-        drop = next((i for i in range(len(ranked) - 1)
-                     if ranked[i][0] - ranked[i + 1][0] >= recall.SCORE_GAP), None)
-        for i, (score, name, n, case) in enumerate(ranked[:args.limit or None]):
-            lines.append(f"{score:.2f} {name} {n}. {case_line(case)}")
-            if i == drop:
-                lines.append("— a clear drop: the rest score lower —")
-        return ({"cases": [{"score": s, "rule": r, "number": n, **c} for s, r, n, c in ranked]},
-                "\n".join(lines))
+        print("\n".join(_cases_like(ops, args.like, args.rule, args.limit)))
+        return
     chosen = [find_rule(ops, args.rule)] if args.rule else own_rules(ops)
     lines = []
     for rule in chosen:
         if rule.get("cases"):
             lines += [f"{rule['name']}:"] + case_lines(rule, numbered=True)
-    return ({"rules": {r["name"]: r.get("cases") or [] for r in chosen}},
-            "\n".join(lines) or (f"{chosen[0]['name']} has no cases yet." if args.rule
-                                 else "No rule here has cases yet."))
+    print("\n".join(lines) or (f"{chosen[0]['name']} has no cases yet." if args.rule else "No rule here has cases yet."))
 
 
-def _cmd_case(ops, args):
-    words = args.words
-    status = {"confirm": "canon", "ban": "banned", "remove": None}
-    given = [k for k in status if getattr(args, k)]
+def _cases_like(ops, question: str, rule: str | None, limit: int) -> list[str]:
+    """The cases closest in meaning to what happened, and where they clearly drop off."""
+    import recall
+    ranked = ranked_cases(ops, question, rule)
+    if not ranked:
+        return ["No rule here has cases yet."]
+    drop = next((i for i in range(len(ranked) - 1) if ranked[i][0] - ranked[i + 1][0] >= recall.SCORE_GAP), None)
+    lines = ["Cases ranked by meaning, best first (a score compares only within this question):"]
+    for i, (score, name, n, case) in enumerate(ranked[:limit or None]):
+        lines.append(f"{score:.2f} {name} {n}. {case_line(case)}")
+        if i == drop:
+            lines.append("— a clear drop: the rest score lower —")
+    return lines
+
+
+# What the player says of a case: the status it gets, and how the output says so.
+VERDICTS = {"confirm": ("canon", "is the rule's own now"), "ban": ("banned", "is banned: never judge so"),
+            "remove": (None, "is removed")}
+
+
+def _cmd_case(ops, args) -> None:
+    words, given = args.words, [k for k in VERDICTS if getattr(args, k)]
     if given:
         if len(given) > 1 or len(words) != 2 or not words[1].isdigit():
             raise RulesError('Give one of --confirm, --ban, --remove, with the rule and the '
                              'case\'s number: gm-rule.sh case "<rule>" <n> --confirm.')
-        was = set_case_status(ops, words[0], int(words[1]), status[given[0]])
-        rule = find_rule(ops, words[0])["name"]
-        done = {"confirm": "is the rule's own now", "ban": "is banned: never judge so",
-                "remove": "is removed"}[given[0]]
-        return ({"rule": rule, "case": was},
-                f"[SUCCESS] {rule} case {words[1]} {done} ({was['case']} → {was['then']})")
+        status, done = VERDICTS[given[0]]
+        was = set_case_status(ops, words[0], int(words[1]), status)
+        print(f"[SUCCESS] {find_rule(ops, words[0])['name']} case {words[1]} {done} ({was['case']} → {was['then']})")
+        return
     if len(words) != 3:
         raise RulesError('Give the rule, what happened and how it was judged: gm-rule.sh case '
                          '"<rule>" "<what happened>" "<how it was judged>"; or a case\'s '
                          'number and --confirm, --ban or --remove.')
     number = add_case(ops, words[0], words[1], words[2])
-    rule = find_rule(ops, words[0])["name"]
-    return {"rule": rule, "number": number}, f"[SUCCESS] {rule}: case {number} from play"
-
-
-COMMANDS = {"list": _cmd_list, "show": _cmd_show, "change": _cmd_change, "set": _cmd_change,
-            "move": _cmd_move, "roll": _cmd_roll, "split": _cmd_split, "refill": _cmd_refill,
-            "draw": _cmd_draw, "put": _cmd_put, "take": _cmd_put, "break": _cmd_break,
-            "mark": _cmd_mark, "rate": _cmd_rate, "reveal": _cmd_known, "hide": _cmd_known,
-            "define": _cmd_define, "plain": _cmd_plain, "remove": _cmd_remove,
-            "cases": _cmd_cases, "case": _cmd_case}
+    print(f"[SUCCESS] {find_rule(ops, words[0])['name']}: case {number} from play")
 
 
 HOLDER = ("the holder: player, an NPC, a place, faction:<id> or world; left out when only the player or "
           "only the world can hold the rule")
 BY_WORDS = (                            # the holder stands in the middle and may be left out
-    ("show", "<rule> [<holder>]", "one rule in full: its numbers, results and cases, and where it stands"),
-    ("change", "<rule> [<holder>] +N|-N", "a counter goes up or down; a plane, along an --axis"),
-    ("set", "<rule> [<holder>] <value>", "a value outright: a number, or a states rule's state (any)"),
-    ("roll", "<rule> [<holder>]", "a roll, read from the rule's results"),
-    ("move", "<rule> [<holder>] <state>", "a states rule moves, by one of its moves"),
-    ("draw", "<bag> [<holder>] [N]", "draw tokens from a bag (1)"),
-    ("put", "<bag> [<holder>] <kind> N", "add tokens to a bag"),
-    ("take", "<bag> [<holder>] <kind> N", "take tokens out of a bag"),
-    ("refill", "<bag or budget> [<holder>]", "a bag has its first tokens again, a spent budget is full"),
-    ("split", "<budget> [<holder>] <part>=N...", "split a budget among its parts, all of it"),
-    ("rate", "<rule> [<holder>]", "one holder's own rate of change, and its own resting point"),
-    ("break", "<rule> [<holder>]", "a streak ends: back to its start"),
-    ("mark", "<rule> [<holder>] <mark>", "the lasting mark an overflow left, in words"),
-    ("reveal", "<rule> [<holder>]", "the player may know this holder's value from now on"),
-    ("hide", "<rule> [<holder>]", "the player sees only the signs of this holder's value"),
+    ("show", _cmd_show, "<rule> [<holder>]", "one rule in full: its numbers, results and cases, and where it stands"),
+    ("change", _cmd_change, "<rule> [<holder>] +N|-N", "a counter goes up or down; a plane, along an --axis"),
+    ("set", _cmd_set, "<rule> [<holder>] <value>", "a value outright: a number, or a states rule's state (any)"),
+    ("roll", _cmd_roll, "<rule> [<holder>]", "a roll, read from the rule's results"),
+    ("move", _cmd_move, "<rule> [<holder>] <state>", "a states rule moves, by one of its moves"),
+    ("draw", _cmd_draw, "<bag> [<holder>] [N]", "draw tokens from a bag (1)"),
+    ("put", _cmd_put, "<bag> [<holder>] <kind> N", "add tokens to a bag"),
+    ("take", _cmd_put, "<bag> [<holder>] <kind> N", "take tokens out of a bag"),
+    ("refill", _cmd_refill, "<bag or budget> [<holder>]", "a bag has its first tokens again, a spent budget is full"),
+    ("split", _cmd_split, "<budget> [<holder>] <part>=N...", "split a budget among its parts, all of it"),
+    ("rate", _cmd_rate, "<rule> [<holder>]", "one holder's own rate of change, and its own resting point"),
+    ("break", _cmd_break, "<rule> [<holder>]", "a streak ends: back to its start"),
+    ("mark", _cmd_mark, "<rule> [<holder>] <mark>", "the lasting mark an overflow left, in words"),
+    ("reveal", _cmd_known, "<rule> [<holder>]", "the player may know this holder's value from now on"),
+    ("hide", _cmd_known, "<rule> [<holder>]", "the player sees only the signs of this holder's value"),
 )
 
 
 def build_parser():
+    from campaign_manager import active_files
     from cli_output import Parser
-    parser = Parser("gm-rule.sh", "the world's own rules, and where each one stands.",
+    parser = Parser("gm-rule.sh", "the world's own rules, and where each one stands.", manager=active_files,
                     notes=f"{HOLDER[0].upper()}{HOLDER[1:]}.\n"
                           "How rules are made and judged: the gm-rules skill.")
     sub = parser.add_subparsers(dest="action")
-    sub.add_parser("list", help="every rule, and where it stands")
-    for action, words, what in BY_WORDS:
-        p = sub.add_parser(action, help=what)
+    sub.add_parser("list", run=_cmd_list, help="every rule, and where it stands")
+    for action, run, words, what in BY_WORDS:
+        p = sub.add_parser(action, run=run, scattered="words", help=what)
         p.add_argument("words", nargs="+", metavar=words, help=f"the rule's name; {HOLDER}")
         if action in ("change", "set"):
             p.add_argument("--axis", help="a plane: along which of its two axes")
@@ -1134,7 +1109,7 @@ def build_parser():
             point = p.add_mutually_exclusive_group()
             point.add_argument("--toward", type=int, metavar="N", help="this holder's own resting point")
             point.add_argument("--shift", type=int, metavar="N", help="move this holder's resting point by N")
-    sub.add_parser("define", help="add rules or replace them: a JSON list, after the command",
+    sub.add_parser("define", run=_cmd_define, help="add rules or replace them: a JSON list, after the command",
                    description="Add rules, or replace them by name: a JSON list, after the command. The "
                                "values of a rule defined again are kept, and its cases if it gives none.",
                    notes="gm-rule.sh define <<'EOF'\n"
@@ -1146,16 +1121,16 @@ def build_parser():
                          "EOF\n"
                          "The building blocks (counter, roll, states, plane, bag, budget) and their fields: "
                          "the gm-rules skill.")
-    sub.add_parser("plain", help="the rule lines that are no mechanic (prices, customs), one per line, after the command",
+    sub.add_parser("plain", run=_cmd_plain, help="the rule lines that are no mechanic (prices, customs), one per line, after the command",
                    description="The rule lines that are no mechanic (prices, customs): one per line, after the "
                                "command (<<'EOF' ... EOF). They replace all the old ones.")
-    p = sub.add_parser("remove", help="remove a rule and its values")
+    p = sub.add_parser("remove", run=_cmd_remove, help="remove a rule and its values")
     p.add_argument("rule", help="its name")
-    p = sub.add_parser("cases", help="how the rules are judged: their cases, numbered")
+    p = sub.add_parser("cases", run=_cmd_cases, help="how the rules are judged: their cases, numbered")
     p.add_argument("rule", nargs="?", help="only this rule's")
     p.add_argument("--like", metavar="text", help="the cases closest in meaning to what happened, best first")
     p.add_argument("--limit", type=int, metavar="N", default=10, help="with --like: how many (10; 0: all)")
-    p = sub.add_parser("case", help="a judgment made in play, kept; or the player's word on a case",
+    p = sub.add_parser("case", run=_cmd_case, scattered="words", help="a judgment made in play, kept; or the player's word on a case",
                        description="A judgment made in play, kept as a case from play. Or the player's word on "
                                    "a case, by its number (cases): it is the rule's own, never so, or gone.",
                        notes='gm-rule.sh case "Curfew" "A drone is shot down" "no change: nobody was hurt"\n'
@@ -1167,39 +1142,3 @@ def build_parser():
                        ("remove", "the player: it goes")):
         says.add_argument(f"--{flag}", action="store_true", help=what)
     return parser
-
-
-def _parse(argv=None):
-    """The command line, with the words on either side of an option: the brief prints
-    `change "<rule>" --axis <axis> +N`, and argparse alone takes only the words before
-    `--axis` and refuses the rest."""
-    parser = build_parser()
-    args, rest = parser.parse_known_args(argv)
-    if rest and hasattr(args, "words") and not any(r.startswith("--") for r in rest):
-        args.words += rest
-    elif rest:
-        parser.error(f"unrecognized arguments: {' '.join(rest)}")
-    return args
-
-
-def main() -> int:
-    from campaign_manager import CampaignManager
-    from cli_output import emit_error
-    from json_ops import JsonOperations
-
-    args = _parse()
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        return emit_error("No active campaign.")
-    ops = JsonOperations(str(campaign))
-    try:
-        data, message = COMMANDS[args.action](ops, args)
-    except RulesError as error:
-        return emit_error(str(error))
-    if message:
-        print(message)
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

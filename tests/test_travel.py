@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from lib import ways
-from lib.consequence_manager import ConsequenceManager
-from lib.location_manager import LocationManager
-from lib.threat_clocks import ThreatClockManager
+import ways
+from consequence_manager import ConsequenceManager
+from location_manager import LocationManager
+from threat_clocks import ThreatClockManager
 
 ROOT = Path(__file__).resolve().parent.parent
 QUAY, STAIR, FLOORS = "Saltmere Quay", "The Stair", "The Upper Floors"
@@ -126,8 +126,8 @@ def test_a_trip_says_the_way_and_what_it_passed(world):
 
 
 def test_a_passed_place_names_the_factions_with_eyes_there(world):
-    from lib.factions import FactionManager
-    from lib.json_ops import JsonOperations
+    from factions import FactionManager
+    from json_ops import JsonOperations
     ws, camp = world
     m = FactionManager(JsonOperations(str(camp)))
     m.create("The Porters", "They carry everything.", fid="porters")

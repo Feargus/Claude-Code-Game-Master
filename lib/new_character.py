@@ -18,11 +18,7 @@ and die sizes, zone names), writes the whole sheet, and wires the new character 
   interview gives under "rules" ({"Bleed": 1}).
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import body
 import sheet as sheet_mod
@@ -37,7 +33,7 @@ DEFAULT_LUCK = 7
 DEFAULT_CREDITS = 20
 
 
-class CharacterError(Exception):
+class CharacterError(ValueError):
     """A sheet that can't be saved. The message says what to fix."""
 
 
@@ -191,24 +187,22 @@ class CharacterCreator(EntityManager):
 
     def create(self, data: dict[str, Any], canon: str | None = None,
                replace: bool = False) -> dict[str, Any]:
-        """Build, save and wire in the new character. Returns a result dict."""
+        """Build, save and wire in the new character. Returns {"character", "warnings", "archived"}; raises
+        ValueError, and then nothing has changed."""
         existing = self.json_ops.load_json("character.json")
         if existing and not replace:
             who = sheet_mod.name(existing) or "an existing character"
-            return {"success": False,
-                    "error": f'this campaign already plays "{who}" — pass --replace to hand the story to someone new'}
+            raise CharacterError(f'this campaign already plays "{who}" — pass --replace to hand the story to someone new')
 
         data = dict(data)
         import world_rules
-        try:      # the world's rules: starting values, e.g. {"Bleed": 1} (gm-rule.sh)
-            rule_values = world_rules.check_values(self.json_ops, "player", data.pop("rules", None))
-        except world_rules.RulesError as error:
-            return {"success": False, "error": str(error)}
+        # the world's rules: starting values, e.g. {"Bleed": 1} (gm-rule.sh)
+        rule_values = world_rules.check_values(self.json_ops, "player", data.pop("rules", None))
         if canon:
             from world_ids import WorldIds
             cid, error = WorldIds(self.json_ops).resolve_as(canon, ("npc",))
             if error:
-                return {"success": False, "error": error}
+                raise CharacterError(error)
             resolved = cid.partition(":")[2]
             npc = (self.json_ops.load_json("npcs.json") or {})[resolved]
             data = sheet_mod.merge(_answers_from(npc), data)
@@ -216,28 +210,20 @@ class CharacterCreator(EntityManager):
             learned = (data.get("stats") or {}).get("skills") or {}      # the interview's win
             data["untrained"] = [n for n in data.get("untrained") or [] if n not in learned]
 
-        try:
-            character, warnings = build_character(data, self.campaign_dir)
-            if canon:
-                body.take_over(character, npc)
-            from world_ids import check_player_aliases
-            aliases = check_player_aliases(
-                self.json_ops, character, "aliases" in (data.get("identity") or {}),
-                resolved if canon else None)
-            character["identity"].pop("aliases", None)
-            if aliases:
-                character["identity"]["aliases"] = aliases
-        except (CharacterError, ValueError) as error:
-            return {"success": False, "error": str(error)}
+        character, warnings = build_character(data, self.campaign_dir)
+        if canon:
+            body.take_over(character, npc)
+        from world_ids import check_player_aliases
+        aliases = check_player_aliases(self.json_ops, character, "aliases" in (data.get("identity") or {}),
+                                       resolved if canon else None)
+        character["identity"].pop("aliases", None)
+        if aliases:
+            character["identity"]["aliases"] = aliases
 
         archived = self._archive(existing) if existing else None
-        notes = hand_over(self.json_ops, existing or None, resolved if canon else None,
-                          self.get_timestamp())
-        if not self.json_ops.save_json("character.json", character):
-            return {"success": False, "error": "failed to save character.json"}
-
-        self.json_ops.update_json("campaign-overview.json",
-                                  {"current_character": sheet_mod.name(character)})
+        notes = hand_over(self.json_ops, existing or None, resolved if canon else None)
+        self.json_ops.save_json("character.json", character)
+        overview = self.json_ops.load_json("campaign-overview.json") or {}
+        self.json_ops.save_json("campaign-overview.json", {**overview, "current_character": sheet_mod.name(character)})
         world_rules.set_values(self.json_ops, "player", rule_values, "character creation")
-        return {"success": True, "character": character, "warnings": warnings + notes,
-                "archived": archived}
+        return {"character": character, "warnings": warnings + notes, "archived": archived}

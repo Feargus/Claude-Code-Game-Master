@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The ways between places: the exits on record, and the shortest way over them.
 
 A place's `connections` are its exits, recorded at both ends (locations.json):
@@ -16,12 +15,8 @@ reach each other, so a site counts as one place on the way, and an exit of one o
 locations as an exit of the site.
 """
 
-import sys
 from collections import deque
-from pathlib import Path
 from typing import Any, NamedTuple
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import sites
 

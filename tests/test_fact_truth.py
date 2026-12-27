@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from lib.note_manager import NoteManager, fact_text
-from lib.session_manager import SessionManager
-from lib.world_tick import WorldTick, WorldTickError
-from tests.campaign_helpers import no_facts, no_plots, put_in_scene
+from note_manager import NoteManager, fact_text
+from session_manager import SessionManager
+from tests.campaign_helpers import no_facts, no_plots, put_in_scene, refused
+from world_tick import WorldTick, WorldTickError
 
 CAMPAIGN = "tithonus"
 
@@ -78,12 +78,10 @@ def test_pointing_at_a_wrong_version_points_at_its_truth(message, capsys):
 def test_refusals(message, capsys):
     nm, true, wrong = message
     rumour = nm.add_fact("Pell is a spy", truth="wrong")       # wrong, no truth behind
-    assert nm.add_fact("x", truth="partial", version_of=rumour) == ""
-    assert "marked wrong" in capsys.readouterr().err
-    assert nm.add_fact("x", truth="wrong", version_of="f9999") == ""
-    assert nm.add_fact("x", version_of=true) == ""                       # needs a truth
-    assert "give --truth too" in capsys.readouterr().err
-    assert nm.add_fact("x", truth="maybe") == ""
+    assert "marked wrong" in refused(nm.add_fact, "x", truth="partial", version_of=rumour)
+    refused(nm.add_fact, "x", truth="wrong", version_of="f9999")
+    assert "give --truth too" in refused(nm.add_fact, "x", version_of=true)
+    refused(nm.add_fact, "x", truth="maybe")
 
 
 def test_set_truth_later(tithonus):
@@ -175,7 +173,7 @@ def test_world_tick_plants_a_lie(tithonus):
 def test_cli(tithonus):
     root = Path(__file__).resolve().parent.parent
     run = lambda *a: subprocess.run(  # noqa: E731
-        [sys.executable, str(root / "lib" / "note_manager.py"), *a],
+        [sys.executable, str(root / "lib" / "tool.py"), "note_manager", *a],
         capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     r = run("add", "The drop is at dawn", "--secret")
     true = r.stdout.split("[SUCCESS] Recorded ")[1].split()[0]
@@ -205,7 +203,7 @@ def test_a_fact_the_player_does_not_hold_is_marked():
 
 
 def test_a_truth_printed_above_is_named_by_id(tithonus):
-    from lib.plot_manager import PlotManager
+    from plot_manager import PlotManager
     PlotManager(tithonus).add("The Drop", "find where the guild drops its scrip")
     nm = NoteManager(tithonus)
     true = nm.add_fact("The guild drops its scrip in the back room.", holders=["npc:Pell Mardi"],

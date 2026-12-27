@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from lib import rule_states
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.faction_rules import is_built_in
-from lib.json_ops import JsonOperations
-from lib.time_manager import TimeManager
-from tests.campaign_helpers import still
+import rule_states
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from faction_rules import is_built_in
+from json_ops import JsonOperations
+from tests.campaign_helpers import refused, still
+from time_manager import TimeManager
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -117,8 +117,7 @@ def test_a_consequence_waits_on_a_state(tithonus, ops, capsys):
                              trigger_type="on_rule", match="addiction:HOOKED@Solt")
     stored = next(c for c in ops.load_json("consequences.json")["active"] if c["id"] == cid)
     assert stored["triggers"][0]["match"] == "Addiction:hooked@npc:Inspector Maren Solt"
-    assert cm.add_consequence("x", "y", trigger_type="on_rule", match="Addiction:numb@Solt") == ""
-    assert "has no state 'numb'" in capsys.readouterr().err
+    assert "has no state 'numb'" in refused(cm.add_consequence, "x", "y", trigger_type="on_rule", match="Addiction:numb@Solt")
     rule_states.move(ops, "Addiction", "Inspector Maren Solt", "user")
     assert [c["id"] for c in rule_states.move(ops, "Addiction", "Inspector Maren Solt", "hooked")["fired"]] == [cid]
 
@@ -161,7 +160,7 @@ def test_states_in_the_brief_the_cards_and_the_summary(tithonus, ops):
     assert "  clean (the start): No pull." in text
     assert 'Command: gm-rule.sh move "Addiction" "<holder>" <state>' in text
     assert "Now, Noor Halvorsen: user (since 2189-10-26T04:30)" in text
-    from lib.cards import Cards
+    from cards import Cards
     assert "  rule: Addiction: user (states): A taste for it." in Cards(ops).npc_card("Inspector Maren Solt")
     assert "Addiction: user" in wr.summary(ops)
 

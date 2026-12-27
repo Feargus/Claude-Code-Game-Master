@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The roll: a world rule that keeps nothing (the gm-rules skill).
 
 Dice, plus or minus named amounts, and optionally a holder's value of another rule,
@@ -26,13 +25,9 @@ stored but the line in rules.log.
 """
 
 import random
-import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import holder_word, is_int  # noqa: E402
+from rule_common import has_text, holder_word, is_int
 
 FIELDS = ("dice", "with", "add", "results")
 HOLDS = False                      # a roll keeps nothing per holder
@@ -77,32 +72,27 @@ def _check_results(results, problems: list[str]) -> None:
         problems.append('\'results\' must be a list: [{"from": 15, "text": "..."}, ..., '
                         '{"text": "below all"}]')
         return
-    import rule_effects
-    seen, catch_all = [], 0
     for number, result in enumerate(results, 1):
-        if not isinstance(result, dict):
-            problems.append(f'result {number} must be {{"from": N, "text": "..."}}')
-            continue
-        for field in result:
-            if field not in RESULT_FIELDS:
-                why = "a roll's result happens once" if field in ("to", "when_off") else \
-                    f"a roll's result has {', '.join(RESULT_FIELDS)}"
-                problems.append(f"result {number}: no '{field}' ({why})")
-        if "from" not in result:
-            catch_all += 1
-        elif not is_int(result["from"]):
-            problems.append(f"result {number}: 'from' must be a whole number")
-        elif result["from"] in seen:
-            problems.append(f"two results are from {result['from']}: make them one")
-        else:
-            seen.append(result["from"])
-        if not isinstance(result.get("text"), str) or not result["text"].strip():
-            problems.append(f"result {number} needs a 'text': what happens in the fiction")
-            continue
-        result["text"] = " ".join(result["text"].split())
-        rule_effects.check_shape(result, number, problems)
-    if catch_all > 1:
+        _check_result(result, number, problems)
+    given = [r["from"] for r in results if isinstance(r, dict) and "from" in r]
+    problems += [f"two results are from {n}: make them one" for n in dict.fromkeys(given) if is_int(n) and given.count(n) > 1]
+    if sum(isinstance(r, dict) and "from" not in r for r in results) > 1:
         problems.append("only one result can be without 'from' (it catches everything below)")
+
+
+def _check_result(result, number: int, problems: list[str]) -> None:
+    import rule_effects
+    if not isinstance(result, dict):
+        problems.append(f'result {number} must be {{"from": N, "text": "..."}}')
+        return
+    for field in [f for f in result if f not in RESULT_FIELDS]:
+        why = "a roll's result happens once" if field in ("to", "when_off") else \
+            f"a roll's result has {', '.join(RESULT_FIELDS)}"
+        problems.append(f"result {number}: no '{field}' ({why})")
+    if "from" in result and not is_int(result["from"]):
+        problems.append(f"result {number}: 'from' must be a whole number")
+    if has_text(result, f"result {number}", "what happens in the fiction", problems):
+        rule_effects.check_shape(result, number, problems)
 
 
 def pick(rule: dict[str, Any], total: int) -> dict[str, Any]:

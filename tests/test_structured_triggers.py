@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from tests.campaign_helpers import still
+from consequence_manager import ConsequenceManager
+from tests.campaign_helpers import refused, still
 
 
 def _consq_path(tithonus):
@@ -40,9 +40,8 @@ def test_on_time_refuses_a_date_and_points_to_a_clock(tithonus, capsys):
     """on_time matches the time-of-day word; a date would silently never fire."""
     cm = ConsequenceManager(tithonus)
     before = _consq_path(tithonus).read_text(encoding="utf-8")
-    assert cm.add_consequence("The scrub finishes", "in 2 hours",
-                              trigger_type="on_time", match="2189-10-26 07:15") == ""
-    assert "gm-clock.sh add" in capsys.readouterr().err
+    assert "gm-clock.sh add" in refused(cm.add_consequence, "The scrub finishes", "in 2 hours",
+                              trigger_type="on_time", match="2189-10-26 07:15")
     assert _consq_path(tithonus).read_text(encoding="utf-8") == before
 
 
@@ -71,7 +70,7 @@ def test_on_time_fires_only_in_its_hours(tithonus):
 
 
 def test_hours_of_each_word():
-    from lib.time_manager import hours_of
+    from time_manager import hours_of
     assert hours_of("Noon") == "11:00–12:59"
     assert hours_of("small hours") == "01:00–04:59"
     assert hours_of("midnight") == "23:00–00:59"
@@ -80,8 +79,7 @@ def test_hours_of_each_word():
 
 
 def test_a_consequence_without_any_trigger_is_refused(tithonus, capsys):
-    assert ConsequenceManager(tithonus).add_consequence("Something happens") == ""
-    assert "needs a trigger" in capsys.readouterr().err
+    assert "needs a trigger" in refused(ConsequenceManager(tithonus).add_consequence, "Something happens")
 
 
 def test_triggers_in_words():
@@ -113,6 +111,5 @@ def test_consequence_ids_count_up_like_facts(tithonus):
     cm.resolve(first)
     assert cm.add_consequence("Three", "Solt opens the hatch") == "c3"
     data = json.loads(_consq_path(tithonus).read_text(encoding="utf-8"))
-    found, _ = cm._find_active(data, "c3")
-    assert found["consequence"] == "Three"
-    assert cm._find_active(data, "c")[0] is None
+    assert cm._find_active(data, "c3")["consequence"] == "Three"
+    refused(cm._find_active, data, "c")

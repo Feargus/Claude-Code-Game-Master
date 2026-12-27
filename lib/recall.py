@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Recall by meaning: facts ranked by how close they are to a question.
 
 `gm-note.sh find --like "<question>"` (docs/modules/campaign-memory.md). The ranking:
@@ -28,10 +27,9 @@ to nothing over the last 50). The numbers are first guesses, to tune in play.
 """
 
 import re
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+import facts as fact_file
+import sites
 
 ABOUT_BONUS, AT_BONUS, PLOT_BONUS, RECENCY_BONUS, RECENCY_SPAN = 0.10, 0.05, 0.05, 0.05, 50
 EMBED_AT_ONCE = 10      # facts not embedded yet that a query embeds itself; the rest count as average
@@ -46,10 +44,6 @@ NEAR_MISSES = 3
 SCORE_GAP = 0.08        # a drop this big after the top results is marked
 PERSON_FLOOR, PERSON_LEAD = 0.35, 0.08   # a question read as about one person
 
-
-import facts as fact_file  # noqa: E402 (after the path line above, like every lib import)
-import sites  # noqa: E402
-
 _number = fact_file.number
 
 
@@ -63,7 +57,7 @@ def _prepared(campaign_dir, question: str):
     return embedder, EmbeddingStore(campaign_dir).vectors(embedder.name), embedder.query(question)
 
 
-def similarities(question: str, facts: list[dict], prepared) -> tuple[dict, int]:
+def similarities(facts: list[dict], prepared) -> tuple[dict, int]:
     """({fact id: similarity}, how many weren't embedded yet); `prepared` from
     _prepared."""
     embedder, stored, q = prepared
@@ -178,7 +172,7 @@ def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, s
     newest = max((_number(f) for f in everything), default=0)
     asked, dropped = without_character(notes.json_ops, question)
     prepared = _prepared(notes.campaign_dir, asked)
-    scores, not_embedded = similarities(asked, everything, prepared)
+    scores, not_embedded = similarities(everything, prepared)
     read_as = "" if abouts else reads_like_person(prepared)
     if read_as:
         abouts = [read_as]
@@ -245,7 +239,7 @@ def suggest_for_plot(notes, plot_key: str, limit: int = 3) -> list[dict]:
     plot = (notes.json_ops.load_json("plots.json") or {}).get(plot_key) or {}
     from embedding_store import plot_text
     text = plot_text(plot_key, plot)
-    scores, _ = similarities(text, facts, _prepared(notes.campaign_dir, text))
+    scores, _ = similarities(facts, _prepared(notes.campaign_dir, text))
     involved = set(plot.get("involves") or [])
 
     def score(f):
@@ -377,4 +371,3 @@ class SceneRanker:
     def rank(self, facts: list[dict]) -> list[dict]:
         """Best fit first; newest first on a tie."""
         return sorted(facts, key=lambda f: (-self.score(f), -_number(f)))
-

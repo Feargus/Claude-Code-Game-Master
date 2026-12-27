@@ -21,7 +21,7 @@ else
     exit 1
 fi
 
-# run_tool <module>.py "$@": the Python behind a tool, with the words as they came
+# run_tool <module> "$@": the Python behind a tool, with the words as they came
 run_tool() {
-    $PYTHON_CMD "lib/$1" "${@:2}"
+    $PYTHON_CMD lib/tool.py "$@"
 }

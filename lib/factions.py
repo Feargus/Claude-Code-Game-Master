@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Factions: a group of people with a shared goal, impulses and values.
 
 factions.json, keyed by a short id ("lull"), which is how the rest of the world
@@ -27,11 +26,8 @@ it marked; anyone else finding out is a fact ("Jax is in the Coven").
 """
 
 import re
-import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 FILE = "factions.json"
 TEXT_FIELDS = ("name", "kind", "description")
@@ -519,10 +515,16 @@ class FactionManager:
         return [self.line(fid, row) for fid, row in known(self.json_ops).items()]
 
 
+def _notes(m) -> None:
+    for note in m.notes:
+        print(f"[NOTE] {note}")
+
+
 def _cmd_create(m, args):
     fid = m.create(args.name, args.description, args.id, args.kind or "", args.impulses or [], args.values or [],
                    args.alias, args.tags or [], args.leader or "", args.successor or "", args.another)
     print(f"[SUCCESS] Faction faction:{fid} ({args.name})")
+    _notes(m)
 
 
 def _cmd_set(m, args):
@@ -533,6 +535,7 @@ def _cmd_set(m, args):
         fid, before = m.set_field(args.faction, option, value if option in LIST_FIELDS else [value])
         was = "; ".join(before) if isinstance(before, list) else before
         print(f"[SUCCESS] faction:{fid} {option} set" + (f" (was: {was})" if was else ""))
+    _notes(m)
 
 
 def _cmd_alias(m, args):
@@ -607,16 +610,13 @@ def _cmd_joker(m, args):
 def _cmd_job(m, args):
     import faction_jobs
     from cli_output import json_input
-    try:
-        if args.what == "write":
-            name = faction_jobs.write(m.json_ops, args.faction, json_input(args.spec, "the offer"))
-            lines = [f"[SUCCESS] The offer of {name} is written"]
-        elif args.what in ("offer", "wanted"):
-            lines = getattr(faction_jobs, args.what)(m.json_ops, args.faction)
-        else:
-            lines = faction_jobs.outcome(m.json_ops, args.faction, args.what)
-    except faction_jobs.JobError as error:
-        raise FactionError(str(error)) from error
+    if args.what == "write":
+        name = faction_jobs.write(m.json_ops, args.faction, json_input(args.spec, "the offer"))
+        lines = [f"[SUCCESS] The offer of {name} is written"]
+    elif args.what in ("offer", "wanted"):
+        lines = getattr(faction_jobs, args.what)(m.json_ops, args.faction)
+    else:
+        lines = faction_jobs.outcome(m.json_ops, args.faction, args.what)
     print("\n".join(lines))
 
 
@@ -629,11 +629,7 @@ def _cmd_owed(m, args):
 
 def _cmd_ask(m, args):
     import faction_jobs
-    try:
-        lines = faction_jobs.ask(m.json_ops, again=args.again)
-    except faction_jobs.JobError as error:
-        raise FactionError(str(error)) from error
-    print("\n".join(lines))
+    print("\n".join(faction_jobs.ask(m.json_ops, again=args.again)))
 
 
 def _cmd_list(m, args):
@@ -642,7 +638,12 @@ def _cmd_list(m, args):
           "No factions yet (bash tools/gm-faction.sh create \"<name>\" --description \"…\").")
 
 
-def _print_join(done: dict[str, Any], secret) -> None:
+def _cmd_join(m, args):
+    print_join(m.join(args.faction, args.npc, args.secret), args.secret)
+    _notes(m)
+
+
+def print_join(done: dict[str, Any], secret) -> None:
     from consequence_manager import print_fired
     who, fid = f"npc:{done['npc']}", f"faction:{done['faction']}"
     if done["changed"]:
@@ -780,44 +781,49 @@ def _add_fields(p, new: bool) -> None:
             p.add_argument(f"--{option}", metavar=metavar, required=new and option == "description", help=what)
 
 
+def _manager() -> "FactionManager":
+    from campaign_manager import active_files
+    return FactionManager(active_files())
+
+
 def build_parser():
     from cli_output import JSON_AFTER, Parser
     parser = Parser(
-        "gm-faction.sh", "factions: groups with a goal, impulses and values.",
+        "gm-faction.sh", "factions: groups with a goal, impulses and values.", manager=_manager,
         notes="A faction is named by its id, its name or an alias. Its goal is a plot it owns, its "
               "secrets are facts it holds (gm-note.sh ... --holders faction:<id>), its power and "
               "relations are rules (gm-rule.sh), its presence at a place is the place's "
               "(gm-location.sh presence).")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("create", help="a new faction")
+    p = sub.add_parser("create", run=_cmd_create, help="a new faction")
     p.add_argument("name", help="its name")
     p.add_argument("--id", default="", help='its short id, which never changes ("lull"); without it, made '
                                             "from the name")
     _add_fields(p, new=True)
     p.add_argument("--alias", action="append", metavar="name", default=[], help="a shorter name")
     p.add_argument("--another", action="store_true", help="another faction, though the name is close")
-    p = sub.add_parser("set", help="replace fields of a faction",
+    p = sub.add_parser("set", run=_cmd_set, help="replace fields of a faction",
                        description="Replace fields of a faction. Of impulses, values and tags the whole list: "
                                    "--impulses \"never pay twice\" \"keep the harbour\". \"\" clears one.")
     p.add_argument("faction", help="which")
     p.add_argument("--name", metavar="text", help="another name; its id stays")
     _add_fields(p, new=False)
-    p = sub.add_parser("alias", help="shorter names")
+    p = sub.add_parser("alias", run=_cmd_alias, help="shorter names")
     p.add_argument("faction", help="which")
     p.add_argument("aliases", nargs="*", metavar="name", help="each to add")
     p.add_argument("--remove", action="append", metavar="name", default=[], help="one to take off")
-    p = sub.add_parser("asset", help="something of its own with a name: a ship, a patent, a safe house")
+    p = sub.add_parser("asset", run=_cmd_asset, help="something of its own with a name: a ship, a patent, a safe house")
     p.add_argument("faction", help="whose")
     p.add_argument("name", nargs="?", help="what it is called")
     p.add_argument("note", nargs="?", default="", help="what it is, one sentence")
     p.add_argument("--remove", action="append", metavar="name", default=[], help="one that is gone")
-    p = sub.add_parser("tie", help="how one faction sees another, in a line",
+    p = sub.add_parser("tie", run=_cmd_tie, help="how one faction sees another, in a line",
                        description="How one faction sees another, in a line: a history between them. The "
                                    "number of it is the Relation (gm-rule.sh).")
     p.add_argument("faction", help="who sees")
     p.add_argument("other", help="whom")
     p.add_argument("text", nargs="?", default="", help="how; without it the tie is removed")
-    p = sub.add_parser("join", help="an NPC becomes a member, and knows what the faction knows")
+    p = sub.add_parser("join", run=_cmd_join, help="an NPC becomes a member, and knows what the faction knows")
     p.add_argument("faction", help="which")
     p.add_argument("npc", help="who")
     flag = p.add_mutually_exclusive_group()
@@ -825,29 +831,29 @@ def build_parser():
                       help="only its members know it; for a member already: from now on")
     flag.add_argument("--open", dest="secret", action="store_const", const=False,
                       help="for a member already: no longer secret")
-    p = sub.add_parser("leave", help="an NPC leaves, and no longer knows what only the faction knew")
+    p = sub.add_parser("leave", run=_cmd_leave, help="an NPC leaves, and no longer knows what only the faction knew")
     p.add_argument("faction", help="which")
     p.add_argument("npc", help="who")
-    p = sub.add_parser("show", help="a faction in full: its rule values, members, presence, facts")
+    p = sub.add_parser("show", run=_cmd_show, help="a faction in full: its rule values, members, presence, facts")
     p.add_argument("factions", nargs="+", metavar="faction", help="which")
-    sub.add_parser("list", help="every faction, one line each")
-    sub.add_parser("turn", help="play the turns the factions owe, as they have decided them",
+    sub.add_parser("list", run=_cmd_list, help="every faction, one line each")
+    sub.add_parser("turn", run=_cmd_turn, help="play the turns the factions owe, as they have decided them",
                    description="Play every turn that is owed, in the order they were drawn: the script rolls what "
                                "the agent of each faction has decided, records it, and says what others "
                                "notice of it.")
-    sub.add_parser("joker", help="every faction owes a turn now, besides what the bag has drawn (/gm world)")
-    p = sub.add_parser("mind", help="the world as a faction knows it, for the one who decides for it",
+    sub.add_parser("joker", run=_cmd_joker, help="every faction owes a turn now, besides what the bag has drawn (/gm world)")
+    p = sub.add_parser("mind", run=_cmd_mind, help="the world as a faction knows it, for the one who decides for it",
                        description="The world as a faction knows it: what it is after and how far along it is, "
                                    "its strength, who is where, and all it knows. Read by the agent who decides "
                                    "for it, never by you.")
     p.add_argument("faction", help="which")
-    p = sub.add_parser("decide", help="what a faction does in the turns it owes, from the one who decides for it",
+    p = sub.add_parser("decide", run=_cmd_decide, help="what a faction does in the turns it owes, from the one who decides for it",
                        description="What a faction does in the turn it owes, and beforehand what comes of it; for "
                                    "several turns a list, in their order. Written by the agent who decides for "
                                    "it; played with turn.", notes=DECIDE_HELP)
     p.add_argument("faction", help="which")
     p.add_argument("decision", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
-    p = sub.add_parser("plan", help="a faction's plan, when it has none, from the one who decides for it",
+    p = sub.add_parser("plan", run=_cmd_plan, help="a faction's plan, when it has none, from the one who decides for it",
                        description="A faction's plan: the first one, or a new one once the last has succeeded or "
                                    "failed. Written by the agent who decides for it, or by you when a book or the "
                                    "player says what it is: the script makes the plot, its clock, the signs on the "
@@ -855,7 +861,7 @@ def build_parser():
                        notes=PLAN_HELP)
     p.add_argument("faction", help="which")
     p.add_argument("spec", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
-    p = sub.add_parser("job", help="a faction's job for the character: the offer, and how it ended",
+    p = sub.add_parser("job", run=_cmd_job, help="a faction's job for the character: the offer, and how it ended",
                        description="A faction's job for the character. The agent who decides for the faction writes "
                                    "the offer (write); you make it when a moment fits (offer), and its deadline "
                                    "runs from then. Then how it ended: done, failed or refused. When the character "
@@ -864,40 +870,7 @@ def build_parser():
     p.add_argument("what", choices=("offer", "done", "failed", "refused", "wanted", "write"),
                    help="make the offer, say how the job ended, or have one written")
     p.add_argument("spec", nargs="?", metavar="JSON", default="-", help="write: " + JSON_AFTER)
-    p = sub.add_parser("ask", help="one of the character's people, drawn at random, wants something: what to ask their actor")
+    p = sub.add_parser("ask", run=_cmd_ask, help="one of the character's people, drawn at random, wants something: what to ask their actor")
     p.add_argument("--again", action="store_true", help="draw someone else, once: the first can't fit")
-    sub.add_parser("owed", help="what the bag has drawn and nobody has played yet, with the commands")
+    sub.add_parser("owed", run=_cmd_owed, help="what the bag has drawn and nobody has played yet, with the commands")
     return parser
-
-
-def main() -> int:
-    from campaign_manager import CampaignManager
-    from json_ops import JsonOperations
-    args = build_parser().parse_args()
-
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        print("[ERROR] No active campaign.", file=sys.stderr)
-        return 1
-    m = FactionManager(JsonOperations(str(campaign)))
-    try:
-        return COMMANDS[args.action](m, args) or 0
-    except (FactionError, ValueError) as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    finally:
-        for note in m.notes:
-            print(f"[NOTE] {note}")
-
-
-COMMANDS = {
-    "create": _cmd_create, "set": _cmd_set, "alias": _cmd_alias, "asset": _cmd_asset,
-    "join": lambda m, args: _print_join(m.join(args.faction, args.npc, args.secret), args.secret),
-    "leave": _cmd_leave, "tie": _cmd_tie, "turn": _cmd_turn, "joker": _cmd_joker,
-    "mind": _cmd_mind, "decide": _cmd_decide, "show": _cmd_show, "list": _cmd_list,
-    "plan": _cmd_plan, "job": _cmd_job, "ask": _cmd_ask, "owed": _cmd_owed,
-}
-
-
-if __name__ == "__main__":
-    sys.exit(main())

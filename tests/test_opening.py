@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from lib.opening import Opening, OpeningError, summary
-from lib.session_manager import SessionManager
+from opening import Opening, OpeningError, summary
+from session_manager import SessionManager
 from tests.sheets import npc, player
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -210,7 +210,7 @@ def test_the_plot_starts_with_its_hook_and_consequences_say_when(world):
 def test_a_consequence_may_wait_on_a_clock_given_later(world):
     """A consequence on "<clock>:1" may come before the development that makes the
     clock: the clocks are made first, whatever the order."""
-    from lib.world_tick import WorldTick
+    from world_tick import WorldTick
     ws, _ = world
     applied, written = WorldTick(ws).record([
         {"fact": "A thug is told to find the driver.",
@@ -244,9 +244,9 @@ def test_a_place_named_after_another_and_a_needless_alias(world):
 
 def test_the_opening_names_tied_factions_with_no_relation(world):
     """Once, as play begins: a tie with no Relation written (unset is not 0)."""
-    from lib import world_rules
-    from lib.factions import FactionManager
-    from lib.json_ops import JsonOperations
+    import world_rules
+    from factions import FactionManager
+    from json_ops import JsonOperations
     ws, camp = world
     ops = JsonOperations(str(camp))
     m = FactionManager(ops)
@@ -308,8 +308,8 @@ def test_what_the_character_knows_of_someone_is_a_fact_on_their_card(world):
     assert known["fact"].startswith("Ro has fed Fearghas on credit")
     assert known["holders"] == ["player"] and "at" not in known
     assert {"npc:Auntie Ro", "npc:Dekker"} <= set(known["about"])
-    from lib.cards import Cards
-    from lib.json_ops import JsonOperations
+    from cards import Cards
+    from json_ops import JsonOperations
     card = "\n".join(Cards(JsonOperations(str(camp))).npc_card("Auntie Ro"))
     assert result["facts"][0] in card
 
@@ -325,8 +325,8 @@ def test_a_room_of_the_place_is_a_location_in_its_site(world):
     assert "Lanternside#Ro's Back Room" in result["exits"]
     room = _load(camp, "locations.json")["Lanternside#Ro's Back Room"]
     assert room["description"].startswith("A curtained storeroom") and not room.get("connections")
-    from lib.cards import Cards
-    from lib.json_ops import JsonOperations
+    from cards import Cards
+    from json_ops import JsonOperations
     card = Cards(JsonOperations(str(camp))).site_card("Lanternside", plots=False)
     assert "Inside: Ro's Back Room" in card
 
@@ -334,7 +334,7 @@ def test_a_room_of_the_place_is_a_location_in_its_site(world):
 def test_a_new_opening_place_has_a_way_to_the_places_on_record(world):
     """The frame's places exist before the opening: the first scene's place is joined to
     one of them, by one of its exits, or refused with nothing made."""
-    from lib.location_manager import LocationManager
+    from location_manager import LocationManager
     ws, camp = world
     assert LocationManager(ws).add_location("The Spine", "the arcology's core", "Lifts and wind.")
     spec = json.loads(json.dumps(SPEC))
@@ -351,7 +351,7 @@ def test_an_opening_in_a_location_of_a_site_has_exits_out_of_it(world):
     """The opening's place may be a location in a site: its exits outside the site are
     connected to it, as to any place."""
     ws, camp = world
-    from lib.location_manager import LocationManager
+    from location_manager import LocationManager
     assert LocationManager(ws).add_location("Lanternside", "Level 40 of the Spine",
                                             "A night market under failing holo-ads.")
     spec = json.loads(json.dumps(SPEC))

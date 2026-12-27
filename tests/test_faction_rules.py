@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_rules as fr
-from lib import rule_time
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.factions import FactionManager
-from lib.json_ops import JsonOperations
+import faction_rules as fr
+import rule_time
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from factions import FactionManager
+from json_ops import JsonOperations
 from tests.campaign_helpers import bare_factions, site_here
 
 CAMPAIGN = "tithonus"
@@ -93,8 +93,8 @@ def test_a_consequence_can_change_a_relation(ops, tithonus):
 
 
 def test_power_and_relations_are_on_the_faction_card_not_in_the_rules(ops, tithonus):
-    from lib.cards import Cards
-    from lib.session_manager import SessionManager
+    from cards import Cards
+    from session_manager import SessionManager
     m = FactionManager(ops)
     m.set_presence(site_here(ops.world_state_dir), ["Meridian=3"])
     wr.change(ops, "Relation", "Meridian+concord", by=-2)
@@ -106,7 +106,7 @@ def test_power_and_relations_are_on_the_faction_card_not_in_the_rules(ops, titho
 
 
 def test_a_tie_says_why(ops):
-    from lib.factions import FactionError, load
+    from factions import FactionError, load
     m = FactionManager(ops)
     fid, other, before = m.tie("Meridian", "concord", "rents it guards, and resents the fee")
     assert (fid, other, before) == ("meridian-group", "concord", "")

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Scene cards: what the GM needs about a place or a person, when it comes into play.
 
 The commands that change the scene print them, so the GM never has to ask:
@@ -31,11 +30,7 @@ installed, else by the place, the people present and recency):
 Within one command's output a fact is printed once; a later card names it by id.
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 import sheet as sheet_mod
@@ -72,7 +67,7 @@ class Cards:
 
     # ---------- helpers ----------
 
-    def _ranker(self, location: str = None):
+    def _ranker(self, location: str | None = None):
         """The scene's ranking (recall.SceneRanker): the given place, or the current
         one, and the people in the scene."""
         if location is None:
@@ -88,7 +83,7 @@ class Cards:
             or _norm(fact_text(fact)) in self.shown_texts or _norm(fact["fact"]) in self.shown_texts
 
     def _fact_list(self, label: str, facts: list, hint: str, tag=None,
-                   hidden_is_given: bool = False, location: str = None,
+                   hidden_is_given: bool = False, location: str | None = None,
                    name_shown: bool = True) -> list[str]:
         """Up to PER_LIST facts under `label`, those that fit the scene best first
         (recall.SceneRanker), not counting those printed already: with `name_shown`
@@ -123,7 +118,7 @@ class Cards:
             lines.append(f"  +{rest} more ({hint})")
         return lines
 
-    def _sealed(self, label: str, facts: list, location: str = None) -> list[str]:
+    def _sealed(self, label: str, facts: list, location: str | None = None) -> list[str]:
         """The facts the GM isn't to read (facts.shown), by id: those that fit the scene best."""
         ids = [f["id"] for f in self._ranker(location).rank(facts)] if facts else []
         more = f" +{len(ids) - PER_LIST} more" if len(ids) > PER_LIST else ""
@@ -449,38 +444,3 @@ class Cards:
         lines += [f"  {line}" for line in faction_rules.card_lines(self.json_ops, fid)]
         lines += [f"  rule: {line}" for line in world_rules.holder_lines(self.json_ops, f"faction:{fid}")]
         return lines
-
-
-def main() -> int:
-    """`cards.py location [<place>]` | `cards.py npc <name>...` | `cards.py scene`.
-    `location` alone is the card after a move: after a move within one site only
-    the place's own lines (Cards.location_lines)."""
-    from campaign_manager import CampaignManager
-    from json_ops import JsonOperations
-    args = sys.argv[1:]
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        print("[ERROR] No active campaign.", file=sys.stderr)
-        return 1
-    cards = Cards(JsonOperations(str(campaign)))
-    action = args[0] if args else "scene"
-    if action == "scene":
-        print("\n".join(cards.scene()))
-    elif action == "location":
-        import sites
-        pos = cards.overview.get("player_position") or {}
-        before = pos.get("previous_location", "") if isinstance(pos, dict) else ""
-        here = " ".join(args[1:]) or cards._here()
-        within = not args[1:] and sites.same_site(before, here) and before.lower() != here.lower()
-        print("\n".join(cards.location_lines(here) if within else cards.location_card(here)))
-    elif action == "npc" and args[1:]:
-        blocks = [cards.npc_card(name) for name in args[1:]]
-        print("\n\n".join("\n".join(b) for b in blocks))
-    else:
-        print("Usage: cards.py scene | location [<place>] | npc <name>...", file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

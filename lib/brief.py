@@ -1,14 +1,9 @@
-#!/usr/bin/env python3
 """The session brief: what the GM reads at the start of a session.
 
 `gm-session.sh context` prints it (SessionManager.get_full_context hands over to
 `Brief.text`). It reads the campaign's files and writes nothing.
 """
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 from consequence_manager import fact_trigger, sentence, then_line

@@ -14,7 +14,8 @@ missing there, the fix is to add it there, not to let the GM read the code.
 ## A wrapper only passes the words on
 
 Every wrapper is the same two lines: it loads `common.sh`, then calls
-`run_tool <module>.py "$@"`. `common.sh` does three things:
+`run_tool <module> "$@"`, which starts the tool that the module defines (`lib/tool.py`).
+`common.sh` does three things:
 
 - It goes to the project's folder, wherever the command was typed: the managers look for
   `world-state/` in the working directory.
@@ -28,14 +29,31 @@ Every wrapper is the same two lines: it loads `common.sh`, then calls
 Each module has a `build_parser()`: the tool's commands, and every word and option with its
 explanation, beside the code that reads them (`Parser`, `lib/cli_output.py`). A tool whose
 commands live in several modules collects them: `gm-session.sh move` is defined in
-`travel.py`, the opening in `opening.py`, the world tick in `world_tick.py`. From that one
-definition come:
+`travel.py`, the opening in `opening.py`, the world tick in `world_tick.py`.
+
+**Each command is a function of its own,** named where the command is defined:
+
+```python
+parser = Parser("gm-npc.sh", "NPCs: ...", manager=NPCManager)
+p = sub.add_parser("kill", run=_cmd_kill, help="they die: ...")
+
+def _cmd_kill(manager, args) -> None: ...
+```
+
+It gets what the tool's commands work with, made by `manager` (a manager, or
+`active_files` for the campaign's files), and the words; it does the work and prints what
+came of it. What can't be done raises an error, and `Parser.run` prints it: no command
+catches errors to print them, and no manager returns "failed" ([Output](output.md), "Errors").
+
+From that one definition come:
 
 - **The help.** `gm-x.sh --help`, or the tool alone, lists its commands, each with its usage
   and a line; `gm-x.sh <command> --help` explains every word, and gives the form of any JSON
   it takes. Help needs no campaign.
 - **The mistakes.** One `[ERROR]` line naming the tool as the GM calls it, with the usual
   cause or the usage of the command that was called; exit code 1.
+- **What can't be done.** The message of the error that was raised, as one `[ERROR]` line;
+  exit code 1.
 - **The active campaign.** A command needs one unless it is defined with
   `needs_campaign=False`. Without one it stops, and says how to get one
   (`require_campaign`). The words are read first, so a typo is reported as a typo.

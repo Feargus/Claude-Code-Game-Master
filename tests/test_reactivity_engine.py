@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
+from consequence_manager import ConsequenceManager
 
 AT_THE_PLANT = "c61"      # the campaign's own: waits for the character at the scrubber plant
 

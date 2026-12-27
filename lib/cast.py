@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """What the people of a story keep to themselves, and what ties them to each other.
 
 The agent `secret-keeper` (.claude/agents/secret-keeper.md) gives both to the whole cast at
@@ -26,11 +25,8 @@ someone to learn something fires.
 import contextlib
 import io
 import random
-import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 import sheet as sheet_mod
@@ -324,11 +320,8 @@ class _Record:
         self.when = _story_time(overview.get("opened")) or None
 
     def _fact(self, text: str, holders: list[str], **more) -> str:
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as problem:
-            fid = self.notes.add_fact(text, holders=holders, check=False, news=False, when=self.when, **more)
-        if not fid:
-            raise ValueError(problem.getvalue().replace("[ERROR] ", "").strip())
-        return fid
+        with contextlib.redirect_stdout(io.StringIO()):
+            return self.notes.add_fact(text, holders=holders, check=False, news=False, when=self.when, **more)
 
     def all(self, private: list[dict[str, Any]], ties: list[dict[str, Any]]) -> None:
         for p in private:

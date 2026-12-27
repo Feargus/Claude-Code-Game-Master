@@ -9,13 +9,13 @@ from pathlib import Path
 
 import pytest
 
-from lib import body
-from lib import body_time as bt
-from lib.combat_manager import CombatManager
-from lib.entity_manager import is_dead
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.new_character import CharacterCreator
+import body
+import body_time as bt
+from combat_manager import CombatManager
+from entity_manager import is_dead
+from json_ops import JsonOperations
+from mind import mind
+from new_character import CharacterCreator
 from tests.campaign_helpers import put_in_scene
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -142,7 +142,7 @@ def test_their_actor_feels_it(ops):
 
 
 def test_the_gm_sees_it(ops, tithonus):
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     hurt(ops, SOLT, left_arm=2)
     text = SessionManager(tithonus).get_full_context()
     assert f"{SOLT} (l.arm injured)" in text.partition("--- PARTY MEMBERS")[2].splitlines()[1]
@@ -161,6 +161,6 @@ def test_whoever_takes_over_a_companion_takes_the_wounds_too(ops):
     body.add_cyberware(npcs[SOLT], "Cybereye", "head", 2, "sees in the dark")
     ops.save_json("npcs.json", npcs)
     hurt(ops, SOLT, left_arm=2)
-    assert CharacterCreator().create({}, canon=SOLT, replace=True)["success"]
+    CharacterCreator().create({}, canon=SOLT, replace=True)
     assert wounds(ops) == {"left_arm": 2}
     assert json.dumps(ops.load_json("character.json")["body"]["cyberware"]).count("Cybereye") == 1

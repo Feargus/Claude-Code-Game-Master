@@ -1,14 +1,8 @@
-#!/usr/bin/env python3
-"""
-JSON operations module for GM tools
-Provides safe JSON read/write/update operations with proper error handling.
-Import-only: the tools reach campaign files through the managers.
-"""
+"""The campaign's files: reading one, and writing it whole or not at all."""
 
 import contextlib
 import json
 import os
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -18,19 +12,8 @@ class JsonFileError(RuntimeError):
     """A file that exists but can't be read, or one that can't be written. Reading
     a damaged file as empty would let the next save write over everything in it,
     and carrying on after a failed write would report success for something that
-    isn't on disk, so the command stops instead."""
-
-
-def _plain_error(kind, error, traceback):
-    """Show an unhandled JsonFileError as one plain message, not a traceback."""
-    if issubclass(kind, JsonFileError):
-        print(f"[ERROR] {error}", file=sys.stderr)
-        sys.exit(1)
-    _previous_hook(kind, error, traceback)
-
-
-_previous_hook = sys.excepthook
-sys.excepthook = _plain_error
+    isn't on disk, so the command stops instead. No ValueError like our other
+    errors: whatever catches those on the way must not carry on after this one."""
 
 
 # The files whose texts the background job embeds (embedding_store.texts).
@@ -38,7 +21,7 @@ EMBEDDED_FILES = {"facts.json", "locations.json", "plots.json", "npcs.json"}
 
 
 class JsonOperations:
-    """Safe JSON file operations for world state management"""
+    """The files of one campaign, in its folder."""
 
     def __init__(self, world_state_dir: str = "world-state"):
         self.world_state_dir = Path(world_state_dir)
@@ -68,20 +51,18 @@ class JsonOperations:
         except json.JSONDecodeError as e:
             raise JsonFileError(
                 f"{filepath} is not valid JSON ({e.msg} at line {e.lineno}, column {e.colno}). "
-                f"Nothing was changed. Repair the file, or get the last committed version "
+                f"The file is left as it is: repair it, or get the last committed version "
                 f"back from git, then run the command again.") from e
         except (OSError, UnicodeDecodeError) as e:
-            raise JsonFileError(f"Can't read {filepath}: {e}. Nothing was changed.") from e
+            raise JsonFileError(f"Can't read {filepath}: {e}. The file is left as it is.") from e
 
-    def save_json(self, filename: str, data: Any, indent: int = 2) -> bool:
+    def save_json(self, filename: str, data: Any, indent: int = 2) -> None:
         """
         Save data to a JSON file, written to a temp file and moved into place, so
         the file is either the old one or the new one, never half of each.
 
-        Returns True. A write that fails (no space, no permission, data that
-        isn't JSON) raises JsonFileError and leaves the file as it was: it used
-        to print an error and return False, which most callers never looked at,
-        so a command could go on and report success.
+        A write that fails (no space, no permission, data that isn't JSON)
+        raises JsonFileError and leaves the file as it was.
         """
         filepath = self._resolve_path(filename)
         # Its own temp file per process: two commands writing at once must not
@@ -103,12 +84,8 @@ class JsonOperations:
         if filepath.name in EMBEDDED_FILES:
             # The texts of facts, places and plots get vectors for semantic recall:
             # a background job, started when this command ends (embedding_store.py).
-            try:
-                from embedding_store import request
-            except ImportError:                       # imported as lib.json_ops
-                from lib.embedding_store import request
+            from embedding_store import request
             request(filepath.parent)
-        return True
 
     @contextlib.contextmanager
     def all_or_nothing(self):
@@ -124,53 +101,6 @@ class JsonOperations:
             for p, data in before.items():
                 p.write_bytes(data)
             raise
-
-    def update_json(self, filename: str, updates: dict, path: list[str] = None) -> bool:
-        """
-        Update JSON file with partial data
-        If path is provided, updates nested structure at that path
-        """
-        data = self.load_json(filename)
-
-        if path:
-            # Navigate to nested path
-            current = data
-            for key in path[:-1]:
-                if key not in current:
-                    current[key] = {}
-                current = current[key]
-
-            # Update at the target path
-            if isinstance(updates, dict) and isinstance(current.get(path[-1]), dict):
-                current[path[-1]].update(updates)
-            else:
-                current[path[-1]] = updates
-        else:
-            # Update root level
-            if isinstance(data, dict) and isinstance(updates, dict):
-                data.update(updates)
-            else:
-                data = updates
-
-        return self.save_json(filename, data)
-
-    def check_exists(self, filename: str, key: str, path: list[str] = None) -> bool:
-        """
-        Check if a key exists in JSON file
-        If path is provided, checks at that nested path
-        """
-        data = self.load_json(filename)
-
-        if path:
-            # Navigate to nested path
-            current = data
-            for p in path:
-                if not isinstance(current, dict) or p not in current:
-                    return False
-                current = current[p]
-
-            return isinstance(current, dict) and key in current
-        return isinstance(data, dict) and key in data
 
     def _resolve_path(self, filename: str) -> Path:
         """Resolve file path relative to world state directory"""

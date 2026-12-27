@@ -11,16 +11,16 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_decisions as fd
-from lib import faction_rules as fr
-from lib import facts as fact_file
-from lib import rule_bag
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.factions import knows
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.note_manager import NoteManager
+import faction_decisions as fd
+import faction_rules as fr
+import facts as fact_file
+import rule_bag
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from factions import knows
+from json_ops import JsonOperations
+from mind import mind
+from note_manager import NoteManager
 from tests.campaign_helpers import put_in_scene
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -356,8 +356,8 @@ def test_the_agent_has_the_hook_and_not_the_gms_instructions():
 
 def test_the_agents_example_is_a_decision(ops, tithonus):
     """What it is shown is what the script takes."""
-    from lib.location_manager import LocationManager
-    from lib.npc_manager import NPCManager
+    from location_manager import LocationManager
+    from npc_manager import NPCManager
     text = AGENT.read_text(encoding="utf-8")
     example = json.loads(text[text.index("<<'EOF'\n") + 8:text.index("\nEOF")])
     LocationManager(tithonus).add_location("The Old Pump House", "below the Keel", "A shut pump house.",

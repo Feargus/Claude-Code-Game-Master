@@ -10,16 +10,16 @@ from pathlib import Path
 
 import pytest
 
-from lib import facts as fact_file
-from lib import weave
-from lib.consequence_manager import ConsequenceManager, fired_lines
-from lib.embedding_store import event_texts
-from lib.json_ops import JsonOperations
-from lib.note_manager import NoteManager
-from lib.plot_manager import PlotManager
-from lib.session_manager import SessionManager
-from lib.threat_clocks import ThreatClockManager
+import facts as fact_file
+import weave
+from consequence_manager import ConsequenceManager, fired_lines
+from embedding_store import event_texts
+from json_ops import JsonOperations
+from note_manager import NoteManager
+from plot_manager import PlotManager
+from session_manager import SessionManager
 from tests.campaign_helpers import no_facts, no_plots, still
+from threat_clocks import ThreatClockManager
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / ".claude" / "agents" / "plot-weaver.md"
@@ -180,8 +180,8 @@ def test_the_agent_has_the_hook_and_not_the_gms_instructions():
 
 def test_the_agents_example_is_a_crossing(ops, tithonus):
     """What it is shown is what the script takes."""
-    from lib.location_manager import LocationManager
-    from lib.npc_manager import NPCManager
+    from location_manager import LocationManager
+    from npc_manager import NPCManager
     text = AGENT.read_text(encoding="utf-8")
     example = json.loads(text[text.index("<<'EOF'\n") + 8:text.index("\nEOF")])
     PlotManager(tithonus).add("Ferry Rights", "every ferry pays")

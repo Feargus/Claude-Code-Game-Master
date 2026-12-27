@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from lib import glossary as g
-from lib.json_ops import JsonOperations
-from lib.session_manager import SessionManager
-from lib.world_bible import problems
+import glossary as g
+from json_ops import JsonOperations
+from session_manager import SessionManager
+from world_bible import problems
 
 ROOT = Path(__file__).resolve().parent.parent
 

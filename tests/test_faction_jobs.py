@@ -8,15 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_decisions as fd
-from lib import faction_jobs as fj
-from lib import faction_rules as fr
-from lib import faction_turns as ft
-from lib import facts as fact_file
-from lib import world_rules as wr
-from lib.factions import FactionManager
-from lib.json_ops import JsonOperations
-from lib.mind import mind
+import faction_decisions as fd
+import faction_jobs as fj
+import faction_rules as fr
+import faction_turns as ft
+import facts as fact_file
+import world_rules as wr
+from factions import FactionManager
+from json_ops import JsonOperations
+from mind import mind
 from tests.campaign_helpers import bare_factions, no_facts, site_here, with_plans
 
 CAMPAIGN = "tithonus"
@@ -102,14 +102,14 @@ def test_relations_relax_toward_their_resting_point(ops):
     for _ in range(30):                                             # a day at a time: the same
         fr.drift(ops, t0, t0 + timedelta(days=1))
     assert _exact(ops, "tenured", "concord") == pytest.approx(4 * math.exp(-2))
-    import lib.rule_time as rule_time
+    import rule_time
     rule_time.set_rate(ops, fr.RELATION, fr.pair_id("tenured", "concord"), toward=-2)
     fr.drift(ops, t0, t0 + timedelta(days=3000))
     assert _exact(ops, "tenured", "concord") == pytest.approx(-2)
 
 
 def test_time_passing_moves_them(ops, tithonus):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     fr.add_relation(ops, "tenured", "concord", 4, "a test")
     TimeManager(tithonus).advance(30 * 24 * 60, through_all=True)
     assert _exact(ops, "tenured", "concord") == pytest.approx(4 * math.exp(-1), abs=1e-6)
@@ -130,15 +130,15 @@ OFFER = {"action": "take", "power": "Covert", "who": "Pell Mardi",
 
 def _owe(ops, *kinds, at="2189-10-26T04:30"):
     """This is owed now, in this order."""
-    from lib import rule_bag
+    import rule_bag
     rule_bag.set_owed(ops, fr.BAG, "world", [{"kind": k, "at": at} for k in kinds], "a test")
 
 
 @pytest.fixture
 def job(ops, tithonus):
     """Meridian, which is after the guard posts, owes the character a job."""
-    from lib.plot_manager import PlotManager
-    from lib.threat_clocks import ThreatClockManager
+    from plot_manager import PlotManager
+    from threat_clocks import ThreatClockManager
     wr.define(ops, [STANDING])
     PlotManager(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian")
     ThreatClockManager(tithonus).add_clock("Takeover", 3, advance_on="event",
@@ -248,7 +248,7 @@ def test_a_refused_job_is_done_by_the_faction_without_a_cost(out):
 
 
 def test_the_deadline_passing_says_the_job_failed(out, tithonus):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     manager = TimeManager(tithonus)
     manager.advance(3 * 24 * 60, through_all=True)
     fired = [c["consequence"] for m in manager.moments
@@ -278,7 +278,7 @@ def test_the_agents_example_is_an_offer(job, tithonus):
     """What it is shown is what the script takes."""
     import json
 
-    from lib.location_manager import LocationManager
+    from location_manager import LocationManager
     agent = Path(__file__).resolve().parent.parent / ".claude" / "agents" / "faction.md"
     text = agent.read_text(encoding="utf-8")
     text = text[text.index("gm-faction.sh job \"<name>\" write"):]
@@ -297,7 +297,7 @@ PELL, YUSRA = "Pell Mardi", "Yusra Lind"
 @pytest.fixture
 def asked(ops, tithonus):
     """Pell and Yusra have an attitude toward the character, and one of them wants something."""
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     no_facts(ops.world_state_dir)                                 # an attitude is a fact
     _owe(ops, "people")
     with pytest.raises(fj.JobError, match="Nobody has an attitude"):
@@ -322,7 +322,7 @@ def test_an_ask_draws_someone_and_leaves_the_rest_to_their_actor(asked):
 
 def test_an_ask_is_over_when_they_have_come_with_it(asked, tithonus):
     """In person, by a message or by a call: both know something new since."""
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     fj.ask(asked, rng=Dice())
     notes = NoteManager(tithonus)
     notes.add_fact("Pell Mardi pawned his coat.", holders=[f"npc:{PELL}"])

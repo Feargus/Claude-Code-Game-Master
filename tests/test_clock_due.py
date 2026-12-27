@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
-from lib.threat_clocks import ThreatClockManager
-from lib.time_manager import TimeManager
+from consequence_manager import ConsequenceManager
+from threat_clocks import ThreatClockManager
+from time_manager import TimeManager
 
 NOW = datetime(2189, 10, 26, 6, 0)
 
@@ -86,7 +86,7 @@ def test_refusals(tcm, tithonus):
 def test_cli(tcm, tithonus):
     root = Path(__file__).resolve().parent.parent
     run = lambda *a: subprocess.run(  # noqa: E731
-        [sys.executable, str(root / "lib" / "threat_clocks.py"), "due", "Foreclosure", *a],
+        [sys.executable, str(root / "lib" / "tool.py"), "threat_clocks", "due", "Foreclosure", *a],
         capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     r = run("--earlier", "1d")
     assert r.returncode == 0, r.stderr

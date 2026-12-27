@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from lib import sheet
-from lib.cards import Cards
-from lib.items import ItemError, add_to_place, describe, give, remove_from_place, rename
-from lib.json_ops import JsonOperations
+import sheet
+from cards import Cards
+from items import ItemError, add_to_place, describe, give, remove_from_place, rename
+from json_ops import JsonOperations
 
 CAMPAIGN = "tithonus"
 HERE = "The Helix Wards#Tank Hall"                      # where the test campaign is

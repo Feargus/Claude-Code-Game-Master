@@ -3,7 +3,7 @@
 import subprocess
 from pathlib import Path
 
-from lib.campaign_manager import CampaignManager
+from campaign_manager import CampaignManager
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 

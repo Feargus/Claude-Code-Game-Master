@@ -25,17 +25,13 @@ can't be read.
 
 import contextlib
 import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import sites
 import time_stops
 import ways
 from session_manager import SessionManager
 from time_manager import (
-    TimeError,
     TimeManager,
     add_through,
     describe,
@@ -248,7 +244,7 @@ class Trip:
 
 def add_command(sub) -> None:
     p = sub.add_parser(
-        "move", help="the party goes to a place, the shortest way over the exits on record", description=(
+        "move", run=_cmd_move, help="the party goes to a place, the shortest way over the exits on record", description=(
             "The party goes to a recorded, described place, the shortest way over the exits on record; "
             "the output says which way. The trip stops where something happens: a consequence waiting at "
             "a place it passes, a blocked exit, something to play now."))
@@ -262,14 +258,8 @@ def add_command(sub) -> None:
                    help="everyone in the scene comes along (whoever stays: gm-scene.sh leave first)")
     p.add_argument("--cut", action="store_true",
                    help="no trip, the story goes on there (a new character, a jump)")
-    p.set_defaults(run=move)
 
 
-def move(args) -> int:
-    from cli_output import emit_error
-    try:
-        Trip(goal=" ".join(args.location), takes=args.takes, **through(args), around=args.around,
-             cut=args.cut, together=args.together).go()
-    except (ValueError, TimeError) as error:       # ValueError: a TravelError, a place that won't do
-        return emit_error(error)
-    return 0
+def _cmd_move(args) -> None:
+    Trip(goal=" ".join(args.location), takes=args.takes, **through(args), around=args.around,
+         cut=args.cut, together=args.together).go()

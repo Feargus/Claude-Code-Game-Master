@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Plain dice: roll a notation and print the sum, with what each result means.
 
     dice.py "1d6" --for "Aurelio is home on 1-4"
@@ -17,11 +16,8 @@ it can't read in full is refused, never half-rolled.
 
 import random
 import re
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 LOG_FILE = "dice.log"
 
@@ -83,7 +79,7 @@ def build_parser():
     from cli_output import Parser
     parser = Parser(
         "gm-dice.sh", "Roll plain dice for a one-off chance in the story, and print the sum with what it means.",
-        needs_campaign=False,
+        run=_cmd_roll, needs_campaign=False,
         notes="A chance the world has as a rule, read the same way every time: gm-rule.sh roll. "
               "Something someone does: gm-skill-contest.sh, never this.\n"
               'gm-dice.sh "1d6" --for "the frayed rope snaps on 1-2"')
@@ -93,25 +89,13 @@ def build_parser():
     return parser
 
 
-def main(argv=None) -> int:
-    args = build_parser().parse_args(argv)
+def _cmd_roll(args) -> None:
+    from campaign_manager import CampaignManager
     meaning = " ".join(args.meaning.split())
     if not meaning:
-        print('[ERROR] Say what the results mean before the roll: --for "home on 1-4".',
-              file=sys.stderr)
-        return 1
-    try:
-        total = roll(args.dice)
-    except DiceError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    from campaign_manager import CampaignManager
+        raise DiceError('Say what the results mean before the roll: --for "home on 1-4".')
+    total = roll(args.dice)
     campaign = CampaignManager().get_active_campaign_dir()
     if campaign is not None:
         write_log(Path(campaign), args.dice, total, meaning)
     print(f"{total} ({meaning})")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

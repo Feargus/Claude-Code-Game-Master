@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Wounds, armor and cyberware: the body section of a sheet (sheet.py). The character has one,
 and so has everyone else with a name who is hurt on their side: a companion, a friend
@@ -24,11 +23,7 @@ The GM says where a hit lands and how many wounds it deals; this script does the
 import argparse
 import copy
 import random
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 from campaign_manager import CampaignManager
 from json_ops import JsonOperations
@@ -44,7 +39,7 @@ TREAT_MINUTES = {1: 5, 2: 15, 3: 30}       # per zone, by its wound; one session
 TREAT_MAX = 60
 
 
-class BodyError(Exception):
+class BodyError(ValueError):
     """A change that can't be made. The message tells the GM how to fix it."""
 
 
@@ -453,7 +448,7 @@ def build_parser():
     from cli_output import Parser
     parser = Parser(
         "gm-body.sh", "wounds, armor and cyberware, each a row of boxes: the character's, or anyone's "
-        "who is hurt on their side.",
+        "who is hurt on their side.", run=_cmd_body,
         notes=f"Zones: {', '.join(ZONES)}.\n"
               "Wounds in a zone: 1 bruised, 2 injured, 3 nearly unusable, 4 destroyed. They heal by "
               "themselves as game time passes, faster with care (treat).")
@@ -525,15 +520,5 @@ def run(args: argparse.Namespace, rng=random) -> str:
     return "\n".join([*done, "", picture(sheet)])
 
 
-def main() -> int:
-    args = build_parser().parse_args()
-    try:
-        print(run(args))
-    except BodyError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_body(args) -> None:
+    print(run(args))

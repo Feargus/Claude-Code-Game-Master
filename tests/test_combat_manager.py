@@ -1,7 +1,8 @@
 """Tests for the fight tracker: each enemy's wounds, where they fell and notes survive a resume."""
 
-from lib.combat_manager import CombatManager
-from lib.json_ops import JsonOperations
+from combat_manager import CombatManager
+from json_ops import JsonOperations
+from tests.campaign_helpers import refused
 
 
 def test_start_and_add_enemy(tithonus):
@@ -24,7 +25,7 @@ def test_wounds_survive_a_simulated_resume(tithonus):
 
 
 def test_the_brief_shows_the_fight_while_it_is_on(tithonus_fight):
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
 
     def brief():
         return SessionManager(tithonus_fight).get_full_context()
@@ -57,10 +58,10 @@ def test_header_shows_boxes_notes_and_conditions(tithonus):
     assert "ganger 1: ●○ (left leg disabled, he curses, prone)" in m.header()
 
 
-def test_unknown_enemy_is_none(tithonus):
+def test_an_unknown_enemy_is_refused(tithonus):
     m = CombatManager(tithonus)
     m.start()
-    assert m.wound("nobody", "chest") is None
+    refused(m.wound, "nobody", "chest")
 
 
 def test_end_clears_state(tithonus):
@@ -143,7 +144,7 @@ def test_a_kind_of_enemy_belongs_to_a_faction_and_the_fight_says_whose(tithonus)
     root = Path(__file__).resolve().parent.parent
 
     def mob(*words):
-        return subprocess.run([sys.executable, str(root / "lib" / "stat_block.py"), *words],
+        return subprocess.run([sys.executable, str(root / "lib" / "tool.py"), "stat_block", *words],
                               capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     made = mob("add", "tower guard", "--note", "a guard in grey", "--faction", "The Tenured",
                "--attr", "default=10", "--wounds", "2")

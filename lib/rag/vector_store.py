@@ -242,7 +242,7 @@ def index_job(campaign_dir) -> int:
         start = time.time()
         try:
             done = store.index(get_embedder())
-        except Exception as error:                 # noqa: BLE001 (a background job logs, it doesn't crash silently)
+        except Exception as error:                 # a background job logs, it doesn't crash silently
             _log(store, f"error: {type(error).__name__}: {error}")
             return 1
         _log(store, f"indexed {done} pieces in {time.time() - start:.0f} s "

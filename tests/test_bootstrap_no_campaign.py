@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.campaign_manager import CampaignManager
+from campaign_manager import CampaignManager
 
 PROJECT_ROOT = Path(__file__).parent.parent
 NOT_A_CAMPAIGN = ["../rag", "..", ".", "/tmp", "campaigns/keeper", ""]

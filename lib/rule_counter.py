@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The counter: one number in a range (the gm-rules skill), with its options: a
 rate (rule_time.py), hysteresis (a result's `off_at`), overflow (lasting marks) and
 streak.
@@ -21,13 +20,9 @@ check, default, outcomes, rule_lines, holder_line, summary, start, set_start,
 on_redefine, apply_time, report_lines.
 """
 
-import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+from rule_common import has_text, hidden_word, holder_word, if_hidden, is_int
 
 FIELDS = ("range", "start", "results", "rate", "overflow", "streak")
 RESULT_FIELDS = ("from", "to", "off_at", "text", "effects", "when_off", "gm")
@@ -84,10 +79,8 @@ def _check_result(result, number: int, low: int, high: int) -> list[str]:
                                or not low <= result["off_at"] < result["from"]):
         return problems + [f"result {number}: 'off_at' is where it goes off again, a whole "
                            f"number from {low} to {result['from'] - 1}, and not with 'to'"]
-    if not isinstance(result.get("text"), str) or not result["text"].strip():
-        return problems + [f"result {number} needs a 'text': what happens in the fiction"]
-    result["text"] = " ".join(result["text"].split())
-    rule_effects.check_shape(result, number, problems)
+    if has_text(result, f"result {number}", "what happens in the fiction", problems):
+        rule_effects.check_shape(result, number, problems)
     return problems
 
 

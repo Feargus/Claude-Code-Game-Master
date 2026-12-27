@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = sorted(p.name for p in (ROOT / "tools").glob("gm-*.sh"))
-WRAPPER = re.compile(r'source "\$\(dirname "\$0"\)/common\.sh"\nrun_tool (\w+)\.py "\$@"')
+WRAPPER = re.compile(r'source "\$\(dirname "\$0"\)/common\.sh"\nrun_tool (\w+) "\$@"')
 
 
 def module_of(tool: str) -> str:
@@ -24,7 +24,7 @@ def module_of(tool: str) -> str:
 
 
 def parser_of(tool: str):
-    return importlib.import_module(f"lib.{module_of(tool)}").build_parser()
+    return importlib.import_module(module_of(tool)).build_parser()
 
 
 def every_command(tool: str) -> list:
@@ -71,8 +71,8 @@ def the_convention() -> dict[str, str]:
 def test_an_option_means_the_same_in_every_command():
     """The GM guesses a command from another one. What several tools have is in the convention's
     table, and is written as there: --at is always a place, --due always a time."""
-    from lib.cli_output import _name
-    from lib.sheet import TEXT_FIELDS
+    from cli_output import _name
+    from sheet import TEXT_FIELDS
     table, shared = the_convention(), {}
     assert len(table) > 20
     for tool in TOOLS:

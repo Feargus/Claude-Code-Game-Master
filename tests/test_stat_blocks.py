@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from lib.combat_manager import CombatManager
-from lib.npc_manager import NPCManager
-from lib.skill_contest import build_side
-from lib.stat_block import Mobs, canon_skills, common_skills, describe, merged
+from combat_manager import CombatManager
+from npc_manager import NPCManager
+from skill_contest import build_side
+from stat_block import Mobs, canon_skills, common_skills, describe, merged
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -49,7 +49,7 @@ def test_a_skill_not_listed_counts_default_then_common_then_untrained():
     """The lookup for NPCs and mobs: what is listed counts; otherwise the
     block's skill default; otherwise 0 for a common skill and −3 for the rest. The
     player's common skills live on the sheet, so one missing there is untrained."""
-    from lib.skill_contest import untrained_value
+    from skill_contest import untrained_value
     thug = {"stats": {"skills": {"Brawling": 2, "Composure": -2}}}
     boss = {"stats": {"skills": {"default": 4}}}
     vermin = {"stats": {"skills": {"default": -5}}}
@@ -115,9 +115,9 @@ def test_mobs_are_added_checked_and_kept_apart_from_npcs(world):
     # A kind of enemy can be named before it has stats; it gets them before a fight.
     assert mobs.save("Hollow", merged({}, note="a body still running on routine"), create=True) == []
     assert "not ready: give it attributes and wounds" in describe("Hollow", mobs.campaign()["Hollow"])
-    from lib.skill_contest import ContestError, find_sheet
+    from skill_contest import ContestError, find_sheet
     with pytest.raises(ContestError, match="no stats yet"):
-        from lib.skill_contest import dice_sizes
+        from skill_contest import dice_sizes
         dice_sizes(find_sheet(camp, "Hollow"), "Hollow", ["STR"])
     with pytest.raises(ValueError, match="has no wounds on its sheet"):
         CombatManager(ws).add_combatant("hollow 1", sheet="Hollow")
@@ -152,28 +152,28 @@ def test_enemies_read_their_wounds_from_the_sheet(world):
 def test_cli(world):
     ws, camp = world
 
-    def run(script, *args):
-        return subprocess.run([sys.executable, str(ROOT / "lib" / script), *args],
+    def run(*args):
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), *args],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
 
-    r = run("npc_manager.py", "stats", "Rook", "--attr", "STR=12", "--skill", "Handguns=4",
+    r = run("npc_manager", "stats", "Rook", "--attr", "STR=12", "--skill", "Handguns=4",
             "--wounds", "3")
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout == "[SUCCESS] Stats of Rook set\n"                  # nothing read back
-    r = run("npc_manager.py", "stats", "Rook", "--skill", "Cooking=2")
+    r = run("npc_manager", "stats", "Rook", "--skill", "Cooking=2")
     assert r.stdout.splitlines()[1].startswith("[CHECK] 'Cooking' is not a canon skill.")
-    assert run("npc_manager.py", "stats", "Rook", "--attr", "STR").returncode == 1
-    r = run("stat_block.py", "add", "Mastiff", "--note", "a war-dog", "--attr", "default=12",
+    assert run("npc_manager", "stats", "Rook", "--attr", "STR").returncode == 1
+    r = run("stat_block", "add", "Mastiff", "--note", "a war-dog", "--attr", "default=12",
             "--wounds", "6")
     assert r.returncode == 0, r.stderr
     assert r.stdout == "[SUCCESS] Added mob Mastiff\n"
-    assert run("stat_block.py", "add", "Hound", "--note", "a hound").returncode == 0  # a sketch
-    r = run("stat_block.py", "stats", "Hound", "--attr", "default=8")
+    assert run("stat_block", "add", "Hound", "--note", "a hound").returncode == 0  # a sketch
+    r = run("stat_block", "stats", "Hound", "--attr", "default=8")
     assert r.stdout.splitlines() == ["[SUCCESS] Updated mob Hound", '[NOTE] not ready: give it '
                                      'wounds before it is rolled or fought '
                                      '(gm-mob.sh stats "Hound" --attr ... --wounds N)']
-    assert "street thug" in run("stat_block.py", "list").stdout
-    r = run("combat_manager.py", "add-enemy", "Mastiff", "--as", "Mastiff")
+    assert "street thug" in run("stat_block", "list").stdout
+    r = run("combat_manager", "add-enemy", "Mastiff", "--as", "Mastiff")
     assert r.returncode == 0 and "Mastiff: ○○○○○○" in r.stdout
 
 
@@ -183,7 +183,7 @@ def test_the_list_says_once_what_a_skill_not_listed_counts(world):
     ws, _ = world
 
     def run(*words):
-        done = subprocess.run([sys.executable, str(ROOT / "lib" / "stat_block.py"), *words],
+        done = subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "stat_block", *words],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
         assert done.returncode == 0, done.stderr
         return done.stdout
@@ -201,7 +201,7 @@ def test_a_mob_without_stats_is_added_as_a_sketch(tithonus):
     """Adding a mob with no stats prints one line; the roll says what it needs."""
     root = Path(__file__).resolve().parent.parent
     env = {**os.environ, "GM_WORLD_STATE_BASE": str(Path(tithonus))}
-    r = subprocess.run([sys.executable, str(root / "lib" / "stat_block.py"), "add", "Hollow",
+    r = subprocess.run([sys.executable, str(root / "lib" / "tool.py"), "stat_block", "add", "Hollow",
                         "--note", "a husk"], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.strip() == "[SUCCESS] Added mob Hollow (sketch)"

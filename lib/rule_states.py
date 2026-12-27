@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """States: a world rule whose value is a named state, with the moves allowed between
 them (the gm-rules skill). Addiction, a corporation's alert, a contact's trust:
 
@@ -29,14 +28,10 @@ them (the gm-rules skill). Addiction, a corporation's alert, a contact's trust:
 Stored per holder: {"state": "hooked", "entered": "<game time>", "since": "<game time>"}.
 """
 
-import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import hidden_word, holder_word, if_hidden  # noqa: E402
+from rule_common import has_text, hidden_word, holder_word, if_hidden
 
 FIELDS = ("start", "states")
 HOLDS = True
@@ -45,8 +40,6 @@ STATE_FIELDS = ("text", "moves", "after", "effects", "when_off", "gm")
 
 def check(rule: dict[str, Any], problems: list[str]) -> None:
     """A states rule's own fields, checked and tidied."""
-    import rule_effects
-    from time_manager import TimeError, parse_duration
     states = rule.get("states")
     if not isinstance(states, dict) or not states:
         problems.append('\'states\' is {"<state>": {"text": "...", "moves": {"<state>": "<cause>"}}, ...}')
@@ -54,34 +47,39 @@ def check(rule: dict[str, Any], problems: list[str]) -> None:
     if rule.get("start") not in states:
         problems.append(f"'start' is one of the states: {', '.join(states)}")
     for name, state in states.items():
-        if not isinstance(state, dict):
-            problems.append(f"state '{name}' is {{\"text\": \"...\", \"moves\": {{...}}}}")
-            continue
-        problems += [f"state '{name}' has no '{k}'" for k in state if k not in STATE_FIELDS]
-        if not isinstance(state.get("text"), str) or not state["text"].strip():
-            problems.append(f"state '{name}' needs a 'text': what it means in the fiction")
-        else:
-            state["text"] = " ".join(state["text"].split())
-        moves = state.setdefault("moves", {})
-        if not isinstance(moves, dict) or not all(isinstance(c, str) and c.strip()
-                                                  for c in moves.values()):
-            problems.append(f"state '{name}': 'moves' is {{\"<state>\": \"<its cause>\"}}")
-        else:
-            problems += [f"state '{name}': it moves to '{t}', which is no state"
-                         for t in moves if t not in states]
-        after = state.get("after")
-        if after is not None:
-            if not isinstance(after, dict) or len(after) != 1:
-                problems.append(f"state '{name}': 'after' is one {{\"<time>\": \"<state>\"}}")
-            else:
-                (when, target), = after.items()
-                try:
-                    parse_duration(when)
-                except (ValueError, TimeError) as error:
-                    problems.append(f"state '{name}': 'after': {error}")
-                if target not in states or target == name:
-                    problems.append(f"state '{name}': 'after' moves to another state, not '{target}'")
-        rule_effects.check_shape(state, name, problems)
+        _check_state(name, state, states, problems)
+
+
+def _check_state(name: str, state: Any, states: dict[str, Any], problems: list[str]) -> None:
+    import rule_effects
+    if not isinstance(state, dict):
+        problems.append(f"state '{name}' is {{\"text\": \"...\", \"moves\": {{...}}}}")
+        return
+    problems += [f"state '{name}' has no '{k}'" for k in state if k not in STATE_FIELDS]
+    has_text(state, f"state '{name}'", "what it means in the fiction", problems)
+    moves = state.setdefault("moves", {})
+    if not isinstance(moves, dict) or not all(isinstance(c, str) and c.strip() for c in moves.values()):
+        problems.append(f"state '{name}': 'moves' is {{\"<state>\": \"<its cause>\"}}")
+    else:
+        problems += [f"state '{name}': it moves to '{t}', which is no state" for t in moves if t not in states]
+    if state.get("after") is not None:
+        _check_after(name, state["after"], states, problems)
+    rule_effects.check_shape(state, name, problems)
+
+
+def _check_after(name: str, after: Any, states: dict[str, Any], problems: list[str]) -> None:
+    """Where time takes a state by itself: {"<time>": "<state>"}."""
+    from time_manager import parse_duration
+    if not isinstance(after, dict) or len(after) != 1:
+        problems.append(f"state '{name}': 'after' is one {{\"<time>\": \"<state>\"}}")
+        return
+    (when, target), = after.items()
+    try:
+        parse_duration(when)
+    except ValueError as error:
+        problems.append(f"state '{name}': 'after': {error}")
+    if target not in states or target == name:
+        problems.append(f"state '{name}': 'after' moves to another state, not '{target}'")
 
 
 def _rule(json_ops, raw):

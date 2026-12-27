@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from lib import world_rules as wr
-from lib.json_ops import JsonOperations
+import world_rules as wr
+from json_ops import JsonOperations
+from rule_common import HIDDEN
 from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -167,13 +168,13 @@ def test_a_result_with_a_to_holds_only_in_its_range(ops):
 
 def test_hidden_values_are_marked_and_can_be_revealed_per_holder(ops):
     hidden = wr.change(ops, "Patience", "faction:tenured", by=-1)
-    assert wr.HIDDEN in wr.change_lines(ops, hidden)[0]
+    assert HIDDEN in wr.change_lines(ops, hidden)[0]
     wr.set_known(ops, "Patience", "faction:tenured", known=True)
     assert wr.change(ops, "Patience", "faction:tenured", by=-1)["known"] is True
     assert wr.change(ops, "Patience", "faction:concord", by=-1)["known"] is False  # only that one
     wr.set_known(ops, "Bleed", known=False)
     text = "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Bleed")))
-    assert "Now, Noor Halvorsen: 0 (no result) " + wr.HIDDEN in text
+    assert "Now, Noor Halvorsen: 0 (no result) " + HIDDEN in text
 
 
 def test_a_rule_in_full(ops):

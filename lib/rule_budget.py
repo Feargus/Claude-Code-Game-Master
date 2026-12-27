@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The budget: a fixed amount split among named parts, refilled each period
 (the gm-rules skill). A week of downtime, a gang's soldiers:
 
@@ -19,13 +18,9 @@
 Stored per holder: {"spent": true, "split": {"healing": 3, ...}, "period_from": ...}.
 """
 
-import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+from rule_common import has_text, hidden_word, holder_word, if_hidden, is_int
 
 FIELDS = ("amount", "unit", "period", "parts")
 HOLDS = True
@@ -33,39 +28,45 @@ PART_FIELDS = ("text", "per", "effects", "gm")
 
 
 def check(rule: dict[str, Any], problems: list[str]) -> None:
-    import rule_effects
-    from time_manager import TimeError, parse_duration
     if not is_int(rule.get("amount")) or rule["amount"] < 1:
         problems.append("'amount' is how much there is to split, a whole number, 1 or more")
     if not isinstance(rule.setdefault("unit", "units"), str) or not rule["unit"].strip():
         problems.append("'unit' names what is split, e.g. \"days\" or \"soldiers\"")
-    period = rule.setdefault("period", "by hand")
-    if period != "by hand":
-        if not isinstance(period, dict) or set(period) != {"every"}:
-            problems.append('\'period\' is "by hand" or {"every": "7d"}')
-        else:
-            try:
-                parse_duration(str(period["every"]))
-            except (ValueError, TimeError) as error:
-                problems.append(f"'period': {error}")
+    _check_period(rule, problems)
     parts = rule.get("parts")
     if not isinstance(parts, dict) or not parts:
         problems.append('\'parts\' is {"<part>": {"text": "what each unit buys"}, ...}')
         return
     for name, part in parts.items():
-        if not isinstance(part, dict):
-            problems.append(f"part '{name}' is {{\"text\": \"...\"}}")
-            continue
-        problems += [f"part '{name}' has no '{k}'" for k in part if k not in PART_FIELDS]
-        if not isinstance(part.get("text"), str) or not part["text"].strip():
-            problems.append(f"part '{name}' needs a 'text': what its units buy")
-        else:
-            part["text"] = " ".join(part["text"].split())
-        if not is_int(part.setdefault("per", 1)) or part["per"] < 1:
-            problems.append(f"part '{name}': 'per' is how many units buy it once, 1 or more")
-        if "when_off" in part:
-            problems.append(f"part '{name}': a part has no when_off")
-        rule_effects.check_shape(part, name, problems)
+        _check_part(name, part, problems)
+
+
+def _check_period(rule: dict[str, Any], problems: list[str]) -> None:
+    from time_manager import parse_duration
+    period = rule.setdefault("period", "by hand")
+    if period == "by hand":
+        return
+    if not isinstance(period, dict) or set(period) != {"every"}:
+        problems.append('\'period\' is "by hand" or {"every": "7d"}')
+        return
+    try:
+        parse_duration(str(period["every"]))
+    except ValueError as error:
+        problems.append(f"'period': {error}")
+
+
+def _check_part(name: str, part: Any, problems: list[str]) -> None:
+    import rule_effects
+    if not isinstance(part, dict):
+        problems.append(f"part '{name}' is {{\"text\": \"...\"}}")
+        return
+    problems += [f"part '{name}' has no '{k}'" for k in part if k not in PART_FIELDS]
+    has_text(part, f"part '{name}'", "what its units buy", problems)
+    if not is_int(part.setdefault("per", 1)) or part["per"] < 1:
+        problems.append(f"part '{name}': 'per' is how many units buy it once, 1 or more")
+    if "when_off" in part:
+        problems.append(f"part '{name}': a part has no when_off")
+    rule_effects.check_shape(part, name, problems)
 
 
 def _rule(json_ops, raw):

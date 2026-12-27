@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The header: one line at the end of every reply in play, below the narration, where
 the player reads it while answering. It is printed from the records, never written
 by hand (a line written by hand goes stale):
@@ -19,11 +18,7 @@ The GM runs `gm-session.sh header` after the beat's other commands, so it shows 
 time at the end of the narration, and copies its line as the reply's last line.
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 WORDS = {1: "bruised", 2: "injured", 3: "critical"}
 LABELS = {"head": "head", "chest": "chest", "groin": "groin", "left_arm": "left arm",

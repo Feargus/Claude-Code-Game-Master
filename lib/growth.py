@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Character growth: skills that improve with use, XP, and when a level is due.
 
 The rules (gm-growth has the GM's side):
@@ -21,12 +20,9 @@ The rules (gm-growth has the GM's side):
 Functions here change the character dict they are given; callers load and save.
 """
 
-import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 LOG_FILE = "xp.log"
 LEARNING_BANDS = ((5, 3), (10, 2), (15, 1))      # |quality| up to → learnings

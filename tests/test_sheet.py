@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lib import sheet as S  # noqa: N812 (a short name for many calls)
+import sheet as S  # noqa: N812 (a short name for many calls)
 
 
 def test_the_kinds_share_one_set_of_sections():

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from lib import world_rules as wr
-from lib.json_ops import JsonOperations
-from lib.session_manager import SessionManager
+import world_rules as wr
+from json_ops import JsonOperations
+from session_manager import SessionManager
 from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -178,7 +178,7 @@ def test_the_cases_closest_to_what_happened(tithonus):
     lines = r.stdout.splitlines()
     assert lines[0].startswith("Cases ranked by meaning, best first")
     assert lines[1].endswith("Seals 1. Case: Noor Halvorsen reseals one cracked gland → no change: a symptom")
-    from lib.embedding_store import texts
+    from embedding_store import texts
     assert texts(Path(tithonus) / "campaigns" / CAMPAIGN)["case:Seals:2"] == CASES[1]["case"]
 
 
@@ -186,7 +186,7 @@ def test_a_new_fact_that_reads_like_a_case_names_it(tithonus, capsys):
     """Recall compares a new fact with the cases written for each rule (what happens in
     them) and names the closest from CASE_NOTE, with how it is judged and the command;
     the log keeps the best score, for tuning."""
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     wr.define(_ops(tithonus), [SEALS])
     capsys.readouterr()
     notes = NoteManager(tithonus)
@@ -205,7 +205,7 @@ def test_a_new_fact_that_reads_like_a_case_names_it(tithonus, capsys):
 
 def test_what_the_character_has_no_part_in_is_no_case_of_standing(tithonus, capsys):
     """A faction's turn, as the street hears of it."""
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     wr.define(_ops(tithonus), [{"name": "Standing", "block": "counter", "held_by": "faction", "range": [-5, 5], "start": 0,
                                 "summary": "How a faction regards the character.", "when": "They hear of it.",
                                 "cases": [{"case": "The character mends a crew's pump in the night", "then": "+1"}]}])
@@ -221,7 +221,7 @@ def test_a_case_from_play_is_not_named_after_a_fact(tithonus, capsys):
     the same people and places reads like it: a new fact is compared only with the cases
     written for a rule, also once the player has confirmed the one from play. A question
     still finds it."""
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     ops = _ops(tithonus)
     wr.define(ops, [{**SEALS, "cases": CASES + [PLAY]}])
     notes = NoteManager(tithonus)

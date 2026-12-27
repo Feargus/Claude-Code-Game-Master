@@ -8,9 +8,10 @@ by hand, for conditions no script can see.
 import json
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.entity_manager import npcs_present
-from lib.npc_manager import NPCManager
+from consequence_manager import ConsequenceManager
+from entity_manager import npcs_present
+from npc_manager import NPCManager
+from tests.campaign_helpers import refused
 
 CAMPAIGN = "tithonus"
 
@@ -35,7 +36,7 @@ def _active(world):
 def test_on_death_needs_a_known_npc_or_player(tithonus):
     cm = ConsequenceManager(tithonus)
     npc = _an_npc(tithonus)
-    assert cm.add_consequence("x", "y", trigger_type="on_death", match="Nobody Atall") == ""
+    refused(cm.add_consequence, "x", "y", trigger_type="on_death", match="Nobody Atall")
     cid = cm.add_consequence("x", "y", trigger_type="on_death", match=npc.lower())
     stored = next(c for c in _active(tithonus) if c["id"] == cid)
     assert stored["triggers"] == [{"type": "on_death", "match": f"npc:{npc}"}]  # canonical id
@@ -51,7 +52,6 @@ def test_killing_an_npc_fires_its_consequence_once(tithonus):
     other = cm.add_consequence("Unrelated", "never", trigger_type="on_death", match="player")
 
     result = NPCManager(tithonus).kill_npc(npc, cause="shot in the alley")
-    assert result["success"]
     assert [c["id"] for c in result["fired"]] == [cid]
     assert npc in result["fired"][0]["match_reason"]
 
@@ -62,8 +62,7 @@ def test_killing_an_npc_fires_its_consequence_once(tithonus):
     prov = _load(tithonus, "consequences.json")["provenance"]
     assert prov[-1]["id"] == cid
 
-    again = NPCManager(tithonus).kill_npc(npc)
-    assert not again["success"]  # already dead: on_death cannot fire twice
+    refused(NPCManager(tithonus).kill_npc, npc)  # already dead: on_death cannot fire twice
 
 
 def test_the_dead_are_not_present(tithonus):
@@ -99,20 +98,19 @@ def test_fire_by_hand(tithonus):
     assert hit["id"] == cid
     assert hit["match_reason"] == "Old Iron kept the chip alone overnight"
     assert cid in {c["id"] for c in _active(tithonus)}  # still active
-    assert cm.fire("zzzz") == {}
+    refused(cm.fire, "zzzz")
 
 
 def test_player_death_fires_on_death_player(tithonus):
-    from lib.player_manager import PlayerManager
+    from player_manager import PlayerManager
     cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("The crew splits the loot", "when he dies",
                              trigger_type="on_death", match="player")
     pm = PlayerManager(tithonus)
     result = pm.kill_character(cause="fell")
-    assert result["success"] and _load(tithonus, "character.json")["status"]["state"] == "dead"
+    assert _load(tithonus, "character.json")["status"]["state"] == "dead"
     assert [c["id"] for c in result["fired"]] == [cid]
-    again = pm.kill_character(cause="fell again")              # a death is recorded once
-    assert again["success"] is False and "dead already (fell)" in again["error"]
+    assert "dead already (fell)" in refused(pm.kill_character, cause="fell again")     # a death is recorded once
     deaths = [f for f in _load(tithonus, "facts.json")
               if isinstance(f, dict) and "(the player character) died" in f.get("fact", "")]
     assert len(deaths) == 1
@@ -132,7 +130,7 @@ def test_npc_kill_records_the_death_as_a_fact(tithonus):
 
 
 def test_player_kill_records_the_death_as_a_fact(tithonus):
-    from lib.player_manager import PlayerManager
+    from player_manager import PlayerManager
     name = _load(tithonus, "character.json")["identity"]["name"]
     result = PlayerManager(tithonus).kill_character()
     assert _fact(tithonus, result["fact"])["fact"] == f"{name} (the player character) died."
@@ -141,14 +139,13 @@ def test_player_kill_records_the_death_as_a_fact(tithonus):
 def test_a_death_elsewhere_and_earlier_is_recorded_as_such(tithonus):
     """Someone died three weeks before play, elsewhere: the death fact must not say
     "here, now, everyone in the salon saw it"."""
-    from lib.note_manager import NoteManager
-    from lib.scene_manager import SceneManager
+    from note_manager import NoteManager
+    from scene_manager import SceneManager
     npc = _an_npc(tithonus)
     place = next(iter(_load(tithonus, "locations.json")))
     SceneManager(tithonus).enter([npc])
     result = NPCManager(tithonus).kill_npc(npc, cause="in his sleep", at=place,
                                             when="2189-06-01 03:00", holders=["player"])
-    assert result["success"]
     fact = next(f for f in NoteManager(tithonus)._all() if f["id"] == result["fact"])
     assert fact["fact"] == f"{npc} died: in his sleep"
     assert fact["at"] == f"location:{place}" and fact["holders"] == ["player"]
@@ -159,12 +156,11 @@ def test_a_death_elsewhere_and_earlier_is_recorded_as_such(tithonus):
 
 
 def test_the_dead_hold_no_death_and_a_refused_fact_kills_nobody(tithonus):
-    from lib.note_manager import NoteManager
-    from lib.scene_manager import SceneManager
+    from note_manager import NoteManager
+    from scene_manager import SceneManager
     npc = _an_npc(tithonus)
     SceneManager(tithonus).enter([npc])
-    refused = NPCManager(tithonus).kill_npc(npc, at="No Such Place")
-    assert not refused["success"]
+    assert "No Such Place" in refused(NPCManager(tithonus).kill_npc, npc, at="No Such Place")
     assert _load(tithonus, "npcs.json")[npc].get("status", {}).get("state") != "dead"
     assert npc in SceneManager(tithonus).present()             # still in the scene
     result = NPCManager(tithonus).kill_npc(npc)

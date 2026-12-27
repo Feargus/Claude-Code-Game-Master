@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """A faction's plan. The agent who decides for a faction (.claude/agents/faction.md) makes it, from
 what the faction knows and where it stands (its view: mind.py): the first one when the campaign
 opens, or when a new faction comes up, and a new one whenever the last has succeeded or failed.
@@ -26,11 +25,7 @@ the GM doesn't know, and can't let slip.
 
 import contextlib
 import io
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 from faction_decisions import noticed
@@ -156,7 +151,7 @@ def _record(json_ops, fid: str, plan: dict[str, Any]) -> None:
     base, key, me = base_folder(json_ops), plan["name"], f"faction:{fid}"
     said = " ".join([plan["goal"], plan["then"], *(sign["fact"] for sign in plan["signs"])])
     involves = [cid for cid in WorldIds(json_ops).mentioned(said) if cid.startswith(("npc:", "location:", "faction:")) and cid != me]
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as errors:
+    with contextlib.redirect_stdout(io.StringIO()):
         PlotManager(base).add(key, plan["goal"], owner=me, kind="background", involves=involves,
                               follows=next(reversed(own(json_ops, fid, ended=True)), ""))
         ThreatClockManager(base).add_clock(key, plan["steps"], advance_on="event", plots=[key])
@@ -164,8 +159,6 @@ def _record(json_ops, fid: str, plan: dict[str, Any]) -> None:
                                            sealed=True, news=False)
         waits = [(sign["after"], sign["fact"], {"holders": sign["holders"], **(
             {"truth": sign["truth"], "version_of": truth} if sign.get("truth") else {})}) for sign in plan["signs"]]
-        made = [ConsequenceManager(base).add_consequence(
-            text, trigger_type="on_clock", match=f"{key}:{step}", effects=[{"type": "fact", **fact}], plots=[key], offscreen=True)
-            for step, text, fact in [*waits, (plan["steps"], plan["then"], {"holders": ["public"]})]]
-    if not truth or not all(made):
-        raise TurnError(errors.getvalue().replace("[ERROR] ", "").strip() or "The plan could not be recorded.")
+        for step, text, fact in [*waits, (plan["steps"], plan["then"], {"holders": ["public"]})]:
+            ConsequenceManager(base).add_consequence(text, trigger_type="on_clock", match=f"{key}:{step}", plots=[key],
+                                                     effects=[{"type": "fact", **fact}], offscreen=True)

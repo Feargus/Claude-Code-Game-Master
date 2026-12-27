@@ -7,13 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from lib import rule_time, time_walk
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.json_ops import JsonOperations
-from lib.threat_clocks import ThreatClockManager
-from lib.time_manager import next_time_of_day
+import rule_time
+import time_walk
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from json_ops import JsonOperations
 from tests.campaign_helpers import still
+from threat_clocks import ThreatClockManager
+from time_manager import next_time_of_day
 
 START = datetime(2189, 10, 26, 4, 30)
 
@@ -59,7 +60,7 @@ def test_each_block_says_when_time_next_moves_it(ops):
     assert nxt("Calm") is None                                     # held at its point
     assert nxt("Sky") == START + timedelta(hours=4)
     assert nxt("Habit") is None                                    # "clean" has no after
-    from lib import rule_states
+    import rule_states
     rule_states.move(ops, "Habit", "player", "user", cause="test", when="2189-10-26T04:30")
     assert nxt("Habit") == START + timedelta(days=2)
     assert nxt("Week") is None                                     # not spent: nothing to refill
@@ -141,7 +142,7 @@ def _set_time(ops, moment):
 def test_a_long_step_fires_a_time_of_day_on_the_way_and_a_clock_at_its_time(tithonus, ops):
     """`advance 10h` from 03:53 fires an on_time morning consequence, and a clock due at
     04:05 at its time, not at 13:53."""
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     _set_time(ops, datetime(2189, 10, 26, 3, 53))
     cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("The market opens", "morning", trigger_type="on_time", match="morning")
@@ -199,7 +200,7 @@ def _weather_order(ops, kinds):
 
 
 def test_time_stops_at_the_first_draw_to_play_and_lists_the_rest(tithonus, quiet):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     _weather_order(quiet, ["clear"])                      # only clear: never stops
     manager = TimeManager(tithonus)
     manager.advance(12 * 60)
@@ -211,7 +212,7 @@ def test_time_stops_at_the_first_draw_to_play_and_lists_the_rest(tithonus, quiet
 
 
 def test_through_a_rule_or_one_outcome(tithonus, quiet):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     _weather_order(quiet, ["acid"])
     manager = TimeManager(tithonus)
     manager.advance(24 * 60, through=["Weather"])
@@ -226,7 +227,7 @@ def test_through_a_rule_or_one_outcome(tithonus, quiet):
 
 
 def test_a_misspelt_name_is_refused_before_time_passes(tithonus, quiet):
-    from lib.time_manager import TimeError, TimeManager
+    from time_manager import TimeError, TimeManager
     manager = TimeManager(tithonus)
     with pytest.raises(TimeError, match="no world rule .* No time has passed"):
         manager.advance(60, through=["Wether"])
@@ -236,9 +237,9 @@ def test_a_misspelt_name_is_refused_before_time_passes(tithonus, quiet):
 
 
 def test_off_screen_does_not_stop_but_keeps_its_do_now(tithonus, ops):
-    from lib import time_stops
-    from lib.factions import FactionManager
-    from lib.time_manager import TimeManager
+    import time_stops
+    from factions import FactionManager
+    from time_manager import TimeManager
     FactionManager(ops).create("The Tenured", "The indentured staff.", fid="tenured")
     wr.define(ops, [GRUDGE])
     wr.change(ops, "Grudge", "faction:tenured", to=0)
@@ -259,8 +260,8 @@ def test_a_full_clock_stops_unless_all_it_brings_is_off_screen(tithonus, ops):
     """A clock can carry what happens where the character isn't: it fills like any
     off-screen event, into the timeline. With anything to play it stops time, and so
     does one that brings nothing: a deadline the GM has to judge."""
-    from lib import time_stops
-    from lib.time_manager import TimeManager
+    import time_stops
+    from time_manager import TimeManager
     clocks, cm = ThreatClockManager(tithonus), ConsequenceManager(tithonus)
     for name, hours in (("Word", 1), ("Tea", 2), ("Rent", 3)):
         clocks.add_clock(name, 1, due_at=START + timedelta(hours=hours))
@@ -296,7 +297,7 @@ def test_a_journey_stops_on_the_way_and_does_not_arrive(tithonus, quiet):
     import os
     import subprocess
 
-    from lib.location_manager import LocationManager
+    from location_manager import LocationManager
     assert LocationManager(tithonus).add_location(
         "The Old Spine Bridge", "over the warehouse district", "A cracked span of old rebar.",
         exits=[("The Helix Wards#Tank Hall", "an alley")])

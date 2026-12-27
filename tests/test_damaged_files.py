@@ -2,12 +2,13 @@
 then write over what is left of it."""
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from lib.json_ops import JsonFileError, JsonOperations
+from json_ops import JsonFileError, JsonOperations
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -61,6 +62,26 @@ def test_a_damaged_character_stops_the_roll_and_the_credits(tithonus):
         assert result.returncode == 1, command
         assert "character.json is not valid JSON" in result.stderr, command
     assert character.read_bytes() == left
+
+
+def test_an_effect_does_not_carry_on_with_a_damaged_file(tithonus):
+    """What can't be done of a consequence's effects is said, and the rest goes on; not so with a
+    damaged file, which stops the command."""
+    env = dict(os.environ, GM_WORLD_STATE_BASE=tithonus)
+
+    def run(*words):
+        return subprocess.run(["bash", str(ROOT / "tools" / "gm-consequence.sh"), *words],
+                              capture_output=True, text=True, env=env)
+
+    faction = next(iter(JsonOperations(str(_campaign(tithonus))).load_json("factions.json")))
+    made = run("add", "They heard of it.", "someone talks", "--rule-effect",
+               f'{{"change": "Standing", "of": "faction:{faction}", "by": -1}}')
+    state = _campaign(tithonus) / "rule-state.json"
+    left = _cut_short(state)
+    result = run("fire", re.search(r"\bc\d+\b", made.stdout).group())
+    assert result.returncode == 1
+    assert "rule-state.json is not valid JSON" in result.stderr
+    assert state.read_bytes() == left
 
 
 def test_a_damaged_character_stops_the_brief(isolated_world_state):

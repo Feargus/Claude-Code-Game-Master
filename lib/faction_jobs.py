@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Jobs and asks: what the faction bag gives the character to do.
 
 A **job** is a faction's: one of each faction's tokens is a job token (`job:<id>`). Drawn, it
@@ -40,10 +39,7 @@ anything larger is a small side plot.
 import contextlib
 import random
 import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import faction_decisions
 import faction_rules
@@ -86,7 +82,7 @@ def _player(json_ops) -> str:
 def write(json_ops, raw_faction, spec: Any) -> str:
     """Check the offer of the job a faction owes, and keep it for a moment that fits. Returns
     the faction's name; raises JobError with what to put right."""
-    from time_manager import TimeError, parse_duration
+    from time_manager import parse_duration
     fid = factions.FactionManager(json_ops).key(raw_faction)
     name = _name(json_ops, fid)
     if fid not in faction_rules.jobs_owed(json_ops):
@@ -98,7 +94,7 @@ def write(json_ops, raw_faction, spec: Any) -> str:
         raise JobError(f"An offer says {', '.join(missing)}.")
     try:
         parse_duration(told["due_in"])
-    except (ValueError, TimeError) as error:
+    except ValueError as error:
         raise JobError(f'"due_in": {error}') from error
     if spec.get("action") not in faction_turns.COMPLEX:
         raise JobError(f"A job is a complex action ({', '.join(faction_turns.COMPLEX)}), not {spec.get('action')}.")

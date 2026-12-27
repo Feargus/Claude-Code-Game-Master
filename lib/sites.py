@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Sites and the locations in them, by name.
 
 "The Saffron House#Ilaria's Room" is the location Ilaria's Room in the site The
@@ -98,16 +97,12 @@ def at(place, where) -> bool:
 def name_errors(name: str, locations: dict) -> list[str]:
     """Why a new place can't have this name ([] if it can): one "#" at most, a site
     that exists and is no location itself, and each part a valid name."""
-    from validators import Validators
+    from validators import name_error
     key = str(name or "").strip()
     if key.count(SEP) > 1:
         return [f"'{key}': one \"{SEP}\" at most, between the site and the location "
                 f"(\"The Saffron House{SEP}Ilaria's Room\"); a location in a site holds none."]
-    errors = []
-    for part in key.split(SEP):
-        valid, error = Validators.validate_name(part.strip())
-        if not valid:
-            errors.append(error)
+    errors = [error for part in key.split(SEP) if (error := name_error(part.strip()))]
     if SEP in key and not errors and site_of(key) not in (locations or {}):
         errors.append(f"No site '{site_of(key)}' for '{key}': add the site first "
                       f"(bash tools/gm-location.sh add \"{site_of(key)}\" \"<where it is>\" "

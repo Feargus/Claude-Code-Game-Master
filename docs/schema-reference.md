@@ -236,13 +236,13 @@ death) can't be removed.
 `location:<key>`, `faction:<id>`, and the rungs `street` and `public`. The stored id is the exact
 key (`npc:Auntie Ro`, `faction:lull`); input may differ in case, punctuation or titles, or use an
 alias, and the character's name means `player`. An unknown id is refused, with the close ones named.
-`uv run python lib/world_ids.py list` prints every id; `check <id>…` tests some.
 
 ---
 
 ## consequences.json
 
-What waits to happen (`lib/consequence_manager.py`, `gm-consequence.sh`). How it runs:
+What waits to happen (`lib/consequence_manager.py`, `gm-consequence.sh`): its triggers
+(`lib/consequence_triggers.py`) and what it does by itself (`lib/consequence_effects.py`). How it runs:
 [the living world](modules/living-world.md).
 
 ```json

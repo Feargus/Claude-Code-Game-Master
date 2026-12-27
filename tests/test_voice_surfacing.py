@@ -3,7 +3,7 @@ the style and the sample passages of world-bible.json, and no block without a vo
 
 import json
 
-from lib.session_manager import SessionManager
+from session_manager import SessionManager
 
 
 def _campaign(tmp_path, voice=None):

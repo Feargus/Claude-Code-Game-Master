@@ -1,14 +1,10 @@
-#!/usr/bin/env python3
 """The source book of a campaign made from one (/import), searched by meaning: gm-search.sh,
 and what the book says of a person (gm-npc.sh show) and of a place (loremaster.py). What the
 world remembers is in the facts: gm-note.sh find --like."""
 
 import re
-import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 EXCERPT = 350         # characters of a passage shown without --full
 
@@ -50,7 +46,7 @@ def build_parser():
     from cli_output import Parser
     parser = Parser(
         "gm-search.sh", "The source book's passages closest in meaning to a question, in a campaign made "
-                        "from a book (/import).",
+                        "from a book (/import).", run=_cmd_search,
         notes='What the world remembers: gm-note.sh find --like "<question>".')
     parser.add_argument("question", help="in quotes; keywords do too")
     parser.add_argument("-n", dest="count", type=int, metavar="N", default=4, help="how many passages (4)")
@@ -58,25 +54,15 @@ def build_parser():
     return parser
 
 
-def main() -> int:
+def _cmd_search(args) -> None:
     from campaign_manager import CampaignManager
-    from cli_output import emit_error
-    args = build_parser().parse_args()
     folder = CampaignManager().get_active_campaign_dir()
     if not has_book(folder):
-        return emit_error(f"This campaign has no book to search (a campaign made from a book: /import). What "
-                          f"the world remembers: bash tools/gm-note.sh find --like \"{args.question}\"")
-    try:
-        found = passages(folder, args.question, args.count)
-    except BookError as error:
-        return emit_error(error)
+        raise BookError(f"This campaign has no book to search (a campaign made from a book: /import). What "
+                        f"the world remembers: bash tools/gm-note.sh find --like \"{args.question}\"")
+    found = passages(folder, args.question, args.count)
     for i, p in enumerate(found, 1):
         print(f"--- Passage {i} (relevance: {1 - p['distance']:.2f}) ---\n"
               f"{p['text'] if args.full else excerpt(p['text'])}\n")
     if not found:
         print("The book has nothing close to that.")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

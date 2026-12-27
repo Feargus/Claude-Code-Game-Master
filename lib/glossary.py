@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The glossary: the world's own words, each with a short description.
 
 Lantern papers, the Test, a ghost-dub: the terms a world invents for its things,
@@ -19,11 +18,7 @@ The brief lists the terms; `gm-glossary.sh show "<term>"` gives the meaning.
     gm-glossary.sh describe "<term>" "<new description>"
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 BIBLE = "world-bible.json"
 
@@ -129,53 +124,41 @@ def _missing(json_ops, raw: str) -> str:
 
 
 def build_parser():
+    from campaign_manager import active_files
     from cli_output import Parser
-    parser = Parser("gm-glossary.sh", "the world's own words: its things, institutions and slang.")
+    parser = Parser("gm-glossary.sh", "the world's own words: its things, institutions and slang.",
+                    manager=active_files)
     sub = parser.add_subparsers(dest="action")
-    sub.add_parser("list", help="every term with its meaning")
-    p = sub.add_parser("show", help="what a term means here")
+    sub.add_parser("list", run=_cmd_list, help="every term with its meaning")
+    p = sub.add_parser("show", run=_cmd_show, help="what a term means here")
     p.add_argument("terms", nargs="+", metavar="term", help="which")
-    p = sub.add_parser("add", help="a new term")
+    p = sub.add_parser("add", run=_cmd_add, help="a new term")
     p.add_argument("term", help="the word or short name")
     p.add_argument("description", metavar="meaning", help="what it means here, in a line")
     p.add_argument("--plot", action="append", dest="plots", metavar="plot", default=[],
                    help="the plot it belongs to")
-    p = sub.add_parser("describe", help="a new meaning for a term; the term stays")
+    p = sub.add_parser("describe", run=_cmd_describe, help="a new meaning for a term; the term stays")
     p.add_argument("term", help="the term")
     p.add_argument("description", metavar="meaning", help="what it means here, in a line")
     return parser
 
 
-def main() -> int:
-    from campaign_manager import CampaignManager
-    from json_ops import JsonOperations
-    args = build_parser().parse_args()
-
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        print("[ERROR] No active campaign.", file=sys.stderr)
-        return 1
-    ops = JsonOperations(str(campaign))
-    try:
-        if args.action == "list":
-            for term, entry in glossary(ops).items():
-                print(f"{term}: {entry.get('description', '')}")
-            if not glossary(ops):
-                print("The glossary is empty.")
-        elif args.action == "show":
-            from cli_output import show_each
-            return show_each(args.terms, lambda raw: meaning(ops, raw))
-        elif args.action == "add":
-            term = add(ops, args.term, args.description, args.plots)
-            print(f"[SUCCESS] Added to the glossary: {term}")
-        else:
-            term, old = describe(ops, args.term, args.description)
-            print(f"[SUCCESS] {term} reworded (was: {old})")
-    except GlossaryError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    return 0
+def _cmd_list(ops, _args) -> None:
+    for term, entry in glossary(ops).items():
+        print(f"{term}: {entry.get('description', '')}")
+    if not glossary(ops):
+        print("The glossary is empty.")
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_show(ops, args) -> int:
+    from cli_output import show_each
+    return show_each(args.terms, lambda raw: meaning(ops, raw))
+
+
+def _cmd_add(ops, args) -> None:
+    print(f"[SUCCESS] Added to the glossary: {add(ops, args.term, args.description, args.plots)}")
+
+
+def _cmd_describe(ops, args) -> None:
+    term, old = describe(ops, args.term, args.description)
+    print(f"[SUCCESS] {term} reworded (was: {old})")

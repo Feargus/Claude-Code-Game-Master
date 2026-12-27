@@ -2,7 +2,7 @@
 
 import re
 
-from lib import skills
+import skills
 
 
 def test_the_index_gives_every_canon_skill_with_its_anchor():

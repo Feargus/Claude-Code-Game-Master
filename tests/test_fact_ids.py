@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from lib.note_manager import NoteManager, fact_file
+from note_manager import NoteManager, fact_file
+from tests.campaign_helpers import refused
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGN = "tithonus"
@@ -73,8 +74,7 @@ def test_a_fact_can_say_when_it_happened(tithonus, capsys):
     notes = NoteManager(tithonus)
     notes.add_fact("Two more guards were hired.", when="2189-10-25 22:00", nowhere=True)
     assert _load(tithonus, "facts.json")[-1]["game_time"] == "2189-10-25T22:00"
-    assert notes.add_fact("Something that hasn't happened yet.", when="2189-10-27 10:00") == ""
-    assert "later than now" in capsys.readouterr().err
+    assert "later than now" in refused(notes.add_fact, "Something that hasn't happened yet.", when="2189-10-27 10:00")
     notes.beat([{"fact": "The guards arrived.", "when": "2189-10-26 01:00", "nowhere": True}])
     assert _load(tithonus, "facts.json")[-1]["game_time"] == "2189-10-26T01:00"
 

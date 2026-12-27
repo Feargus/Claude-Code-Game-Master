@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from lib.session_manager import SessionManager
-from lib.threat_clocks import ThreatClockManager
-from lib.time_manager import TimeManager, parse_time
-from tests.campaign_helpers import no_time, still
+from session_manager import SessionManager
+from tests.campaign_helpers import no_time, refused, still
+from threat_clocks import ThreatClockManager
+from time_manager import TimeManager, parse_time
 
 
 @pytest.fixture(autouse=True)
@@ -38,8 +38,8 @@ def test_add_advance_and_fill(tithonus):
     assert "Floor Collapse" in _full(m)
 
 
-def test_advance_unknown_clock_returns_none(tithonus):
-    assert ThreatClockManager(tithonus).advance("nope") is None
+def test_an_unknown_clock_is_refused(tithonus):
+    refused(ThreatClockManager(tithonus).advance, "nope")
 
 
 def test_remove_clock(tithonus):
@@ -166,7 +166,7 @@ def test_a_time_clock_is_not_advanced_by_hand(tithonus):
 def test_clocks_are_listed_most_urgent_first():
     """Full first, then time clocks by due time, then event clocks, fullest first,
     in the brief and gm-clock.sh alike (not in the order they were made)."""
-    from lib.threat_clocks import ThreatClockManager
+    from threat_clocks import ThreatClockManager
     clocks = {
         "Foreclosure": {"current": 3, "max": 4, "advance_on": "time", "due_at": "2189-10-27T04:30"},
         "Vendetta": {"current": 1, "max": 4, "advance_on": "event"},
@@ -185,8 +185,8 @@ def test_a_clock_that_has_played_out_is_only_counted(tithonus):
     import os
     import subprocess
 
-    from lib.consequence_manager import ConsequenceManager
-    from lib.plot_manager import PlotManager
+    from consequence_manager import ConsequenceManager
+    from plot_manager import PlotManager
 
     def run(tool, *words):
         return subprocess.run(["bash", str(Path(__file__).resolve().parent.parent / "tools" / tool), *words],
@@ -240,7 +240,7 @@ def test_a_clock_is_found_by_its_name_in_any_case_or_by_its_text(tithonus):
     assert m.advance("clock:Tracker")["current"] == 2
     assert m.advance("The tracker closes in")["current"] == 3
     assert "Tracker" in _full(m)
-    assert m.advance("Trakcer") is None
+    refused(m.advance, "Trakcer")
 
 
 def test_rewording_a_clock_keeps_its_name_and_its_progress(tithonus):

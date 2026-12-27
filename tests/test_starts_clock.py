@@ -7,9 +7,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.npc_manager import NPCManager
-from lib.threat_clocks import ThreatClockManager
+from consequence_manager import ConsequenceManager
+from npc_manager import NPCManager
+from tests.campaign_helpers import refused
+from threat_clocks import ThreatClockManager
 
 CAMPAIGN = "tithonus"
 HUNT = {"type": "start_clock", "name": "Vendetta", "segments": 3, "on": "event",
@@ -34,7 +35,7 @@ def test_bad_effects_are_refused(tithonus):
                 {"type": "start_clock", "name": "X", "due_in": "soonish"},
                 {"type": "start_clock", "name": "X", "on": "event", "due_in": "3d"},
                 {"type": "start_clock", "name": "X", "due_in": "3d", "due": "2189-11-01 08:00"}):
-        assert cm.add_consequence("x", "y", effects=[bad]) == "", bad
+        refused(cm.add_consequence, "x", "y", effects=[bad])
 
 
 def test_firing_by_hand_starts_the_clock(tithonus, capsys):
@@ -109,7 +110,7 @@ def test_scene_check_carries_out_effects(tithonus):
 def test_cli_starts_clock_flags(tithonus):
     root = Path(__file__).resolve().parent.parent
     run = lambda *a: subprocess.run(  # noqa: E731
-        [sys.executable, str(root / "lib" / "consequence_manager.py"), *a],
+        [sys.executable, str(root / "lib" / "tool.py"), "consequence_manager", *a],
         capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     r = run("add", "x", "y", "--clock-due-in", "3d")
     assert r.returncode != 0 and "--starts-clock" in (r.stdout + r.stderr)
@@ -124,8 +125,8 @@ def test_cli_starts_clock_flags(tithonus):
 
 def test_a_started_clock_takes_a_short_name_and_a_text(tithonus):
     cm = ConsequenceManager(tithonus)
-    assert cm.add_consequence("x", "y", trigger_type="on_fact", match="y", effects=[
-        {"type": "start_clock", "name": "A vendetta against the whole crew begins"}]) == ""
+    refused(cm.add_consequence, "x", "y", trigger_type="on_fact", match="y", effects=[
+        {"type": "start_clock", "name": "A vendetta against the whole crew begins"}])
     cid = cm.add_consequence("The job goes loud", "the alarm", trigger_type="on_fact",
                              match="the alarm", effects=[
         {"type": "start_clock", "name": "Feud", "text": "The Iron Wolves want blood",

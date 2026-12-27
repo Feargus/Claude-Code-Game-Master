@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """A helper process that keeps the embedding model loaded, so a command that needs a
 vector gets it in about a second instead of loading the model (about 6 s) itself.
 
@@ -37,8 +36,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 IDLE_SECONDS = 30 * 60          # how long the helper stays loaded without a request
 READY_SECONDS = 20              # how long a command waits for a new helper to load the model

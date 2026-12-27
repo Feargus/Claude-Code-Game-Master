@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
-from lib.entity_manager import npcs_present, npcs_usually_at
-from lib.session_manager import SessionManager
+from consequence_manager import ConsequenceManager
+from entity_manager import npcs_present, npcs_usually_at
+from session_manager import SessionManager
 
 ROOT = Path(__file__).resolve().parent.parent
 LOC = "The Inn"

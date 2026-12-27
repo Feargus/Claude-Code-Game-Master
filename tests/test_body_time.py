@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from lib import body
-from lib import body_time as bt
-from lib.json_ops import JsonOperations
+import body
+import body_time as bt
+from json_ops import JsonOperations
 
 CAMPAIGN = "tithonus"
 T0 = datetime(2189, 10, 26, 4, 30)
@@ -123,7 +123,7 @@ def _wounded(tithonus, **wounds):
 
 
 def test_time_passing_heals_and_says_so(tithonus):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     ops = _wounded(tithonus, left_arm=1, head=3)
     (Path(ops.world_state_dir) / "factions.json").unlink()     # hundreds of turns would be drawn along
     manager = TimeManager(tithonus)
@@ -137,7 +137,7 @@ def test_time_passing_heals_and_says_so(tithonus):
 
 
 def test_resting_counts_double_and_a_journey_never_rests(tithonus):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     _wounded(tithonus, chest=1)
     manager = TimeManager(tithonus)
     manager.advance(60, through_all=True, resting=True, on_the_way=True)

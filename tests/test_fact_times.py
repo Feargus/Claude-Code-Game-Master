@@ -7,10 +7,10 @@ from datetime import datetime
 
 import pytest
 
-from lib.note_manager import NoteManager, times_named
-from lib.plot_manager import PlotManager
-from lib.threat_clocks import ThreatClockManager
-from lib.time_manager import TimeManager
+from note_manager import NoteManager, times_named
+from plot_manager import PlotManager
+from threat_clocks import ThreatClockManager
+from time_manager import TimeManager
 
 
 @pytest.mark.parametrize("text, named", [

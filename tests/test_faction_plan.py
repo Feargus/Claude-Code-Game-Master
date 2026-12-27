@@ -7,18 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_decisions as fd
-from lib import faction_plan as fp
-from lib import faction_rules as fr
-from lib import facts as fact_file
-from lib import rule_bag
-from lib.factions import FactionManager
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.note_manager import NoteManager
-from lib.plot_manager import PlotManager
-from lib.threat_clocks import ThreatClockManager
+import faction_decisions as fd
+import faction_plan as fp
+import faction_rules as fr
+import facts as fact_file
+import rule_bag
+from factions import FactionManager
+from json_ops import JsonOperations
+from mind import mind
+from note_manager import NoteManager
+from plot_manager import PlotManager
 from tests.campaign_helpers import bare_factions, with_plans
+from threat_clocks import ThreatClockManager
 
 M = "meridian-group"
 ASK = "ask the agent `faction`, \"You decide for Meridian Group.\""
@@ -146,7 +146,9 @@ def test_what_a_plan_must_say(beaten, change, says):
 def test_a_plan_is_recorded_as_a_whole_or_not_at_all(beaten, monkeypatch):
     from consequence_manager import ConsequenceManager
     files = {p.name: p.read_bytes() for p in beaten.world_state_dir.iterdir() if p.is_file()}
-    monkeypatch.setattr(ConsequenceManager, "add_consequence", lambda *args, **kwargs: "")
+    def refuse(*args, **kwargs):
+        raise ValueError("no")
+    monkeypatch.setattr(ConsequenceManager, "add_consequence", refuse)
     with pytest.raises(ValueError):
         fp.write(beaten, "Meridian", PLAN)
     assert {p.name: p.read_bytes() for p in beaten.world_state_dir.iterdir() if p.is_file()} == files

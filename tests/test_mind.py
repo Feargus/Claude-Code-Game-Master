@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from lib import facts as fact_file
-from lib.entity_manager import is_dead
-from lib.factions import knows
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.note_manager import NoteManager
+import facts as fact_file
+from entity_manager import is_dead
+from factions import knows
+from json_ops import JsonOperations
+from mind import mind
+from note_manager import NoteManager
 from tests.campaign_helpers import put_in_scene
 
 ROOT = Path(__file__).resolve().parent.parent

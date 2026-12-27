@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from lib import world_rules as wr
-from lib.faction_rules import is_built_in
-from lib.json_ops import JsonOperations
-from lib.time_manager import TimeManager
+import world_rules as wr
+from faction_rules import is_built_in
+from json_ops import JsonOperations
 from tests.campaign_helpers import still
+from time_manager import TimeManager
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -91,7 +91,7 @@ def test_toward_stops_there_and_only_holders_with_a_value_move(tithonus, ops):
 
 def test_toward_pulls_or_pushes_from_either_side(tithonus, ops):
     """With `toward`, + pulls and - pushes, whichever side the value is on."""
-    from lib import rule_time
+    import rule_time
 
     def step(value, by, toward, periods, low=0, high=20):
         return rule_time.step(value, {"by": by, "every": "1d", "toward": toward}, periods, low, high)
@@ -112,7 +112,7 @@ def test_toward_pulls_or_pushes_from_either_side(tithonus, ops):
 
 def test_a_rate_of_effect_can_tip_a_pull_into_a_push(tithonus, ops):
     wr.change(ops, "Patience", "faction:tenured", to=3)
-    from lib import rule_time
+    import rule_time
     rule_time.set_rate(ops, "Patience", "faction:tenured", by=-1)
     _days(tithonus, 14)                                     # 2 periods: pushed from 5, down
     assert _value(ops, "Patience", "faction:tenured") == 1
@@ -134,7 +134,7 @@ def test_a_rate_can_be_changed_for_one_holder(tithonus, ops, no_factions):
     assert "its own rate: +2 every 90d" in "\n".join(wr.rule_lines(ops, wr.find_rule(ops, "Sea level")))
     _days(tithonus, 90)
     assert _value(ops, "Sea level", "world") == 4
-    from lib import rule_time
+    import rule_time
     assert rule_time.set_rate(ops, "Sea level", by=1)[1] == SEA["rate"]
     assert "rate" not in wr.load_state(ops)["world"]["Sea level"]       # the rule's again
     with pytest.raises(ValueError, match="no rate in steps"):
@@ -145,7 +145,7 @@ def test_a_rate_set_for_the_only_holder_is_the_rules_own(tithonus, ops):
     """A rule held by the world alone has one value, so a rate the GM sets for it is the rule's
     rate, not a second one beside it. An effect's stays the holder's, on top of the rule's; a rule
     with many holders keeps theirs."""
-    from lib import rule_time
+    import rule_time
     rule_time.set_rate(ops, "Sea level", by=-1, every="7d")
     assert wr.find_rule(ops, "Sea level")["rate"] == {"by": -1, "every": "7d"}
     assert "rate" not in wr.load_state(ops).get("world", {}).get("Sea level", {})
@@ -183,7 +183,7 @@ def test_where_a_rate_takes_the_value_is_said_when_it_is_set(tithonus, ops):
     assert r.stdout.splitlines()[1] == ('[CHECK] Seals goes down by itself, 1 every 7d, to 0 '
                                         '("Cascade", at 0). If that is the wrong way: bash '
                                         'tools/gm-rule.sh rate "Seals" --by +1')
-    from lib import rule_time
+    import rule_time
     patience = wr.find_rule(ops, "Patience")
     assert rule_time.heading_check(patience, patience["rate"]).endswith(
         "If that is the wrong way: define it again with the rate turned round")

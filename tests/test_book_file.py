@@ -7,7 +7,7 @@ import docx
 import pdfplumber
 import pytest
 
-from lib.content_extractor import extract_content
+from content_extractor import extract_content
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 

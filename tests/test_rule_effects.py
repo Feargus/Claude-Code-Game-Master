@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.json_ops import JsonOperations
-from tests.campaign_helpers import still
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from json_ops import JsonOperations
+from tests.campaign_helpers import refused, still
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGN = "tithonus"
@@ -162,7 +162,7 @@ def test_an_effect_starts_and_advances_clocks(ops):
     wr.define(ops, [_counter("Rumour", results=[
         {"from": 1, "text": "Talk.", "effects": [{"clock": "Gossip", "advance": 1}]}])])
     with_no_clock = wr.change(ops, "Rumour", by=1)
-    assert with_no_clock["did"]["from 1"][0]["line"] == "not done: no clock 'Gossip' to advance"
+    assert with_no_clock["did"]["from 1"][0]["line"].startswith("not done (clock): No clock 'Gossip'")
 
 
 # ---------- on_rule ----------
@@ -178,8 +178,7 @@ def test_a_consequence_waits_on_a_value(tithonus, ops, capsys):
     assert stored[flood] == "Sea level:5@world" and stored[act] == "Patience:0@faction:tenured"
     for bad, why in (("Sea level", "on_rule matches"), ("Sea level:11", "goes from 0 to 6"),
                      ("Patience:0", "Whose Patience"), ("Tide:2", "No rule 'Tide'")):
-        assert cm.add_consequence("x", "y", trigger_type="on_rule", match=bad) == ""
-        assert why in capsys.readouterr().err
+        assert why in refused(cm.add_consequence, "x", "y", trigger_type="on_rule", match=bad)
     rise = wr.change(ops, "Sea level", by=4)                         # 2 → 6 passes 5
     assert [c["id"] for c in rise["fired"]] == [flood]
     assert "[FIRED] c" in "\n".join(wr.change_lines(ops, rise))

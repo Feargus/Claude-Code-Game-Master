@@ -7,7 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
+from consequence_manager import ConsequenceManager
+from tests.campaign_helpers import refused
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -53,14 +54,14 @@ def test_single_shorthand_and_list_combine(tithonus):
 
 def test_refuses_a_bad_trigger_in_the_list(tithonus):
     cm = ConsequenceManager(tithonus)
-    assert cm.add_consequence("x", "y", triggers=[TWO[0], {"type": "on_time", "match": "2189-10-26"}]) == ""
-    assert cm.add_consequence("x", "y", triggers=[{"type": "on_location", "match": ""}]) == ""
-    assert cm.add_consequence("x", "y", triggers=[{"type": "on_whim", "match": "z"}]) == ""
+    refused(cm.add_consequence, "x", "y", triggers=[TWO[0], {"type": "on_time", "match": "2189-10-26"}])
+    refused(cm.add_consequence, "x", "y", triggers=[{"type": "on_location", "match": ""}])
+    refused(cm.add_consequence, "x", "y", triggers=[{"type": "on_whim", "match": "z"}])
 
 
 def _cli(world, *args):
     return subprocess.run(
-        [sys.executable, str(ROOT / "lib" / "consequence_manager.py"), "add", *args],
+        [sys.executable, str(ROOT / "lib" / "tool.py"), "consequence_manager", "add", *args],
         capture_output=True, text=True, cwd=str(Path(world).parent))
 
 

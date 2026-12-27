@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """What semantic recall notices about a fact as it is recorded, printed in the fact's
 own output.
 
@@ -49,11 +48,8 @@ each plot and person suggestion with its score, and, from gm-consequence.sh, eac
 consequence the GM fired by a fact (`log_fired`), which says which match was right.
 """
 
-import sys
 import time
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 TRIGGER_NOTE = 0.65         # nine wrong matches in play scored 0.51–0.62
 PLOT_NOTE, PLOT_MARGIN = 0.45, 0.05
@@ -116,78 +112,224 @@ def check_facts(campaign_dir, fact_ids, embedder, skip=(),
     target), which the lines already announce. `skip`: consequence ids not to
     name (a faction turn's own). `twins`: look for an earlier fact each repeats
     (not after an edit)."""
-    from embedding_store import EmbeddingStore, case_texts, event_texts, trigger_texts
-    campaign_dir = Path(campaign_dir)
-    store = _load(campaign_dir / "consequences.json") or {}
-    triggers = trigger_texts(store)
-    events = list(event_texts(store))
-    ruleset = _load(campaign_dir / "ruleset.json") or {}
-    cases = list(case_texts(ruleset, written_only=True))
-    keys = [f"fact:{fid}" for fid in fact_ids] + list(triggers) + events + cases
-    vectors = EmbeddingStore(campaign_dir).embed(embedder, keys)
-    facts = {f["id"]: f for f in _load(campaign_dir / "facts.json") or []
-             if isinstance(f, dict) and f.get("id")}
-    from consequence_manager import shown
-    effects = {c["id"]: shown(c) for c in store.get("active", []) if isinstance(c, dict) and c.get("id")}
-    plots = {k: p for k, p in (_load(campaign_dir / "plots.json") or {}).items()
-             if isinstance(p, dict) and p.get("status", "open") == "open"}
-    people = {k: v for k, v in vectors.items() if k.startswith("npc:")}
-    player = vectors.get("player")
-    from facts import is_state, number
-    out, log, links = [], [], []
-    part_of = {}                     # plot: [(fact id, score)], one command per plot
+    from facts import is_state
+    check = _Check(campaign_dir, embedder, fact_ids)
     for fid in fact_ids:
-        fact, v = facts.get(fid), vectors.get(f"fact:{fid}")
+        fact, v = check.facts.get(fid), check.vectors.get(f"fact:{fid}")
         if fact is None or v is None or is_state(fact):
             continue
-        ranked = sorted(((float(v @ vectors[k]), k[8:]) for k in triggers
-                         if k in vectors and k[8:] not in skip), reverse=True)
+        named = check.triggers(fid, v, skip)
+        check.happened(fid, v, named)
+        check.judged(fact, v)
+        check.plot(fact, v)
+        check.people(fact, v)
+        if twins:
+            check.twins(fact, v)
+    check.out += _part_of_lines(check.part_of)
+    _log(check.folder, check.log)
+    return check.out, check.links
+
+
+def check_events(campaign_dir, keys, embedder) -> list[str]:
+    """A new consequence (keys "consequence:<id>"; a new clock's outcome is one)
+    compared with the consequences still waiting (_Check.same_event). Returns the lines to
+    print; logs the best."""
+    check = _Check(campaign_dir, embedder)
+    for key in keys:
+        check.same_event(key.partition(":")[2])
+    _log(check.folder, check.log)
+    return check.out
+
+
+class _Check:
+    """New facts, or new consequences, compared by meaning with what is on record. Each comparison
+    adds the lines to print to `out`, the links to make at once to `links`, the facts that look part of
+    a plot to `part_of` (one command per plot), and what is worth a look to `log`."""
+
+    def __init__(self, campaign_dir, embedder, fact_ids=()):
+        from embedding_store import EmbeddingStore, case_texts, event_texts, trigger_texts
+        self.folder = Path(campaign_dir)
+        self.store = _load(self.folder / "consequences.json") or {}
+        self.clocks = _load(self.folder / "threat-clocks.json") or {}
+        self.ruleset = _load(self.folder / "ruleset.json") or {}
+        self.facts = {f["id"]: f for f in _load(self.folder / "facts.json") or [] if isinstance(f, dict) and f.get("id")}
+        self.waiting = {c["id"]: c for c in self.store.get("active", []) if isinstance(c, dict) and c.get("id")}
+        self.trigger_texts = trigger_texts(self.store)
+        self.events, self.cases = list(event_texts(self.store)), list(case_texts(self.ruleset, written_only=True))
+        new = [f"fact:{fid}" for fid in fact_ids]
+        self.vectors = EmbeddingStore(self.folder).embed(
+            embedder, [*new, *self.trigger_texts, *self.events, *self.cases] if new else self.events)
+        self.out: list[str] = []
+        self.log: list[str] = []
+        self.links: list[tuple] = []
+        self.part_of: dict[str, list[tuple[str, float]]] = {}
+
+    def _closest(self, v, keys) -> list[tuple[float, str]]:
+        """(score, name) for those of `keys` that have a vector, the closest first. The name is what
+        follows the kind in a key: "c5" of "trigger:c5"."""
+        return sorted(((float(v @ self.vectors[k]), k.partition(":")[2]) for k in keys if k in self.vectors), reverse=True)
+
+    def triggers(self, fid: str, v, skip) -> set[str]:
+        """The consequences waiting for a fact that this one may be, each with the command to fire it.
+        Returns the ids of those named, and of `skip`."""
+        from consequence_manager import shown
         named = set(skip)
-        for score, cid in ranked:
+        for score, cid in self._closest(v, [k for k in self.trigger_texts if k.partition(":")[2] not in skip]):
             if score < LOG_FLOOR:
                 break
-            log.append(f"{fid} trigger {cid} {score:.2f}")
+            self.log.append(f"{fid} trigger {cid} {score:.2f}")
             if score >= TRIGGER_NOTE:
                 named.add(cid)
-                out.append(f"  {fid} may trigger {cid} \"{triggers['trigger:' + cid]}\" "
-                           f"({score:.2f}) → {effects.get(cid, '')}")
-                out.append(f"    If it does: bash tools/gm-consequence.sh fire {cid} --because {fid}")
-        out += _happened(campaign_dir, fid, v, vectors, events, named, store, log)
-        out += _judged(fact, v, vectors, cases, ruleset, log)
-        if not fact.get("plots"):
-            ranked = sorted(((float(v @ vectors[f"plot:{k}"]), k) for k in plots
-                             if f"plot:{k}" in vectors), reverse=True)
-            if ranked:
-                gap = ranked[0][0] - ranked[1][0] if len(ranked) > 1 else 1.0
-                log.append(f"{fid} plot \"{ranked[0][1]}\" {ranked[0][0]:.2f} (ahead by {gap:.2f})")
-                score, plot = ranked[0]
-                if score >= PLOT_LINK and gap >= PLOT_MARGIN:
-                    links.append(("plot", fid, plot))
-                    log[-1] += " linked"
-                    out.append(f"  {fid} put in {plot} by recall ({score:.2f}); if wrong: "
-                               f"bash tools/gm-note.sh plot {fid} --remove \"{plot}\"")
-                elif score >= PLOT_NOTE and gap >= PLOT_MARGIN:
-                    part_of.setdefault(plot, []).append((fid, score))
-        about = set(fact.get("about") or [])
-        floor = max([float(v @ player)] if player is not None else [0.0])
-        floor = max([floor] + [float(v @ people[a]) for a in about if a in people])
-        best = max(((float(v @ pv), k) for k, pv in people.items() if k not in about),
-                   default=None)
-        if best:
-            log.append(f"{fid} about {best[1]} {best[0]:.2f} (linked best {floor:.2f})")
-            if best[0] >= ABOUT_LINK and best[0] > floor:
-                links.append(("about", fid, best[1]))
-                log[-1] += " linked"
-                out.append(f"  {fid} is about {best[1]} too, by recall ({best[0]:.2f}); if wrong: "
-                           f"bash tools/gm-note.sh about {fid} --remove \"{best[1]}\"")
-            elif best[0] >= ABOUT_NOTE and best[0] > floor:
-                out.append(f"  {fid} reads like it is about {best[1]} ({best[0]:.2f}), but isn't "
-                           f"linked: bash tools/gm-note.sh about {fid} --add \"{best[1]}\"")
-        if twins:
-            out += _twins(fid, fact, facts, v, vectors, log, number)
-    out += _part_of_lines(part_of)
-    _log(campaign_dir, log)
-    return out, links
+                self.out += [f"  {fid} may trigger {cid} \"{self.trigger_texts[f'trigger:{cid}']}\" "
+                             f"({score:.2f}) → {shown(self.waiting[cid])}",
+                             f"    If it does: bash tools/gm-consequence.sh fire {cid} --because {fid}"]
+        return named
+
+    def happened(self, fid: str, v, named: set[str]) -> None:
+        """The consequences still waiting that a new fact reads like: what each is to
+        bring may have happened already, and would then happen again when it fires.
+        From EVENT_NOTE; what a clock brings when full from OUTCOME_NOTE. `named`:
+        consequences this fact may trigger, named already."""
+        from threat_clocks import outcomes
+        full = {c.get("id") for waiting in outcomes(self.store, self.clocks).values() for c in waiting}
+        ranked = self._closest(v, [k for k in self.events if k.partition(":")[2] not in named])
+        if ranked and ranked[0][0] >= LOG_FLOOR:
+            self.log.append(f"{fid} event {ranked[0][1]} {ranked[0][0]:.2f}")
+        for score, cid in [(s, c) for s, c in ranked if s >= (OUTCOME_NOTE if c in full else EVENT_NOTE)][:2]:
+            c = self.waiting[cid]
+            self.out += [f"[CHECK] {fid} may be what {cid} waits to bring ({score:.2f}): "
+                         f"\"{c.get('consequence', '')}\" (waits for {self._waits(c)})",
+                         f"  If it has happened, it won't again: bash tools/gm-consequence.sh resolve {cid}"]
+
+    def _waits(self, c) -> str:
+        """What a consequence waits for, in words (consequence_triggers.trigger_words)."""
+        from consequence_triggers import trigger_words
+        from json_ops import JsonOperations
+        ops = JsonOperations(str(self.folder))
+        return " or ".join(trigger_words(t, ops) for t in c.get("triggers") or []) or "nothing"
+
+    def judged(self, fact, v) -> None:
+        """The case written for a world rule that a new fact reads most like, from
+        CASE_NOTE: how the rule is judged there, with the command to change it if this
+        fact does. Standing is how the factions regard the character, so what they have no
+        part in and don't know of (a faction's turn) is no case of it."""
+        import world_rules
+        fid, theirs = fact["id"], {"player", "public"} & {*(fact.get("about") or []), *(fact.get("holders") or [])}
+        ranked = self._closest(v, [k for k in self.cases if theirs or not k.startswith(f"case:{world_rules.STANDING}:")])
+        if not ranked or ranked[0][0] < LOG_FLOOR:
+            return
+        score, case = ranked[0]
+        name, _, number = case.rpartition(":")
+        self.log.append(f"{fid} case {name}:{number} {score:.2f}")
+        if score < CASE_NOTE:
+            return
+        rule = next(r for r in self.ruleset.get("rules") or [] if isinstance(r, dict) and r.get("name") == name)
+        how = world_rules.HOW[rule["block"]].format(name=name)
+        if world_rules._kinds(rule) in ("the player", "the world"):
+            how = how.replace(" [holder]", "")
+        self.out += [f"[CHECK] {fid} reads like a case of {name} ({score:.2f}): "
+                     f"{world_rules.case_line(rule['cases'][int(number) - 1])}",
+                     f"  If it changes {name}: bash tools/{how} --reason \"<what happened>\""]
+
+    def plot(self, fact, v) -> None:
+        """The open plot that a fact in none is closest to, when it is clearly the best."""
+        plots = _load(self.folder / "plots.json") or {}
+        ranked = self._closest(v, [f"plot:{k}" for k, p in plots.items() if isinstance(p, dict)
+                                   and p.get("status", "open") == "open"])
+        if fact.get("plots") or not ranked:
+            return
+        fid, (score, plot) = fact["id"], ranked[0]
+        gap = score - ranked[1][0] if len(ranked) > 1 else 1.0
+        linked = score >= PLOT_LINK and gap >= PLOT_MARGIN
+        self.log.append(f"{fid} plot \"{plot}\" {score:.2f} (ahead by {gap:.2f}){' linked' if linked else ''}")
+        if linked:
+            self.links.append(("plot", fid, plot))
+            self.out.append(f"  {fid} put in {plot} by recall ({score:.2f}); if wrong: "
+                            f"bash tools/gm-note.sh plot {fid} --remove \"{plot}\"")
+        elif score >= PLOT_NOTE and gap >= PLOT_MARGIN:
+            self.part_of.setdefault(plot, []).append((fid, score))
+
+    def people(self, fact, v) -> None:
+        """The person a fact reads like it is about but isn't linked to, if closer than the character
+        and everyone it is linked to."""
+        fid, about = fact["id"], set(fact.get("about") or [])
+        linked = [k for k in {"player", *about} if k in self.vectors and (k == "player" or k.startswith("npc:"))]
+        floor = max([0.0, *(float(v @ self.vectors[k]) for k in linked)])
+        ranked = self._closest(v, [k for k in self.vectors if k.startswith("npc:") and k not in about])
+        if not ranked:
+            return
+        score, who = ranked[0][0], f"npc:{ranked[0][1]}"
+        sure = score >= ABOUT_LINK and score > floor
+        self.log.append(f"{fid} about {who} {score:.2f} (linked best {floor:.2f}){' linked' if sure else ''}")
+        if sure:
+            self.links.append(("about", fid, who))
+            self.out.append(f"  {fid} is about {who} too, by recall ({score:.2f}); if wrong: "
+                            f"bash tools/gm-note.sh about {fid} --remove \"{who}\"")
+        elif score >= ABOUT_NOTE and score > floor:
+            self.out.append(f"  {fid} reads like it is about {who} ({score:.2f}), but isn't "
+                            f"linked: bash tools/gm-note.sh about {fid} --add \"{who}\"")
+
+    def twins(self, fact, v) -> None:
+        """The earlier facts this one repeats, with what to do: tell the earlier one
+        to whoever doesn't hold it, and keep only what is new here; or make this one a
+        partial version of it, if they know only part. One from the same scene from
+        SCENE_TWIN_NOTE: a scene's moments read alike."""
+        from facts import is_state, number, shown
+        fid = fact["id"]
+        root = fact.get("version_of") or fid
+        ranked = self._closest(v, [f"fact:{k}" for k, other in self.facts.items() if number(other) < number(fact)
+                                   and not is_state(other) and (other.get("version_of") or k) != root])
+        if ranked and ranked[0][0] >= LOG_FLOOR:
+            self.log.append(f"{fid} repeats {ranked[0][1]} {ranked[0][0]:.2f}")
+        for score, k in [(s, k) for s, k in ranked
+                         if s >= (SCENE_TWIN_NOTE if same_scene(fact, self.facts[k]) else TWIN_NOTE)][:2]:
+            self.out += [f"[CHECK] {fid} may repeat {k} ({score:.2f}): {shown(self.facts[k])}",
+                         *_untwine(fact, self.facts[k])]
+
+    def _clocks_of(self, cid: str) -> set[str]:
+        """The clocks a consequence waits on, in lower case."""
+        from threat_clocks import clock_of
+        return {clock_of(t)[0].lower() for t in (self.waiting.get(cid) or {}).get("triggers") or []} - {""}
+
+    def _outcome_of(self, cid: str) -> str:
+        """The clock whose outcome this consequence is (it waits on its last segment), or ''."""
+        from threat_clocks import clock_of
+        by_lower = {str(k).lower(): k for k in self.clocks}
+        for t in (self.waiting.get(cid) or {}).get("triggers") or []:
+            name, segment = clock_of(t)
+            key = by_lower.get(name.lower())
+            if key is not None and segment == int(self.clocks[key].get("max", 1)):
+                return key
+        return ""
+
+    def same_event(self, mine: str) -> None:
+        """The consequences still waiting that a new one reads like: they may be the same event, which
+        would then happen twice. Two that wait on the same clock are left out: a sign is meant to
+        resemble the clock's outcome. One that is a clock's outcome is named as the clock, with the
+        commands to move or remove it."""
+        from threat_clocks import ThreatClockManager
+        v = self.vectors.get(f"consequence:{mine}")
+        if v is None:
+            return
+        ranked = self._closest(v, [k for k in self.events if (other := k.partition(":")[2]) != mine
+                                   and not self._clocks_of(mine) & self._clocks_of(other)])
+        if ranked and ranked[0][0] >= LOG_FLOOR:
+            self.log.append(f"{mine} same event {ranked[0][1]} {ranked[0][0]:.2f}")
+        me = f"clock {clock}'s outcome ({mine})" if (clock := self._outcome_of(mine)) else mine
+        for score, cid in [r for r in ranked if r[0] >= EVENT_NOTE][:2]:
+            c, clock = self.waiting[cid], self._outcome_of(cid)
+            if clock:
+                cl = self.clocks[clock]
+                self.out += [f"[CHECK] {me} reads like what clock {clock} brings when full "
+                             f"({score:.2f}): \"{c.get('consequence', '')}\" (at {cl.get('current', 0)}/"
+                             f"{cl.get('max', 1)}{ThreatClockManager.due_text(cl)})",
+                             f"  If it speeds that up or replaces it: bash tools/gm-clock.sh due "
+                             f"\"{clock}\" --earlier <time>, or bash tools/gm-clock.sh remove \"{clock}\""]
+            else:
+                self.out += [f"[CHECK] {me} reads like {cid} ({score:.2f}): "
+                             f"\"{c.get('consequence', '')}\" (waits for {self._waits(c)})",
+                             f"  If they are one event, keep one: bash tools/gm-consequence.sh "
+                             f"resolve {cid}, or bash tools/gm-consequence.sh resolve {mine}"]
 
 
 def _part_of_lines(part_of: dict) -> list[str]:
@@ -203,123 +345,21 @@ def _part_of_lines(part_of: dict) -> list[str]:
     return lines
 
 
-def _waits(campaign_dir, c) -> str:
-    """What a consequence waits for, in words (consequence_manager.trigger_words)."""
-    from consequence_manager import trigger_words
-    from json_ops import JsonOperations
-    ops = JsonOperations(str(campaign_dir))
-    return " or ".join(trigger_words(t, ops) for t in c.get("triggers") or []) or "nothing"
-
-
-def _happened(campaign_dir, fid, v, vectors, events, named, store, log) -> list[str]:
-    """The consequences still waiting that a new fact reads like: what each is to
-    bring may have happened already, and would then happen again when it fires.
-    From EVENT_NOTE; what a clock brings when full from OUTCOME_NOTE. `named`:
-    consequences this fact may trigger, named already."""
-    from threat_clocks import outcomes
-    by_id = {c["id"]: c for c in store.get("active", []) if isinstance(c, dict) and c.get("id")}
-    clocks = _load(Path(campaign_dir) / "threat-clocks.json") or {}
-    full = {c.get("id") for waiting in outcomes(store, clocks).values() for c in waiting}
-    ranked = sorted(((float(v @ vectors[k]), k.partition(":")[2]) for k in events
-                     if k in vectors and k.partition(":")[2] not in named), reverse=True)
-    if ranked and ranked[0][0] >= LOG_FLOOR:
-        log.append(f"{fid} event {ranked[0][1]} {ranked[0][0]:.2f}")
-    out = []
-    for score, cid in [(s, c) for s, c in ranked
-                       if s >= (OUTCOME_NOTE if c in full else EVENT_NOTE)][:2]:
-        c = by_id[cid]
-        out.append(f"[CHECK] {fid} may be what {cid} waits to bring ({score:.2f}): "
-                   f"\"{c.get('consequence', '')}\" (waits for {_waits(campaign_dir, c)})")
-        out.append(f"  If it has happened, it won't again: bash tools/gm-consequence.sh "
-                   f"resolve {cid}")
-    return out
-
-
-def _judged(fact, v, vectors, cases, ruleset, log) -> list[str]:
-    """The case written for a world rule that a new fact reads most like, from
-    CASE_NOTE: how the rule is judged there, with the command to change it if this
-    fact does. Standing is how the factions regard the character, so what they have no
-    part in and don't know of (a faction's turn) is no case of it."""
-    import world_rules
-    fid, theirs = fact["id"], {"player", "public"} & {*(fact.get("about") or []), *(fact.get("holders") or [])}
-    ranked = sorted(((float(v @ vectors[k]), k) for k in cases if k in vectors
-                     and (theirs or not k.startswith(f"case:{world_rules.STANDING}:"))), reverse=True)
-    if not ranked or ranked[0][0] < LOG_FLOOR:
-        return []
-    score, key = ranked[0]
-    name, _, number = key.partition(":")[2].rpartition(":")
-    log.append(f"{fid} case {name}:{number} {score:.2f}")
-    if score < CASE_NOTE:
-        return []
-    rule = next(r for r in ruleset.get("rules") or [] if isinstance(r, dict) and r.get("name") == name)
-    how = world_rules.HOW[rule["block"]].format(name=name)
-    if world_rules._kinds(rule) in ("the player", "the world"):
-        how = how.replace(" [holder]", "")
-    return [f"[CHECK] {fid} reads like a case of {name} ({score:.2f}): "
-            f"{world_rules.case_line(rule['cases'][int(number) - 1])}",
-            f"  If it changes {name}: bash tools/{how} --reason \"<what happened>\""]
-
-
-def check_events(campaign_dir, keys, embedder) -> list[str]:
-    """A new consequence (keys "consequence:<id>"; a new clock's outcome is one)
-    compared with the consequences still waiting: one that reads like it may be
-    the same event, which would then happen twice. Two that wait on the same clock
-    are left out: a sign is meant to resemble the clock's outcome. One that is a
-    clock's outcome (it waits on the clock's last segment) is named as the clock,
-    with the commands to move or remove it. Returns the lines to print; logs the
-    best."""
-    from embedding_store import EmbeddingStore, event_texts
-    from threat_clocks import ThreatClockManager, clock_of
-    campaign_dir = Path(campaign_dir)
-    store = _load(campaign_dir / "consequences.json") or {}
-    clocks = _load(campaign_dir / "threat-clocks.json") or {}
-    events = event_texts(store)
-    vectors = EmbeddingStore(campaign_dir).embed(embedder, list(events))
-    by_id = {c["id"]: c for c in store.get("active", []) if isinstance(c, dict) and c.get("id")}
-    lower = {str(k).lower(): k for k in clocks}
-
-    def on_clocks(cid):
-        return {clock_of(t)[0].lower() for t in (by_id.get(cid) or {}).get("triggers") or []} - {""}
-
-    def outcome_of(cid):
-        """The clock whose outcome this consequence is (its last segment), or ''."""
-        for t in (by_id.get(cid) or {}).get("triggers") or []:
-            name, segment = clock_of(t)
-            key = lower.get(name.lower())
-            if key is not None and segment == int(clocks[key].get("max", 1)):
-                return key
-        return ""
-
-    def label(cid):
-        clock = outcome_of(cid)
-        return f"clock {clock}'s outcome ({cid})" if clock else cid
-
-    out, log = [], []
-    for key in keys:
-        v, mine = vectors.get(key), key.partition(":")[2]
-        if v is None:
-            continue
-        ranked = sorted(((float(v @ vectors[k]), k.partition(":")[2]) for k in events
-                         if k != key and k in vectors
-                         and not (on_clocks(mine) & on_clocks(k.partition(":")[2]))), reverse=True)
-        if ranked and ranked[0][0] >= LOG_FLOOR:
-            log.append(f"{mine} same event {ranked[0][1]} {ranked[0][0]:.2f}")
-        for score, cid in [r for r in ranked if r[0] >= EVENT_NOTE][:2]:
-            c, clock = by_id[cid], outcome_of(cid)
-            if clock:
-                cl = clocks[clock]
-                out.append(f"[CHECK] {label(mine)} reads like what clock {clock} brings when full "
-                           f"({score:.2f}): \"{c.get('consequence', '')}\" (at {cl.get('current', 0)}/"
-                           f"{cl.get('max', 1)}{ThreatClockManager.due_text(cl)})")
-                out.append(f"  If it speeds that up or replaces it: bash tools/gm-clock.sh due "
-                           f"\"{clock}\" --earlier <time>, or bash tools/gm-clock.sh remove \"{clock}\"")
-            else:
-                out.append(f"[CHECK] {label(mine)} reads like {cid} ({score:.2f}): "
-                           f"\"{c.get('consequence', '')}\" (waits for {_waits(campaign_dir, c)})")
-                out.append(f"  If they are one event, keep one: bash tools/gm-consequence.sh "
-                           f"resolve {cid}, or bash tools/gm-consequence.sh resolve {mine}")
-    _log(campaign_dir, log)
-    return out
+def _untwine(fact, earlier) -> list[str]:
+    """What to do with a fact that repeats an earlier one."""
+    fid, k, known = fact["id"], earlier["id"], set(earlier.get("holders") or [])
+    missing = [] if "public" in known else [h for h in fact.get("holders") or [] if h not in known]
+    if not missing:
+        return [f"  They know {k} already. If it does: bash tools/gm-note.sh remove {fid}, "
+                f"or edit {fid} \"<what is new>\""]
+    lines = [f"  If it does, tell it: bash tools/gm-note.sh tell {k} "
+             f"{' '.join(_quoted(h) for h in missing)} --from \"<who told them>\"",
+             f"  and keep only what is new: bash tools/gm-note.sh edit {fid} "
+             f"\"<what is new>\", or remove {fid} if nothing is"]
+    if not fact.get("truth") and earlier.get("truth") != "wrong":
+        lines.append(f"  If they know only part of it: bash tools/gm-note.sh truth {fid} "
+                     f"partial --version-of {k}")
+    return lines
 
 
 def event_lines(campaign_dir, keys) -> list[str]:
@@ -346,37 +386,3 @@ def same_scene(a: dict, b: dict) -> bool:
     except (KeyError, TypeError, ValueError):
         return False
     return abs(apart.total_seconds()) <= SCENE_TIME
-
-
-def _twins(fid, fact, facts, v, vectors, log, number) -> list[str]:
-    """The earlier facts this one repeats, with what to do: tell the earlier one
-    to whoever doesn't hold it, and keep only what is new here; or make this one a
-    partial version of it, if they know only part. One from the same scene from
-    SCENE_TWIN_NOTE: a scene's moments read alike."""
-    from facts import is_state, shown
-    root = fact.get("version_of") or fid
-    ranked = sorted(((float(v @ vectors[f"fact:{k}"]), k) for k, other in facts.items()
-                     if number(other) < number(fact) and f"fact:{k}" in vectors
-                     and not is_state(other) and (other.get("version_of") or k) != root),
-                    reverse=True)
-    if ranked and ranked[0][0] >= LOG_FLOOR:
-        log.append(f"{fid} repeats {ranked[0][1]} {ranked[0][0]:.2f}")
-    out = []
-    for score, k in [(s, k) for s, k in ranked
-                     if s >= (SCENE_TWIN_NOTE if same_scene(fact, facts[k]) else TWIN_NOTE)][:2]:
-        known = set(facts[k].get("holders") or [])
-        missing = [] if "public" in known else [h for h in fact.get("holders") or []
-                                                if h not in known]
-        out.append(f"[CHECK] {fid} may repeat {k} ({score:.2f}): {shown(facts[k])}")
-        if missing:
-            out.append(f"  If it does, tell it: bash tools/gm-note.sh tell {k} "
-                       f"{' '.join(_quoted(h) for h in missing)} --from \"<who told them>\"")
-            out.append(f"  and keep only what is new: bash tools/gm-note.sh edit {fid} "
-                       f"\"<what is new>\", or remove {fid} if nothing is")
-            if not fact.get("truth") and facts[k].get("truth") != "wrong":
-                out.append(f"  If they know only part of it: bash tools/gm-note.sh truth {fid} "
-                           f"partial --version-of {k}")
-        else:
-            out.append(f"  They know {k} already. If it does: bash tools/gm-note.sh remove {fid}, "
-                       f"or edit {fid} \"<what is new>\"")
-    return out

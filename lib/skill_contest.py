@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Skill contest: the one dice roll of the game.
 
@@ -24,12 +23,9 @@ import argparse
 import difflib
 import json
 import random
-import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import sheet as sheet_mod
 import skills as skill_list
@@ -44,7 +40,7 @@ LOG_FILE = "skill-contest.log"
 UNTRAINED = -3  # skill value for a skill the sheet doesn't list, unless the sheet sets a default
 
 
-class ContestError(Exception):
+class ContestError(ValueError):
     """A contest that can't be rolled. The message tells the GM how to fix it."""
 
 
@@ -345,6 +341,7 @@ def build_parser():
         "side, which resists. A side is someone with a sheet (their name, the skill and three "
         "attributes), or, when it is nobody, a difficulty: a lock, a wall to climb, the cold. Prints "
         "the quality: 0 or more, and the active side succeeds.",
+        run=_cmd_contest,
         notes='gm-skill-contest.sh --active Fearghas "Long guns" DFT AGI ITU --reactive rat Evasion AGI '
               'ITU NRV --reactive-dis NRV "exhausted" --mod -2 "darkness"\n'
               "Skills, difficulties and what counts as an advantage: the gm-skills skill.")
@@ -369,15 +366,5 @@ def build_parser():
     return parser
 
 
-def main() -> int:
-    args = build_parser().parse_args()
-    try:
-        print(format_result(run_contest(args)))
-    except ContestError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_contest(args) -> None:
+    print(format_result(run_contest(args)))

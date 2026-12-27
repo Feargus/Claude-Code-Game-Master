@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The campaign's embeddings: one vector per fact, place, person, plot, trigger and case,
 kept up to date by a background job; a new fact and the triggers waiting for one are
 embedded at once, as the fact is recorded (`embed`, recall_notes.py).
@@ -32,8 +31,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 STORE = "embeddings.npz"
 LOCK = "embeddings.lock"
@@ -77,27 +74,17 @@ def texts(campaign_dir: Path) -> dict[str, str]:
         except ValueError:
             return {}
     from facts import is_state
-    out = {}
     facts = load("facts.json")
-    for f in facts if isinstance(facts, list) else []:       # one list (facts.py)
-        if isinstance(f, dict) and f.get("id") and f.get("fact") and not is_state(f):
-            out[f"fact:{f['id']}"] = str(f["fact"])
-    for name, loc in (load("locations.json") or {}).items():
-        if isinstance(loc, dict):
-            out[f"location:{name}"] = location_text(name, loc)
-    for name, sheet in (load("npcs.json") or {}).items():
-        if isinstance(sheet, dict):
-            out[f"npc:{name}"] = npc_text(name, sheet)
+    out = {f"fact:{f['id']}": str(f["fact"]) for f in (facts if isinstance(facts, list) else [])
+           if isinstance(f, dict) and f.get("id") and f.get("fact") and not is_state(f)}
+    for name, kind, text in (("locations.json", "location", location_text), ("npcs.json", "npc", npc_text),
+                             ("plots.json", "plot", plot_text)):
+        out |= {f"{kind}:{key}": text(key, entry) for key, entry in (load(name) or {}).items() if isinstance(entry, dict)}
     character = load("character.json") or {}
     if character.get("identity"):                  # to compare with (recall_notes.py)
         out["player"] = npc_text(character["identity"].get("name") or "the character", character)
-    for key, plot in (load("plots.json") or {}).items():
-        if isinstance(plot, dict):
-            out[f"plot:{key}"] = plot_text(key, plot)
-    out.update(trigger_texts(load("consequences.json")))
-    out.update(event_texts(load("consequences.json")))
-    out.update(case_texts(load("ruleset.json")))
-    return out
+    waiting = load("consequences.json")
+    return out | trigger_texts(waiting) | event_texts(waiting) | case_texts(load("ruleset.json"))
 
 
 def case_texts(ruleset, written_only: bool = False) -> dict[str, str]:
@@ -272,7 +259,7 @@ def job(campaign_dir) -> int:
                 total += done
                 if not done:
                     break
-        except Exception as error:                 # noqa: BLE001 (a background job must log, not crash silently)
+        except Exception as error:                 # a background job must log, not crash silently
             _log(campaign_dir, f"error after {total}: {type(error).__name__}: {error}")
             return 1
         if total:

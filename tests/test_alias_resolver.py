@@ -1,7 +1,7 @@
 """A person or place found by the name the GM gave (lib/entity_aliases.py): an alias, another case,
 without a title or what stands in brackets."""
 
-from lib.entity_aliases import normalize_entity_name, resolve_entity_name
+from entity_aliases import normalize_entity_name, resolve_entity_name
 
 
 def test_normalize_strips_title_paren_case():

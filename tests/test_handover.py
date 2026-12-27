@@ -7,11 +7,11 @@ import json
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
-from lib.json_ops import JsonOperations
-from lib.new_character import CharacterCreator
-from lib.note_manager import NoteManager
-from lib.world_ids import WorldIds
+from consequence_manager import ConsequenceManager
+from json_ops import JsonOperations
+from new_character import CharacterCreator
+from note_manager import NoteManager
+from world_ids import WorldIds
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def _consequences(directory):
 
 def test_a_canon_character_takes_what_the_npc_knew(camp):
     ws, directory = camp
-    assert CharacterCreator().create({"identity": {"name": "Lullaby"}})["success"]
+    CharacterCreator().create({"identity": {"name": "Lullaby"}})
     notes = NoteManager(str(ws))
     seen = notes.add_fact("Lullaby hummed; Tod Brask listened.")
     secret = notes.add_fact("Tod Brask keeps a key in his boot.",
@@ -61,7 +61,6 @@ def test_a_canon_character_takes_what_the_npc_knew(camp):
 
     # Lullaby dies; Tod takes over.
     result = CharacterCreator().create({}, canon="tod", replace=True)
-    assert result["success"]
     facts = _facts(directory)
     assert facts[seen]["holders"] == ["npc:Lullaby", "player"]
     assert facts[seen]["about"] == ["npc:Lullaby", "player"]
@@ -95,7 +94,7 @@ def test_a_canon_character_takes_what_the_npc_knew(camp):
 def test_what_was_sealed_opens_for_whoever_takes_over_someone_who_knew_it(camp):
     """What Tod keeps to himself, and what Benno let him in on, are the player's now."""
     ws, directory = camp
-    assert CharacterCreator().create({"identity": {"name": "Lullaby"}})["success"]
+    CharacterCreator().create({"identity": {"name": "Lullaby"}})
     notes = NoteManager(str(ws))
     own = notes.add_fact("Tod Brask writes poems.", holders=["npc:Tod Brask"], sealed=True, private=[])
     shared = notes.add_fact("Benno waters the gin.", holders=["npc:Benno", "npc:Tod Brask"], sealed=True,
@@ -114,7 +113,7 @@ def test_a_new_character_after_a_death_starts_knowing_nothing(camp):
     CharacterCreator().create({"identity": {"name": "Lullaby"}})
     fact = NoteManager(str(ws)).add_fact("Lullaby lost its leg.",
                                          holders=["player"])
-    assert CharacterCreator().create({"identity": {"name": "Vex"}}, replace=True)["success"]
+    CharacterCreator().create({"identity": {"name": "Vex"}}, replace=True)
     assert _facts(directory)[fact]["holders"] == ["npc:Lullaby"]
     assert _facts(directory)[fact]["about"] == ["npc:Lullaby"]
 
@@ -123,13 +122,13 @@ def test_the_plots_follow_the_people(camp):
     """A takeover moves the plots with the facts and consequences: left on the old NPC, they
     would show among the plot's sketches."""
     ws, directory = camp
-    assert CharacterCreator().create({"identity": {"name": "Lullaby"}})["success"]
+    CharacterCreator().create({"identity": {"name": "Lullaby"}})
     (directory / "plots.json").write_text(json.dumps({
         "Her Song": {"status": "open", "owner": "player", "involves": ["location:The Pens"]},
         "The Boot Key": {"status": "open", "owner": "npc:Tod Brask",
                          "involves": ["npc:Tod Brask", "npc:Benno"]},
     }))
-    assert CharacterCreator().create({}, canon="tod", replace=True)["success"]
+    CharacterCreator().create({}, canon="tod", replace=True)
     plots = json.loads((directory / "plots.json").read_text())
     assert plots["Her Song"]["owner"] == "npc:Lullaby"        # the former character's goal
     assert plots["The Boot Key"]["owner"] == "player"

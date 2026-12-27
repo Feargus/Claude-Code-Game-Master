@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from lib import rule_roll
-from lib import world_rules as wr
-from lib.json_ops import JsonOperations
+import rule_roll
+import world_rules as wr
+from json_ops import JsonOperations
 from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,10 +83,11 @@ def test_what_a_roll_is_not(ops):
                       (lambda: rule_roll.roll(ops, "Bleed"), "Bleed is a counter, not a roll"),
                       (lambda: wr.change(ops, "The Lease", by=1), "The Lease is a roll: it has no value"),
                       (lambda: wr.set_known(ops, "The Lease"), "is a roll")):
-        with pytest.raises(ValueError, match=why):   # RulesError, under either module name
+        with pytest.raises(ValueError, match=why):
             call()
-    from lib.rule_effects import on_rule_target
-    assert "is a roll" in on_rule_target(ops, "The Lease:5")[1]
+    from rule_effects import on_rule_target
+    with pytest.raises(ValueError, match="is a roll"):
+        on_rule_target(ops, "The Lease:5")
 
 
 @pytest.mark.parametrize("change, why", [
@@ -108,7 +109,7 @@ def test_a_wrong_roll_is_refused(tithonus, change, why):
 
 
 def test_the_brief_shows_a_roll_in_full(tithonus, ops):
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     brief = SessionManager(tithonus).get_full_context()
     section = brief.split("--- YOUR WORLD'S RULES (follow exactly) ---", 1)[1]
     assert "The Lease (roll 1d20, held by the player): Leasing your mind costs something." in section

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Results that act: the effects a world rule's results carry out by themselves, and
 the on_rule trigger that lets a consequence wait on a value (the gm-rules skill, "Results that act").
 
@@ -26,7 +25,7 @@ The effects (a fixed list):
     {"state": "<rule>", "to": "<state>"}          a move of a states rule
     {"tokens": "<bag>", "add"|"remove": {...}}    tokens into or out of a bag
 
-A consequence can carry the rule ones too (consequence_manager.py, "type": "rule").
+A consequence can carry the rule ones too (consequence_effects.py, "type": "rule").
 
 A change made by an effect turns its own results on and off, which may carry effects
 in turn: a chain. In one chain a rule's value for a holder changes once (a second
@@ -42,9 +41,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import is_int  # noqa: E402
+from rule_common import RulesError, is_int
 
 KINDS = ("change", "rate_of", "state", "tokens", "clock", "condition", "credits")
 FIELDS = {"change": ("change", "axis", "by", "set", "of"),
@@ -108,10 +105,10 @@ def _check_clock(effect) -> list[str]:
     if effect.get("on", "time") not in ("time", "event"):
         problems.append('a clock is "on": "time" or "event"')
     if "due_in" in effect:
-        from time_manager import TimeError, parse_duration
+        from time_manager import parse_duration
         try:
             parse_duration(str(effect["due_in"]))
-        except (ValueError, TimeError) as error:
+        except ValueError as error:
             problems.append(f"due_in: {error}")
     return problems
 
@@ -322,7 +319,6 @@ def run(json_ops, effect: dict[str, Any], holder: str, chain: dict[str, Any],
     if chain["steps"] > MAX_STEPS:
         return {"line": f"stopped: a chain ends after {MAX_STEPS} effects"}
     kind = kind_of(effect)
-    from time_manager import TimeError
     try:
         if kind == "change":
             return _change(json_ops, effect, holder, chain, cause)
@@ -344,7 +340,7 @@ def run(json_ops, effect: dict[str, Any], holder: str, chain: dict[str, Any],
             if kind == "condition":
                 return _condition(json_ops, effect, chain)
             return _credits(json_ops, effect, chain)
-    except (ValueError, OSError, TimeError) as error:
+    except (ValueError, OSError) as error:
         return {"line": f"not done ({kind}): {error}"}
 
 
@@ -426,8 +422,6 @@ def _clock(json_ops, effect) -> dict[str, Any]:
     clocks = ThreatClockManager(base)
     if "advance" in effect:
         clock = clocks.advance(effect["clock"], effect["advance"])
-        if clock is None:
-            return {"line": f"not done: no clock '{effect['clock']}' to advance"}
         return {"line": f"clock {effect['clock']} advanced to {clock['current']}/{clock['max']}",
                 "fired": clock.get("fired") or []}
     due = None
@@ -488,45 +482,44 @@ def _credits(json_ops, effect, chain) -> dict[str, Any]:
 
 # ---------- on_rule ----------
 
-def on_rule_target(json_ops, raw: str) -> tuple[str, str]:
-    """The canonical on_rule match ("<rule>:<value>@<holder>", '') for "<rule>:<value>"
-    or "<rule>:<value>@<holder>", or ('', why not)."""
+def on_rule_target(json_ops, raw: str) -> str:
+    """The canonical on_rule match, "<rule>:<value>@<holder>", for "<rule>:<value>" or
+    "<rule>:<value>@<holder>"; raises RulesError."""
     import world_rules
-    usage = ('on_rule matches "<rule>:<value>" (e.g. "Sea level:5"), or '
-             '"<rule>:<value>@<holder>" when the rule has several holders '
-             '("Patience:0@faction:lull").')
-    text = " ".join(str(raw or "").split())
-    head, _, holder = text.partition("@")
-    name, sep, value = head.strip().rpartition(":")
+    head, _, holder = " ".join(str(raw or "").split()).partition("@")
+    name, colon, value = head.strip().rpartition(":")
+    if not colon:
+        raise RulesError('on_rule matches "<rule>:<value>" (e.g. "Sea level:5"), or "<rule>:<value>@<holder>" when '
+                         f'the rule has several holders ("Patience:0@faction:lull"), not \'{raw}\'.')
     try:
-        rule = world_rules.find_rule(json_ops, name) if sep else None
-        if rule is not None and rule["block"] == "states":
-            whose = world_rules.resolve_holder(json_ops, rule, holder.strip() or None)
-            import rule_states
-            return f"{rule['name']}:{rule_states._find_state(rule, value)}@{whose}", ""
-        if rule is not None and rule["block"] == "bag":
-            whose = world_rules.resolve_holder(json_ops, rule, holder.strip() or None)
-            import rule_bag
-            return f"{rule['name']}:{rule_bag._kind(rule, value)}@{whose}", ""
-        if rule is not None and rule["block"] == "plane":
-            whose = world_rules.resolve_holder(json_ops, rule, holder.strip() or None)
-            region = next((r["name"] for r in rule["regions"]
-                           if r["name"].lower() == value.strip().lower()), None)
-            if region is None:
-                return "", (f"on_rule: {rule['name']} has no region '{value.strip()}'; its "
-                            f"regions: {', '.join(r['name'] for r in rule['regions'])}.")
-            return f"{rule['name']}:{region}@{whose}", ""
-        if not sep or not value.strip().lstrip("-").isdigit():
-            return "", (f"{usage} A states rule: \"<rule>:<state>\" (\"Addiction:hooked\"). "
-                        f"Got '{text}'.")
-        rule = world_rules.counter(json_ops, name)
+        rule = world_rules.find_rule(json_ops, name)
+        reached = _reached(json_ops, rule, value.strip())
         whose = world_rules.resolve_holder(json_ops, rule, holder.strip() or None)
-    except world_rules.RulesError as error:
-        return "", f"on_rule: {error}"
-    low, high = rule["range"]
+    except RulesError as error:
+        raise RulesError(f"on_rule: {error}") from error
+    return f"{rule['name']}:{reached}@{whose}"
+
+
+def _reached(json_ops, rule: dict[str, Any], value: str) -> str | int:
+    """What of a rule can be reached: a state, a bag's kind of token, a plane's region, or a number."""
+    import rule_bag
+    import rule_states
+    import world_rules
+    if rule["block"] == "states":
+        return rule_states._find_state(rule, value)
+    if rule["block"] == "bag":
+        return rule_bag._kind(rule, value)
+    if rule["block"] == "plane":
+        regions = [r["name"] for r in rule["regions"]]
+        if found := next((name for name in regions if name.lower() == value.lower()), None):
+            return found
+        raise RulesError(f"{rule['name']} has no region '{value}'; its regions: {', '.join(regions)}.")
+    low, high = world_rules.counter(json_ops, rule["name"])["range"]
+    if not value.lstrip("-").isdigit():
+        raise RulesError(f"{rule['name']} is a number from {low} to {high}, not '{value}'.")
     if not low <= int(value) <= high:
-        return "", f"on_rule: {rule['name']} goes from {low} to {high}, not {value}."
-    return f"{rule['name']}:{int(value)}@{whose}", ""
+        raise RulesError(f"{rule['name']} goes from {low} to {high}, not {value}.")
+    return int(value)
 
 
 def fire_state(json_ops, rule: str, holder: str, state: str, who: str) -> list[dict[str, Any]]:

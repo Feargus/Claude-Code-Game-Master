@@ -7,11 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_decisions, rule_bag
-from lib import faction_rules as fr
-from lib import world_rules as wr
-from lib.factions import FactionError, FactionManager, known
-from lib.json_ops import JsonOperations
+import faction_decisions
+import faction_rules as fr
+import rule_bag
+import world_rules as wr
+from factions import FactionError, FactionManager, known
+from json_ops import JsonOperations
 from tests.campaign_helpers import bare_factions, with_plans
 
 CAMPAIGN = "tithonus"
@@ -95,7 +96,7 @@ def test_the_bag_refills_before_it_runs_low(ops):
 
 
 def test_time_draws_the_bag_without_stopping(ops, tithonus):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     manager = TimeManager(tithonus)
     manager.advance(8 * 60, through_all=True)              # a night: a draw every 3 h
     assert len(_stored(ops)["drawn"]) == 2
@@ -104,7 +105,7 @@ def test_time_draws_the_bag_without_stopping(ops, tithonus):
 
 
 def test_the_owed_turns_are_in_the_brief(ops, tithonus):
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     _owe(ops, "heirs", "job:meridian-group", "wardens")
     brief = SessionManager(tithonus).get_full_context()
     assert "[DO] 2 faction turns and 1 job for the character are owed" in brief

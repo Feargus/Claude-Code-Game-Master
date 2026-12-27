@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from lib import faction_rules as fr
-from lib import faction_turns as ft
-from lib import world_rules as wr
-from lib.factions import FactionManager, load, presence
-from lib.json_ops import JsonOperations
+import faction_rules as fr
+import faction_turns as ft
+import world_rules as wr
+from factions import FactionManager, load, presence
+from json_ops import JsonOperations
 from tests.campaign_helpers import bare_factions, site_here
 
 CAMPAIGN = "tithonus"
@@ -87,7 +87,7 @@ def test_everything_is_judged_from_the_start_of_the_turn(ops):
 def test_an_action_at_a_room_counts_at_its_site(ops, tithonus):
     """Presence is the site's: a push and a reinforcement in two rooms of one site change
     the site's presence, which every room of it has."""
-    from lib.location_manager import LocationManager
+    from location_manager import LocationManager
     site = _here(ops)
     for room in ("Loading Dock", "Office"):
         LocationManager(tithonus).add_location(f"{site}#{room}", "at the back", f"The {room}.")
@@ -136,8 +136,8 @@ def test_two_after_the_same_prize(ops):
 
 
 def _plan(tithonus, segments=3, consequence=None, plot="Hostile Takeover"):
-    from lib.plot_manager import PlotManager
-    from lib.threat_clocks import ThreatClockManager
+    from plot_manager import PlotManager
+    from threat_clocks import ThreatClockManager
     PlotManager(tithonus).add(plot, "own every guard post", owner="Meridian")
     ThreatClockManager(tithonus).add_clock("Takeover", segments, advance_on="event",
                                             plots=[plot], text="the buy-out",
@@ -158,7 +158,7 @@ def _clock(tithonus):
 
 
 def test_a_complex_action_for_the_plot_moves_its_plan_clock_and_portents(ops, tithonus):
-    from lib.consequence_manager import ConsequenceManager
+    from consequence_manager import ConsequenceManager
     _plan(tithonus)
     cid = ConsequenceManager(tithonus).add_consequence(
         "Rumour: Meridian is hiring.", "y", trigger_type="on_clock", match="Takeover:1",
@@ -185,7 +185,7 @@ def test_which_plot_an_action_is_for(ops, tithonus):
     _rich(ops)
     [r] = ft.check(ops, [TAKE])
     assert (r["plot"], r["clock"]) == (None, None)                   # no plot of its own
-    from lib.plot_manager import PlotManager
+    from plot_manager import PlotManager
     PlotManager(tithonus).add("Hostile Takeover", "y", owner="Meridian")
     [r] = ft.check(ops, [TAKE])
     assert (r["plot"], r["clock"]) == ("Hostile Takeover", None)
@@ -239,9 +239,9 @@ def test_campaigns_behind_a_symlink(tithonus, tmp_path):
     """world-state/campaigns may be a link to a folder elsewhere (the campaigns kept
     in their own repository): the active campaign is still found, so a complex
     action moves its plan clock instead of saying "not the active campaign"."""
-    from lib.plot_manager import PlotManager
-    from lib.rule_effects import _base
-    from lib.threat_clocks import ThreatClockManager
+    from plot_manager import PlotManager
+    from rule_effects import _base
+    from threat_clocks import ThreatClockManager
     elsewhere = tmp_path / "elsewhere" / "campaigns"
     elsewhere.parent.mkdir()
     (Path(tithonus) / "campaigns").rename(elsewhere)

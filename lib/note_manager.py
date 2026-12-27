@@ -1,25 +1,25 @@
-#!/usr/bin/env python3
-"""Note/fact management module for GM tools."""
+"""Facts (facts.json, facts.py): recording them, who knows them, and looking them up."""
 
-import contextlib
-import io
 import re
-import sys
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
-
-# Add lib directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent))
+from typing import Any
 
 import facts as fact_file
 import sites
-from campaign_manager import CampaignManager
+from entity_manager import EntityManager
 from game_time import STORED_FORMAT, current_time, stored_time
-from json_ops import JsonOperations
+from validators import refused
+from world_ids import WorldIds
 
 TRUTH_VALUES = ("partial", "wrong")  # a missing `truth` means true
 BEAT_FIELDS = ("fact", "about", "not_about", "holders", "also", "secret", "truth", "version_of",
                "at", "nowhere", "plot", "when", "from")          # of a fact given as JSON
+
+
+def _as_list(value) -> list | None:
+    """One name or a list of them, as JSON gives it."""
+    return None if value is None else [value] if isinstance(value, str) else list(value)
 
 
 def with_plot(item: dict) -> dict:
@@ -27,9 +27,7 @@ def with_plot(item: dict) -> dict:
     field "plot"."""
     if "plots" not in item:
         return item
-    named = []
-    for value in (item.get("plot"), item["plots"]):
-        named += [value] if isinstance(value, str) else list(value or [])
+    named = [*(_as_list(item.get("plot")) or []), *(_as_list(item["plots"]) or [])]
     return {**{k: v for k, v in item.items() if k != "plots"}, "plot": list(dict.fromkeys(named))}
 
 
@@ -230,21 +228,23 @@ def nobody_knows_note(fact_id: str, holders, about, skip=()) -> str:
             + " ".join(f'"{i}"' for i in named))
 
 
-class NoteManager:
-    """Manage campaign facts and notes."""
+@dataclass
+class _New:
+    """A fact about to be recorded: its entry, and what the output says besides."""
 
-    def __init__(self, world_state_dir: str = "world-state"):
-        self.world_state_dir = world_state_dir
+    entry: dict[str, Any]
+    notes: list[str]            # on the truth it is a version of
+    elsewhere: bool             # nobody here knows it, so it happened somewhere else
+    late: bool                  # it happened at a time that was given: recorded late
+
+
+class NoteManager(EntityManager):
+    """The active campaign's facts. What can't be done raises ValueError, and then nothing has changed."""
+
+    def __init__(self, world_state_dir: str | None = None):
+        super().__init__(world_state_dir)
+        self.world_state_dir = self.base_dir
         self.last_fired = []  # on_learn consequences fired by the last add_fact / tell
-        self.campaign_mgr = CampaignManager(world_state_dir)
-        self.campaign_dir = self.campaign_mgr.get_active_campaign_dir()
-
-        if self.campaign_dir is None:
-            raise RuntimeError("No active campaign. Run /new-game or /import first.")
-
-        self.json_ops = JsonOperations(str(self.campaign_dir))
-
-        # Ensure facts file exists
         if not (self.campaign_dir / fact_file.FILE).exists():
             fact_file.save(self.json_ops, [])
 
@@ -255,19 +255,17 @@ class NoteManager:
         in `not_about`. That is the cross-check: the GM needn't remember who a
         fact names.
         """
-        from world_ids import WorldIds
         ids = WorldIds(self.json_ops)
         given, errors = ids.resolve_all(about)
         dropped, more = ids.resolve_all(not_about)
         errors += more
         found = [i for i in ids.mentioned(fact) if i not in given and i not in dropped]
-        return [i for i in given if i not in dropped] + found, found, errors
+        return [i for i in given if i not in dropped] + found, found, [f"about: {e}" for e in errors]
 
     def _where(self, at=None, nowhere: bool = False, auto: bool = True):
         """(location id or None, errors): where a fact happened. `at` names a
         place; `nowhere` means none (a truth about the world, a secret, something
         off-screen); otherwise, with `auto`, the current location."""
-        from world_ids import WorldIds
         if at and nowhere:
             return None, ["Give --at or --nowhere, not both."]
         ids = WorldIds(self.json_ops)
@@ -286,10 +284,10 @@ class NoteManager:
         still to come is a consequence with `--fact`: the error gives its commands."""
         if not when:
             return "", []
-        from time_manager import TimeError, parse_time
+        from time_manager import parse_time
         try:
             moment = parse_time(when)
-        except TimeError as error:
+        except ValueError as error:
             return "", [f"when: {error}"]
         now = stored_time(self.json_ops)
         stored = moment.strftime(STORED_FORMAT)
@@ -307,145 +305,126 @@ class NoteManager:
         """(holder ids, errors) for a new fact. None = the default: the player and
         the NPCs present; `also` adds to the default. `secret` = nobody: what
         nobody knows yet."""
-        from world_ids import WorldIds
         if sum([holders is not None, secret, bool(also)]) > 1:
             return [], ["Give one of --holders (instead of the default), --also (on top "
                         "of it) or --secret (nobody)."]
         if secret:
             return [], []
         ids = WorldIds(self.json_ops)
-        if holders is not None:
-            return ids.resolve_all(holders, holders=True)
-        extra, errors = ids.resolve_all(also, holders=True)
-        default = ids.present()
-        return default + [h for h in extra if h not in default], errors
+        named, errors = ids.resolve_all(also if holders is None else holders, holders=True)
+        default = ids.present() if holders is None else []
+        return default + [h for h in named if h not in default], [f"holders: {e}" for e in errors]
 
-    def add_fact(self, fact: str, *, check: bool = True,
-                 about=None, not_about=None, holders=None, secret: bool = False,
-                 also=None, truth=None, version_of=None, at=None, nowhere: bool = False,
-                 auto_at: bool = True, plots=None,
-                 when=None, by=None, first_line: bool = True, unaware=(),
-                 sealed: bool = False, private=None, news: bool = True) -> str:
-        """Record a fact. Returns its id, or "" on failure. Everything but the
-        text is given by name (a fact has no category: facts.py).
+    def _who_told(self, facts: list, by, version_of, secret: bool) -> tuple[str | None, list[str]]:
+        """(who told a new fact, errors): a version they tell needs them to hold a version of its truth."""
+        if not by:
+            return None, []
+        if secret:
+            return None, ["A fact someone tells is no secret: leave out --secret or --from."]
+        if not version_of:
+            teller, error = WorldIds(self.json_ops).resolve_holder(by)
+            return teller, [f"--from: {error}"] if error else []
+        try:
+            return self._teller(facts, by, version_of, any_version=True), []
+        except ValueError as error:
+            return None, [str(error)]
 
-        Each fact carries an id, the in-game time it was recorded (`game_time`,
-        copied from campaign-overview.json; left out if the campaign has none)
-        and the real-world `timestamp`. `about` lists who or what it concerns:
-        the ids given plus the names found in the text, minus `not_about`; an
-        unknown id refuses the fact. `holders` lists who knows it: by default
-        the player and the NPCs present (`also` adds to that); a list given
-        replaces it; `secret`
-        (or an empty list) means nobody: what nobody knows yet. A fact nobody holds
-        that is about people or factions names them, since whoever did it or saw it
-        knows it (nobody_knows_note; `unaware`: ids that can't, such as the dead
-        about their own death). A fact that names a time ahead (times_named) gets
-        the clock command, unless it happened earlier (`when`). Afterwards semantic
-        recall compares it with the waiting triggers, the plots and the people
-        (recall_notes.py), unless `check` is False (a caller that records several
-        and checks them together).
-        `at` is where it happened: the place given, else the current location
-        (with `auto_at`), or none with `nowhere`. `plots`: the plots it belongs to
-        (with none, semantic recall suggests or links one: recall_notes.py). `when`: the game
-        time it happened ("YYYY-MM-DD HH:MM"), if earlier than now (a faction turn
-        owed since it was drawn, something recorded after the fact). `by`: who said
-        it (`--from`): they hold it too, and a version they tell needs them to hold
-        a version of its truth; the fact keeps the telling under `told`. `first_line`:
-        False when the caller prints the first line (a beat for all its facts, a
-        death); the [CHECK] line then names the fact. `sealed`: the GM isn't to read it
-        (facts.shown). `private`: what its first holder keeps to themselves, a list of
-        who else is in on it (cast.py). `news`: False for what was so before the story came to
-        it: nobody learns it now, so no on_learn fires.
-        """
-        about_ids, _, errors = self._about(fact, about, not_about)
+    def _new(self, facts: list, text: str, *, about=None, not_about=None, holders=None, secret: bool = False,
+             also=None, truth=None, version_of=None, at=None, nowhere: bool = False, auto_at: bool = True,
+             plots=None, when=None, by=None) -> _New:
+        """A fact about to be recorded among `facts`; raises ValueError with everything that is wrong.
+
+        `about` lists who or what it concerns: the ids given plus the names found in the text,
+        minus `not_about`. `holders` lists who knows it: by default the player and the NPCs present
+        (`also` adds to that); a list given replaces it; `secret` (or an empty list) means nobody:
+        what nobody knows yet. `truth` (partial or wrong) with `version_of`: a version of another
+        fact, which belongs where its truth does. `at` is where it happened: the place given, else the
+        current location (with `auto_at`) if somebody here knows it, or none with `nowhere`.
+        `plots`: the plots it belongs to (with none, semantic recall suggests or links one:
+        recall_notes.py). `when`: the game time it happened ("YYYY-MM-DD HH:MM"), if earlier than now
+        (a faction turn owed since it was drawn, something recorded after the fact). `by`: who said
+        it (`--from`): they hold it too, and the fact keeps the telling under `told`."""
+        from plot_manager import resolve_plots
+        about_ids, _, errors = self._about(text, about, not_about)
         where, more = self._where(at, nowhere, auto_at)
         errors += more
         holder_ids, more = self._holders(holders, secret, also)
         errors += more
-        facts = fact_file.load(self.json_ops)
-        truth, version_of, version_notes, more = self._check_version(facts, truth, version_of)
+        truth, version_of, notes, more = self._check_version(facts, truth, version_of)
         errors += more
-        from plot_manager import resolve_plots
         plot_keys, more = resolve_plots(self.json_ops, plots)
         errors += more
         happened, more = self._when(when)
         errors += more
-        teller = None
-        if by and secret:
-            errors.append("A fact someone tells is no secret: leave out --secret or --from.")
-        elif by:
-            try:
-                if version_of:
-                    teller = self._teller(facts, by, version_of, any_version=True)
-                else:
-                    from world_ids import WorldIds
-                    teller, error = WorldIds(self.json_ops).resolve_holder(by)
-                    if error:
-                        errors.append(f"--from: {error}")
-            except ValueError as error:
-                errors.append(str(error).replace(" Nothing was changed.", ""))
-        if teller and teller not in holder_ids:
-            holder_ids = holder_ids + [teller]
+        teller, more = self._who_told(facts, by, version_of, secret)
+        errors += more
         if errors:
-            for error in errors:
-                print(f"[ERROR] {error}", file=sys.stderr)
-            print("[ERROR] Fact not recorded.", file=sys.stderr)
-            return ""
-        if version_of and not plot_keys:          # a version belongs where its truth does
-            plot_keys = list(self._entry(facts, version_of).get('plots') or [])
+            raise refused(errors)
+        if teller and teller not in holder_ids:
+            holder_ids = [*holder_ids, teller]
+        if version_of and not plot_keys:
+            plot_keys = self._entry(facts, version_of).get('plots')
         elsewhere = bool(where and not at and holder_ids and not self._held_here(holder_ids))
-        if elsewhere:                              # nobody here knows it: it happened elsewhere
-            where = None
-        fact_id = fact_file.next_id(facts, fact_file.load_removed(self.json_ops))
-        entry = {'id': fact_id, 'fact': fact}
-        if about_ids:
-            entry['about'] = about_ids
-        entry['holders'] = holder_ids
-        if truth:
-            entry['truth'] = truth
-        if version_of:
-            entry['version_of'] = version_of
-        if where:
-            entry['at'] = where
-        if teller:
-            entry['told'] = [{'to': [h for h in holder_ids if h != teller], 'by': teller}]
-        if plot_keys:
-            entry['plots'] = plot_keys
-        entry |= {k: v for k, v in {'sealed': sealed or None, 'private': private}.items() if v is not None}
-        game_time = happened or stored_time(self.json_ops)
-        if game_time:
-            entry['game_time'] = game_time
-        entry['timestamp'] = datetime.now(UTC).isoformat()
-        facts.append(entry)
-        fact_file.save(self.json_ops, facts)
+        fields = {'fact': text, 'about': about_ids, 'holders': holder_ids, 'truth': truth, 'version_of': version_of,
+                  'at': None if elsewhere else where, 'plots': plot_keys,
+                  'told': [{'to': [h for h in holder_ids if h != teller], 'by': teller}] if teller else None,
+                  'game_time': happened or stored_time(self.json_ops), 'timestamp': datetime.now(UTC).isoformat()}
+        return _New({k: v for k, v in fields.items() if v or k in ('fact', 'holders')}, notes, elsewhere, bool(happened))
 
+    def add_fact(self, fact: str, *, check: bool = True, first_line: bool = True, unaware=(),
+                 sealed: bool = False, private=None, news: bool = True, **given) -> str:
+        """Record a fact. Returns its id. What it is about, who knows it, whether it is so, where and
+        when it happened: `given`, by name, the fields of `_new`. It carries an id, the in-game
+        time and the real one, and has no category (facts.py).
+
+        Afterwards semantic recall compares it with the waiting triggers, the plots and the people
+        (recall_notes.py), unless `check` is False (a caller that records several and checks them
+        together). `first_line`: False when the caller prints the first line (a death); the [CHECK]
+        line then names the fact. `unaware`: ids that can't know it, though it is about them, such as
+        the dead about their own death. `sealed`: the GM isn't to read it (facts.shown). `private`:
+        what its first holder keeps to themselves, a list of who else is in on it (cast.py). `news`:
+        False for what was so before the story came to it: nobody learns it now, so no on_learn fires."""
+        facts = fact_file.load(self.json_ops)
+        try:
+            new = self._new(facts, fact, **given)
+        except ValueError as error:
+            raise refused([error], "Nothing was recorded.") from error
+        fact_id = fact_file.next_id(facts, fact_file.load_removed(self.json_ops))
+        kept = {k: v for k, v in {'sealed': sealed or None, 'private': private}.items() if v is not None}
+        new.entry = {'id': fact_id, **new.entry, **kept}
+        fact_file.save(self.json_ops, [*facts, new.entry])
         if first_line:
             print(f"[SUCCESS] Recorded {fact_id}")
-        check_line = [f"holders: {', '.join(holder_ids) if holder_ids else 'nobody (secret)'}"]
-        if about_ids:
-            check_line.append(f"about: {', '.join(about_ids)}")
-        if where:
-            check_line.append(f"at: {where}")
-        elif elsewhere:
-            check_line.append(f"at: nowhere, since none of its holders is here; if it happened "
-                              f"at a known place: bash tools/gm-note.sh at {fact_id} \"<place>\"")
-        print(f"[CHECK] {'' if first_line else fact_id + ' '}{'; '.join(check_line)}")
-        nobody = nobody_knows_note(fact_id, holder_ids, about_ids,
-                                   skip=set(unaware) | self._dead(about_ids))
-        if nobody:
-            print(f"[CHECK] {nobody}")
-        from threat_clocks import due_times
-        due = "" if happened else time_note(fact_id, fact, plot_keys,      # recorded late: past
-                                            current_time(self.json_ops), due_times(self.json_ops))
-        if due:
-            print(f"[CHECK] {due}")
-        for note in version_notes:
-            print(f"[NOTE] {note}")
-        from consequence_manager import print_fired
-        print_fired(self._learned(fact_id, entry, holder_ids if news else []))
+        self._say(new, unaware, named=not first_line, news=news)
         if check:
             self.check([fact_id])
         return fact_id
+
+    def _say(self, new: _New, unaware=(), named: bool = False, news: bool = True) -> None:
+        """What is printed of a fact just recorded, for the GM to check: who knows it (whoever did it
+        or saw it does: nobody_knows_note), what it is about, where it happened, and the clock that a
+        time ahead in it asks for (times_named). Then what it fired."""
+        from consequence_manager import print_fired
+        from threat_clocks import due_times
+        entry = new.entry
+        fact_id, holders, about = entry['id'], entry['holders'], entry.get('about') or []
+        parts = [f"holders: {', '.join(holders) or 'nobody (secret)'}"]
+        if about:
+            parts.append(f"about: {', '.join(about)}")
+        if entry.get('at'):
+            parts.append(f"at: {entry['at']}")
+        elif new.elsewhere:
+            parts.append(f"at: nowhere, since none of its holders is here; if it happened "
+                         f"at a known place: bash tools/gm-note.sh at {fact_id} \"<place>\"")
+        print(f"[CHECK] {f'{fact_id} ' if named else ''}{'; '.join(parts)}")
+        for note in (nobody_knows_note(fact_id, holders, about, skip=set(unaware) | self._dead(about)),
+                     "" if new.late else time_note(fact_id, entry['fact'], entry.get('plots') or [],
+                                                   current_time(self.json_ops), due_times(self.json_ops))):
+            if note:
+                print(f"[CHECK] {note}")
+        for note in new.notes:
+            print(f"[NOTE] {note}")
+        print_fired(self._learned(fact_id, entry, holders if news else []))
 
     def set_attitude(self, owner: str, adjectives: str, towards: str = "player") -> str:
         """Record how `owner` (an NPC) regards `towards` (the player or another
@@ -453,14 +432,9 @@ class NoteManager:
         known only to the owner. The newest one per pair counts. It is a state,
         not news: no on_learn fires, and it happened nowhere. Returns its id;
         raises ValueError."""
-        from world_ids import WorldIds
         ids = WorldIds(self.json_ops)
-        who, error = ids.resolve_as(owner, ("npc",))
-        if error:
-            raise ValueError(error)
-        whom, error = ids.resolve_as(towards, ("player", "npc"))
-        if error:
-            raise ValueError(error)
+        who = ids.one(owner, "npc")
+        whom = ids.one(towards, "player", "npc")
         if who == whom:
             raise ValueError("An attitude is towards someone else.")
         adjectives, error = check_attitude(adjectives)
@@ -489,10 +463,7 @@ class NoteManager:
 
     def attitudes(self, owner: str) -> dict:
         """{towards id: the current attitude fact} for an NPC; raises ValueError."""
-        from world_ids import WorldIds
-        who, error = WorldIds(self.json_ops).resolve_as(owner, ("npc",))
-        if error:
-            raise ValueError(error)
+        who = WorldIds(self.json_ops).one(owner, "npc")
         return {whom: f for (holder, whom), f in
                 current_attitudes(fact_file.load(self.json_ops)).items()
                 if holder == who}
@@ -502,7 +473,6 @@ class NoteManager:
         character, an NPC present, a faction one of them belongs to, or everyone
         (`public`). A listener is not in the scene."""
         import factions
-        from world_ids import WorldIds
         npcs = self.json_ops.load_json("npcs.json") or {}
         return any(factions.knows(h, list(holder_ids), npcs)
                    for h in WorldIds(self.json_ops).present(listening=False))
@@ -557,7 +527,6 @@ class NoteManager:
     def set_about(self, fact_id: str, add=None, remove=None) -> list:
         """Add ids to, or remove them from, a recorded fact's `about`.
         Returns the new list; raises ValueError for an unknown fact or id."""
-        from world_ids import WorldIds
         ids = WorldIds(self.json_ops)
         adding, errors = ids.resolve_all(add)
         removing, more = ids.resolve_all(remove)
@@ -580,14 +549,13 @@ class NoteManager:
         tellings. Someone who learned a fact can't unlearn it: this corrects the
         record. Returns the holders left; raises ValueError for an unknown fact or
         id, or one who doesn't hold it, and changes nothing."""
-        from world_ids import WorldIds
         removing, errors = WorldIds(self.json_ops).resolve_all(remove, holders=True)
         facts = fact_file.load(self.json_ops)
         entry = self._entry(facts, fact_id) if not errors else None
         held = (entry or {}).get('holders') or []
         errors += [f"{h} doesn't hold {fact_id}" for h in removing if entry and h not in held]
         if errors:
-            raise ValueError("; ".join(errors) + ". Nothing was changed.")
+            raise refused(errors, "Nothing was changed.")
         entry['holders'] = [h for h in held if h not in removing]
         told = [dict(t, to=[h for h in t.get('to') or [] if h not in removing])
                 for t in entry.get('told') or []]
@@ -627,10 +595,7 @@ class NoteManager:
         for who in learners + ['anyone']:
             values.append(f"{who} learns {fact_id}")
             values += [f"{who} learns about:{a}" for a in about]
-        try:
-            cm = ConsequenceManager(self.world_state_dir)
-        except RuntimeError:
-            return []
+        cm = ConsequenceManager(self.world_state_dir)
         from world_rules import holder_name
         who = ("everyone" if 'public' in new_holders
                else ", ".join(holder_name(self.json_ops, h) for h in new_holders))
@@ -704,7 +669,6 @@ class NoteManager:
         `any_version` (a version they tell), it or any version of it (the truth, a
         partial or a wrong one). Raises ValueError."""
         from factions import knowers
-        from world_ids import WorldIds
         teller, error = WorldIds(self.json_ops).resolve_holder(by)
         if error:
             raise ValueError(f"--from: {error}")
@@ -730,7 +694,6 @@ class NoteManager:
         for a telling, the place. Raises
         ValueError for an unknown fact or id."""
         from factions import knowers
-        from world_ids import WorldIds
         adding, errors = WorldIds(self.json_ops).resolve_all(holders, holders=True)
         if errors:
             raise ValueError("; ".join(errors))
@@ -774,7 +737,6 @@ class NoteManager:
         all or nothing: every fact, holder and teller is checked first. Returns
         {fact id: who is new}; `last_fired` holds what all of them fired. Raises
         ValueError with every problem found, and nothing is changed."""
-        from world_ids import WorldIds
         fact_ids = list(dict.fromkeys(fact_ids))
         errors = list(WorldIds(self.json_ops).resolve_all(holders, holders=True)[1])
         facts = fact_file.load(self.json_ops)
@@ -786,8 +748,7 @@ class NoteManager:
             except ValueError as error:
                 errors.append(str(error))
         if errors:
-            said = (e.removesuffix("Nothing was changed.").strip().rstrip(".") for e in errors)
-            raise ValueError("; ".join(dict.fromkeys(said)) + ". Nothing was told.")
+            raise refused(errors, "Nothing was told.")
         told, fired, opened = {}, [], []
         for fact_id in fact_ids:
             told[fact_id] = self.tell(fact_id, holders, by=by)
@@ -804,7 +765,6 @@ class NoteManager:
         text = " ".join(str(text or "").split())
         if len(text.split()) < 2:
             raise ValueError(f"A fact is a sentence, not \"{text}\"; nothing was changed.")
-        from world_ids import WorldIds
         facts = fact_file.load(self.json_ops)
         entry = self._entry(facts, fact_id)
         if fact_file.is_state(entry):
@@ -933,7 +893,6 @@ class NoteManager:
         every word must occur. Matching facts get `public: True` when only
         `public` made a held_by match. Raises ValueError for an unknown id.
         """
-        from world_ids import WorldIds
         ids = WorldIds(self.json_ops)
         holders, errors = ids.resolve_all(held_by, holders=True)
         abouts, more = ids.resolve_all(about)
@@ -954,36 +913,21 @@ class NoteManager:
         from factions import knowers
         npcs = self.json_ops.load_json("npcs.json") or {}
         mine = {h: knowers(h, npcs) for h in holders}     # an NPC and their factions
-        out = []
-        for f in self._all():
-            known = f.get('holders') or []
-            if holders:
-                if not all(mine[h] & set(known) or 'public' in known for h in holders):
-                    continue
-                if any(not mine[h] & set(known) for h in holders):
-                    f = dict(f, public=True)
-            if not all(any(c == a or a.startswith("location:") and sites.at(c, a) for c in f.get('about') or [])
-                       for a in abouts):
-                continue
-            if secret and known != []:
-                continue
-            if hidden and {'player', 'public'} & set(known):
-                continue
-            if truth and f.get('truth') != truth:
-                continue
-            if words and not all(w in str(f.get('fact', '')).lower() for w in words):
-                continue
-            if place and not sites.at(f.get('at') or '', place):
-                continue
-            if plot_key and plot_key not in (f.get('plots') or []):
-                continue
-            when = str(f.get('game_time') or '')
-            if (since or until) and not when:
-                continue
-            if since and when < since or until and when > until:
-                continue
-            out.append(f)
-        return out
+        tests = [test for given, test in (             # each: a fact, and who holds it
+            (holders, lambda f, known: all(mine[h] & known or 'public' in known for h in holders)),
+            (abouts, lambda f, known: all(any(c == a or a.startswith("location:") and sites.at(c, a)
+                                              for c in f.get('about') or []) for a in abouts)),
+            (secret, lambda f, known: f.get('holders') == []),
+            (hidden, lambda f, known: not {'player', 'public'} & known),
+            (truth, lambda f, known: f.get('truth') == truth),
+            (words, lambda f, known: all(w in str(f.get('fact', '')).lower() for w in words)),
+            (place, lambda f, known: sites.at(f.get('at') or '', place)),
+            (plot_key, lambda f, known: plot_key in (f.get('plots') or [])),
+            (since or until, lambda f, known: f.get('game_time') and (since or '') <= f['game_time'] <= (until or '~')),
+        ) if given]
+        found = [f for f in self._all() if all(test(f, set(f.get('holders') or [])) for test in tests)]
+        return [dict(f, public=True) if any(not mine[h] & set(f.get('holders') or []) for h in holders) else f
+                for f in found]
 
     def witness(self, who: str, at=None, since=None, until=None, include=None,
                 dry_run: bool = False) -> dict:
@@ -999,12 +943,9 @@ class NoteManager:
         Raises ValueError.
         """
         from time_manager import parse_time
-        from world_ids import WorldIds
-        cid, error = WorldIds(self.json_ops).resolve_as(who, ("npc",))
-        if error:
-            raise ValueError(error)
+        cid = WorldIds(self.json_ops).one(who, "npc")
         if at is None:
-            place, errors = self._where()
+            place, _ = self._where()
             if not place:
                 raise ValueError("Where were they? The current location is unknown; give --at.")
             at = place
@@ -1033,80 +974,63 @@ class NoteManager:
             self.last_fired = fired
         return {"who": cid, "taught": taught, "suggested": suggested}
 
-    def beat(self, items, plots=()) -> list:
-        """Several facts of one beat at once, all checked before any is written; each belongs to
-        `plots` too.
+    def beat(self, items, plots=()) -> list[str]:
+        """Several facts of one beat at once, all of them or none; each belongs to `plots` too.
 
         Each item is a fact as `add` takes it (BEAT_FIELDS; "plot", or "plots", is one
         plot's name or a list, as in the opening and the world tick);
         `version_of` may name an earlier item of the same call as
         "#1", "#2", ... (a deception: the truth first, then the false impression
-        the fooled one holds). Returns the new ids; raises ValueError and writes
-        nothing if any item is refused.
-        """
-        def as_list(value):
-            return None if value is None else [value] if isinstance(value, str) else list(value)
+        the fooled one holds). Returns the new ids; raises ValueError with what is wrong in
+        any of them."""
         if not isinstance(items, list) or not items:
             raise ValueError("A beat is a JSON list of facts.")
-        items = [with_plot(item) if isinstance(item, dict) else item for item in items]
-        if plots:
-            items = [with_plot({**item, "plots": list(plots)}) if isinstance(item, dict) else item for item in items]
         facts = fact_file.load(self.json_ops)
-        errors = []
-        for n, item in enumerate(items, 1):
-            where = f"fact #{n}"
-            if not isinstance(item, dict) or not str(item.get("fact") or "").strip():
-                errors.append(f"{where} needs a \"fact\".")
-                continue
-            if extra := set(item) - set(BEAT_FIELDS):
-                errors.append(f"{where}: unknown field(s) {', '.join(sorted(extra))}.")
-            _, _, more = self._about(item["fact"], as_list(item.get("about")),
-                                     as_list(item.get("not_about")))
-            errors += [f"{where}: {e}" for e in more]
-            _, more = self._holders(as_list(item.get("holders")), bool(item.get("secret")),
-                                    as_list(item.get("also")))
-            errors += [f"{where}: {e}" for e in more]
-            _, more = self._where(item.get("at"), bool(item.get("nowhere")))
-            errors += [f"{where}: {e}" for e in more]
-            _, more = self._when(item.get("when"))
-            errors += [f"{where}: {e}" for e in more]
-            ref = str(item.get("version_of") or "")
-            if ref.startswith("#"):
-                k = int(ref[1:]) if ref[1:].isdigit() else 0
-                if not 1 <= k < n:
-                    errors.append(f"{where}: version_of {ref} must name an earlier fact of this beat.")
-                elif not item.get("truth"):
-                    errors.append(f"{where}: a version is partial or wrong; give \"truth\".")
-                elif (items[k - 1] or {}).get("truth") == "wrong":
-                    errors.append(f"{where}: {ref} is marked wrong; version_of points at the truth.")
-            else:
-                _, _, _, more = self._check_version(facts, item.get("truth"), ref or None)
-                errors += [f"{where}: {e}" for e in more]
+        first = int(fact_file.next_id(facts, fact_file.load_removed(self.json_ops))[1:])
+        ids = [f"f{first + n}" for n in range(len(items))]
+        among, new, errors = list(facts), [], []
+        for n, item in enumerate(items):
+            try:
+                one = self._new(among, **self._given(item, n, ids, plots))
+                one.entry = {'id': ids[n], **one.entry}
+                new.append(one)
+                among.append(one.entry)
+            except ValueError as error:
+                said = str(error)
+                for k, fact_id in enumerate(ids[:n], 1):          # as the GM calls them
+                    said = re.sub(rf"\b{fact_id}\b", f"#{k}", said)
+                errors.append(f"fact #{n + 1}: {said}")
+                among.append({'id': ids[n]})                      # so that a later "#n" finds it
         if errors:
-            raise ValueError(" ".join(errors))
-        written = []
-        report = io.StringIO()        # each fact's lines, printed after the beat's first line
-        for item in items:
-            ref = str(item.get("version_of") or "")
-            if ref.startswith("#"):
-                ref = written[int(ref[1:]) - 1]
-            with contextlib.redirect_stdout(report):
-                fid = self.add_fact(item["fact"], check=False, about=as_list(item.get("about")),
-                                    not_about=as_list(item.get("not_about")),
-                                    holders=as_list(item.get("holders")),
-                                    secret=bool(item.get("secret")), also=as_list(item.get("also")),
-                                    truth=item.get("truth"), version_of=ref or None,
-                                    at=item.get("at"), nowhere=bool(item.get("nowhere")),
-                                    plots=as_list(item.get("plot")), when=item.get("when"),
-                                    by=item.get("from"), first_line=False)
-            if not fid:
-                self.remove_facts(written)
-                raise ValueError("A fact was refused (see above); none of this beat was kept.")
-            written.append(fid)
-        print(f"[SUCCESS] Recorded {', '.join(written)}")
-        print(report.getvalue(), end="")
-        self.check(written)
-        return written
+            raise refused(errors, "Nothing of this beat was recorded.")
+        fact_file.save(self.json_ops, [*facts, *(one.entry for one in new)])
+        print(f"[SUCCESS] Recorded {', '.join(ids)}")
+        for one in new:
+            self._say(one, named=True)
+        self.check(ids)
+        return ids
+
+    @staticmethod
+    def _given(item: Any, n: int, ids: list[str], plots) -> dict[str, Any]:
+        """The n-th item of a beat (from 0) as the fields of `_new`; `ids` are those the beat's facts
+        will have."""
+        if not isinstance(item, dict) or not str(item.get("fact") or "").strip():
+            raise ValueError("it needs a \"fact\".")
+        item = with_plot({**item, "plots": list(plots)} if plots else item)
+        if extra := set(item) - set(BEAT_FIELDS):
+            raise ValueError(f"unknown field(s) {', '.join(sorted(extra))}.")
+        ref = str(item.get("version_of") or "")
+        if ref.startswith("#"):
+            if not (ref[1:].isdigit() and 1 <= int(ref[1:]) <= n):
+                raise ValueError(f"version_of {ref} must name an earlier fact of this beat.")
+            ref = ids[int(ref[1:]) - 1]
+        if ref and not item.get("truth"):
+            raise ValueError("a version is partial or wrong; give \"truth\".")
+        return {"text": item["fact"],
+                **{field: _as_list(item.get(field)) for field in ("about", "not_about", "holders", "also")},
+                "plots": _as_list(item.get("plot")), "truth": item.get("truth"), "version_of": ref or None,
+                "secret": bool(item.get("secret")), "at": item.get("at"), "nowhere": bool(item.get("nowhere")),
+                "when": item.get("when"), "by": item.get("from")}
 
 
 def fact_line(f: dict) -> str:
@@ -1167,10 +1091,9 @@ def _print_found(found: list, limit: int, filtered: bool = True) -> None:
 
 
 def build_parser():
-
     from cli_output import JSON_AFTER, Parser
     parser = Parser(
-        "gm-note.sh", "facts: what is true or has happened, each with who knows it.",
+        "gm-note.sh", "facts: what is true or has happened, each with who knows it.", manager=NoteManager, implied="add",
         notes='The word add may be left out: gm-note.sh "Wren paid off Dekker" --about location:Lanternside\n'
               "Who or what a fact is about: player, npc:<name>, location:<name>, faction:<name>. Its holders, "
               "who know it: player, npc:<name>, street (the word on the street), public (everyone).")
@@ -1178,7 +1101,7 @@ def build_parser():
     truth = "partial (true, but it leaves things out) or wrong"
     nowhere = "it happened nowhere in particular (a truth, a secret, something off-screen)"
 
-    p = sub.add_parser("add", help="record a fact, a sentence or two", description=(
+    p = sub.add_parser("add", run=_cmd_add, help="record a fact, a sentence or two", description=(
         "Record a fact: a sentence or two on what is true or has happened. The word add may be left out. "
         "Without --holders, --also or --secret, those present know it: the player, the party and the "
         "scene list (gm-scene.sh). Without --at or --nowhere it happened here if someone here knows it, "
@@ -1209,7 +1132,7 @@ def build_parser():
                    help="who said it (what they told, a lie, half of it): they know it too. A version they "
                         "tell needs them to know a version of its truth")
 
-    p = sub.add_parser("beat", help="record several facts of one beat at once, all or none", notes=(
+    p = sub.add_parser("beat", run=_cmd_beat, help="record several facts of one beat at once, all or none", notes=(
         """gm-note.sh beat <<'EOF'
 [{"fact": "<what everyone saw>"},
  {"fact": "<the hidden part>", "holders": ["player", "npc:Tod"]},
@@ -1222,11 +1145,11 @@ EOF
     p.add_argument("--plot", action="append", dest="plots", metavar="plot", default=[],
                    help="all of them belong to it")
 
-    p = sub.add_parser("tell", help="someone learns recorded facts")
+    p = sub.add_parser("tell", run=_cmd_tell, help="someone learns recorded facts")
     p.add_argument("words", nargs="+", metavar="<fact id>... <holder>...",
                    help="the facts, then who learns them")
     p.add_argument("--from", dest="by", metavar="npc", help="who told them, if someone did; they must know it")
-    p = sub.add_parser("witness", help="someone was there: they learn what happened at a place", description=(
+    p = sub.add_parser("witness", run=_cmd_witness, help="someone was there: they learn what happened at a place", description=(
         "Someone was there, before they had a name perhaps: they learn what happened there in the open. "
         "Secrets, facts only others hold and wrong beliefs are listed, not taught."))
     p.add_argument("who", metavar="npc", help="who was there")
@@ -1237,15 +1160,15 @@ EOF
                    help="one of the facts only listed that they could have perceived: they learn it too")
     p.add_argument("--dry-run", dest="dry_run", action="store_true", help="only list what they would learn")
 
-    p = sub.add_parser("open", help="read a sealed fact, when the character looks into it", description=(
+    p = sub.add_parser("open", run=_cmd_open, help="read a sealed fact, when the character looks into it", description=(
         "Read a sealed fact, one an agent recorded for its own side, once the character looks into it: "
         "they search the place where it happened, follow someone who knows it, go after what others "
         "noticed of it. From then on it is a fact like any other."))
     p.add_argument("fact_id", help="the fact")
-    p = sub.add_parser("edit", help="give a fact a new text")
+    p = sub.add_parser("edit", run=_cmd_edit, help="give a fact a new text")
     p.add_argument("fact_id", help="the fact")
     p.add_argument("text", help="what it says now")
-    p = sub.add_parser("truth", help="mark a fact true, partial or wrong")
+    p = sub.add_parser("truth", run=_cmd_truth, help="mark a fact true, partial or wrong")
     p.add_argument("fact_id", help="the fact")
     p.add_argument("truth", choices=("true", *TRUTH_VALUES), help=f"true, {truth}")
     version = p.add_mutually_exclusive_group()
@@ -1253,28 +1176,28 @@ EOF
                          help="the fullest true version of it")
     version.add_argument("--no-version", dest="no_version", action="store_true",
                          help="it is a version of no other fact any more")
-    p = sub.add_parser("at", help="change where a fact happened")
+    p = sub.add_parser("at", run=_cmd_at, help="change where a fact happened")
     p.add_argument("fact_id", help="the fact")
     where = p.add_mutually_exclusive_group(required=True)
     where.add_argument("place", nargs="?", help="where it happened")
     where.add_argument("--nowhere", action="store_true", help=nowhere)
-    p = sub.add_parser("about", help="change who or what a fact is about, or show it")
+    p = sub.add_parser("about", run=_cmd_about, help="change who or what a fact is about, or show it")
     p.add_argument("fact_id", help="the fact")
     p.add_argument("--add", action="append", metavar="who or what", default=[], help="it concerns them too")
     p.add_argument("--remove", action="append", metavar="who or what", default=[], help="it doesn't concern them")
-    p = sub.add_parser("plot", help="add facts to a plot, or take them out")
+    p = sub.add_parser("plot", run=_cmd_plot, help="add facts to a plot, or take them out")
     p.add_argument("fact_id", nargs="+", help="each fact")
     p.add_argument("--add", action="append", metavar="plot", default=[], help="they belong to it")
     p.add_argument("--remove", action="append", metavar="plot", default=[], help="they don't")
-    p = sub.add_parser("holders", help="take off who was put on a fact by mistake; who learns it: tell")
+    p = sub.add_parser("holders", run=_cmd_holders, help="take off who was put on a fact by mistake; who learns it: tell")
     p.add_argument("fact_id", help="the fact")
     p.add_argument("--remove", action="append", metavar="holder", required=True, help="who doesn't know it")
-    p = sub.add_parser("remove", help="take out a fact recorded by mistake, or twice")
+    p = sub.add_parser("remove", run=_cmd_remove, help="take out a fact recorded by mistake, or twice")
     p.add_argument("fact_id", help="the fact")
 
-    p = sub.add_parser("show", help="facts in full: who knows them, their truth and versions")
+    p = sub.add_parser("show", run=_cmd_show, help="facts in full: who knows them, their truth and versions")
     p.add_argument("fact_ids", nargs="+", metavar="fact id", help="each fact")
-    p = sub.add_parser("find", help="facts by who knows them, what they are about, or their meaning",
+    p = sub.add_parser("find", run=_cmd_find, help="facts by who knows them, what they are about, or their meaning",
                        description="Facts by who knows them, who or what they are about, where they "
                                    "happened; the newest first. The options combine.")
     p.add_argument("--held-by", dest="held_by", action="append", metavar="holder", default=[],
@@ -1291,136 +1214,101 @@ EOF
                    help="ranked by meaning, the best first (\"have we met a clown before?\"); --about, --at "
                         "and --plot then exclude nothing, they raise a fact's rank")
     p.add_argument("-n", "--limit", type=int, metavar="N", default=10, help="how many at most (10); 0: all")
-    p = sub.add_parser("recent", help="the newest facts")
+    p = sub.add_parser("recent", run=_cmd_recent, help="the newest facts")
     p.add_argument("count", type=int, metavar="N", nargs="?", default=10, help="how many (10)")
     return parser
 
 
-def _words(parser) -> list[str]:
-    """The words of the command line. Whatever begins with no command is a fact to add, the
-    word `add` left out; a single word there is a slip (a mistyped command), and refused."""
-    words = sys.argv[1:]
-    first = words[0] if words else ""
-    commands = parser._commands()
-    if not first or first in (*commands, "help", "-h", "--help"):
-        return words
-    if not first.startswith("-") and len(first.split()) == 1:
-        raise ValueError(f"gm-note.sh: no command '{first}'. It has: {', '.join(commands)}. A fact is a "
-                         f"sentence in quotes. Nothing was recorded.")
-    return ["add", *words]
+def _cmd_add(manager, args) -> None:
+    if len(args.fact.split()) < 2:
+        raise ValueError(f"A fact is a sentence, and \"{args.fact}\" is one word; nothing was recorded.")
+    manager.add_fact(args.fact, **{field: getattr(args, field) for field in (
+        "about", "not_about", "holders", "secret", "also", "truth", "version_of", "at", "nowhere", "plots", "when", "by")})
 
 
-def main():
-    parser = build_parser()
-    try:
-        args = parser.parse_args(_words(parser))
-    except ValueError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        sys.exit(1)
-
-    try:
-        manager = NoteManager()
-        if args.action == 'add':
-            if len(args.fact.split()) < 2:
-                raise ValueError(f"A fact is a sentence, and \"{args.fact}\" is one word; nothing was "
-                                 f"recorded.")
-            if not manager.add_fact(args.fact,
-                                    about=args.about, not_about=args.not_about,
-                                    holders=args.holders, secret=args.secret,
-                                    also=args.also, truth=args.truth,
-                                    version_of=args.version_of, at=args.at,
-                                    nowhere=args.nowhere, plots=args.plots, when=args.when,
-                                    by=args.by):
-                sys.exit(1)
-        elif args.action == 'open':
-            entry = manager.open_fact(args.fact_id)
-            print(f"[SUCCESS] Opened {entry['id']}")
-            print(fact_details(entry))
-        elif args.action == 'edit':
-            done = manager.edit_fact(args.fact_id, args.text)
-            print(f"[SUCCESS] Edited fact {args.fact_id}")
-            print(f"  It said: {done['old']}")
-            if done['added']:
-                print(f"  about, found in the text: {', '.join(done['added'])}")
-            for gone in done['dropped']:
-                print(f"  about: {gone} left with the old text; if it still belongs: "
-                      f"bash tools/gm-note.sh about {args.fact_id} --add \"{gone}\"")
-            manager.check([args.fact_id], twins=False)
-        elif args.action == 'remove':
-            done = manager.remove_fact(args.fact_id)
-            print(f"[SUCCESS] Removed fact {args.fact_id}")
-            print(f"  It said: {done['entry'].get('fact', '')}")
-            for record in done['records']:
-                print(f"  [NOTE] {record}; its record keeps the id")
-        elif args.action == 'truth':
-            entry = manager.set_truth(args.fact_id, args.truth, args.version_of,
-                                      keep_version=not args.no_version)
-            print(f"{args.fact_id}: {fact_text(entry)}")
-        elif args.action == 'tell':
-            fact_ids, holders = tell_words(args.words)
-            print(told_line(manager.tell_many(fact_ids, holders, by=args.by)))
-            for entry in manager.opened:
-                print(f"[NOTE] {entry['id']} was sealed and is open now: {entry['fact']}")
-            from consequence_manager import print_fired
-            print_fired(manager.last_fired)
-        elif args.action == 'plot':
-            for fact_id in args.fact_id:
-                keys = manager.set_plots(fact_id, args.add, args.remove)
-                print(f"{fact_id} plots: {', '.join(keys) or '(none)'}")
-        elif args.action == 'at':
-            before, now = manager.set_at(args.fact_id, args.place, args.nowhere)
-            print(f"[SUCCESS] {args.fact_id} happened "
-                  f"{'at ' + now if now else 'nowhere in particular'} (was: {before or 'nowhere'})")
-        elif args.action == 'about':
-            about = manager.set_about(args.fact_id, args.add, args.remove)
-            print(f"{args.fact_id} about: {', '.join(about) or '(nothing)'}")
-        elif args.action == 'holders':
-            left = manager.remove_holders(args.fact_id, args.remove)
-            print(f"{args.fact_id} holders: {', '.join(left) or 'nobody (secret)'}")
-        elif args.action == 'beat':
-            from cli_output import json_input
-            manager.beat(json_input(args.facts, "the beat"), args.plots)
-        elif args.action == 'witness':
-            result = manager.witness(args.who, args.at, args.since, args.until,
-                                     args.include, args.dry_run)
-            verb = "would learn" if args.dry_run else "learned"
-            print(f"{result['who']} {verb} {len(result['taught'])} fact(s):")
-            for f in result['taught']:
-                print(f"  {fact_line(f)}")
-            if result['suggested']:
-                print("Not taught (secrets, facts only others hold, wrong beliefs): add any this "
-                      "person could have perceived with --include <id>, or later gm-note.sh tell:")
-                for f in result['suggested']:
-                    print(f"  {fact_line(f)}")
-            from consequence_manager import print_fired
-            print_fired(manager.last_fired)
-        elif args.action in ('show', 'find', 'recent'):
-            if args.action == 'show':
-                found = manager.show(args.fact_ids)
-            elif args.action == 'find' and args.like:
-                from recall import find_like, print_found
-                result = find_like(manager, args.like, args.limit, args.held_by, args.about,
-                                   args.secret, args.hidden, args.truth,
-                                   args.text, args.at, plot=args.plot)
-                print_found(result, fact_line)
-                return
-            elif args.action == 'find':
-                found = manager.find(args.held_by, args.about, args.secret, args.hidden,
-                                     args.truth, args.text, args.at, plot=args.plot)
-            else:
-                found = manager.find()
-            if args.action == 'show':
-                print("\n\n".join(fact_details(f) for f in found))
-            elif args.action == 'recent':
-                _print_found(found, max(1, args.count), filtered=False)
-            else:
-                given = (args.held_by, args.about, args.secret, args.hidden, args.truth,
-                         args.text, args.at, args.plot)
-                _print_found(found, args.limit, filtered=any(given))
-    except (RuntimeError, ValueError) as e:
-        print(f"[ERROR] {e}", file=sys.stderr)
-        sys.exit(1)
+def _cmd_beat(manager, args) -> None:
+    from cli_output import json_input
+    manager.beat(json_input(args.facts, "the beat"), args.plots)
 
 
-if __name__ == "__main__":
-    main()
+def _cmd_tell(manager, args) -> None:
+    from consequence_manager import print_fired
+    fact_ids, holders = tell_words(args.words)
+    print(told_line(manager.tell_many(fact_ids, holders, by=args.by)))
+    for entry in manager.opened:
+        print(f"[NOTE] {entry['id']} was sealed and is open now: {entry['fact']}")
+    print_fired(manager.last_fired)
+
+
+def _cmd_witness(manager, args) -> None:
+    from consequence_manager import print_fired
+    result = manager.witness(args.who, args.at, args.since, args.until, args.include, args.dry_run)
+    print("\n".join([f"{result['who']} {'would learn' if args.dry_run else 'learned'} {len(result['taught'])} fact(s):",
+                     *(f"  {fact_line(f)}" for f in result['taught'])]))
+    if result['suggested']:
+        print("\n".join(["Not taught (secrets, facts only others hold, wrong beliefs): add any this person could have "
+                         "perceived with --include <id>, or later gm-note.sh tell:",
+                         *(f"  {fact_line(f)}" for f in result['suggested'])]))
+    print_fired(manager.last_fired)
+
+
+def _cmd_open(manager, args) -> None:
+    entry = manager.open_fact(args.fact_id)
+    print(f"[SUCCESS] Opened {entry['id']}\n{fact_details(entry)}")
+
+
+def _cmd_edit(manager, args) -> None:
+    done = manager.edit_fact(args.fact_id, args.text)
+    print(f"[SUCCESS] Edited fact {args.fact_id}\n  It said: {done['old']}")
+    if done['added']:
+        print(f"  about, found in the text: {', '.join(done['added'])}")
+    for gone in done['dropped']:
+        print(f"  about: {gone} left with the old text; if it still belongs: "
+              f"bash tools/gm-note.sh about {args.fact_id} --add \"{gone}\"")
+    manager.check([args.fact_id], twins=False)
+
+
+def _cmd_remove(manager, args) -> None:
+    done = manager.remove_fact(args.fact_id)
+    print("\n".join([f"[SUCCESS] Removed fact {args.fact_id}", f"  It said: {done['entry'].get('fact', '')}",
+                     *(f"  [NOTE] {record}; its record keeps the id" for record in done['records'])]))
+
+
+def _cmd_truth(manager, args) -> None:
+    entry = manager.set_truth(args.fact_id, args.truth, args.version_of, keep_version=not args.no_version)
+    print(f"{args.fact_id}: {fact_text(entry)}")
+
+
+def _cmd_plot(manager, args) -> None:
+    for fact_id in args.fact_id:
+        print(f"{fact_id} plots: {', '.join(manager.set_plots(fact_id, args.add, args.remove)) or '(none)'}")
+
+
+def _cmd_at(manager, args) -> None:
+    before, now = manager.set_at(args.fact_id, args.place, args.nowhere)
+    print(f"[SUCCESS] {args.fact_id} happened {f'at {now}' if now else 'nowhere in particular'} (was: {before or 'nowhere'})")
+
+
+def _cmd_about(manager, args) -> None:
+    print(f"{args.fact_id} about: {', '.join(manager.set_about(args.fact_id, args.add, args.remove)) or '(nothing)'}")
+
+
+def _cmd_holders(manager, args) -> None:
+    print(f"{args.fact_id} holders: {', '.join(manager.remove_holders(args.fact_id, args.remove)) or 'nobody (secret)'}")
+
+
+def _cmd_show(manager, args) -> None:
+    print("\n\n".join(fact_details(f) for f in manager.show(args.fact_ids)))
+
+
+def _cmd_find(manager, args) -> None:
+    filters = (args.held_by, args.about, args.secret, args.hidden, args.truth, args.text, args.at)
+    if args.like:
+        from recall import find_like, print_found
+        print_found(find_like(manager, args.like, args.limit, *filters, plot=args.plot), fact_line)
+    else:
+        _print_found(manager.find(*filters, plot=args.plot), args.limit, filtered=any((*filters, args.plot)))
+
+
+def _cmd_recent(manager, args) -> None:
+    _print_found(manager.find(), max(1, args.count), filtered=False)

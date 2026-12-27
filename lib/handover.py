@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Handing the story to another character: what a person knows stays theirs.
 
 Facts and consequences name people by id, and the character being played is
@@ -15,11 +14,8 @@ not the seat:
 Used by new_character.py; the GM never calls it directly.
 """
 
-import sys
-from pathlib import Path
+import json
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 import sheet as sheet_mod
@@ -37,8 +33,7 @@ def _swap(ids: list[str], old: str, new: str) -> list[str]:
 
 def _learn_match(match: str, old: str, new: str) -> str:
     """An on_learn match with `old` replaced on either side. The stored form is
-    "<who> learns <fact id>" or "<who> learns about:<id>" (consequence_manager's
-    _learn_target); "about <id>" with a space is read too, and written back in
+    "<who> learns <fact id>" or "<who> learns about:<id>" (consequence_triggers.py); "about <id>" with a space is read too, and written back in
     the stored form, the one fire_event compares with."""
     who, sep, what = match.partition(" learns ")
     if not sep:
@@ -77,46 +72,45 @@ def move_id(json_ops, old: str, new: str) -> list[str]:
     """Rewrite `old` to `new` in the facts (holders, about), the active
     consequences (triggers, tell effects), the plots (owner, involves), the factions'
     leaders and successors, and the world's rules' values. Returns notes for the GM about anything that no longer makes sense."""
-    notes = []
-    facts = fact_file.load(json_ops)
-    changed = 0
+    import world_rules
+    notes = _move_in_facts(json_ops, old, new) + _move_in_consequences(json_ops, old, new)
+    _move_in_plots(json_ops, old, new)
+    return notes + _move_in_factions(json_ops, old, new) + world_rules.move_holder(json_ops, old, new)
+
+
+def _move_in_facts(json_ops, old: str, new: str) -> list[str]:
+    """Who knows a fact, whom it is about, and who is in on it. What the character knows from now on
+    is sealed no more."""
+    notes, facts = [], fact_file.load(json_ops)
+    before = json.dumps(facts)
     for fact in facts:
         for field in ("holders", "about", "private"):
             if old in (fact.get(field) or []):
                 fact[field] = _swap(fact[field], old, new)
-                changed += 1
         if new == "player" and new in (fact.get("holders") or []) and fact.pop("sealed", None):
             notes.append(f"{fact['id']} was sealed, and the character knows it: let the player know. {fact['fact']}")
-    if changed:
+    if json.dumps(facts) != before:
         fact_file.save(json_ops, facts)
+    return notes
 
-    store = json_ops.load_json("consequences.json") or {}
-    changed = 0
-    for item in store.get("active", []) if isinstance(store, dict) else []:
+
+def _move_in_consequences(json_ops, old: str, new: str) -> list[str]:
+    """What the waiting consequences wait for, and whom they tell."""
+    notes, store = [], json_ops.load_json("consequences.json") or {}
+    before = json.dumps(store)
+    for item in store.get("active", []):
         for trigger in item.get("triggers") or []:
-            match = trigger.get("match")
-            if not isinstance(match, str):
-                continue
-            if trigger.get("type") == "on_learn":
-                rewritten = _learn_match(match, old, new)
-            else:
-                rewritten = new if match == old else match
-            if rewritten != match:
-                trigger["match"] = rewritten
-                changed += 1
-                if trigger.get("type") == "on_npc" and new == "player":
-                    notes.append(f"Consequence {item.get('id')} waited for {old} to appear, who "
-                                 f"is now the player: resolve or replace it.")
+            match = trigger["match"]
+            learned = trigger["type"] == "on_learn"
+            trigger["match"] = _learn_match(match, old, new) if learned else new if match == old else match
+            if trigger["match"] != match and trigger["type"] == "on_npc" and new == "player":
+                notes.append(f"Consequence {item.get('id')} waited for {old} to appear, who "
+                             f"is now the player: resolve or replace it.")
         for effect in item.get("effects") or []:
             if old in (effect.get("holders") or []):
                 effect["holders"] = _swap(effect["holders"], old, new)
-                changed += 1
-    if changed:
+    if json.dumps(store) != before:
         json_ops.save_json("consequences.json", store)
-    _move_in_plots(json_ops, old, new)
-    notes += _move_in_factions(json_ops, old, new)
-    import world_rules
-    notes += world_rules.move_holder(json_ops, old, new)
     return notes
 
 
@@ -148,8 +142,7 @@ def _former_record(old: dict[str, Any], npcs: dict[str, Any]) -> str:
     return key
 
 
-def hand_over(json_ops, outgoing: dict[str, Any] | None, canon: str | None,
-              timestamp: str = "") -> list[str]:
+def hand_over(json_ops, outgoing: dict[str, Any] | None, canon: str | None) -> list[str]:
     """Move the ids when the story passes from `outgoing` (the old sheet, or None)
     to the canon NPC `canon` (a key in npcs.json, or None). Returns notes."""
     notes = []

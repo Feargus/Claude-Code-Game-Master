@@ -3,7 +3,8 @@ exactly: "Ro" doesn't fire when Old Iron is present, nor "Yard" in the Junkyard 
 
 import json
 
-from lib.consequence_manager import ConsequenceManager
+from consequence_manager import ConsequenceManager
+from tests.campaign_helpers import refused
 from tests.sheets import npc, player
 
 
@@ -48,13 +49,11 @@ def test_names_are_stored_as_ids(tmp_path):
 def test_unknown_or_wrong_kind_is_refused(tmp_path, capsys):
     ws, _ = _campaign(tmp_path)
     cm = ConsequenceManager(ws)
-    assert cm.add_consequence("x", "y", trigger_type="on_location", match="Lantern") == ""
-    assert "No location 'Lantern'. It matches a known place" in capsys.readouterr().err
-    assert cm.add_consequence("x", "y", trigger_type="on_location", match="Old Iron") == ""
-    assert "is npc:Old Iron, not a place" in capsys.readouterr().err
-    assert cm.add_consequence("x", "y", trigger_type="on_npc", match="Yard") == ""
-    assert cm.add_consequence("x", "y", trigger_type="on_npc", match="player") == ""
-    assert cm.add_consequence("x", "y", trigger_type="on_death", match="location:Yard") == ""
+    assert "No location 'Lantern'. It matches a known place" in refused(cm.add_consequence, "x", "y", trigger_type="on_location", match="Lantern")
+    assert "is npc:Old Iron, not a place" in refused(cm.add_consequence, "x", "y", trigger_type="on_location", match="Old Iron")
+    refused(cm.add_consequence, "x", "y", trigger_type="on_npc", match="Yard")
+    refused(cm.add_consequence, "x", "y", trigger_type="on_npc", match="player")
+    refused(cm.add_consequence, "x", "y", trigger_type="on_death", match="location:Yard")
 
 
 def test_matching_is_exact(tmp_path):

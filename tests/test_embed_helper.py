@@ -6,8 +6,8 @@ import time
 import numpy as np
 import pytest
 
-from lib import embed_helper
-from lib.embedder import FakeEmbedder
+import embed_helper
+from embedder import FakeEmbedder
 
 
 @pytest.fixture

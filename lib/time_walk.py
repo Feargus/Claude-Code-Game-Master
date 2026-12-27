@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The walk through a time step.
 
 A time step is not one jump: every source of change says when it next changes, and
@@ -15,11 +14,7 @@ consequence sees the time at which it happens. The sources:
 it time_stops.py's.
 """
 
-import sys
 from datetime import datetime
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 
 def next_moment(world_state_dir, json_ops, after: datetime) -> tuple[datetime, list[str]] | None:

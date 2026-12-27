@@ -9,11 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from lib.json_ops import JsonOperations
-from lib.location_manager import LocationManager
-from lib.npc_manager import NPCManager
-from lib.world_ids import WorldIds, change_aliases
+from json_ops import JsonOperations
+from location_manager import LocationManager
+from npc_manager import NPCManager
+from tests.campaign_helpers import refused
 from tests.sheets import npc, player
+from world_ids import WorldIds, change_aliases
 
 ROOT = Path(__file__).resolve().parent.parent
 NEAR = ("Lanternside", "an alley")            # the way to each place made here
@@ -60,8 +61,7 @@ def test_a_clashing_alias_refuses_the_npc(world, capsys):
                        ("Fearghas", "already names player"),
                        ("Lanternside", "already names location:Lanternside"),
                        ("street", "a word ids use")]:
-        assert not manager.create_npc("Ishbel Rue", "x", "neutral", nowhere=True, aliases=[alias])
-        assert why in capsys.readouterr().err
+        assert why in refused(manager.create_npc, "Ishbel Rue", "x", "neutral", nowhere=True, aliases=[alias])
     assert "Ishbel Rue" not in json.loads((camp / "npcs.json").read_text())
 
 
@@ -119,23 +119,22 @@ def test_places_get_aliases_too(world, capsys):
     assert LocationManager(ws).add_location("The Mercy Line stairwells", "down from Lanternside", "Wet stairs.",
                                             aliases=["the Mercy Line"], exits=[NEAR])
     assert "also called the Mercy Line" in capsys.readouterr().out
-    assert not LocationManager(ws).add_location("Yard Two", "nearby", "A yard.", aliases=["the Yard"])
-    assert "already names location:Old Iron's Yard" in capsys.readouterr().err
+    assert "already names location:Old Iron's Yard" in refused(LocationManager(ws).add_location, "Yard Two", "nearby", "A yard.", aliases=["the Yard"])
 
 
 def test_cli_alias_commands(world):
     ws, camp = world
 
-    def run(script, *args):
-        return subprocess.run([sys.executable, str(ROOT / "lib" / script), *args],
+    def run(*args):
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), *args],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
 
-    r = run("npc_manager.py", "alias", "Brother Erasure", "Erasure")
+    r = run("npc_manager", "alias", "Brother Erasure", "Erasure")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Brother Erasure: also called Erasure" in r.stdout
-    r = run("location_manager.py", "alias", "Old Iron's Yard", "the Yard")
+    r = run("location_manager", "alias", "Old Iron's Yard", "the Yard")
     assert "Old Iron's Yard: also called the Yard" in r.stdout
-    r = run("npc_manager.py", "alias", "Old Iron", "the Yard")
+    r = run("npc_manager", "alias", "Old Iron", "the Yard")
     assert r.returncode == 1 and "already names location:Old Iron's Yard" in r.stderr
 
 
@@ -158,7 +157,7 @@ def test_a_new_name_close_to_an_existing_one_is_refused_unless_another(world, ca
     """The same person under a second name ("Ilse Varga" beside "Director Ilse
     Varga") splits what is known about them, and a record can't be deleted. So
     a close name is refused; --another says it really is someone else."""
-    from lib.world_ids import WorldIds
+    from world_ids import WorldIds
     ws, camp = world
     manager = NPCManager(ws)
     assert manager.create_npc("Director Ilse Varga", "head of Asset Recovery")
@@ -169,8 +168,7 @@ def test_a_new_name_close_to_an_existing_one_is_refused_unless_another(world, ca
     assert ids.close_names("Director Ilse Vargas", "npc") == ["npc:Director Ilse Varga"]
     assert ids.close_names("Grandma Seo", "npc") == ["npc:Mama Seo"]       # through the alias
     assert ids.close_names("Juniper", "npc") == [] and ids.close_names("Ilse", "location") == []
-    assert not manager.create_npc("Ilse Varga", "a Hesper director")
-    out = capsys.readouterr().err
+    out = refused(manager.create_npc, "Ilse Varga", "a Hesper director")
     assert "close to npc:Director Ilse Varga" in out and "--another" in out
     assert 'gm-npc.sh show "Director Ilse Varga"' in out
     assert "Ilse Varga" not in json.loads((camp / "npcs.json").read_text())
@@ -179,8 +177,7 @@ def test_a_new_name_close_to_an_existing_one_is_refused_unless_another(world, ca
     places = LocationManager(ws)
     assert places.add_location("The Lantern noodle stall", "on Lantern Row", "A stall.", exits=[NEAR])
     capsys.readouterr()
-    assert not places.add_location("The Lantern", "on Lantern Row", "A stall.")
-    assert "close to location:The Lantern noodle stall" in capsys.readouterr().err
+    assert "close to location:The Lantern noodle stall" in refused(places.add_location, "The Lantern", "on Lantern Row", "A stall.")
     assert places.add_location("The Lantern", "on Lantern Row", "A bar.", another=True, exits=[NEAR])
 
 
@@ -191,7 +188,7 @@ def test_a_long_name_needs_a_short_one_on_the_command_line(world):
     ws, camp = world
 
     def create(*args):
-        return subprocess.run([sys.executable, str(ROOT / "lib" / "npc_manager.py"), "create",
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "npc_manager", "create",
                                *args], capture_output=True, text=True, cwd=str(Path(ws).parent))
 
     r = create("Kelvin Ash", "a corporate scout")
@@ -211,8 +208,7 @@ def test_a_place_named_after_a_site_is_offered_the_site_form(world, capsys):
     """'Lanternside Stairwells' beside Lanternside: refused as close, with the site
     form offered beside the alias and --another."""
     ws, camp = world
-    assert not LocationManager(ws).add_location("Lanternside Stairwells", "below", "Wet stairs.")
-    err = capsys.readouterr().err
+    err = refused(LocationManager(ws).add_location, "Lanternside Stairwells", "below", "Wet stairs.")
     assert ('If it is part of Lanternside (a room, a yard, an alley), it is a location in that '
             'site: "Lanternside#Stairwells".') in err
     assert "add --another" in err

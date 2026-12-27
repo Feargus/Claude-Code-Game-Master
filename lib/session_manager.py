@@ -1,16 +1,10 @@
-#!/usr/bin/env python3
 """
 The session (gm-session.sh): where the party is, and the brief.
 Its other commands are defined beside what they do: a trip (travel.py), the opening
 (opening.py), the world tick (world_tick.py).
 """
 
-import sys
 from datetime import UTC, datetime
-from pathlib import Path
-
-# Add lib directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent))
 
 from entity_manager import EntityManager
 
@@ -18,7 +12,7 @@ from entity_manager import EntityManager
 class SessionManager(EntityManager):
     """Manage session operations. Inherits from EntityManager for common functionality."""
 
-    def __init__(self, world_state_dir: str = None):
+    def __init__(self, world_state_dir: str | None = None):
         super().__init__(world_state_dir)
 
         # Additional paths specific to session management
@@ -119,47 +113,31 @@ def build_parser():
     from cli_output import Parser
     parser = Parser("gm-session.sh", "the session: its brief, the party's moves, what happens off-screen.")
     sub = parser.add_subparsers(dest='action')
-    p = sub.add_parser('context', help="the brief: everything to play from, at the start of a session")
-    p.set_defaults(run=_context)
+    sub.add_parser('context', run=_cmd_context, help="the brief: everything to play from, at the start of a session")
     travel.add_command(sub)
-    p = sub.add_parser('pause', help="a note for yourself on where play stops; the next brief has it")
+    p = sub.add_parser('pause', run=_cmd_pause, help="a note for yourself on where play stops; the next brief has it")
     p.add_argument('note', help="who is doing what, and what hangs in the air")
-    p.set_defaults(run=_pause)
-    p = sub.add_parser('header', help="the header, a reply's last line in play, from the records")
-    p.set_defaults(run=_header)
+    sub.add_parser('header', run=_cmd_header, help="the header, a reply's last line in play, from the records")
     opening.add_command(sub)
     world_tick.add_commands(sub)
     return parser
 
 
-def _context(_args) -> int:
+def _cmd_context(_args) -> None:
     from loremaster import scene_lines
     manager = SessionManager()
     print(manager.get_full_context())
     for line in scene_lines(manager.campaign_dir, manager.location()):
         print(line)
-    return 0
 
 
-def _pause(args) -> int:
-    from cli_output import emit_error
+def _cmd_pause(args) -> None:
     if not args.note.strip():
-        return emit_error("Say where play stops, in a sentence or two.")
+        raise ValueError("Say where play stops, in a sentence or two.")
     SessionManager().pause(args.note)
     print("[SUCCESS] Noted where play stops; the next brief has it, and nobody in the story")
-    return 0
 
 
-def _header(_args) -> int:
+def _cmd_header(_args) -> None:
     import header
     print(header.line(SessionManager().json_ops))
-    return 0
-
-
-def main() -> int:
-    args = build_parser().parse_args()
-    return args.run(args)
-
-
-if __name__ == "__main__":
-    sys.exit(main())

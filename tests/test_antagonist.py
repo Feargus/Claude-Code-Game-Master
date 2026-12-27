@@ -6,13 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from lib import aims, antagonist
-from lib.cards import Cards
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.note_manager import NoteManager
-from lib.plot_manager import PlotError, PlotManager
-from lib.session_manager import SessionManager
+import aims
+import antagonist
+from cards import Cards
+from json_ops import JsonOperations
+from mind import mind
+from note_manager import NoteManager
+from plot_manager import PlotError, PlotManager
+from session_manager import SessionManager
 from tests.campaign_helpers import no_plots, put_in_scene, still
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,7 +123,7 @@ def test_nobody_asks_for_a_step_while_they_are_here(tithonus, ops):
 
 def test_another_consequence_resolved_doesn_t_ask(tithonus, ops):
     make(tithonus)
-    from lib.consequence_manager import ConsequenceManager
+    from consequence_manager import ConsequenceManager
     cid = ConsequenceManager(tithonus).add_consequence("It rains", "someone looks up")
     assert "[DO]" not in run("gm-consequence.sh", "resolve", cid)
 

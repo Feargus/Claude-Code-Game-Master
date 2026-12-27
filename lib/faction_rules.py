@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The repo's own world rules for factions: every campaign with factions has them, the same
 everywhere.
 
@@ -34,12 +33,8 @@ not in the brief's YOUR WORLD'S RULES.
 """
 
 import copy
-import sys
 from datetime import timedelta
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 POWERS = ("Military", "Economic", "Political", "Covert")
 RELATION = "Relation"

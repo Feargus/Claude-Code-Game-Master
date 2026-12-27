@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The one sheet format, for the player, NPCs and mobs.
 
 A sheet is a dict of sections, one level deep. Every kind of sheet uses the same
@@ -36,11 +35,7 @@ mobs in mobs.json (both keyed by name; identity.name is the same name).
 import argparse
 import random
 import re
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 KINDS = ("player", "npc", "mob")
 # The nine attributes, in the order rolls are written. Defined here only: every
@@ -150,20 +145,7 @@ def check(sheet: dict[str, Any], kind: str) -> dict[str, Any]:
     if not isinstance(sheet, dict):
         raise SheetError("A sheet is an object of sections.")
     for section, content in sheet.items():
-        if section not in SECTIONS:
-            raise SheetError(f"Unknown section '{section}'. Sections: "
-                             f"{', '.join(s for s in SECTIONS if s in ALLOWED[kind])}.")
-        if section not in ALLOWED[kind]:
-            raise SheetError(f"A {kind} sheet has no '{section}' section.")
-        if not isinstance(content, dict):
-            raise SheetError(f"'{section}' is a section: an object of fields.")
-        for field, value in content.items():
-            expected = SECTIONS[section].get(field)
-            if expected is None:
-                raise SheetError(f"'{section}' has no field '{field}'. Its fields: "
-                                 f"{', '.join(SECTIONS[section])}.")
-            if not _type_ok(value, expected):
-                raise SheetError(f"{section}.{field} is a {expected}, not {value!r}.")
+        _check_section(section, content, kind)
     for section, field in REQUIRED[kind]:
         if field not in (sheet.get(section) or {}):
             raise SheetError(f"A {kind} sheet needs {section}.{field}.")
@@ -173,15 +155,36 @@ def check(sheet: dict[str, Any], kind: str) -> dict[str, Any]:
     state = (sheet.get("status") or {}).get("state")
     if state is not None and state not in STATES:
         raise SheetError(f"status.state is alive or dead, not {state!r}.")
-    attributes = (sheet.get("stats") or {}).get("attributes") or {}
-    for key, size in attributes.items():
+    _check_stats(sheet.get("stats") or {})
+    return sheet
+
+
+def _check_section(section: str, content: Any, kind: str) -> None:
+    """A section that this kind of sheet has, with its own fields, each of its type."""
+    if section not in SECTIONS:
+        raise SheetError(f"Unknown section '{section}'. Sections: "
+                         f"{', '.join(s for s in SECTIONS if s in ALLOWED[kind])}.")
+    if section not in ALLOWED[kind]:
+        raise SheetError(f"A {kind} sheet has no '{section}' section.")
+    if not isinstance(content, dict):
+        raise SheetError(f"'{section}' is a section: an object of fields.")
+    for field, value in content.items():
+        expected = SECTIONS[section].get(field)
+        if expected is None:
+            raise SheetError(f"'{section}' has no field '{field}'. Its fields: "
+                             f"{', '.join(SECTIONS[section])}.")
+        if not _type_ok(value, expected):
+            raise SheetError(f"{section}.{field} is a {expected}, not {value!r}.")
+
+
+def _check_stats(stats: dict[str, Any]) -> None:
+    for key, size in (stats.get("attributes") or {}).items():
         if key != "default" and key not in ATTRIBUTES:
             raise SheetError(f"Unknown attribute '{key}'. Use: {', '.join(ATTRIBUTES)}.")
         check_die(key, size)
-    for name, value in ((sheet.get("stats") or {}).get("skills") or {}).items():
+    for name, value in (stats.get("skills") or {}).items():
         if not isinstance(value, int) or isinstance(value, bool):
             raise SheetError(f"{name}: a skill value is a whole number, not {value!r}.")
-    return sheet
 
 
 # ---------- reading a sheet ----------
@@ -489,6 +492,31 @@ def _item_text(entry: dict[str, Any]) -> str:
     return entry["name"] + (f" ({', '.join(extra)})" if extra else "")
 
 
+def _in_words(field: str, value: Any, names: dict[str, str]) -> Any:
+    """A field's value on one line; a membership by the faction's name."""
+    if field == "factions":
+        value = [names.get(m.get("id"), m.get("id")) + (" (secret: only its members know)" if m.get("secret") else "")
+                 for m in value if isinstance(m, dict)]
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value)
+    return ", ".join(f"{k} {v}" for k, v in value.items()) if isinstance(value, dict) else value
+
+
+def _stat_lines(stats: dict[str, Any]) -> list[str]:
+    """Attributes, skills, traits, perks and luck, as far as there are any."""
+    lines, attrs = [], stats.get("attributes") or {}
+    if attrs:
+        order = [a for a in (*ATTRIBUTES, "default") if a in attrs]
+        lines.append("attributes: " + ", ".join(f"{a} d{attrs[a]}" for a in order))
+    if stats.get("skills"):
+        lines.append("skills: " + ", ".join(f"{k} {v}" for k, v in stats["skills"].items()))
+    for kind in ("traits", "perks"):
+        lines += [f"{kind[:-1]}: {key}" + (f": {effect}" if effect else "") for key, effect in (stats.get(kind) or {}).items()]
+    if stats.get("luck"):
+        lines.append(f"luck: {stats['luck'].get('current')}/{stats['luck'].get('max')}")
+    return lines
+
+
 def describe(sheet: dict[str, Any], names: dict[str, str] | None = None,
              skip=()) -> list[str]:
     """The sheet as readable lines, section by section; empty fields left out.
@@ -497,32 +525,11 @@ def describe(sheet: dict[str, Any], names: dict[str, str] | None = None,
     otherwise)."""
     lines = []
     for sec in ("identity", "look", "personality", "status", "places", "possessions", "progress"):
-        content = sheet.get(sec) or {}
-        for field, value in content.items():
-            if (value in ("", [], {}, None) or (sec, field) == ("identity", "name")
+        for field, value in (sheet.get(sec) or {}).items():
+            if not (value in ("", [], {}, None) or (sec, field) == ("identity", "name")
                     or sec in skip or f"{sec}.{field}" in skip):
-                continue
-            if (sec, field) == ("identity", "factions"):
-                value = [(names or {}).get(m.get("id"), m.get("id"))
-                         + (" (secret: only its members know)" if m.get("secret") else "")
-                         for m in value if isinstance(m, dict)]
-            if isinstance(value, list):
-                value = ", ".join(str(v) for v in value)
-            elif isinstance(value, dict):
-                value = ", ".join(f"{k} {v}" for k, v in value.items())
-            lines.append(f"{field.replace('_', ' ')}: {value}")
-    stats = sheet.get("stats") or {}
-    attrs = stats.get("attributes") or {}
-    if attrs:
-        order = [a for a in ATTRIBUTES if a in attrs] + (["default"] if "default" in attrs else [])
-        lines.append("attributes: " + ", ".join(f"{a} d{attrs[a]}" for a in order))
-    if stats.get("skills"):
-        lines.append("skills: " + ", ".join(f"{k} {v}" for k, v in stats["skills"].items()))
-    for kind in ("traits", "perks"):
-        for key, effect in (stats.get(kind) or {}).items():
-            lines.append(f"{kind[:-1]}: {key}" + (f": {effect}" if effect else ""))
-    if stats.get("luck"):
-        lines.append(f"luck: {stats['luck'].get('current')}/{stats['luck'].get('max')}")
+                lines.append(f"{field.replace('_', ' ')}: {_in_words(field, value, names or {})}")
+    lines += _stat_lines(sheet.get("stats") or {})
     if "wounds" in (sheet.get("body") or {}):
         lines.append(f"as an enemy, taken out by: {sheet['body']['wounds']} wounds")
     for place in ITEM_PLACES:

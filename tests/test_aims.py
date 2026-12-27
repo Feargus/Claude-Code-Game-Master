@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from lib import aims
-from lib import facts as fact_file
-from lib.cards import Cards
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.note_manager import NoteManager
-from lib.npc_manager import NPCManager
-from lib.session_manager import SessionManager
+import aims
+import facts as fact_file
+from cards import Cards
+from json_ops import JsonOperations
+from mind import mind
+from note_manager import NoteManager
+from npc_manager import NPCManager
+from session_manager import SessionManager
 from tests.campaign_helpers import put_in_scene, still
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -112,9 +112,8 @@ def test_a_new_aim_or_a_death_takes_the_steps_away(tithonus, ops):
     done = aims.set_aim(ops, HESSA, "Hessa wants her crew left alone.", [("Hessa asks for leave", 1200)])
     assert done["dropped"] == f"{GOES} {LISTS}"
     assert [c["text"] for c in ops.load_json("threat-clocks.json").values()] == ["Hessa wants her crew left alone."]
-    manager = NPCManager(tithonus)
-    manager.kill_npc(HESSA, "a fall in the spoke")
-    assert "[NOTE] What Hessa Tolland was about to do no longer comes: Hessa asks for leave." in manager.death_lines
+    died = NPCManager(tithonus).kill_npc(HESSA, "a fall in the spoke")
+    assert "[NOTE] What Hessa Tolland was about to do no longer comes: Hessa asks for leave." in died["lines"]
     assert ops.load_json("threat-clocks.json") == {}
     assert ops.load_json("consequences.json")["active"] == []
 

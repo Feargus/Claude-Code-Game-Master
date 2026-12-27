@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Stat blocks for NPCs and mobs: what the dice script rolls for anyone but the player.
 
 The stat parts of a sheet (sheet.py), read by skill_contest.py and the combat
@@ -30,11 +29,8 @@ fight names it, and its end asks about that faction's Standing and presence.
 
 import difflib
 import json
-import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import skills as skill_list
 from sheet import ATTRIBUTES, SheetError, check_die
@@ -130,31 +126,30 @@ def check(block: dict[str, Any], campaign_dir: Path | None = None) -> list[str]:
     return warnings
 
 
+def _without(table: dict[str, Any], name: str) -> bool:
+    """Take a skill off, whatever its case. Whether it was there."""
+    old = next((key for key in table if key.lower() == name.lower()), None)
+    return old is not None and table.pop(old, None) is not None
+
+
 def merged(entry: dict[str, Any], attrs=None, skills=None, remove_skills=None,
            wounds: int | None = None, note: str | None = None) -> dict[str, Any]:
     """A copy of the sheet `entry` with the changes merged in. Raises StatError."""
     known = canon_skills()
     out = json.loads(json.dumps(entry or {}))
     stats = out.setdefault("stats", {})
-    block_attrs = dict(stats.get("attributes") or {})
-    for name, size in (attrs or {}).items():
-        block_attrs[_attribute_key(name)] = size
-    block_skills = dict(stats.get("skills") or {})
+    if attrs:
+        stats["attributes"] = {**(stats.get("attributes") or {}), **{_attribute_key(k): v for k, v in attrs.items()}}
+    table = stats.get("skills") or {}
     for name in remove_skills or []:
-        key = next((k for k in block_skills if k.lower() == name.strip().lower()), None)
-        if key is None:
+        if not _without(table, name.strip()):
             raise StatError(f"There is no skill '{name}' to remove.")
-        del block_skills[key]
     for name, value in (skills or {}).items():
         key = _skill_key(name, known)
-        old = next((k for k in block_skills if k.lower() == key.lower()), None)
-        if old:
-            del block_skills[old]
-        block_skills[key] = value
-    if block_attrs:
-        stats["attributes"] = block_attrs
-    if block_skills or "skills" in stats:
-        stats["skills"] = block_skills
+        _without(table, key)
+        table[key] = value
+    if table or "skills" in stats:
+        stats["skills"] = table
     if not stats:
         del out["stats"]
     if wounds is not None:
@@ -248,7 +243,7 @@ def not_ready(name: str, entry: dict, tool: str = "gm-mob.sh") -> list[str]:
 class Mobs:
     """The campaign's mobs.json, checked; the repo's mobs are the scale."""
 
-    def __init__(self, world_state_dir: str = None):
+    def __init__(self, world_state_dir: str | None = None):
         from entity_manager import EntityManager
         base = EntityManager(world_state_dir)
         if base.campaign_dir is None:
@@ -312,14 +307,15 @@ class Mobs:
         return warnings
 
 
-def _list(mobs: "Mobs", names: dict, faction: str | None) -> None:
-    """The campaign's kinds of enemy (with `faction`, only its people), then the
+def _cmd_list(mobs: "Mobs", args) -> None:
+    """The campaign's kinds of enemy (with --faction, only its people), then the
     repo's examples, the scale; with none of a faction's, how to make one. Last, once for
     all of them, what a skill not listed counts."""
-    campaign = mobs.campaign()
-    if faction:
+    from factions import known
+    campaign, names = mobs.campaign(), known(mobs.json_ops)
+    if args.faction:
         from world_ids import WorldIds
-        cid, error = WorldIds(mobs.json_ops).resolve_as(faction, ("faction",))
+        cid, error = WorldIds(mobs.json_ops).resolve_as(args.faction, ("faction",))
         if error:
             raise StatError(error)
         fid = cid.partition(":")[2]
@@ -351,21 +347,21 @@ def add_stat_options(p) -> None:
 
 def build_parser():
     from cli_output import Parser
-    parser = Parser("gm-mob.sh", "kinds of enemy: interchangeable, with stats and no personality.",
+    parser = Parser("gm-mob.sh", "kinds of enemy: interchangeable, with stats and no personality.", manager=Mobs,
                     notes="Make one when it first appears, fitted to the scene, with its stats.\n"
                           'gm-mob.sh add "street thug" --note "hired muscle with a pipe" --attr STR=10 '
                           "--attr default=8 --skill Brawling=2 --wounds 2")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("list", help="this campaign's kinds of enemy, and the repo's examples (the scale)")
+    p = sub.add_parser("list", run=_cmd_list, help="this campaign's kinds of enemy, and the repo's examples (the scale)")
     p.add_argument("--faction", help="only the kinds that are this faction's people")
-    p = sub.add_parser("show", help="one of them in full")
+    p = sub.add_parser("show", run=_cmd_show, help="one of them in full")
     p.add_argument("names", nargs="+", metavar="mob", help="which")
-    p = sub.add_parser("add", help="a new kind of enemy")
+    p = sub.add_parser("add", run=_cmd_save, help="a new kind of enemy")
     p.add_argument("name", metavar="mob", help="what they are called")
     p.add_argument("--note", metavar="text", help="one line on what they are (needed)")
     p.add_argument("--faction", help="whose people they are")
     add_stat_options(p)
-    p = sub.add_parser("stats", help="change one: only what is given changes")
+    p = sub.add_parser("stats", run=_cmd_save, help="change one: only what is given changes")
     p.add_argument("name", metavar="mob", help="its name")
     p.add_argument("--note", metavar="text", help="one line on what they are")
     p.add_argument("--faction", help='whose people they are ("" for nobody\'s)')
@@ -375,37 +371,23 @@ def build_parser():
     return parser
 
 
-def main() -> int:
-    args = build_parser().parse_args()
-    try:
-        mobs = Mobs()
-        import factions as faction_records
-        names = faction_records.known(mobs.json_ops)
-        if args.action == "list":
-            _list(mobs, names, args.faction)
-        elif args.action == "show":
-            from cli_output import show_each
+def _cmd_show(mobs: "Mobs", args) -> int:
+    from cli_output import show_each
+    from factions import known
 
-            def one(name: str) -> str:
-                key, entry, where = mobs.find(name)
-                return describe(key, entry, names) + ("" if where == "campaign" else "\n  (a repo example mob)")
-            return show_each(args.names, one)
-        else:
-            create = args.action == "add"
-            current = {} if create else mobs.campaign().get(
-                mobs._key(mobs.campaign(), args.name) or "", {})
-            entry = merged(current, parse_pairs(args.attr, "attr"), parse_pairs(args.skill, "skill"),
-                           getattr(args, "remove_skill", []), args.wounds, args.note)
-            if args.faction is not None:
-                set_faction(entry, mobs.json_ops, args.faction)
-            warnings = mobs.save(args.name, entry, create)
-            key = mobs._key(mobs.campaign(), args.name)
-            print("\n".join(saved_lines(key, entry, warnings, create)))
-    except StatError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    return 0
+    def one(name: str) -> str:
+        key, entry, where = mobs.find(name)
+        return describe(key, entry, known(mobs.json_ops)) + ("" if where == "campaign" else "\n  (a repo example mob)")
+    return show_each(args.names, one)
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_save(mobs: "Mobs", args) -> None:
+    """A new kind of enemy, or what changes about one."""
+    create = args.action == "add"
+    current = {} if create else mobs.campaign().get(mobs._key(mobs.campaign(), args.name) or "", {})
+    entry = merged(current, parse_pairs(args.attr, "attr"), parse_pairs(args.skill, "skill"),
+                   getattr(args, "remove_skill", []), args.wounds, args.note)
+    if args.faction is not None:
+        set_faction(entry, mobs.json_ops, args.faction)
+    warnings = mobs.save(args.name, entry, create)
+    print("\n".join(saved_lines(mobs._key(mobs.campaign(), args.name), entry, warnings, create)))

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Ids for what a fact can be about or held by.
 
     player                  the player character
@@ -22,11 +21,7 @@ names (docs/conventions/tool-wrapper-contract.md).
 
 import difflib
 import re
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 from entity_aliases import aliases_of, normalize_entity_name, resolve_entity_name
 from sheet import aliases as sheet_aliases
@@ -63,7 +58,7 @@ def find_clock(clocks: dict[str, Any], raw) -> str:
 class WorldIds:
     """Resolve ids against one campaign's files (a JsonOperations on its folder)."""
 
-    def __init__(self, json_ops, player: dict[str, Any] = None):
+    def __init__(self, json_ops, player: dict[str, Any] | None = None):
         """`player`: a sheet to take as the player's instead of character.json
         (a character that is being created and isn't saved yet)."""
         self.json_ops = json_ops
@@ -90,12 +85,6 @@ class WorldIds:
 
     def _player_aliases(self) -> list[str]:
         return sheet_aliases(self._player())
-
-    def all_ids(self) -> list[str]:
-        """Every id that exists now, in a fixed order."""
-        tables = self._load()
-        return (["player"] + [f"{kind}:{key}" for kind in KINDS for key in tables[kind]]
-                + list(RUNGS) + [f"clock:{key}" for key in self._clocks()])
 
     def _clocks(self) -> dict[str, Any]:
         """The clocks as they are now (not kept: commands add and remove them)."""
@@ -269,6 +258,17 @@ class WorldIds:
             if cid not in ids:
                 ids.append(cid)
         return ids
+
+    def one(self, raw: str, *kinds: str) -> str:
+        """The id of someone or somewhere, limited to `kinds` as in resolve_as; raises ValueError."""
+        cid, error = self.resolve_as(raw, kinds)
+        if error:
+            raise ValueError(error)
+        return cid
+
+    def key(self, raw: str, *kinds: str) -> str:
+        """The same without the kind: "Tod Brask", not "npc:Tod Brask"."""
+        return self.one(raw, *kinds).partition(":")[2]
 
     def resolve_as(self, raw: str, kinds) -> tuple[str, str]:
         """Like resolve, limited to some kinds ("player", "npc", "location"), as
@@ -456,7 +456,7 @@ def short_name_example(name: str) -> str:
 
 
 def check_player_aliases(json_ops, character: dict[str, Any], given: bool,
-                         canon: str = None) -> list[str]:
+                         canon: str | None = None) -> list[str]:
     """The aliases of a player character that is being created, tidied, or
     ValueError. A name of several words needs them: the story will say "Dogen",
     not "Dogen Mabuchi", and facts, triggers and rolls find the character only by
@@ -518,29 +518,5 @@ def change_aliases(json_ops, kind: str, name: str, add=(), remove=()) -> tuple[s
     return key, aliases
 
 
-def main():
-    """`world_ids.py check <id>…` or `world_ids.py list`: for the GM and for testing."""
-    from campaign_manager import CampaignManager
-    from json_ops import JsonOperations
-    args = sys.argv[1:]
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        print("No active campaign.", file=sys.stderr)
-        return 1
-    ids = WorldIds(JsonOperations(str(campaign)))
-    if args[:1] == ["list"]:
-        print("\n".join(ids.all_ids()))
-        return 0
-    if args[:1] == ["check"] and args[1:]:
-        bad = 0
-        for raw in args[1:]:
-            cid, error = ids.resolve(raw)
-            print(f"{raw} → {cid}" if cid else f"{raw}: {error}")
-            bad += bool(error)
-        return 1 if bad else 0
-    print("Usage: world_ids.py list | check <id>…", file=sys.stderr)
-    return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+def print_aliases(key: str, aliases: list[str]) -> None:
+    print(f"{key}: also called {', '.join(aliases)}" if aliases else f"{key}: no aliases")

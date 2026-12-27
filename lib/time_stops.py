@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """What stops time, and the timeline of the rest.
 
 A moment of the time walk (time_manager.TimeManager.advance) stops time when it holds
@@ -20,11 +19,7 @@ rain"), a consequence's id or a clock's name that doesn't stop time during this
 command; `--through` alone: nothing does (a montage).
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 
 class Through:
@@ -43,7 +38,7 @@ class Through:
     def _add(self, world_state_dir, json_ops, raw: str) -> str:
         import world_rules
         from consequence_manager import ConsequenceManager
-        from rule_errors import RulesError
+        from rule_common import RulesError
         from threat_clocks import ThreatClockManager
         name = " ".join(str(raw).split())
         rule_name, _, value = name.partition(":")
@@ -180,12 +175,13 @@ def brief(json_ops, report: dict[str, Any]) -> str:
     never sees any of them."""
     import faction_rules
     import world_rules
+    from rule_common import HIDDEN
     if report["rule"] == faction_rules.BAG:
         return ""                                  # what it drew is owed: faction_rules.owed_lines
     who = world_rules.holder_name(json_ops, report["holder"])
     head = f"{report['rule']} ({who})"
     hidden = "" if report.get("known", True) or faction_rules.is_built_in(report["rule"]) \
-        else f" {world_rules.HIDDEN}"
+        else f" {HIDDEN}"
     if "draws" in report:
         kinds = ", ".join(d["kind"] for d in report["draws"]) or "nothing"
         return f"{head}: drew {kinds}{'; ' + report['empty'] if report.get('empty') else ''}{hidden}"
@@ -214,7 +210,7 @@ def drew_an_ask(moments: list[dict[str, Any]]) -> bool:
 def _texts(json_ops, name: str) -> dict[str, str]:
     """Each outcome's text, by its label."""
     import world_rules
-    from rule_errors import RulesError
+    from rule_common import RulesError
     try:
         rule = world_rules.find_rule(json_ops, name)
     except RulesError:

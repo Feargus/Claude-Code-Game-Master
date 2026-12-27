@@ -36,7 +36,7 @@ DOCUMENT_PREFIX = "title: none | text: "
 MAX_TOKENS = 512
 
 
-class EmbedderError(RuntimeError):
+class EmbedderError(ValueError):
     """The model can't be installed. The message says why."""
 
 

@@ -9,10 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
-from lib.note_manager import NoteManager
-from lib.plot_manager import PlotError, PlotManager, check_key, plot_order
-from lib.threat_clocks import ThreatClockManager
+from consequence_manager import ConsequenceManager
+from note_manager import NoteManager
+from plot_manager import PlotError, PlotManager, check_key, plot_order
+from tests.campaign_helpers import refused
+from threat_clocks import ThreatClockManager
 
 CAMP = "tithonus"
 
@@ -73,7 +74,7 @@ def test_where_it_stands_who_it_involves_and_how_it_ends(world):
 def test_links_are_stored_on_the_side_where_they_are_made(world):
     """Facts, consequences, clocks and glossary entries point at their plots;
     some inherit them."""
-    from lib import glossary
+    import glossary
     pm = PlotManager(world)
     pm.add("The Descent", "Down the stairs.", involves=["Mother Oduya"])
     notes = NoteManager(world)
@@ -83,7 +84,7 @@ def test_links_are_stored_on_the_side_where_they_are_made(world):
     assert [f["id"] for f in notes.find(plot="The Descent")] == [fid]
     other = notes.add_fact("Oduya hissed at the stairs.", nowhere=True)
     assert notes.set_plots(other, add=["The Descent"]) == ["The Descent"]
-    assert not notes.add_fact("x", plots=["No Such Plot"], nowhere=True)
+    refused(notes.add_fact, "x", plots=["No Such Plot"], nowhere=True)
 
     cm = ConsequenceManager(world)
     cid = cm.add_consequence("The stairs collapse", "someone kicks the rig", trigger_type="on_fact",
@@ -114,7 +115,7 @@ def test_open_plots_are_sorted_most_pressing_first(world):
     pm.add("Clocked", "x", kind="mystery")
     pm.add("Right Here", "x", kind="background", involves=[here])
     pm.add("Fired", "x", kind="background")
-    from lib.time_manager import TimeManager, parse_time
+    from time_manager import TimeManager, parse_time
     TimeManager(world).set_time(parse_time("2189-10-26 04:00"))
     ThreatClockManager(world).add_clock("Soon", 4, due_in_minutes=60, plots=["Clocked"])
     cm = ConsequenceManager(world)
@@ -128,7 +129,7 @@ def test_open_plots_are_sorted_most_pressing_first(world):
 def test_plot_is_the_field_everywhere(world):
     """The command line says --plot; so do a beat's facts, the opening's and the
     world tick's developments ("plot": a name or a list). "plots" is the same field."""
-    from lib.world_tick import WorldTick
+    from world_tick import WorldTick
     notes = NoteManager(world)
     PlotManager(world).add("The Descent", "Down the stairs.")
     [fid] = notes.beat([{"fact": "The stairs creak.", "plot": "The Descent"}])
@@ -144,7 +145,7 @@ def test_the_brief_is_ordered_by_plot(world):
     """Under each plot: its clocks, and what the character doesn't know of it, with
     who does (a consequence a clock fires is not listed: the clock fires it); LATEST
     names a fact shown above by id."""
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     notes = NoteManager(world)
     PlotManager(world).add("The Descent", "Down the stairs.", stands="The timer runs.")
     ThreatClockManager(world).add_clock("Collapse", 3, advance_on="event", plots=["The Descent"],

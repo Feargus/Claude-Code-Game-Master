@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
-from lib.note_manager import NoteManager
+from consequence_manager import ConsequenceManager
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGN = "tithonus"
@@ -132,5 +133,5 @@ def test_a_version_someone_tells_needs_them_to_know_a_version(tithonus):
     assert entry["id"] == stranger and "npc:Pell Mardi" in entry["holders"]
     assert entry["told"] == [{"to": ["player"], "by": "npc:Pell Mardi"}]
     secret = nm.add_fact("The vault holds nothing.", secret=True)
-    assert nm.add_fact("The vault holds gold.", holders=["player"], by="Pell Mardi",
-                       truth="wrong", version_of=secret) == ""          # he knows no version
+    refused(nm.add_fact, "The vault holds gold.", holders=["player"], by="Pell Mardi",
+                       truth="wrong", version_of=secret)          # he knows no version

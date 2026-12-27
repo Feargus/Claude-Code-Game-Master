@@ -9,8 +9,9 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.threat_clocks import ThreatClockManager
+from consequence_manager import ConsequenceManager
+from tests.campaign_helpers import refused
+from threat_clocks import ThreatClockManager
 
 CAMPAIGN = "tithonus"
 
@@ -27,9 +28,9 @@ def _stored(world, cid):
 def test_match_is_checked_and_made_canonical(tithonus):
     ThreatClockManager(tithonus).add_clock("Tracker", 4, advance_on="event")
     cm = ConsequenceManager(tithonus)
-    assert cm.add_consequence("x", "y", trigger_type="on_clock", match="Nobody's clock") == ""
-    assert cm.add_consequence("x", "y", trigger_type="on_clock", match="Tracker:5") == ""
-    assert cm.add_consequence("x", "y", trigger_type="on_clock", match="Tracker:0") == ""
+    refused(cm.add_consequence, "x", "y", trigger_type="on_clock", match="Nobody's clock")
+    refused(cm.add_consequence, "x", "y", trigger_type="on_clock", match="Tracker:5")
+    refused(cm.add_consequence, "x", "y", trigger_type="on_clock", match="Tracker:0")
     full = cm.add_consequence("x", "y", trigger_type="on_clock", match="tracker")
     assert _stored(tithonus, full)["triggers"] == [{"type": "on_clock", "match": "clock:Tracker:4"}]
     part = cm.add_consequence("x", "y", trigger_type="on_clock", match="TRACKER : 2")
@@ -86,7 +87,7 @@ def test_a_clock_a_consequence_will_start_can_be_matched(tithonus):
     cm = ConsequenceManager(tithonus)
     cm.add_consequence("Word gets out", "x", effects=[
         {"type": "start_clock", "name": "Vendetta", "segments": 3, "on": "event"}])
-    assert cm.add_consequence("x", "y", trigger_type="on_clock", match="Vendetta:4") == ""
+    refused(cm.add_consequence, "x", "y", trigger_type="on_clock", match="Vendetta:4")
     cid = cm.add_consequence("Dead rat on the door", "y", trigger_type="on_clock", match="vendetta:1")
     assert _stored(tithonus, cid)["triggers"] == [{"type": "on_clock", "match": "clock:Vendetta:1"}]
 

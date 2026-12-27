@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from lib import world_rules as wr
-from lib.json_ops import JsonOperations
-from lib.session_manager import SessionManager
+import world_rules as wr
+from json_ops import JsonOperations
+from rule_common import HIDDEN
+from session_manager import SessionManager
 from tests.campaign_helpers import still
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,7 +64,7 @@ def test_the_brief_shows_the_rules_once(tithonus, ops):
     assert "Notes: A dry night lowers it by 1." in section
     assert 'Command: gm-rule.sh change "Bleed" +N|-N' in section
     assert f"Now, Noor Halvorsen: 4 (from 2: Intrusions.; from 4: {LONG})" in section   # what it means now
-    assert "Now, The Tenured: 1 (from 0 to 1: Warnings.) " + wr.HIDDEN in section
+    assert "Now, The Tenured: 1 (from 0 to 1: Warnings.) " + HIDDEN in section
     assert "Now, the world" not in section                  # 2 does nothing: no line (has_effect)
     assert "Inspector Maren Solt" not in section                                       # people: on their cards
     assert 'values of people and places are on their cards (all: gm-rule.sh show "Heat")' in section
@@ -113,7 +114,7 @@ def test_a_result_that_stays_on_says_when_it_goes_off(tithonus, ops):
 
 
 def test_the_cards_show_a_holders_values(tithonus, ops):
-    from lib.cards import Cards
+    from cards import Cards
     wr.change(ops, "Heat", "Inspector Maren Solt", by=4)
     wr.change(ops, "Heat", "The Orrery", by=1)
     cards = Cards(ops)
@@ -163,9 +164,7 @@ def test_every_example_in_the_skill_is_a_rule_define_accepts(tithonus):
 
 
 def test_an_error_from_any_block_is_a_clean_error_line(tithonus):
-    """gm-rule.sh runs world_rules.py as a script, and the block modules raise the same
-    RulesError (rule_errors.py): every refusal is one [ERROR] line, never a traceback,
-    for every block."""
+    """Every refusal is one [ERROR] line, never a traceback, for every block."""
     blocks = [
         {"name": "The Job", "block": "bag", "held_by": "world", "summary": "s.", "when": "w.",
          "tokens": {"clean": 1}, "results": {"clean": {"text": "x"}}},

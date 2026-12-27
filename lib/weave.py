@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Where the plots cross. Each plot is made by somebody who knows their own side of it: a faction,
 a person, the GM. How a faction means to get there is sealed even from the GM, so nobody would
 see where two of them touch. The agent `plot-weaver` does (.claude/agents/plot-weaver.md): it
@@ -27,11 +26,7 @@ It also keeps up what it wrote: what no longer fits it drops.
 
 import contextlib
 import io
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 from cast import Cast, keeps
@@ -208,10 +203,11 @@ def weave(json_ops, spec: Any) -> tuple[int, int]:
     with json_ops.all_or_nothing():
         _let_go(json_ops, drop)
         for i, crossing in enumerate(checked, 1):
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as errors:
-                made = ConsequenceManager(base_folder(json_ops)).add_consequence(**crossing)
-            if not made:
-                raise WeaveError(f"Crossing {i}: {errors.getvalue().replace('[ERROR] ', '').strip()} Nothing was changed.")
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ConsequenceManager(base_folder(json_ops)).add_consequence(**crossing)
+            except ValueError as error:
+                raise WeaveError(f"Crossing {i}: {error} Nothing was changed.") from error
         overview = json_ops.load_json("campaign-overview.json") or {}
         json_ops.save_json("campaign-overview.json", {**overview, "woven": _state(json_ops)})
     return len(checked), len(drop)

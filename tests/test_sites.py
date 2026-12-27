@@ -9,10 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from lib import sites
-from lib.consequence_manager import ConsequenceManager
-from lib.location_manager import LocationManager
-from lib.note_manager import NoteManager
+import sites
+from consequence_manager import ConsequenceManager
+from location_manager import LocationManager
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGN = "tithonus"
@@ -52,11 +53,9 @@ def test_the_names():
 
 def test_a_location_needs_its_site_and_one_level(tithonus, capsys):
     lm = LocationManager(tithonus)
-    assert not lm.add_location("Nowhere#Room", "x", "y")
-    assert "No site 'Nowhere'" in capsys.readouterr().err
+    assert "No site 'Nowhere'" in refused(lm.add_location, "Nowhere#Room", "x", "y")
     _house(tithonus)
-    assert not lm.add_location(f"{KITCHENS}#Pantry", "x", "y")
-    assert 'one "#" at most' in capsys.readouterr().err
+    assert 'one "#" at most' in refused(lm.add_location, f"{KITCHENS}#Pantry", "x", "y")
     assert lm.add_location("The Iron House", "x", "A forge.", exits=[(HOUSE, "a yard")])
     assert lm.add_location("The Iron House#The Kitchens", "x", "Soot and stew.")  # every House may
 
@@ -69,8 +68,7 @@ def test_locations_of_a_site_are_compared_by_their_own_names(tithonus, capsys):
     for room in ("Hall", "Attic", "Cellar", "Vault", "Study", "Loading Dock", "Office"):
         assert lm.add_location(f"{site}#{room}", "inside", f"The {room}."), capsys.readouterr().err
     for again, there in (("Loading Docks", "Loading Dock"), ("Old Cellar", "Cellar")):
-        assert not lm.add_location(f"{site}#{again}", "inside", "The same room.")
-        assert f"is close to location:{site}#{there}." in capsys.readouterr().err
+        assert f"is close to location:{site}#{there}." in refused(lm.add_location, f"{site}#{again}", "inside", "The same room.")
     assert lm.add_location("The Orrery#Loading Dock", "inside", "Another dock.")
 
 
@@ -146,10 +144,8 @@ def test_connect_finds_both_places_as_show_does(tithonus, capsys):
     assert {"to": KITCHENS, "path": "the coal chute"} in places["The Helix Wards#Tank Hall"]["connections"]
     assert {"to": "The Iron House", "path": "a bridge over the canal"} in places[SALON]["connections"]
     capsys.readouterr()
-    assert not lm.connect_locations("The Pantry", HOUSE, "a hatch")
-    assert "The Pantry" in capsys.readouterr().err
-    assert not lm.connect_locations(HOUSE, "the gilt house", "a loop")
-    assert "can't be connected to itself" in capsys.readouterr().err
+    assert "The Pantry" in refused(lm.connect_locations, "The Pantry", HOUSE, "a hatch")
+    assert "can't be connected to itself" in refused(lm.connect_locations, HOUSE, "the gilt house", "a loop")
     r = subprocess.run(["bash", str(ROOT / "tools" / "gm-location.sh"), "connections", "The Kitchens"],
                        capture_output=True, text=True, cwd=ROOT,
                        env={**os.environ, "GM_WORLD_STATE_BASE": str(tithonus)})
@@ -178,7 +174,7 @@ def test_a_move_records_no_exit(tithonus):
 def test_the_list_shows_each_sites_locations_under_it():
     """Sorted by name without a leading "The", each location indented under its
     site, whatever the order they were recorded in."""
-    from lib.location_manager import list_lines
+    from location_manager import list_lines
     assert list_lines(["Strand House", SALON, "The Well", HOUSE, KITCHENS, "Ashgate"]) == [
         "  - Ashgate", f"  - {HOUSE}", f"    - {KITCHENS}", f"    - {SALON}",
         "  - Strand House", "  - The Well"]

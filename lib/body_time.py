@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Bodies recover as game time passes, and the character's luck.
 
 Every missing point comes back on a half-life: within a time Δt it does with
@@ -25,11 +24,7 @@ The numbers are first guesses, to revise in play.
 
 import math
 import random
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 HALF_LIFE_DAYS = {1: 2, 2: 4, 3: 8}        # bruise, injured, critical; before care
 LUCK_HALF_LIFE_DAYS = 7

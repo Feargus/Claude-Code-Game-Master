@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The facts file: one list of facts, in the order they were recorded.
 
 `facts.json` in a campaign's folder is a plain list; a fact's id ("f12") counts
@@ -13,11 +12,7 @@ id is never given twice.
 Recording facts and looking them up is note_manager.py (`gm-note.sh`).
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 from json_ops import JsonFileError
 

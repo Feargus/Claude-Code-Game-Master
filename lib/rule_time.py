@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Rates: a counter that moves by itself as game time passes (the gm-rules skill).
 
     "rate": {"by": 1, "every": "90d"}                      +1 every 90 days
@@ -31,27 +30,23 @@ value and replaces the rule's.
 """
 
 import math
-import sys
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import one_holder  # noqa: E402
+from rule_common import one_holder
 
 MAX_PERIODS = 100_000
 
 
 def check(rate: Any, low: int, high: int) -> list[str]:
     """Problems with a rule's `rate`."""
-    from time_manager import TimeError, parse_duration
+    from time_manager import parse_duration
     if not isinstance(rate, dict):
         return ['\'rate\' is {"by": N, "every": "90d"} or {"share": 0.5, "every": "1d", "toward": 0}']
     problems = [f"'rate' has no '{k}'" for k in rate if k not in ("by", "share", "every", "toward")]
     try:
         parse_duration(str(rate.get("every", "")))
-    except (ValueError, TimeError) as error:
+    except ValueError as error:
         problems.append(f"'rate' needs 'every', a time such as \"1d\" or \"90d\": {error}")
     if ("by" in rate) == ("share" in rate):
         problems.append("'rate' has either 'by' (steps) or 'share' (a share of the way)")
@@ -191,7 +186,7 @@ def set_rate(json_ops, raw_rule, raw_holder=None, by: int | None = None,
     An effect's (`add`, `shift`) stays the holder's, on top of the rule's. Returns
     (the rate before, after)."""
     import world_rules
-    from time_manager import TimeError, parse_duration
+    from time_manager import parse_duration
     rule = world_rules.counter(json_ops, raw_rule)
     if not rule.get("rate"):
         raise world_rules.RulesError(f"{rule['name']} has no rate to change.")
@@ -214,7 +209,7 @@ def set_rate(json_ops, raw_rule, raw_holder=None, by: int | None = None,
     if every is not None:
         try:
             parse_duration(every)
-        except (ValueError, TimeError) as error:
+        except ValueError as error:
             raise world_rules.RulesError(f"--every: {error}") from error
         new["every"] = every
     _set_point(rule, old, new, toward, shift)

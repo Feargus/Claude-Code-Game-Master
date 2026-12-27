@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from lib import facts as fact_file
-from lib.consequence_manager import ConsequenceManager, when_words
-from lib.note_manager import NoteManager
-from lib.session_manager import SessionManager
-from tests.campaign_helpers import no_facts, still
+import facts as fact_file
+from consequence_manager import ConsequenceManager, when_words
+from note_manager import NoteManager
+from session_manager import SessionManager
+from tests.campaign_helpers import no_facts, refused, still
 
 ROOT = Path(__file__).resolve().parent.parent
 AT_THE_PLANT = "c61"      # the campaign's own: waits for the character at the scrubber plant
@@ -34,13 +34,13 @@ def test_a_consequence_fires_once(tithonus):
     assert at_night in ids and AT_THE_PLANT not in ids         # that one has fired: not again
     stored = cm.json_ops.load_json("consequences.json")["active"]
     assert next(c for c in stored if c["id"] == AT_THE_PLANT).get("fired")
-    assert cm.fire(AT_THE_PLANT) == {}                         # not by hand either
+    refused(cm.fire, AT_THE_PLANT)                         # not by hand either
 
 
 def test_one_of_several_triggers_fires_it_for_good(tithonus):
     """"At the junction, or when the clock runs out": after the junction, the
     clock doesn't fire it a second time."""
-    from lib.threat_clocks import ThreatClockManager
+    from threat_clocks import ThreatClockManager
     tcm = ThreatClockManager(tithonus)
     tcm.add_clock("Patience", 1, advance_on="event")
     cm = ConsequenceManager(tithonus)

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Items changing hands (gm-item.sh give): from the character, an NPC or a place to
 another. An item moves whole, its note and all, so it exists once.
 
@@ -17,11 +16,7 @@ locations.json), never all that is there: its card lists them (cards.py). Who
 knows it is there is a fact, as for a hidden item on a person.
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import sheet as sheet_mod
 
@@ -129,8 +124,7 @@ def give(json_ops, name: str, source: str, target: str, into: str | None = None,
     except sheet_mod.SheetError as error:
         raise ItemError(str(error)) from error
     for kind, data in stores.items():
-        if not json_ops.save_json(FILES[kind], data):
-            raise ItemError(f"Could not save {FILES[kind]}.")
+        json_ops.save_json(FILES[kind], data)
     return f"[SUCCESS] \"{entry['name']}\" from {_label(stores, *src)} to {landed}"
 
 
@@ -218,8 +212,7 @@ def _find(json_ops, name: str, holder: str | None):
 
 
 def _save(json_ops, stores, kind: str) -> None:
-    if not json_ops.save_json(FILES[kind], stores[kind]):
-        raise ItemError(f"Could not save {FILES[kind]}.")
+    json_ops.save_json(FILES[kind], stores[kind])
 
 
 def rename(json_ops, name: str, new_name: str, holder: str | None = None) -> str:
@@ -280,13 +273,14 @@ def card_lines(place: dict[str, Any], indent: str = "") -> list[str]:
 
 
 def build_parser():
+    from campaign_manager import active_files
     from cli_output import Parser
-    parser = Parser("gm-item.sh", "items that change hands, or change.",
+    parser = Parser("gm-item.sh", "items that change hands, or change.", manager=active_files,
                     notes="An item exists once: it moves whole. Its name is short and stays; what it does, its "
                           "state and where it came from are its note. What the character buys, finds or uses "
                           "up: gm-player.sh item. What the story leaves at a place: gm-location.sh item.")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("give", help="an item moves from one to another")
+    p = sub.add_parser("give", run=_cmd_give, help="an item moves from one to another")
     p.add_argument("item", help="its name")
     p.add_argument("source", metavar="from", help="player, an NPC, a place, or here (the current place)")
     p.add_argument("target", metavar="to", help="the same")
@@ -295,12 +289,12 @@ def build_parser():
     p.add_argument("--concealed", action="store_true",
                    help="on a person: on them but hidden, as gear; at a place: hidden there")
     p.add_argument("--where", metavar="text", help='where exactly ("behind the mirror", "in the back pocket")')
-    p = sub.add_parser("rename", help="the story calls it something else; its state is its note's (describe)")
+    p = sub.add_parser("rename", run=_cmd_rename, help="the story calls it something else; its state is its note's (describe)")
     p.add_argument("item", help="its name")
     p.add_argument("new_name", help="its new name")
     p.add_argument("--of", dest="holder", metavar="whose",
                    help="player, an NPC, a place or here, when more than one has an item by that name")
-    p = sub.add_parser("describe", help="a new note for an item where it is: its state changed, or more is known")
+    p = sub.add_parser("describe", run=_cmd_describe, help="a new note for an item where it is: its state changed, or more is known")
     p.add_argument("item", help="its name")
     p.add_argument("note", nargs="?",
                    help='the whole note: what it does, its state, where it came from ("" takes it off)')
@@ -310,27 +304,13 @@ def build_parser():
     return parser
 
 
-def main() -> int:
-    from campaign_manager import CampaignManager
-    from cli_output import emit_error
-    from json_ops import JsonOperations
-    args = build_parser().parse_args()
-    campaign = CampaignManager().get_active_campaign_dir()
-    if campaign is None:
-        return emit_error("No active campaign.")
-    ops = JsonOperations(str(campaign))
-    try:
-        if args.action == "give":
-            print(give(ops, args.item, args.source, args.target, args.into, args.concealed,
-                       args.where))
-        elif args.action == "rename":
-            print(rename(ops, args.item, args.new_name, args.holder))
-        else:
-            print(describe(ops, args.item, args.note, args.holder, args.where))
-    except ItemError as error:
-        return emit_error(str(error))
-    return 0
+def _cmd_give(ops, args) -> None:
+    print(give(ops, args.item, args.source, args.target, args.into, args.concealed, args.where))
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_rename(ops, args) -> None:
+    print(rename(ops, args.item, args.new_name, args.holder))
+
+
+def _cmd_describe(ops, args) -> None:
+    print(describe(ops, args.item, args.note, args.holder, args.where))

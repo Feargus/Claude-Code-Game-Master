@@ -14,8 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from lib.note_manager import NoteManager
-from lib.world_tick import WorldTick, WorldTickError
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
+from world_tick import WorldTick, WorldTickError
 
 CAMPAIGN = "tithonus"
 PARTY = ["player", "npc:Inspector Maren Solt"]  # who is there in the test campaign
@@ -62,8 +63,8 @@ def test_also_adds_to_the_default(tithonus):
     nm = NoteManager(tithonus)
     fid = nm.add_fact("x", also=["Pell Mardi", "Inspector Maren Solt"])
     assert _fact(tithonus, fid)["holders"] == PARTY + ["npc:Pell Mardi"]
-    assert nm.add_fact("x", also=["Inspector Maren Solt"], holders=["Inspector Maren Solt"]) == ""
-    assert nm.add_fact("x", also=["Inspector Maren Solt"], secret=True) == ""
+    refused(nm.add_fact, "x", also=["Inspector Maren Solt"], holders=["Inspector Maren Solt"])
+    refused(nm.add_fact, "x", also=["Inspector Maren Solt"], secret=True)
 
 
 def test_secret_means_nobody(tithonus, capsys):
@@ -71,7 +72,7 @@ def test_secret_means_nobody(tithonus, capsys):
     fid = nm.add_fact("The vault code is 0451", secret=True)
     assert _fact(tithonus, fid)["holders"] == []
     assert "[CHECK] holders: nobody (secret)" in capsys.readouterr().out
-    assert nm.add_fact("x", holders=["Inspector Maren Solt"], secret=True) == ""
+    refused(nm.add_fact, "x", holders=["Inspector Maren Solt"], secret=True)
 
 
 def test_a_fact_nobody_knows_names_who_it_is_about(tithonus, capsys):
@@ -94,15 +95,13 @@ def test_a_fact_nobody_knows_names_who_it_is_about(tithonus, capsys):
 
 
 def test_a_secret_death_does_not_name_the_dead(tithonus):
-    from lib.npc_manager import NPCManager
-    manager = NPCManager(tithonus)
-    manager.kill_npc("Pell Mardi", "poisoned by Bram", secret=True)
-    assert "npc:Bram Halvorsen" in manager.death_lines and "npc:Pell Mardi\"" not in manager.death_lines
+    from npc_manager import NPCManager
+    said = "\n".join(NPCManager(tithonus).kill_npc("Pell Mardi", "poisoned by Bram", secret=True)["lines"])
+    assert "npc:Bram Halvorsen" in said and "npc:Pell Mardi\"" not in said
 
 
 def test_a_place_cannot_know(tithonus, capsys):
-    assert NoteManager(tithonus).add_fact("x", holders=["location:The Orrery"]) == ""
-    assert "a place can't know" in capsys.readouterr().err
+    assert "a place can't know" in refused(NoteManager(tithonus).add_fact, "x", holders=["location:The Orrery"])
 
 
 def test_tell_adds_only_the_new(tithonus):
@@ -128,7 +127,7 @@ def test_world_tick_defaults_to_nobody_but_takes_holders(tithonus):
 
 def test_world_tick_refuses_a_bad_holder_and_keeps_nothing(tithonus):
     before = (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8")
-    with pytest.raises(WorldTickError, match="holders"):
+    with pytest.raises(WorldTickError, match="is a place"):
         WorldTick(tithonus).apply([{"fact": "a"}, {"fact": "b", "holders": ["The Orrery"]}])
     assert (_cdir(tithonus) / "facts.json").read_text(encoding="utf-8") == before
 
@@ -136,7 +135,7 @@ def test_world_tick_refuses_a_bad_holder_and_keeps_nothing(tithonus):
 def test_cli(tithonus):
     root = Path(__file__).resolve().parent.parent
     run = lambda *a: subprocess.run(  # noqa: E731
-        [sys.executable, str(root / "lib" / "note_manager.py"), *a],
+        [sys.executable, str(root / "lib" / "tool.py"), "note_manager", *a],
         capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     r = run("add", "The code is 0451", "--secret")
     assert r.returncode == 0, r.stderr
@@ -156,7 +155,7 @@ def test_several_facts_are_told_at_once_in_one_line(tithonus):
     root = Path(__file__).resolve().parent.parent
 
     def run(*words):
-        return subprocess.run([sys.executable, str(root / "lib" / "note_manager.py"), *words],
+        return subprocess.run([sys.executable, str(root / "lib" / "tool.py"), "note_manager", *words],
                               capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     nm = NoteManager(tithonus)
     first, second, known = (nm.add_fact(t, holders=["npc:Inspector Maren Solt"], nowhere=True) for t in
@@ -234,7 +233,7 @@ def test_where_a_fact_happened_can_be_changed(tithonus):
     with pytest.raises(ValueError, match="at: "):
         nm.set_at(fid, "Nowhere Known")
     root = Path(__file__).resolve().parent.parent
-    r = subprocess.run([sys.executable, str(root / "lib" / "note_manager.py"), "at", fid,
+    r = subprocess.run([sys.executable, str(root / "lib" / "tool.py"), "note_manager", "at", fid,
                         "The Orrery"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert r.stdout == f"[SUCCESS] {fid} happened at location:The Orrery (was: nowhere)\n"
@@ -248,7 +247,7 @@ def test_a_holder_put_there_by_mistake_is_taken_off(tithonus):
     root = Path(__file__).resolve().parent.parent
 
     def run(*words):
-        return subprocess.run([sys.executable, str(root / "lib" / "note_manager.py"), *words],
+        return subprocess.run([sys.executable, str(root / "lib" / "tool.py"), "note_manager", *words],
                               capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     nm = NoteManager(tithonus)
     fid = nm.add_fact("Solt offered to go down with Pell tonight.",

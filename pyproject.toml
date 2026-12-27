@@ -60,15 +60,15 @@ packages = ["lib"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-# The scripts in lib/ import each other by bare name (sys.path), so lib/ counts as
-# first-party for the import order.
+# The modules in lib/ import each other by name, so lib/ counts as first-party for the import order.
 src = ["lib", "."]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "C90", "I", "N", "UP", "B", "A", "C4", "SIM", "RET"]
+# RUF013: a parameter that may be None says so; RUF100: a noqa that is needed no more
+select = ["E", "F", "W", "C90", "I", "N", "UP", "B", "A", "C4", "SIM", "RET", "RUF013", "RUF100"]
 ignore = ["E501"]  # line length: the line-length above is a guide, not a rule
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["lib", "."]          # the modules by their names, as they import each other
 addopts = "-q"

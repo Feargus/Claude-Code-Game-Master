@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
+from consequence_manager import ConsequenceManager
 
 
 def _path(tithonus):

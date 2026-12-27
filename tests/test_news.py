@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from lib import facts as fact_file
-from lib import news
-from lib.game_time import STORED_FORMAT
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.note_manager import NoteManager
+import facts as fact_file
+import news
+from game_time import STORED_FORMAT
+from json_ops import JsonOperations
+from mind import mind
+from note_manager import NoteManager
 from tests.campaign_helpers import no_facts, still, with_plans
 
 ROOT = Path(__file__).resolve().parent.parent

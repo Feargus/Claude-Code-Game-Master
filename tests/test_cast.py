@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from lib import cast
-from lib import facts as fact_file
-from lib.consequence_manager import ConsequenceManager
-from lib.entity_manager import is_dead
-from lib.json_ops import JsonOperations
-from lib.mind import mind
-from lib.npc_manager import NPCManager
+import cast
+import facts as fact_file
+from consequence_manager import ConsequenceManager
+from entity_manager import is_dead
+from json_ops import JsonOperations
+from mind import mind
+from npc_manager import NPCManager
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / ".claude" / "agents" / "secret-keeper.md"
@@ -73,7 +73,7 @@ def test_the_dead_need_nothing(tithonus):
 def test_a_sketch_is_asked_for_once_it_comes_into_the_story(ops, tithonus):
     NPCManager(tithonus).create_npc("Ada Reik", "tram conductor", nowhere=True, aliases=["Ada"])
     assert set(cast.lacking(ops)) == {DOV, YUSRA}
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     NoteManager(tithonus).add_fact("Ada Reik sold Noor a ticket.", holders=["player"])
     assert "Ada Reik" in cast.lacking(ops)
 
@@ -86,7 +86,7 @@ def test_as_a_campaign_begins_everyone_on_record_is(ops, tithonus):
 
 
 def test_a_script_asks_until_it_is_done(ops, tithonus):
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     aim = ["bash", str(ROOT / "tools" / "gm-npc.sh"), "aim"]
     line = re.compile(r"\[DO\] .*ask the agent `secret-keeper`, \"Give the cast what is theirs\.\".*Dov Achterberg")
     assert line.search(SessionManager(tithonus).get_full_context())
@@ -99,7 +99,7 @@ def test_a_script_asks_until_it_is_done(ops, tithonus):
 # ---------- what the agent reads ----------
 
 def test_the_agent_reads_what_is_sealed_too(ops, tithonus):
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     NoteManager(tithonus).add_fact("Dov Achterberg carries letters for the strike.", holders=["faction:tenured"], sealed=True)
     view = cast.view(ops)
     assert "Dov Achterberg carries letters" in view
@@ -108,7 +108,7 @@ def test_the_agent_reads_what_is_sealed_too(ops, tithonus):
 
 
 def test_what_concerns_only_the_others_it_reads_by_name(ops, tithonus):
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     NoteManager(tithonus).add_fact("Lucan Feyre dyes his temples.", holders=["npc:Deputy Commander Lucan Feyre"])
     assert "dyes his temples" not in cast.view(ops)
     assert "dyes his temples" in cast.view(ops, "Deputy Commander Lucan Feyre")
@@ -135,7 +135,7 @@ def test_a_tie_is_sealed_if_only_the_two_know_of_it(ops, also, sealed):
 
 
 def test_how_they_regard_each_other_is_an_attitude(ops):
-    from lib.note_manager import current_attitudes
+    from note_manager import current_attitudes
     cast.give(ops, given())
     held = current_attitudes(fact_file.load(ops))
     assert held[(f"npc:{DOV}", f"npc:{YUSRA}")]["fact"] == "fond, competitive"
@@ -211,7 +211,7 @@ def test_the_gm_doesnt(ops, tithonus):
 
 def test_whats_new_in_the_brief_is_what_happened_last(ops, tithonus):
     """What the agent writes after a session is no more recent than the story's beginning."""
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     cast.give(ops, given())
     latest = SessionManager(tithonus).get_full_context().partition("--- LATEST")[2]
     assert latest and CARDS not in latest and CRUMBS not in latest
@@ -238,7 +238,7 @@ def test_the_agent_has_the_hook_and_not_the_gms_instructions():
 
 
 def test_the_agents_example_is_what_the_script_takes(tithonus):
-    from lib.location_manager import LocationManager
+    from location_manager import LocationManager
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     people = NPCManager(tithonus)
     LocationManager(tithonus).add_location("The Tram Depot", "below the Keel", "A shut depot.", exits=[("The Keel", "a ramp")])

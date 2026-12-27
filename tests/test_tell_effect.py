@@ -11,9 +11,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.note_manager import NoteManager
-from lib.threat_clocks import ThreatClockManager
+from consequence_manager import ConsequenceManager
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
+from threat_clocks import ThreatClockManager
 
 CAMPAIGN = "tithonus"
 
@@ -35,7 +36,7 @@ def test_bad_tell_effects_are_refused(tithonus):
                 {"type": "tell", "fact": fid, "holders": []},
                 {"type": "tell", "fact": fid, "holders": ["npc:Nobody"]},
                 {"type": "tell", "fact": fid, "holders": ["location:The Orrery"]}):
-        assert cm.add_consequence("x", "y", effects=[bad]) == "", bad
+        refused(cm.add_consequence, "x", "y", effects=[bad])
 
 
 def test_holders_are_made_canonical(tithonus):
@@ -54,7 +55,7 @@ def test_firing_tells(tithonus):
     hit = cm.fire(cid)
     assert _fact(tithonus, fid)["holders"] == ["npc:Pell Mardi", "street"]
     assert hit["effects_done"] == [f"npc:Pell Mardi, street now know(s) {fid}"]
-    assert cm.fire(cid) == {}                                  # it fires once
+    refused(cm.fire, cid)                                  # it fires once
     cm.rearm(cid)
     again = cm.fire(cid)
     assert again["effects_done"] == [f"npc:Pell Mardi, street knew {fid} already"]
@@ -101,13 +102,13 @@ def test_cli_tells_flags(tithonus):
     fid = _secret(tithonus)
     root = Path(__file__).resolve().parent.parent
     run = lambda *a: subprocess.run(  # noqa: E731
-        [sys.executable, str(root / "lib" / "consequence_manager.py"), *a],
+        [sys.executable, str(root / "lib" / "tool.py"), "consequence_manager", *a],
         capture_output=True, text=True, cwd=str(Path(tithonus).parent))
     r = run("add", "x", "y", "--tell", fid)
     assert r.returncode != 0 and "go together" in (r.stdout + r.stderr)
     r = run("add", "The witness talks", "y", "--tell", fid, "--to", "Pell Mardi", "--to", "public")
     assert r.returncode == 0, r.stderr
-    from lib.consequence_manager import describe_effects
+    from consequence_manager import describe_effects
     stored = json.loads((Path(tithonus) / "campaigns" / "tithonus"
                          / "consequences.json").read_text())["active"][-1]
     assert f"tells {fid} to npc:Pell Mardi, public" in describe_effects(stored["effects"])
@@ -117,7 +118,7 @@ def test_several_tells_each_go_to_every_holder(tithonus):
     """--tell given twice: each fact goes to all the --to holders, none is dropped."""
     first, second = _secret(tithonus), _secret(tithonus, "Noor hid the priest's ledger")
     root = Path(__file__).resolve().parent.parent
-    r = subprocess.run([sys.executable, str(root / "lib" / "consequence_manager.py"), "add",
+    r = subprocess.run([sys.executable, str(root / "lib" / "tool.py"), "consequence_manager", "add",
                         "The witness talks", "y", "--tell", first, "--to", "Pell Mardi",
                         "--tell", second, "--to", "street"],
                        capture_output=True, text=True, cwd=str(Path(tithonus).parent))

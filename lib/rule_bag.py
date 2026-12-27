@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The bag: tokens of named kinds, drawn and added to (the gm-rules skill). The
 odds are whatever is in the bag: a job's luck that runs out as things go wrong, the
 years of the melt.
@@ -32,13 +31,9 @@ that is gone) draws as nothing.
 """
 
 import random
-import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-from rule_common import hidden_word, holder_word, if_hidden, is_int  # noqa: E402
+from rule_common import has_text, hidden_word, holder_word, if_hidden, is_int
 
 FIELDS = ("tokens", "draw", "draw_every", "results", "when_empty", "top_up")
 HOLDS = True
@@ -48,7 +43,7 @@ DRAWS = ("keep out", "put back")
 
 def check(rule: dict[str, Any], problems: list[str]) -> None:
     """A bag's own fields, checked and tidied."""
-    from time_manager import TimeError, parse_duration
+    from time_manager import parse_duration
     tokens = rule.get("tokens")
     if not isinstance(tokens, dict) or not tokens or not all(
             isinstance(k, str) and k.strip() and is_int(n) and n >= 0 for k, n in tokens.items()):
@@ -59,7 +54,7 @@ def check(rule: dict[str, Any], problems: list[str]) -> None:
     if "draw_every" in rule:
         try:
             parse_duration(str(rule["draw_every"]))
-        except (ValueError, TimeError) as error:
+        except ValueError as error:
             problems.append(f"'draw_every': {error}")
     if "when_empty" in rule and (not isinstance(rule["when_empty"], str) or not rule["when_empty"].strip()):
         problems.append("'when_empty' says what happens when the bag is empty")
@@ -81,10 +76,7 @@ def _check_results(rule, tokens, problems) -> None:
         problems += [f"the result of '{kind}' has no '{k}'" for k in result if k not in RESULT_FIELDS]
         if not isinstance(result.get("owed", False), bool):
             problems.append(f"the result of '{kind}': 'owed' is true or false")
-        if not isinstance(result.get("text"), str) or not result["text"].strip():
-            problems.append(f"the result of '{kind}' needs a 'text': what happens in the fiction")
-        else:
-            result["text"] = " ".join(result["text"].split())
+        has_text(result, f"the result of '{kind}'", "what happens in the fiction", problems)
         rule_effects.check_shape(result, kind, problems)
 
 

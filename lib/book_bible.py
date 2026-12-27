@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """An imported book's text: its chapters, and whether a passage is in it word for word.
 
 /import keeps the whole text (source/current-document.txt). Its chapters are what the

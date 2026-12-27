@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The world bible: what a world is and how it is told (world-bible.json).
 
     {"name": "Saltmere",
@@ -20,11 +19,7 @@ An imported book is told in its author's voice: in a campaign with a book's text
 the sample passages that are in the book word for word are kept (book_bible.verbatim).
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import world_rules
 from book_bible import verbatim
@@ -100,7 +95,7 @@ def currency(json_ops) -> str:
 class WorldBible:
     """The active campaign's world bible."""
 
-    def __init__(self, world_state_dir: str = None):
+    def __init__(self, world_state_dir: str | None = None):
         self.campaign_dir = CampaignManager(world_state_dir or "world-state").get_active_campaign_dir()
         self.json_ops = JsonOperations(str(self.campaign_dir))
         self.bible = self.json_ops.load_json(FILE) or {}
@@ -204,8 +199,9 @@ def review_lines(summary: dict[str, Any]) -> list[str]:
     return lines
 
 
-def _write(wb: WorldBible, fields: dict[str, Any]) -> None:
-    left_out = wb.write(fields)
+def _cmd_write(wb: WorldBible, args) -> None:
+    from cli_output import json_input
+    left_out = wb.write(json_input(args.fields, "the bible"))
     print(f"[SUCCESS] Wrote the world bible of {wb.bible.get('name') or 'this campaign'}")
     for passage in left_out:
         print(f"[NOTE] Left out, since the book doesn't have it word for word: \"{passage.strip()}\"")
@@ -215,10 +211,10 @@ def _write(wb: WorldBible, fields: dict[str, Any]) -> None:
 
 def build_parser():
     from cli_output import JSON_AFTER, Parser
-    parser = Parser("gm-bible.sh", "the world bible: what the world is and how it is told.")
+    parser = Parser("gm-bible.sh", "the world bible: what the world is and how it is told.", manager=WorldBible)
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser(
-        "write", help="write some of its fields or all of them, as JSON; the others stay",
+        "write", run=_cmd_write, help="write some of its fields or all of them, as JSON; the others stay",
         description="Write the bible, or change some of its fields. A field given replaces the old "
                     "one, but voice and glossary keep their other entries. The output says what is "
                     "still lacking. In a campaign with a book's text, only the sample passages that "
@@ -231,26 +227,20 @@ def build_parser():
  "glossary": {"<term>": {"description": "..."}}, "currency": "<the money, plural>"}
 EOF""")
     p.add_argument("fields", nargs="?", metavar="JSON", help=JSON_AFTER)
-    sub.add_parser("show", help="all of it, as text")
-    sub.add_parser("review", help="what to show the player for approval, with the factions and rules")
+    sub.add_parser("show", run=_cmd_show, help="all of it, as text")
+    sub.add_parser("review", run=_cmd_review, help="what to show the player for approval, with the factions and rules")
     return parser
 
 
-def main():
-    from cli_output import emit_error, json_input
-    args = build_parser().parse_args()
-    wb = WorldBible()
-    try:
-        if args.action == "write":
-            _write(wb, json_input(args.fields, "the bible"))
-        elif not wb.exists():
-            raise BibleError("This campaign has no world bible yet. Write it: bash tools/gm-bible.sh write")
-        else:
-            print("\n".join(review_lines(wb.review_summary()) if args.action == "review"
-                            else bible_lines(wb.bible)))
-    except ValueError as error:                  # a BibleError, or no valid JSON
-        sys.exit(emit_error(error))
+def _written(wb: WorldBible) -> WorldBible:
+    if not wb.exists():
+        raise BibleError("This campaign has no world bible yet. Write it: bash tools/gm-bible.sh write")
+    return wb
 
 
-if __name__ == "__main__":
-    main()
+def _cmd_show(wb: WorldBible, _args) -> None:
+    print("\n".join(bible_lines(_written(wb).bible)))
+
+
+def _cmd_review(wb: WorldBible, _args) -> None:
+    print("\n".join(review_lines(_written(wb).review_summary())))

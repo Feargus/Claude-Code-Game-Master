@@ -45,7 +45,7 @@ def test_a_slip_is_refused_not_recorded(tithonus):
         r = _run(tithonus, *words)
         assert r.returncode == 1 and r.stdout == ""
         assert f"no command '{words[0]}'. It has: add, beat, tell, " in r.stderr
-        assert r.stderr.rstrip().endswith("Nothing was recorded.")
+        assert "a sentence in quotes" in r.stderr
     r = _run(tithonus, "add", "lore")
     assert r.returncode == 1 and "is one word" in r.stderr
     r = _run(tithonus, "add", "The moon is a ship", "It has a crew", "--secret")

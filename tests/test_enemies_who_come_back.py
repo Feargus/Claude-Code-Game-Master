@@ -9,12 +9,13 @@ from pathlib import Path
 
 import pytest
 
-from lib import antagonist, body
-from lib import body_time as bt
-from lib.combat_manager import CombatManager
-from lib.facts import by_id, load
-from lib.json_ops import JsonOperations
-from lib.mind import mind
+import antagonist
+import body
+import body_time as bt
+from combat_manager import CombatManager
+from facts import by_id, load
+from json_ops import JsonOperations
+from mind import mind
 from tests.campaign_helpers import put_in_scene
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """What a faction does in its turns, decided by an agent that knows only what the faction knows.
 
 When a faction owes turns (the faction bag, `/gm world`), the GM asks the agent `faction`
@@ -23,11 +22,7 @@ succeeds learns something the rival knows.
 import contextlib
 import io
 import random
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import faction_turns
 import facts as fact_file
@@ -270,11 +265,9 @@ class _Turn:
 
     def _record(self, r: dict[str, Any], text: str, holders, at=None, **more) -> tuple[str, dict[str, Any]]:
         """A fact of the turn, at the time it was drawn: (its id, the fact)."""
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as errors:
+        with contextlib.redirect_stdout(io.StringIO()):
             fid = self.notes.add_fact(text, check=False, when=self.when or None, holders=holders, at=at,
                                       nowhere=not at, plots=[r["plot"]] if r.get("plot") else None, **more)
-        if not fid:
-            raise TurnError(errors.getvalue().replace("[ERROR] ", "").strip())
         self.fired += self.notes.last_fired
         return fid, next(f for f in fact_file.load(self.json_ops) if f["id"] == fid)
 

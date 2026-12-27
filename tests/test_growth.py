@@ -6,7 +6,7 @@ needs 100 × N² XP."""
 
 import pytest
 
-from lib import growth
+import growth
 
 
 def test_the_numbers():

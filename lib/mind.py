@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The world as one NPC or one faction knows it: what the agent who plays them reads
 (gm-npc.sh mind, gm-faction.sh mind).
 
@@ -27,12 +26,8 @@ A faction (Faction):
 """
 
 import re
-import sys
 from datetime import datetime
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 import sheet as sheet_mod

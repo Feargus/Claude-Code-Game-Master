@@ -17,6 +17,8 @@ import re
 import sys
 import textwrap
 
+from json_ops import JsonFileError
+
 WIDTH = 100          # of the help
 MARGIN = 26          # where an argument's explanation begins
 
@@ -124,15 +126,38 @@ class Parser(argparse.ArgumentParser):
 
     Once the words are understood, a command needs an active campaign and the language model,
     and waits for its turn (command_lock.py). A tool or one of its commands that doesn't says
-    so: `needs_campaign`, `takes_turns`."""
+    so: `needs_campaign`, `takes_turns`. Then the command's function does the work (`run`). It is
+    given where the command is defined, add_parser("list", run=_cmd_list, help="..."), or with the
+    tool, for all of its commands. It gets the parsed words, and before them what `manager` makes, if
+    the tool has one: Parser("gm-npc.sh", "...", manager=NPCManager).
+
+    `scattered` names the argument whose words may stand on both sides of an option, as in
+    change "<rule>" --axis <axis> +1; argparse itself takes only those before it. `implied` is the
+    command that may be left out: add, for gm-note.sh "<fact>"."""
 
     def __init__(self, prog, description="", notes="", default="", needs_campaign=True,
-                 takes_turns=True, **kwargs):
+                 takes_turns=True, run=None, manager=None, scattered="", implied="", **kwargs):
         super().__init__(prog=prog, description=description, epilog=notes, **kwargs)
+        self.manager, self.scattered, self.implied = manager, scattered, implied
+        if run:
+            self.set_defaults(run=run)
         self.register("action", "parsers", _Commands)
         self.register("action", "append", _Several)
         self.default, self.summary = default, ""
         self.needs_campaign, self.takes_turns = needs_campaign, takes_turns
+
+    def run(self) -> int:
+        """Read the words and do what they ask for. Returns the exit code: what the command's
+        function returns, nothing being 0.
+
+        An error of ours is a ValueError (for a damaged file a JsonFileError) whose message says what
+        is wrong and how to put it right: it is printed as one [ERROR] line. Any other error is a bug,
+        and shows where it happened."""
+        args = self.parse_args()
+        try:
+            return (args.run(self.manager(), args) if self.manager else args.run(args)) or 0
+        except (ValueError, JsonFileError) as error:
+            return emit_error(error)
 
     # ---------- reading the words ----------
 
@@ -142,17 +167,26 @@ class Parser(argparse.ArgumentParser):
             if words[:1] == ["help"]:
                 words = [*words[1:], "--help"]
             words = words or [self.default or "--help"]
+            if self.implied and self._begins_with_none(words[0]):
+                words = [self.implied, *words]
         elif args is None and not words and (                      # a tool without commands
                 any(a.required for a in self._actions)
                 or any(g.required for g in self._mutually_exclusive_groups)):
             words = ["--help"]
         return super().parse_known_args(words, namespace)
 
+    def _begins_with_none(self, first: str) -> bool:
+        """Whether the first word is no command, so that the implied one was left out. A single word is a
+        slip, a mistyped command, and is refused as one."""
+        return first not in (*self._commands(), "-h", "--help") and (first.startswith("-") or len(first.split()) > 1)
+
     def parse_args(self, args=None, namespace=None):
         parsed, extra = self.parse_known_args(args, namespace)
-        if extra:
-            self._left_over(extra, parsed)
         command = self._called(parsed)
+        if command.scattered and not any(word.startswith("--") for word in extra):
+            getattr(parsed, command.scattered).extend(extra)
+        elif extra:
+            self._left_over(extra, parsed)
         if self.needs_campaign and command.needs_campaign:
             require_campaign()
             require_model()
@@ -165,7 +199,7 @@ class Parser(argparse.ArgumentParser):
     def _left_over(self, extra, parsed):
         text = f"[ERROR] {self.prog}: unrecognized arguments: {' '.join(extra)}."
         words = [w for w in extra if not w.startswith("-")]
-        if any(any(c.isspace() for c in w) for w in words):       # quoted already
+        if extra[0].startswith("--") or any(any(c.isspace() for c in w) for w in words):   # no such option, or quoted already
             print(text, file=sys.stderr)
             print(self._called(parsed).format_usage().rstrip(), file=sys.stderr)
         elif words:
@@ -193,7 +227,8 @@ class Parser(argparse.ArgumentParser):
 
     def _check_value(self, action, value):
         if isinstance(action, argparse._SubParsersAction) and value not in action.choices:
-            raise argparse.ArgumentError(None, f"no command '{value}'. It has: {', '.join(action.choices)}")
+            alone = f". Without a command it is {self.implied}: a sentence in quotes" if self.implied else ""
+            raise argparse.ArgumentError(None, f"no command '{value}'. It has: {', '.join(action.choices)}{alone}")
         super()._check_value(action, value)
 
     def error(self, message):

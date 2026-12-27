@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The text of a book's file, for /import: a PDF, a Word document, Markdown or plain text."""
 
 import logging

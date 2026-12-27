@@ -8,8 +8,8 @@ never be empty: joined onto campaigns/ it would name every campaign.
 
 import pytest
 
-from lib.agent_extractor import AgentExtractor
-from lib.campaign_manager import CampaignManager
+from agent_extractor import AgentExtractor
+from campaign_manager import CampaignManager
 
 TRICKY_NAMES = [
     ("Baldur's Gate: Book 1", "baldur-s-gate-book-1"),
@@ -35,7 +35,7 @@ def test_both_slug_paths_land_in_one_directory(name, expected, tmp_path):
     assert campaigns == [expected], "the name must land in exactly one directory"
 
     # Switching by the display name finds that same directory.
-    assert manager.set_active(name) is True
+    assert manager.set_active(name) == expected
     assert manager.get_active() == expected
 
 

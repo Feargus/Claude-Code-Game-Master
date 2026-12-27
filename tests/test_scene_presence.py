@@ -12,10 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
-from lib.location_manager import LocationManager
-from lib.scene_manager import SceneManager
-from lib.session_manager import SessionManager
+from consequence_manager import ConsequenceManager
+from location_manager import LocationManager
+from scene_manager import SceneManager
+from session_manager import SessionManager
+from tests.campaign_helpers import refused
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGN = "tithonus"
@@ -140,11 +141,10 @@ def test_cli_refusal_and_show(tithonus):
 def test_create_without_a_usual_place(tithonus, capsys):
     """A person can be a sketch named in the story, with no usual place yet. A place
     given must exist."""
-    from lib.npc_manager import NPCManager
+    from npc_manager import NPCManager
     nm = NPCManager(tithonus)
-    assert not nm.create_npc("Vex", "a fixer", "neutral", locations=["The Orery"])
-    assert "did you mean: location:The Orrery" in capsys.readouterr().err
-    assert not nm.create_npc("Vex", "a fixer", "neutral", locations=["The Orrery"], nowhere=True)
+    assert "did you mean: location:The Orrery" in refused(nm.create_npc, "Vex", "a fixer", "neutral", locations=["The Orery"])
+    refused(nm.create_npc, "Vex", "a fixer", "neutral", locations=["The Orrery"], nowhere=True)
     assert "Vex" not in json.loads((_cdir(tithonus) / "npcs.json").read_text(encoding="utf-8"))
     assert nm.create_npc("Vex", "a fixer", "neutral")
     assert "[SUCCESS] Created NPC Vex" in capsys.readouterr().out
@@ -153,7 +153,7 @@ def test_create_without_a_usual_place(tithonus, capsys):
 
 
 def test_create_with_places_or_nowhere(tithonus, capsys):
-    from lib.npc_manager import NPCManager
+    from npc_manager import NPCManager
     nm = NPCManager(tithonus)
     assert nm.create_npc("Vex", "a fixer", "neutral", locations=["the orrery", "The Well"])
     assert "Created NPC Vex" in capsys.readouterr().out
@@ -172,21 +172,19 @@ def _tags(world, npc):
 
 
 def test_tag_location_checks_names_and_keeps_order(tithonus, capsys):
-    from lib.npc_manager import NPCManager
+    from npc_manager import NPCManager
     nm = NPCManager(tithonus)
     before = _tags(tithonus, "Pell Mardi")
     assert nm.tag_location("pell mardi", "the orrery", "The Well")
     assert _tags(tithonus, "Pell Mardi") == before + ["The Orrery", "The Well"]
     assert nm.tag_location("Pell Mardi", "The Orrery")              # already there
     assert "(no change)" in capsys.readouterr().out
-    assert not nm.tag_location("Pell Mardi", "The Orery")
-    assert "did you mean: location:The Orrery" in capsys.readouterr().err
-    assert not nm.tag_location("Pell Mardy", "The Orrery")
-    assert "did you mean: npc:Pell Mardi" in capsys.readouterr().err
+    assert "did you mean: location:The Orrery" in refused(nm.tag_location, "Pell Mardi", "The Orery")
+    assert "did you mean: npc:Pell Mardi" in refused(nm.tag_location, "Pell Mardy", "The Orrery")
 
 
 def test_a_usual_place_after_nowhere(tithonus):
-    from lib.npc_manager import NPCManager
+    from npc_manager import NPCManager
     nm = NPCManager(tithonus)
     nm.create_npc("The Voice", "lives on a chip", "neutral", nowhere=True)
     nm.tag_location("The Voice", "The Orrery")
@@ -195,18 +193,17 @@ def test_a_usual_place_after_nowhere(tithonus):
 
 
 def test_a_usual_place_is_added_and_taken_off_by_any_of_its_names(tithonus, capsys):
-    from lib.npc_manager import NPCManager
-    from lib.world_ids import change_aliases
+    from npc_manager import NPCManager
+    from world_ids import change_aliases
     nm = NPCManager(tithonus)
     change_aliases(nm.json_ops, "location", "Strand House", ["Strand's"])
+    nm.create_npc("The Voice", "lives on a chip", "neutral", nowhere=True)
     for name in ("Strand's", "location:Strand House", "strand house"):
-        nm.create_npc("The Voice", "lives on a chip", "neutral", nowhere=True, another=True)
         assert nm.tag_location("The Voice", name) and _tags(tithonus, "The Voice") == ["Strand House"]
         assert nm.tag_location("The Voice", "The Orrery", remove=[name])
         assert _tags(tithonus, "The Voice") == ["The Orrery"]
-        assert nm.tag_location("The Voice", remove=["The Orrery"]) and _tags(tithonus, "The Voice") == []
-    assert not nm.tag_location("The Voice", remove=["The Orrery"])
-    assert "has no usual place 'The Orrery'" in capsys.readouterr().err
+        assert nm.tag_location("The Voice", remove=["The Orrery"]) == _tags(tithonus, "The Voice") == []
+    assert "has no usual place 'The Orrery'" in refused(nm.tag_location, "The Voice", remove=["The Orrery"])
 
 
 # ---------- listeners: they hear the scene without being in it ----------
@@ -214,8 +211,8 @@ def test_a_usual_place_is_added_and_taken_off_by_any_of_its_names(tithonus, caps
 def test_a_listener_learns_the_scenes_facts_without_being_here(tithonus):
     """A listener is a default holder of every fact recorded here, but has no card and is
     not present; a message to someone away goes to them with --also, not with --holders."""
-    from lib.note_manager import NoteManager
-    from lib.world_ids import WorldIds
+    from note_manager import NoteManager
+    from world_ids import WorldIds
     sm = SceneManager(tithonus)
     assert sm.listen(["Pell Mardi", "faction:heirs"]) == {
         "listening": ["npc:Pell Mardi", "faction:heirs"], "already": [], "here": []}

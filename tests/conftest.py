@@ -49,8 +49,8 @@ def isolated_world_state(tmp_path):
 @pytest.fixture(scope="session")
 def embedded_fixture(tmp_path_factory):
     """The golden fixture with its texts embedded, once for all tests."""
-    from lib.embedder import FakeEmbedder
-    from lib.embedding_store import EmbeddingStore
+    from embedder import FakeEmbedder
+    from embedding_store import EmbeddingStore
     world = tmp_path_factory.mktemp("fixture") / "world-state"
     shutil.copytree(FIXTURE_WORLD_STATE, world)
     for campaign in (world / "campaigns").iterdir():

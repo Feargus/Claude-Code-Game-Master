@@ -6,6 +6,15 @@ and what of the campaign's own would get in the way. `campaign` is the campaign'
 import json
 from pathlib import Path
 
+import pytest
+
+
+def refused(do, *args, **kwargs) -> str:
+    """What is said when something can't be done: the message of its ValueError."""
+    with pytest.raises(ValueError) as error:
+        do(*args, **kwargs)
+    return str(error.value)
+
 
 def _change(campaign, name, change):
     p = Path(campaign) / name

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.cli_output import Parser, emit_error
+from cli_output import Parser, emit_error
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -126,7 +126,7 @@ def test_a_mistake_in_a_command_is_one_error_naming_the_tool(tithonus):
     assert first == "[ERROR] gm-player.sh item: missing: add|remove|move|list."   # as the usage has it
     assert usage[0].startswith("Usage: gm-player.sh item ")
     r = run("gm-note.sh", "add", "x", "--wrong-flag")
-    assert r.stderr.strip() == "[ERROR] gm-note.sh: unrecognized arguments: --wrong-flag."
+    assert r.stderr.startswith("[ERROR] gm-note.sh: unrecognized arguments: --wrong-flag.\nUsage: ")
     r = run("gm-clock.sh", "due", "Transit Plates", "2091-11-14 08:25")   # quoted: no --due
     assert r.returncode == 1
     first, *usage = r.stderr.strip().splitlines()

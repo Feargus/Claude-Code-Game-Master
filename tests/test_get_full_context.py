@@ -3,10 +3,10 @@ lists, and what it cuts."""
 
 import json
 
-from lib import facts as fact_file
-from lib.mind import mind
-from lib.session_manager import SessionManager
-from lib.time_manager import TimeManager
+import facts as fact_file
+from mind import mind
+from session_manager import SessionManager
+from time_manager import TimeManager
 
 
 def _context(world):
@@ -28,7 +28,7 @@ def test_where_play_stopped_is_the_gms_note_and_no_fact(tithonus):
 
 
 def test_a_consequence_in_no_plot_is_listed_there(tithonus):
-    from lib.consequence_manager import ConsequenceManager
+    from consequence_manager import ConsequenceManager
     cid = ConsequenceManager(tithonus).add_consequence("The bouncer remembers", "Solt comes back")
     ctx = _context(tithonus)
     assert "--- IN NO PLOT ---" in ctx
@@ -38,7 +38,7 @@ def test_a_consequence_in_no_plot_is_listed_there(tithonus):
 def test_the_brief_lists_only_consequences_a_fact_triggers(tithonus):
     """The scripts fire the rest themselves and print them then; one that fired and
     isn't resolved comes back when time passes (test_time.py), not in the brief."""
-    from lib.consequence_manager import ConsequenceManager
+    from consequence_manager import ConsequenceManager
     cm = ConsequenceManager(tithonus)
     cm.add_consequence(
         "The bouncer remembers", "when Solt is back at the club",
@@ -56,9 +56,9 @@ def test_the_location_card_lists_no_consequences(tithonus):
     time passes."""
     from pathlib import Path
 
-    from lib.cards import Cards
-    from lib.consequence_manager import ConsequenceManager
-    from lib.json_ops import JsonOperations
+    from cards import Cards
+    from consequence_manager import ConsequenceManager
+    from json_ops import JsonOperations
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("A ward patrol arrives", "Solt comes back here",
@@ -105,7 +105,7 @@ def test_the_brief_cuts_only_the_hidden_facts_of_a_plot(tmp_path):
 def test_what_only_the_dead_knew_comes_last(tithonus):
     """It can still come out (a letter, a search of their room), so it stays on the list, but
     not in the place of what somebody alive knows. In the fixture Sergeant Kaine is dead."""
-    from lib.note_manager import NoteManager
+    from note_manager import NoteManager
     notes = NoteManager(tithonus)
 
     def of_the_plot() -> str:

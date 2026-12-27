@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Book indexing: a campaign's source book cut into pieces, made searchable by meaning.
 
 A piece has about 1,500 characters at most: the model reads no more than 512 tokens of a text,
@@ -11,7 +10,7 @@ is copied for the next, in seconds (vector_store.from_shared).
 
 import re
 
-from lib.rag.vector_store import CampaignVectorStore, book_key, start_index_job
+from rag.vector_store import CampaignVectorStore, book_key, start_index_job
 
 HEADING = re.compile(r"(?=^(?:#{1,3}\s+.+|[A-Z][A-Z\s]+:|Chapter \d+|PART [IVX]+))", re.MULTILINE)
 CUTS = (r"(?<=\n\n)", r"(?<=\n)", r"(?<=[.!?] )")          # between paragraphs, lines, sentences
@@ -22,7 +21,7 @@ class RAGExtractor:
 
     DEFAULT_CHUNK_SIZE = 1500
 
-    def __init__(self, campaign_dir: str, chunk_size: int = None):
+    def __init__(self, campaign_dir: str, chunk_size: int | None = None):
         self.campaign_dir = campaign_dir
         self.chunk_size = chunk_size or self.DEFAULT_CHUNK_SIZE
         self.vector_store = CampaignVectorStore(campaign_dir)

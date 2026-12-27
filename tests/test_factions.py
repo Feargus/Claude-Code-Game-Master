@@ -9,13 +9,13 @@ from pathlib import Path
 
 import pytest
 
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.factions import FactionError, FactionManager, known, load, make_id
-from lib.json_ops import JsonOperations
-from lib.note_manager import NoteManager
-from lib.world_ids import WorldIds
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from factions import FactionError, FactionManager, known, load, make_id
+from json_ops import JsonOperations
+from note_manager import NoteManager
 from tests.campaign_helpers import bare_factions, put_in_scene, site_here
+from world_ids import WorldIds
 
 CAMPAIGN = "tithonus"
 ROOT = Path(__file__).resolve().parent.parent
@@ -210,7 +210,7 @@ def test_the_factions_are_listed_shown_and_set(ops):
 # ---------- members ----------
 
 def _cards(ops):
-    from lib.cards import Cards
+    from cards import Cards
     return Cards(ops)
 
 
@@ -313,7 +313,7 @@ def test_a_leader_is_a_member(manager, ops):
 
 
 def test_a_leader_who_becomes_the_character_leads_no_more(manager, ops):
-    from lib.handover import move_id
+    from handover import move_id
     manager.set_field("Meridian", "leader", ["Pell Mardi"])
     notes = move_id(ops, "npc:Pell Mardi", "player")
     assert "leader" not in load(ops)["meridian-group"]
@@ -341,7 +341,7 @@ def test_npc_create_joins_factions(manager, tithonus):
 # ---------- plots and the brief ----------
 
 def _plots(tithonus):
-    from lib.plot_manager import PlotManager
+    from plot_manager import PlotManager
     return PlotManager(tithonus)
 
 
@@ -363,7 +363,7 @@ def test_a_faction_owns_and_is_in_plots(manager, tithonus):
 
 
 def test_the_brief_names_a_faction_owner(manager, tithonus):
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     _plots(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian")
     assert "Hostile Takeover (main, Meridian Group): own every guard post" in SessionManager(tithonus).get_full_context()
 
@@ -449,7 +449,7 @@ def test_presence_is_the_sites_not_a_rooms(manager, ops, tithonus):
     """Presence is read from the site for every location in it, so it is written there: a
     change for a location is refused and names the site; without a change, the location
     shows its site's, and nothing is written."""
-    from lib.location_manager import LocationManager
+    from location_manager import LocationManager
     site = _here(ops)
     room = f"{site}#Loading Dock"
     LocationManager(tithonus).add_location(room, "at the back", "A dock with a rolling door.")
@@ -465,8 +465,8 @@ def test_presence_is_the_sites_not_a_rooms(manager, ops, tithonus):
 # ---------- leaders, and no factions yet ----------
 
 def test_a_dead_leader_is_marked_and_the_successor_named(manager, ops, tithonus):
-    from lib.factions import succession
-    from lib.npc_manager import NPCManager
+    from factions import succession
+    from npc_manager import NPCManager
     manager.set_field("Meridian", "leader", ["Pell Mardi"])
     manager.set_field("Meridian", "successor", ["Inspector Maren Solt"])
     NPCManager(tithonus).kill_npc("Pell Mardi", "test")
@@ -477,8 +477,8 @@ def test_a_dead_leader_is_marked_and_the_successor_named(manager, ops, tithonus)
 
 
 def test_a_campaign_without_factions_is_told_to_make_them(ops):
-    from lib import faction_turns as ft
-    from lib import world_rules as wr
+    import faction_turns as ft
+    import world_rules as wr
     (Path(ops.world_state_dir) / "factions.json").unlink()
     with pytest.raises(ft.TurnError, match="no factions yet"):
         ft.check(ops, [{"faction": "tenured", "action": "build", "power": "Military"}])
@@ -487,7 +487,7 @@ def test_a_campaign_without_factions_is_told_to_make_them(ops):
 
 
 def test_npc_show_names_the_factions(manager, tithonus):
-    from lib.npc_manager import NPCManager
+    from npc_manager import NPCManager
     manager.join("Meridian", "Pell Mardi", secret=True)
     shown = NPCManager(tithonus).show("Pell Mardi")
     assert "factions: Meridian Group (secret: only its members know)" in shown

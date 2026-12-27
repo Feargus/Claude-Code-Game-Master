@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The antagonist: the one person who works against the character on their own account.
 
 An open plot of the kind `antagonist` with an NPC as its owner (gm-plot.sh add --kind
@@ -12,11 +11,7 @@ there or not: `next_step` is that reminder, given when the last one is resolved,
 passes, and in the brief. Their steps belong to their plot, so the plot check covers them.
 """
 
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 import sheet as sheet_mod

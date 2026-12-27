@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """What people are after now, and the one or two steps they take next (gm-npc.sh aim).
 
 When a scene ends, its people go on living. The actor who has just played someone says what
@@ -17,11 +16,8 @@ aim takes the steps that haven't come yet away, and so does the person's death.
 
 import contextlib
 import io
-import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import facts as fact_file
 import sheet as sheet_mod
@@ -77,9 +73,7 @@ def set_aim(ops, who: str, text: str, planned=(), plots=None) -> dict[str, Any]:
     from plot_manager import resolve_plots
     from world_ids import WorldIds
     ids = WorldIds(ops)
-    cid, error = ids.resolve_as(who, ("npc",))
-    if error:
-        raise ValueError(error)
+    cid = ids.one(who, "npc")
     key = cid[len("npc:"):]
     sheet = (ops.load_json("npcs.json") or {})[key]
     text, planned = " ".join(str(text or "").split()), _checked(planned, current_time(ops))
@@ -129,13 +123,13 @@ def _start(world_state_dir: str, name: str, aim: str, what: str, when, plots: li
     clocks = ThreatClockManager(world_state_dir)
     due = {"due_in_minutes": when} if isinstance(when, int) else {"due_at": when}
     clocks.add_clock(name, 1, text=aim, plots=plots or None, **due)
-    said = io.StringIO()
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(said):
-        made = ConsequenceManager(world_state_dir).add_consequence(
-            what, trigger_type="on_clock", match=f"{name}:1", plots=plots or None, offscreen=offscreen)
-    if not made:
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            ConsequenceManager(world_state_dir).add_consequence(
+                what, trigger_type="on_clock", match=f"{name}:1", plots=plots or None, offscreen=offscreen)
+    except ValueError:
         clocks.remove_clock(name)
-        raise ValueError(said.getvalue().replace("[ERROR] ", "").strip())
+        raise
 
 
 def _clock_name(key: str, sheet: dict[str, Any], taken, first=()) -> str:

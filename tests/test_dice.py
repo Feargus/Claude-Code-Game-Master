@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from lib.dice import DiceError, roll
+from dice import DiceError, roll
 
-DICE = Path(__file__).parent.parent / "lib" / "dice.py"
+TOOL = Path(__file__).parent.parent / "lib" / "tool.py"
 
 
 class Loaded:
@@ -56,13 +56,13 @@ def test_what_it_cannot_read_in_full_is_refused(notation):
 
 
 def test_the_command_prints_the_sum_with_what_it_means(isolated_world_state):
-    out = subprocess.run([sys.executable, str(DICE), "1d1000+1000", "--for", "high wins"],
+    out = subprocess.run([sys.executable, str(TOOL), "dice", "1d1000+1000", "--for", "high wins"],
                          capture_output=True, text=True)
     assert out.returncode == 0 and out.stderr == ""
     total, meaning = out.stdout.split(" ", 1)
     assert 1001 <= int(total) <= 2000 and meaning == "(high wins)\n"
 
-    bad = subprocess.run([sys.executable, str(DICE), "2d6+1x4", "--for", "x"],
+    bad = subprocess.run([sys.executable, str(TOOL), "dice", "2d6+1x4", "--for", "x"],
                          capture_output=True, text=True)
     assert bad.returncode == 1 and bad.stdout == "" and "Can't read the dice" in bad.stderr
 
@@ -70,14 +70,14 @@ def test_the_command_prints_the_sum_with_what_it_means(isolated_world_state):
 def test_a_roll_needs_its_meaning_before_it_falls(isolated_world_state):
     """--for is required and can't be blank: the odds are set before the roll."""
     for extra in ([], ["--for", "  "]):
-        out = subprocess.run([sys.executable, str(DICE), "1d6", *extra],
+        out = subprocess.run([sys.executable, str(TOOL), "dice", "1d6", *extra],
                              capture_output=True, text=True)
         assert out.returncode != 0 and out.stdout == ""
 
 
 def test_each_roll_goes_to_the_campaigns_dice_log(tithonus, monkeypatch):
     monkeypatch.setenv("GM_WORLD_STATE_BASE", tithonus)
-    out = subprocess.run([sys.executable, str(DICE), "1d6", "--for", "home on 1-4"],
+    out = subprocess.run([sys.executable, str(TOOL), "dice", "1d6", "--for", "home on 1-4"],
                          capture_output=True, text=True)
     total = int(out.stdout.split()[0])
     log = (Path(tithonus) / "campaigns" / "tithonus" / "dice.log").read_text()

@@ -8,10 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from lib.consequence_manager import ConsequenceManager
-from lib.location_manager import LocationManager
-from lib.threat_clocks import ThreatClockManager
-from lib.time_manager import (
+from consequence_manager import ConsequenceManager
+from location_manager import LocationManager
+from tests.campaign_helpers import no_time
+from threat_clocks import ThreatClockManager
+from time_manager import (
     TimeError,
     TimeManager,
     derive_date,
@@ -19,7 +20,6 @@ from lib.time_manager import (
     parse_duration,
     parse_time,
 )
-from tests.campaign_helpers import no_time
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -88,13 +88,13 @@ def test_the_words_for_the_time_come_from_the_stored_one(tithonus):
     overview = json.loads((Path(tithonus) / "campaigns" / "tithonus"
                            / "campaign-overview.json").read_text())
     assert overview["game_time"] == "2189-10-26T19:30"
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     assert "| Time: 19:30 (Dusk), Monday, 26 October 2189\n" in SessionManager(tithonus).get_full_context()
 
 
 def test_the_brief_says_that_a_campaign_has_no_time_yet(tithonus):
     no_time(Path(tithonus) / "campaigns" / "tithonus")
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     assert "| Time: not set yet (gm-time.sh set" in SessionManager(tithonus).get_full_context()
 
 
@@ -201,8 +201,8 @@ def test_a_bad_travel_time_stops_the_move(tithonus, bridge):
 
 
 def test_reading_the_game_time(tithonus):
-    from lib.game_time import current_time, stored_time
-    from lib.json_ops import JsonOperations
+    from game_time import current_time, stored_time
+    from json_ops import JsonOperations
     ops = JsonOperations(str(Path(tithonus) / "campaigns" / "tithonus"))
     overview = ops.load_json("campaign-overview.json")
     overview.pop("game_time", None)

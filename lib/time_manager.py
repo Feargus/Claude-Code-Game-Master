@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 In-game time: one real date and time, advanced by durations.
 
@@ -15,12 +14,9 @@ import contextlib
 import re
 import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).parent))
-
-import time_walk  # noqa: E402
+import time_walk
 from campaign_manager import CampaignManager
 from game_time import STORED_FORMAT, TimeError, current_time  # TimeError: one class
 from json_ops import JsonOperations
@@ -162,8 +158,7 @@ class TimeManager:
     def _write(self, moment: datetime) -> None:
         data = self.json_ops.load_json("campaign-overview.json") or {}
         data["game_time"] = moment.strftime(STORED_FORMAT)
-        if not self.json_ops.save_json("campaign-overview.json", data):
-            raise TimeError("Failed to save the time.")
+        self.json_ops.save_json("campaign-overview.json", data)
 
     def _update_clocks(self, moment: datetime) -> dict[str, dict]:
         return ThreatClockManager(self.world_state_dir).update_time_clocks(moment)
@@ -372,10 +367,10 @@ def through(args) -> dict[str, Any]:
 
 def build_parser():
     from cli_output import Parser
-    parser = Parser("gm-time.sh", "the in-game time, a real date and time.", default="show")
+    parser = Parser("gm-time.sh", "the in-game time, a real date and time.", default="show", manager=TimeManager)
     sub = parser.add_subparsers(dest="action")
-    sub.add_parser("show", help="what time it is, as the tool alone says too")
-    p = sub.add_parser("advance", help="let time pass, up to the first moment with something to play now",
+    sub.add_parser("show", run=_cmd_show, help="what time it is, as the tool alone says too")
+    p = sub.add_parser("advance", run=_cmd_advance, help="let time pass, up to the first moment with something to play now",
                        description="Let time pass. It goes from one moment at which something changes to "
                                    "the next (a clock, a world rule, a consequence), each printed with its "
                                    "time, and stops at the first one with something to play now.")
@@ -383,7 +378,7 @@ def build_parser():
     add_through(p)
     p.add_argument("--rest", action="store_true",
                    help="the character lies still (asleep, in a hospital bed): wounds heal twice as fast")
-    p = sub.add_parser("set", help="put the clock at a time: a campaign's start, or a correction",
+    p = sub.add_parser("set", run=_cmd_set, help="put the clock at a time: a campaign's start, or a correction",
                        description="Put the clock at a time, in one jump: a campaign's start, or a "
                                    "correction. Time clocks are recomputed, and what matches the new time "
                                    "fires.")
@@ -391,40 +386,27 @@ def build_parser():
     return parser
 
 
-def main() -> int:
-    args = build_parser().parse_args()
-    try:
-        manager = TimeManager()
-        if args.action == "advance":
-            manager.advance(parse_duration(" ".join(args.duration)), **through(args), resting=args.rest)
-            print("\n".join(first_line(manager)))
-            print_moments(manager)
-        elif args.action == "set":
-            from consequence_manager import (
-                ConsequenceManager,
-                print_fired,
-                unresolved,
-                unresolved_lines,
-            )
-            before = {c.get("id") for c in unresolved(manager.json_ops)}
-            moved = manager.set_time(parse_time(" ".join(args.time)))
-            print(f"Time set: {describe(manager.get_game_time())}")
-            print_clocks(moved)
-            print_rule_changes(manager)
-            with contextlib.redirect_stdout(sys.stderr):
-                result = ConsequenceManager(manager.world_state_dir).tick_from_session()
-            print_fired(result['fired'])
-            for line in unresolved_lines(manager.json_ops, before):
-                print(line)
-        else:
-            moment = manager.get_game_time()
-            print(f"Time: {describe(moment)}" if moment else
-                  "No game time yet. Set it once with: gm-time.sh set \"YYYY-MM-DD HH:MM\"")
-    except TimeError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        return 1
-    return 0
+def _cmd_show(manager: TimeManager, _args) -> None:
+    moment = manager.get_game_time()
+    print(f"Time: {describe(moment)}" if moment else
+          "No game time yet. Set it once with: gm-time.sh set \"YYYY-MM-DD HH:MM\"")
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def _cmd_advance(manager: TimeManager, args) -> None:
+    manager.advance(parse_duration(" ".join(args.duration)), **through(args), resting=args.rest)
+    print("\n".join(first_line(manager)))
+    print_moments(manager)
+
+
+def _cmd_set(manager: TimeManager, args) -> None:
+    from consequence_manager import ConsequenceManager, print_fired, unresolved, unresolved_lines
+    before = {c.get("id") for c in unresolved(manager.json_ops)}
+    moved = manager.set_time(parse_time(" ".join(args.time)))
+    print(f"Time set: {describe(manager.get_game_time())}")
+    print_clocks(moved)
+    print_rule_changes(manager)
+    with contextlib.redirect_stdout(sys.stderr):
+        result = ConsequenceManager(manager.world_state_dir).tick_from_session()
+    print_fired(result['fired'])
+    for line in unresolved_lines(manager.json_ops, before):
+        print(line)

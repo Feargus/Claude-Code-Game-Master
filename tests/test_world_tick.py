@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.world_tick import WorldTick, WorldTickError
+from world_tick import WorldTick, WorldTickError
 
 CAMPAIGN = "tithonus"
 

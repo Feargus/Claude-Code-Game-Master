@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """A faction turn: the referee. What each faction does is decided by an agent that knows
 only what the faction knows, and what comes of it is recorded for it (faction_decisions.py):
 
@@ -36,8 +35,6 @@ import random
 import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 SIMPLE = ("build", "reinforce", "push")
 COMPLEX = ("strike", "seize", "take", "spy", "expose", "deal")
@@ -278,7 +275,7 @@ def carry_out(json_ops, results: list[dict[str, Any]]) -> dict[str, dict]:
     (before, after, fired)}}, `fired` being the consequences the change set off; a result
     that moved its plan clock has it as "clock_after"."""
     powers, places = _deltas(results)
-    relations = _relation_deltas(json_ops, results, places)     # from the state at the start
+    relations = _relation_deltas(json_ops, results)             # from the state at the start
     changed_powers = _apply_powers(json_ops, powers)
     changed_places = _apply_places(json_ops, places)
     changed_relations = _apply_relations(json_ops, relations)
@@ -304,9 +301,9 @@ HOSTILE = ("push", "strike", "seize", "take", "expose")
 DEAL_GAIN, HOSTILE_COST = 1, -1
 
 
-def _relation_deltas(json_ops, results, places) -> dict[tuple[str, str], float]:
+def _relation_deltas(json_ops, results) -> dict[tuple[str, str], float]:
     """{(a, b): change} for every pair this turn moves, judged from the state at the
-    start of the turn (before `places`, the presence changes, are applied)."""
+    start of the turn (before the changes of presence are applied)."""
     import faction_rules
     import factions
     out: dict[tuple[str, str], float] = {}

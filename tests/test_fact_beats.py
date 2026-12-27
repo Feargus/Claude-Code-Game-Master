@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from lib.note_manager import NoteManager
-from lib.npc_manager import NPCManager
+from note_manager import NoteManager
+from npc_manager import NPCManager
+from tests.campaign_helpers import refused
 from tests.sheets import npc, player
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,7 +62,7 @@ def test_facts_record_where_they_happened(world):
     assert "at" not in facts[b]
     assert facts[c]["at"] == "location:The Sanguine Ring"
     assert [f["id"] for f in notes.find(at="The Sanguine Ring")] == [c]
-    assert notes.add_fact("y", at="Nowhere Known") == ""
+    refused(notes.add_fact, "y", at="Nowhere Known")
 
 
 def test_a_beat_splits_a_deception_into_atomic_facts(world):
@@ -101,6 +102,8 @@ def test_a_refused_beat_writes_nothing(world):
             ([{"fact": "a"}, {"fact": "b", "version_of": "#1"}], "give \"truth\""),
             ([{"fact": "a"}, {"fact": "b", "holders": ["Nobody"]}], "Nothing called 'Nobody'"),
             ([{"fact": "a", "where": "x"}], "unknown field"),
+            ([{"fact": "a"}, {"holders": ["player"]}], "fact #2: it needs a \"fact\""),
+            (["a"], "fact #1: it needs a \"fact\""),
             ([], "JSON list")]:
         with pytest.raises(ValueError, match=why):
             notes.beat(items)
@@ -159,7 +162,7 @@ def test_cli(world):
     ws, camp = world
 
     def run(*args):
-        return subprocess.run([sys.executable, str(ROOT / "lib" / "note_manager.py"), *args],
+        return subprocess.run([sys.executable, str(ROOT / "lib" / "tool.py"), "note_manager", *args],
                               capture_output=True, text=True, cwd=str(Path(ws).parent))
 
     beat = json.dumps([{"fact": "Lullaby lay still."},

@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager
-from lib.json_ops import JsonOperations
-from lib.time_manager import TimeManager
-from tests.campaign_helpers import still
+import world_rules as wr
+from consequence_manager import ConsequenceManager
+from json_ops import JsonOperations
+from tests.campaign_helpers import refused, still
+from time_manager import TimeManager
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -100,8 +100,7 @@ def test_a_consequence_waits_on_a_region(tithonus, ops, capsys):
     cm = ConsequenceManager(tithonus)
     cid = cm.add_consequence("The ripperdoc refuses more work", "cyberpsychosis",
                              trigger_type="on_rule", match="humanity:cyberpsychosis")
-    assert cm.add_consequence("x", "y", trigger_type="on_rule", match="Humanity:Saint") == ""
-    assert "has no region 'Saint'" in capsys.readouterr().err
+    assert "has no region 'Saint'" in refused(cm.add_consequence, "x", "y", trigger_type="on_rule", match="Humanity:Saint")
     assert wr.change(ops, "Humanity", to=8, axis="Chrome")["fired"] == []      # only Drifting
     assert [c["id"] for c in wr.change(ops, "Humanity", to=9, axis="Chrome")["fired"]] == [cid]
 
@@ -141,7 +140,7 @@ def test_planes_in_the_brief_the_cards_and_the_summary(tithonus, ops):
     assert "  Drifting (Chrome > Anchor and Chrome < Anchor + 4): Cold moments." in text
     assert 'Command: gm-rule.sh change "Humanity" --axis <Chrome|Anchor> +N|-N' in text
     assert "Now, Noor Halvorsen: Chrome 0, Anchor 5 (Steady: Themselves.)" in text     # what it means now
-    from lib.cards import Cards
+    from cards import Cards
     assert "  rule: Alignment: Law 2, Good 0 (plane): Lawful: Officials trust them." in \
         Cards(ops).npc_card("Inspector Maren Solt")
     assert "Humanity: Steady" in wr.summary(ops)

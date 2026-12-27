@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from lib.session_manager import SessionManager
-from lib.world_bible import BibleError, WorldBible, lacking, problems
+from session_manager import SessionManager
+from world_bible import BibleError, WorldBible, lacking, problems
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -109,8 +109,8 @@ def test_what_a_bible_still_lacks(campaign):
 
 
 def test_the_review_has_the_factions_and_the_worlds_own_rules(tithonus):
-    from lib import world_rules
-    from lib.json_ops import JsonOperations
+    import world_rules
+    from json_ops import JsonOperations
     summary = WorldBible(tithonus).review_summary()
     assert summary["name"] == "Tithonus" and summary["voice_style"]
     assert "The Concord" in summary["factions"] and "Standing" in summary["rules"]

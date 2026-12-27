@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """NPCs: their sheets in npcs.json (sheet.py's format, keyed by name).
 
 Create them, fill in fields when play needs them, give them stats, usual places,
@@ -9,46 +8,35 @@ about the player, remembers or hides is not on the sheet: it is facts they hold
 
 import contextlib
 import io
-import sys
 from itertools import zip_longest
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 import sheet as sheet_mod
 from entity_aliases import list_order, surname_order
 from entity_manager import EntityManager, is_dead, is_party_member, npcs_usually_at
 from game_time import stored_time
 from note_manager import check_attitude
+from validators import name_error, refused
+from world_ids import WorldIds, needs_short_name
 
 
 class NPCManager(EntityManager):
-    """The active campaign's NPCs."""
-
-    def __init__(self, world_state_dir: str = None):
-        super().__init__(world_state_dir)
-        self.npcs_file = "npcs.json"
+    """The active campaign's NPCs. What can't be done raises ValueError, and then nothing has changed."""
 
     # ---------- helpers ----------
 
     def _npcs(self) -> dict[str, Any]:
-        return self._load_entities(self.npcs_file)
+        return self.json_ops.load_json("npcs.json") or {}
 
-    def _save(self, npcs: dict[str, Any]) -> bool:
-        return self._save_entities(self.npcs_file, npcs)
+    def _save(self, npcs: dict[str, Any]) -> None:
+        self.json_ops.save_json("npcs.json", npcs)
 
-    def _npc_key(self, name: str) -> str:
-        """The NPC's key through the shared resolver, or '' (error printed)."""
-        from world_ids import WorldIds
-        cid, error = WorldIds(self.json_ops).resolve_as(name, ("npc",))
-        if error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-        return cid.partition(":")[2]
+    def key(self, name: str) -> str:
+        """Their key in npcs.json, by any name they go by."""
+        return WorldIds(self.json_ops).key(name, "npc")
 
-    def _usual_places(self, locations) -> tuple:
+    def _usual_places(self, locations) -> tuple[list[str], list[str]]:
         """(location keys, errors) for where an NPC is usually found."""
-        from world_ids import WorldIds
         ids = WorldIds(self.json_ops)
         keys, errors = [], []
         for raw in locations or []:
@@ -61,6 +49,19 @@ class NPCManager(EntityManager):
 
     # ---------- creating ----------
 
+    def _name_errors(self, name: str, aliases: list[str], another: bool) -> list[str]:
+        """What is wrong with a new person's names: one of these letters, one that is taken, one so
+        close to somebody on record that it may be them (unless `another`)."""
+        from world_ids import close_name_refusal
+        ids = WorldIds(self.json_ops)
+        errors = [ids.check_alias(a, f"npc:{name}") for a in aliases]
+        errors.append(name_error(name))
+        if name in self._npcs():
+            errors.append(f"NPC {name} already exists")
+        elif not another:
+            errors.append(close_name_refusal(ids.close_names(name, "npc"), "npc", name))
+        return [e for e in errors if e]
+
     def _like_another(self, name: str, sheet: dict) -> str:
         """Why a new person reads like one who exists, once play has begun ('' if
         they don't)."""
@@ -69,10 +70,27 @@ class NPCManager(EntityManager):
         hit = close_in_meaning(self.json_ops, "npc", npc_text(name, sheet))
         return meaning_refusal("npc", name, hit) if hit else ""
 
+    @staticmethod
+    def _new_sheet(name: str, fields: dict[str, str], aliases: list[str], places: list[str]) -> tuple[dict[str, Any], list[str]]:
+        """(the sheet of a new person, what is wrong with it)."""
+        sheet = sheet_mod.blank("npc", name)
+        try:
+            sheet_mod.set_fields(sheet, fields)
+            if aliases:
+                sheet["identity"]["aliases"] = list(dict.fromkeys(aliases))
+            sheet["places"] = {"usual": places}
+            sheet_mod.check(sheet, "npc")
+        except sheet_mod.SheetError as problem:
+            return sheet, [str(problem)]
+        if any(sheet.get(sec) for sec in ("look", "personality")) or set(sheet["identity"]) - {"name", "aliases"}:
+            return sheet, []
+        return sheet, [f"Say who {name} is in at least one field: a role (\"a fixer\"), or e.g. --fears, "
+                       f"--background, --physique."]
+
     def create_npc(self, name: str, role: str = "", attitude: str | None = None,
                    locations=None, nowhere: bool = False, aliases=None,
-                   fields: dict[str, str] | None = None, another: bool = False, hint: bool = True) -> bool:
-        """Create an NPC sheet. Returns True on success, False on failure (printed).
+                   fields: dict[str, str] | None = None, another: bool = False, hint: bool = True) -> str:
+        """Create an NPC sheet. Returns their name.
 
         A sheet can start as a sketch: a name and any few fields (a role, a
         fear), filled in when play needs the person. At least one field
@@ -89,47 +107,19 @@ class NPCManager(EntityManager):
         (world_ids.close_names) is refused unless `another` says it is someone else.
         `hint`: whether to point at what they may have witnessed here.
         """
-        from world_ids import WorldIds, close_name_refusal
         places, errors = self._usual_places(locations)
-        aliases, dropped = WorldIds.drop_needless_aliases([a.strip() for a in aliases or [] if a.strip()],
-                                                   name)
-        ids = WorldIds(self.json_ops)
-        errors += [e for a in aliases if (e := ids.check_alias(a, f"npc:{name}"))]
         if nowhere and places:
             errors.append("Give --location or --nowhere, not both.")
-        valid, error = self.validators.validate_name(name)
-        if not valid:
-            errors.append(error)
-        if self._entity_exists(self.npcs_file, name):
-            errors.append(f"NPC {name} already exists")
+        aliases, dropped = WorldIds.drop_needless_aliases([a.strip() for a in aliases or [] if a.strip()], name)
+        errors += self._name_errors(name, aliases, another)
         attitude, error = check_attitude(attitude)
-        if error:
-            errors.append(error)
-        if not another and not self._entity_exists(self.npcs_file, name):
-            refusal = close_name_refusal(ids.close_names(name, "npc"), "npc", name)
-            if refusal:
-                errors.append(refusal)
-        sheet = sheet_mod.blank("npc", name)
-        try:
-            sheet_mod.set_fields(sheet, dict(fields or {}, **({"role": role} if role else {})))
-            if aliases:
-                sheet["identity"]["aliases"] = list(dict.fromkeys(aliases))
-            sheet["places"] = {"usual": places}
-            sheet_mod.check(sheet, "npc")
-            if not any(sheet.get(sec) for sec in ("look", "personality")) and \
-                    set(sheet["identity"]) <= {"name", "aliases"}:
-                errors.append(f"Say who {name} is in at least one field: a role (\"a fixer\"), "
-                              f"or e.g. --fears, --background, --physique.")
-        except sheet_mod.SheetError as problem:
-            errors.append(str(problem))
-        if not errors and not another:            # someone like this exists (recall.py)
-            errors = [e for e in [self._like_another(name, sheet)] if e]
+        sheet, wrong = self._new_sheet(name, {**(fields or {}), **({"role": role} if role else {})}, aliases, places)
+        errors += [*([error] if error else []), *wrong]
+        if not errors and not another and (like := self._like_another(name, sheet)):
+            errors = [like]                         # someone like this exists (recall.py)
         if errors:
-            for error in errors:
-                print(f"[ERROR] {error}", file=sys.stderr)
-            return False
-        if not self._add_entity(self.npcs_file, name, sheet):
-            return False
+            raise refused(errors)
+        self._save({**self._npcs(), name: sheet})
 
         # One line. What is still missing is said where it is first needed: the
         # NPC card when they enter, the roll that needs stats.
@@ -138,14 +128,13 @@ class NPCManager(EntityManager):
         print(f"[SUCCESS] Created NPC {name}{sketch}{feeling}")
         for note in dropped:
             print(f"[NOTE] {note}")
-        from world_ids import needs_short_name
         if dropped and not aliases and needs_short_name(name):
             print(f"[NOTE] {name} has no short name now, and facts and triggers find people "
                   f"only by a name they know: bash tools/gm-npc.sh alias \"{name}\" "
                   f"\"<short name>\"")
         if hint:
             self._witness_hint(name)
-        return True
+        return name
 
     def _first_feeling(self, name: str, attitude: str) -> str:
         """How the NPC regards the player at first: an attitude (a flagged fact).
@@ -160,12 +149,9 @@ class NPCManager(EntityManager):
         found at another site."""
         import sites
         from note_manager import NoteManager
-        try:
-            notes = NoteManager(self.base_dir) if self.base_dir else NoteManager()
-            place, _ = notes._where()
-            here = notes.find(at=place) if place else []
-        except (RuntimeError, ValueError):
-            return
+        notes = NoteManager(self.base_dir)
+        place, _ = notes._where()
+        here = notes.find(at=place) if place else []
         usual = ((self._npcs().get(name) or {}).get("places") or {}).get("usual") or []
         elsewhere = usual and not any(sites.same_site(where, place) for where in usual)
         if here and not elsewhere:
@@ -175,36 +161,24 @@ class NPCManager(EntityManager):
 
     # ---------- changing ----------
 
-    def set_fields(self, name: str, values: dict[str, str]) -> bool:
-        key = self._npc_key(name)
-        if not key:
-            return False
+    def set_fields(self, name: str, values: dict[str, str]) -> list[str]:
+        """Text fields of the sheet, by flag name. Returns the names of those that changed."""
+        key, npcs = self.key(name), self._npcs()
         if not values:
-            print(f"[ERROR] Give at least one field (fields: {', '.join(sheet_mod.TEXT_FIELDS)}).", file=sys.stderr)
-            return False
-        npcs = self._npcs()
-        try:
-            changed = sheet_mod.set_fields(npcs[key], values)
-            sheet_mod.check(npcs[key], "npc")
-        except sheet_mod.SheetError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            return False
-        if not self._save(npcs):
-            return False
+            raise ValueError(f"Give at least one field (fields: {', '.join(sheet_mod.TEXT_FIELDS)}).")
+        changed = sheet_mod.set_fields(npcs[key], values)
+        sheet_mod.check(npcs[key], "npc")
+        self._save(npcs)
         print(f"[SUCCESS] {key}: set {', '.join(changed)}")
-        return True
+        return changed
 
     def set_stats(self, name: str, attrs=None, skills=None, remove_skills=None,
                   wounds: int | None = None) -> dict[str, Any]:
         """Set or update an NPC's stats (attributes, skills, wounds), checked
         (stat_block.py). Merges into what is there. Returns {"name", "entry",
-        "warnings"}; raises stat_block.StatError, or ValueError for an unknown NPC."""
+        "warnings"}."""
         from stat_block import check, merged
-        from world_ids import WorldIds
-        cid, error = WorldIds(self.json_ops).resolve_as(name, ("npc",))
-        if error:
-            raise ValueError(error)
-        key, npcs = cid.partition(":")[2], self._npcs()
+        key, npcs = self.key(name), self._npcs()
         entry = merged(npcs[key], attrs, skills, remove_skills, wounds)
         warnings = check(entry, self.campaign_dir)
         if attrs or skills or remove_skills or wounds is not None:
@@ -212,12 +186,9 @@ class NPCManager(EntityManager):
             self._save(npcs)
         return {"name": key, "entry": entry, "warnings": warnings}
 
-    def tag_location(self, name: str, *locations: str, remove=()) -> bool:
-        """Add usual places, and take off those in `remove`."""
-        key = self._npc_key(name)
-        if not key:
-            return False
-        npcs = self._npcs()
+    def tag_location(self, name: str, *locations: str, remove=()) -> list[str]:
+        """Add usual places, and take off those in `remove`. Returns those they have now."""
+        key, npcs = self.key(name), self._npcs()
         usual = sheet_mod.section(npcs[key], "places").setdefault("usual", [])
         places, errors = self._usual_places(locations)
         gone, more = self._usual_places(remove)
@@ -225,77 +196,48 @@ class NPCManager(EntityManager):
         if strange := [p for p in gone if p not in usual]:
             errors.append(f"{key} has no usual place {', '.join(repr(p) for p in strange)}; "
                           f"usually found: {', '.join(usual) or 'nowhere yet'}")
-        if not places and not gone and not errors:
-            errors = ["Give at least one place, or --remove <place>."]
-        if errors:
-            print("\n".join(f"[ERROR] {error}" for error in errors), file=sys.stderr)
-            return False
+        if errors or not (places or gone):
+            raise refused(errors or ["Give at least one place, or --remove <place>."])
         now = [p for p in dict.fromkeys([*usual, *places]) if p not in gone]
         npcs[key]["places"]["usual"] = now
-        if not self._save(npcs):
-            return False
+        self._save(npcs)
         print(f"[SUCCESS] {key} usually found: {', '.join(now) or 'nowhere (no usual place left)'}"
               + (" (no change)" if now == usual else ""))
-        return True
+        return now
 
     def item(self, name: str, action: str, place: str | None = None,
-             item_name: str | None = None, concealed: bool = False) -> bool:
-        key = self._npc_key(name)
-        if not key:
-            return False
-        npcs = self._npcs()
-        try:
-            if action == "add":
-                entry = sheet_mod.add_item(npcs[key], place, **sheet_mod.new_item(item_name, concealed))
-                message = f"[SUCCESS] Added \"{entry['name']}\" to {key}'s {place}"
-            elif action == "remove":
-                entry = sheet_mod.remove_item(npcs[key], item_name, place)
-                message = f"[SUCCESS] Removed \"{entry['name']}\" from {key}'s {entry['place']}"
-            else:
-                print(f"[ERROR] item add|remove, not {action}", file=sys.stderr)
-                return False
-        except sheet_mod.SheetError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            return False
-        if not self._save(npcs):
-            return False
-        print(message)
-        return True
+             item_name: str | None = None, concealed: bool = False) -> None:
+        """add ("<name>: <note>", to gear or inventory) or remove (by name)."""
+        key, npcs = self.key(name), self._npcs()
+        if action == "add":
+            entry = sheet_mod.add_item(npcs[key], place, **sheet_mod.new_item(item_name, concealed))
+            done = f"Added \"{entry['name']}\" to {key}'s {place}"
+        else:
+            entry = sheet_mod.remove_item(npcs[key], item_name, place)
+            done = f"Removed \"{entry['name']}\" from {key}'s {entry['place']}"
+        self._save(npcs)
+        print(f"[SUCCESS] {done}")
 
     def kill_npc(self, name: str, cause: str | None = None, **fact) -> dict[str, Any]:
         """Mark an NPC dead, record the death as a fact, and fire the on_death
         consequences waiting for it. Refuses an NPC who is already dead, so
-        on_death fires only once. A dead NPC is no longer present anywhere.
+        on_death fires only once. A dead NPC is no longer present anywhere. Returns
+        {"name", "fact": its id, "fired": the consequences, "lines": what else to say}.
 
         `fact`: where, when and who knows, as for any fact (NoteManager.add_fact:
         at, nowhere, when, holders, secret, also). By default here, now, the people
         present; a death elsewhere or earlier says so. The death fact is recorded
         first: if it is refused, nobody dies. A cover story ("old age" for a
         poisoning) is a wrong version of this fact, recorded with gm-note.sh."""
-        key = self._npc_key(name)
-        if not key:
-            return {'success': False, 'error': f"No NPC {name}"}
-        npcs = self._npcs()
-        if is_dead(npcs[key]):
-            print(f"[ERROR] {key} is already dead", file=sys.stderr)
-            return {'success': False, 'error': f"{key} is already dead"}
-
+        from aims import drop_steps
+        from consequence_manager import ConsequenceManager
+        from scene_manager import SceneManager
+        key = self.key(name)
+        if is_dead(self._npcs()[key]):
+            raise ValueError(f"{key} is already dead")
+        fact_id, lines = self._death_fact(key, cause, fact)
         import facts as fact_file
-        from note_manager import NoteManager
-        notes = NoteManager(self.base_dir)
-        if fact.get("holders") is None and not fact.get("secret"):
-            holders, errors = notes._holders(None, False, fact.pop("also", None))
-            if not errors:                         # the dead don't hold their own death
-                fact["holders"] = [h for h in holders if h != f"npc:{key}"]
-        report = io.StringIO()                    # the fact's lines, after the first line
-        with contextlib.redirect_stdout(report):
-            fact_id = notes.add_fact(f"{key} died" + (f": {cause}" if cause else "."),
-                                     first_line=False, unaware=(f"npc:{key}",), **fact)
-        self.death_lines = report.getvalue()
-        if not fact_id:
-            return {'success': False, 'error': f"the death of {key} was not recorded"}
-        entry = fact_file.by_id(fact_file.load(notes.json_ops), fact_id) or {}
-
+        entry = fact_file.by_id(fact_file.load(self.json_ops), fact_id) or {}
         npcs = self._npcs()
         status = sheet_mod.section(npcs[key], "status")
         status.update({'state': 'dead', 'died_at': self.get_timestamp()})
@@ -306,43 +248,47 @@ class NPCManager(EntityManager):
             status['cause'] = cause
         status['death_fact'] = fact_id
         status.pop('party_member', None)
-        if not self._save(npcs):
-            return {'success': False, 'error': 'failed to save'}
-        from scene_manager import SceneManager
+        self._save(npcs)
         SceneManager(self.base_dir).leave([key], strict=False)
-        from aims import drop_steps
         if plans := drop_steps(self.json_ops, f"npc:{key}"):
-            self.death_lines += f"[NOTE] What {key} was about to do no longer comes: {plans}\n"
-
-        from consequence_manager import ConsequenceManager
+            lines.append(f"[NOTE] What {key} was about to do no longer comes: {plans}")
         fired = ConsequenceManager(self.base_dir).fire_event(
             'on_death', f"npc:{key}", f"{key} died" + (f" ({cause})" if cause else ""))
-        return {'success': True, 'name': key, 'status': 'dead', 'cause': cause,
-                'fact': fact_id, 'fired': fired}
+        return {'name': key, 'fact': fact_id, 'fired': fired, 'lines': lines}
+
+    def _death_fact(self, key: str, cause: str | None, fact: dict[str, Any]) -> tuple[str, list[str]]:
+        """The fact of a death: (its id, what is said about it)."""
+        from note_manager import NoteManager
+        notes = NoteManager(self.base_dir)
+        if fact.get("holders") is None and not fact.get("secret"):
+            holders, errors = notes._holders(None, False, fact.pop("also", None))
+            if errors:
+                raise refused(errors)
+            fact["holders"] = [h for h in holders if h != f"npc:{key}"]      # the dead don't hold their own death
+        report = io.StringIO()
+        with contextlib.redirect_stdout(report):
+            fact_id = notes.add_fact(f"{key} died" + (f": {cause}" if cause else "."),
+                                     first_line=False, unaware=(f"npc:{key}",), **fact)
+        return fact_id, report.getvalue().splitlines()
 
     # ---------- the party ----------
 
-    def set_party(self, name: str, member: bool) -> bool:
-        key = self._npc_key(name)
-        if not key:
-            return False
-        npcs = self._npcs()
+    def set_party(self, name: str, member: bool) -> None:
+        """They join the party, or leave it."""
+        key, npcs = self.key(name), self._npcs()
         if member and is_dead(npcs[key]):
-            print(f"[ERROR] {key} is dead", file=sys.stderr)
-            return False
+            raise ValueError(f"{key} is dead")
         status = sheet_mod.section(npcs[key], "status")
         if bool(status.get("party_member")) == member:
             print(f"[SUCCESS] Nothing to do: {key} is {'already' if member else 'not'} a party member")
-            return True
+            return
         if member:
             status["party_member"] = True
         else:
             status.pop("party_member", None)
-        if not self._save(npcs):
-            return False
+        self._save(npcs)
         print(f"[SUCCESS] {key} " + ("joined the party: present wherever the player is"
                                      if member else "left the party"))
-        return True
 
     def get_party_members(self) -> dict[str, dict]:
         return {k: v for k, v in self._npcs().items() if is_party_member(v)}
@@ -350,13 +296,8 @@ class NPCManager(EntityManager):
     # ---------- showing ----------
 
     def show(self, name: str) -> str:
-        """The whole sheet, readable, plus what they know and feel about the player. Raises
-        ValueError for someone who isn't on record."""
-        from world_ids import WorldIds
-        cid, error = WorldIds(self.json_ops).resolve_as(name, ("npc",))
-        if error:
-            raise ValueError(error)
-        key = cid.partition(":")[2]
+        """The whole sheet, readable, plus what they know and feel about the player."""
+        key = self.key(name)
         npc = self._npcs()[key]
         lines = [f"=== {key} ==="]
         if sheet_mod.aliases(npc):
@@ -370,14 +311,10 @@ class NPCManager(EntityManager):
             lines.append("party member")
         import aims
         from facts import is_state, load
-        try:
-            from note_manager import NoteManager, fact_line
-            notes = NoteManager(self.base_dir)
-            known = [f for f in notes.find(held_by=[f"npc:{key}"], about=["player"])
-                     if not is_state(f)]
-            feelings = notes.attitudes(key)
-        except (RuntimeError, ValueError):
-            known, feelings = [], {}
+        from note_manager import NoteManager, fact_line
+        notes = NoteManager(self.base_dir)
+        known = [f for f in notes.find(held_by=[f"npc:{key}"], about=["player"]) if not is_state(f)]
+        feelings = notes.attitudes(key)
         for whom, f in feelings.items():
             towards = "the player" if whom == "player" else whom.partition(":")[2]
             lines.append(f"attitude towards {towards}: {f['fact']} ({f['id']})")
@@ -390,15 +327,10 @@ class NPCManager(EntityManager):
         return "\n".join(lines)
 
     def list_npcs(self, place: str | None = None) -> dict[str, dict]:
-        """Every NPC, or those usually found at a place (a site: in its locations too). Raises
-        ValueError for a place that isn't on record."""
+        """Every NPC, or those usually found at a place (a site: in its locations too)."""
         if not place:
             return self._npcs()
-        from world_ids import WorldIds
-        cid, error = WorldIds(self.json_ops).resolve_as(place, ("location",))
-        if error:
-            raise ValueError(error)
-        return npcs_usually_at(self._npcs(), cid.partition(":")[2])
+        return npcs_usually_at(self._npcs(), WorldIds(self.json_ops).key(place, "location"))
 
 
 def list_lines(npcs: dict[str, Any], factions: dict[str, Any]) -> list[str]:
@@ -434,43 +366,31 @@ def list_lines(npcs: dict[str, Any], factions: dict[str, Any]) -> list[str]:
 
 
 def _faction_ids(manager, open_ones, secret_ones) -> list[tuple[str, bool]]:
-    """(faction id, secret) for gm-npc.sh create's --faction flags, or exit 1."""
-    from factions import FactionError, FactionManager
+    """(faction id, secret) for gm-npc.sh create's --faction flags."""
+    from factions import FactionManager
     m = FactionManager(manager.json_ops)
-    try:
-        return [(m.key(f), False) for f in open_ones] + [(m.key(f), True) for f in secret_ones]
-    except FactionError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        sys.exit(1)
+    return [(m.key(f), False) for f in open_ones] + [(m.key(f), True) for f in secret_ones]
 
 
 def _was_an_enemy(args):
     """The fight that `create --was` takes someone from, checked before anything is made; None
-    without it. Exits 1 if it won't do."""
+    without it."""
     if not args.was and not args.remembers:
         return None
     from combat_manager import CombatManager
     fight = CombatManager()
-    try:
-        if not (args.was and str(args.remembers or "").strip()):
-            raise ValueError("--was and --remembers go together: who they were in the fight, and what the character "
-                             "did to them.")
-        fight.nameless(args.was)
-    except ValueError as error:
-        print(f"[ERROR] {error}", file=sys.stderr)
-        sys.exit(1)
+    if not (args.was and str(args.remembers or "").strip()):
+        raise ValueError("--was and --remembers go together: who they were in the fight, and what the character "
+                         "did to them.")
+    fight.nameless(args.was)
     return fight
 
 
 def _join(manager, name: str, joins) -> None:
-    from factions import FactionError, FactionManager, _print_join
+    from factions import FactionManager, print_join
     m = FactionManager(manager.json_ops)
     for fid, secret in joins:
-        try:
-            _print_join(m.join(fid, f"npc:{name}", secret or None), secret)
-        except FactionError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            sys.exit(1)
+        print_join(m.join(fid, f"npc:{name}", secret or None), secret)
     for note in m.notes:
         print(f"[NOTE] {note}")
 
@@ -482,54 +402,48 @@ def death_fact(args) -> dict[str, Any]:
                               "secret": args.secret}.items() if v}
 
 
-def create_command(manager: "NPCManager", args) -> None:
-    """`create`: a new NPC; exits 1 if it won't do."""
-    from world_ids import needs_short_name, short_name_example
+def _cmd_create(manager: NPCManager, args) -> None:
+    from world_ids import short_name_example
     if args.aliases and args.no_alias:
-        print("[ERROR] Give --alias or --no-alias, not both.", file=sys.stderr)
-        sys.exit(1)
+        raise ValueError("Give --alias or --no-alias, not both.")
     if not args.aliases and not args.no_alias and needs_short_name(args.name):
-        print(f"[ERROR] '{args.name}' needs --alias: the shorter name the story will use "
-              f"(e.g. --alias \"{short_name_example(args.name)}\"), since facts, triggers "
-              f"and rolls find people only by a name they know. Never a family name "
-              f"others share. If there is none: --no-alias.", file=sys.stderr)
-        sys.exit(1)
+        raise ValueError(f"'{args.name}' needs --alias: the shorter name the story will use (e.g. --alias "
+                         f"\"{short_name_example(args.name)}\"), since facts, triggers and rolls find people only by "
+                         f"a name they know. Never a family name others share. If there is none: --no-alias.")
     fields = sheet_mod.fields_from_args(args)
     if refusal := sheet_mod.habits_given(fields):
-        print(f"[ERROR] {refusal}", file=sys.stderr)
-        sys.exit(1)
+        raise ValueError(refusal)
     joins = _faction_ids(manager, args.faction, args.secret_factions)   # checked first
     fight = _was_an_enemy(args)
-    if not manager.create_npc(args.name, args.role, args.attitude, locations=args.locations,
-                              nowhere=args.nowhere, aliases=args.aliases, fields=fields,
-                              another=args.another, hint=not fight):
-        sys.exit(1)
+    manager.create_npc(args.name, args.role, args.attitude, locations=args.locations, nowhere=args.nowhere,
+                       aliases=args.aliases, fields=fields, another=args.another, hint=not fight)
     _join(manager, args.name, joins)
     if fight:
         print("\n".join(fight.becomes(args.was, args.name, args.remembers)))
 
 
-def aim_command(manager: "NPCManager", args) -> None:
-    """`aim`: record what someone is after now, or show it; ValueError if it won't do."""
+def _cmd_aim(manager: NPCManager, args) -> None:
+    """Record what someone is after now, or show it; without a name, everyone's."""
     import aims
-    import facts as fact_file
-    from time_manager import parse_duration, parse_time
     if not args.name:
         import cast
         import weave
         ends = "When the session ends, before your farewell"
         print("\n".join([*aims.everyone(manager.json_ops), *cast.do_line(manager.json_ops, ends),
                          *weave.do_line(manager.json_ops, ends)]))
-        return
-    if not args.text:
-        if args.steps or args.times:
-            raise ValueError("Say what they want first: gm-npc.sh aim \"<name>\" \"<what they want>\" --step ….")
-        key = manager._npc_key(args.name)
-        if not key:
-            sys.exit(1)
-        aim = aims.current(fact_file.load(manager.json_ops)).get(f"npc:{key}")
+    elif args.text:
+        _set_aim(manager, args)
+    elif args.steps or args.times:
+        raise ValueError("Say what they want first: gm-npc.sh aim \"<name>\" \"<what they want>\" --step ….")
+    else:
+        import facts as fact_file
+        aim = aims.current(fact_file.load(manager.json_ops)).get(f"npc:{manager.key(args.name)}")
         print("\n".join(aims.lines(manager.json_ops, aim)) if aim else "No aim recorded.")
-        return
+
+
+def _set_aim(manager: NPCManager, args) -> None:
+    import aims
+    from time_manager import parse_duration, parse_time
     times = [parse_time(when) if at else parse_duration(when) for at, when in args.times]
     done = aims.set_aim(manager.json_ops, args.name, args.text,
                         list(zip_longest(args.steps, times)), plots=args.plots)
@@ -560,12 +474,12 @@ def build_parser():
     from cli_output import JSON_AFTER, Parser
     from stat_block import add_stat_options
     parser = Parser(
-        "gm-npc.sh", "NPCs: everyone in the world but the character.",
+        "gm-npc.sh", "NPCs: everyone in the world but the character.", manager=NPCManager,
         notes="What an NPC knows, feels, remembers or hides is not on the sheet: it is facts they hold "
               "(gm-note.sh ... --holders npc:<name>). Who is here now: gm-scene.sh.")
     sub = parser.add_subparsers(dest='action')
     p = sub.add_parser(
-        'create', help="a new NPC; a name and one field are enough",
+        'create', run=_cmd_create, help="a new NPC; a name and one field are enough",
         description="A new NPC. A name and one field are enough (a role, a fear): a sketch, "
                     "filled in when play needs it.",
         notes='gm-npc.sh create "Mother Sable" "runs the ferry" "fond, wary" --location "The Quay" '
@@ -595,16 +509,16 @@ def build_parser():
     group.add_argument('--remembers', metavar="text",
                        help="what the character did to them, by name: a fact only they hold")
     sheet_mod.add_field_flags(p, habits=False)
-    p = sub.add_parser('set', help="fill in or change fields of the sheet")
+    p = sub.add_parser('set', run=_cmd_set, help="fill in or change fields of the sheet")
     p.add_argument('name', help="who")
     sheet_mod.add_field_flags(p)
-    p = sub.add_parser('attitude', help="how they regard the character, or another NPC, now",
+    p = sub.add_parser('attitude', run=_cmd_attitude, help="how they regard the character, or another NPC, now",
                        description="How they regard the character, or another NPC, now: the newest counts. "
                                    "What caused it is a fact of its own. Without adjectives: show it.")
     p.add_argument('name', help="who")
     p.add_argument('adjectives', nargs='?', help='one or more, comma separated ("fond, exasperated")')
     p.add_argument('--towards', metavar="npc", default='player', help="whom, if not the character")
-    p = sub.add_parser('aim', help="what they are after now, and the one or two steps they take next",
+    p = sub.add_parser('aim', run=_cmd_aim, help="what they are after now, and the one or two steps they take next",
                        description="What they are after now, in their actor's words, and the one or two steps they "
                                    "take next. A fact only they hold; the newest counts. A step is a clock: "
                                    "it happens off-screen when it is due, unless it names the character "
@@ -624,27 +538,27 @@ def build_parser():
     group.add_argument('--due-in', dest='times', action='append', metavar="duration", default=[],
                        type=lambda when: (False, when), help="or how long from now (3d, 12h)")
     p.add_argument('--plot', action='append', dest='plots', metavar="plot", help="a plot it belongs to")
-    p = sub.add_parser('stats', help="attributes, skills and wounds: set them, or show them")
+    p = sub.add_parser('stats', run=_cmd_stats, help="attributes, skills and wounds: set them, or show them")
     p.add_argument('name', help="who")
     add_stat_options(p)
     p.add_argument('--remove-skill', dest='remove_skill', action='append', metavar="skill", default=[],
                    help="a skill they don't list any more")
-    p = sub.add_parser('alias', help="shorter names")
+    p = sub.add_parser('alias', run=_cmd_alias, help="shorter names")
     p.add_argument('name', help="who")
     p.add_argument('aliases', nargs='*', metavar="name", help="each to add")
     p.add_argument('--remove', action='append', metavar="name", default=[], help="one to take off")
-    p = sub.add_parser('tag-location', help="where they are usually found")
+    p = sub.add_parser('tag-location', run=_cmd_tag_location, help="where they are usually found")
     p.add_argument('name', help="who")
     p.add_argument('locations', nargs='*', metavar="place", help="each to add, on record")
     p.add_argument('--remove', action='append', metavar="place", default=[], help="one where they aren't any more")
-    p = sub.add_parser('item', help="what they carry")
+    p = sub.add_parser('item', run=_cmd_item, help="what they carry")
     p.add_argument('name', help="who")
     p.add_argument('item_action', choices=['add', 'remove'], help="they have it, or don't any more")
     p.add_argument('words', nargs='+', metavar="[gear|inventory] <item>",
                    help='add: where they keep it and "<name>: <note>" (gear "slim pistol: two shots left"); '
                         "remove: its name. gear: worn or within reach; inventory: packed away")
     p.add_argument('--concealed', action='store_true', help="hidden on them")
-    p = sub.add_parser('kill', help="they die: a fact, and what waited for their death",
+    p = sub.add_parser('kill', run=_cmd_kill, help="they die: a fact, and what waited for their death",
                        description="They die. The death is a fact, by default here, now and known to the "
                                    "people present, and the consequences waiting for it fire.")
     p.add_argument('name', help="who")
@@ -660,28 +574,28 @@ def build_parser():
     knows.add_argument('--secret', action='store_true', help="nobody knows of it yet")
     for action, how in (('promote', "they join the party: present wherever the character is"),
                         ('demote', "they leave the party")):
-        p = sub.add_parser(action, help=how)
+        p = sub.add_parser(action, run=_cmd_party_member, help=how)
         p.add_argument('name', help="who")
-    p = sub.add_parser('show', help="the whole sheet, and what they know and feel about the character")
+    p = sub.add_parser('show', run=_cmd_show, help="the whole sheet, and what they know and feel about the character")
     p.add_argument('names', nargs='+', metavar="npc", help="who")
-    p = sub.add_parser('mind', help="the world as they know it, for the one who plays them",
+    p = sub.add_parser('mind', run=_cmd_mind, help="the world as they know it, for the one who plays them",
                        description="The world as they know it: who they are, all they know, what they "
                                    "believe wrongly as if it were so, and the place as they see it. Read "
                                    "by the actor who plays them, never by you: it says nothing of what "
                                    "they don't know, nor who else is here.")
     p.add_argument('name', help="who")
-    p = sub.add_parser('cast', help="what is on record of the people, for the agent who gives them their secrets",
+    p = sub.add_parser('cast', run=_cmd_cast, help="what is on record of the people, for the agent who gives them their secrets",
                        description="What is on record of those who have nothing of their own yet, sealed facts "
                                    "too, and who else there is; or everything on one person. Read by the agent "
                                    "who gives the cast what they keep to themselves, never by you.")
     p.add_argument('name', nargs='?', default="", help="one person")
-    p = sub.add_parser('secrets', help="what people keep to themselves, and what ties them, from the agent who gives it",
+    p = sub.add_parser('secrets', run=_cmd_secrets, help="what people keep to themselves, and what ties them, from the agent who gives it",
                        description="What people keep to themselves, sealed, and what ties them to each other. "
                                    "Written by the agent who gives the cast their secrets.", notes=SECRETS_HELP)
     p.add_argument('given', nargs='?', metavar="JSON", default="-", help=JSON_AFTER)
-    p = sub.add_parser('list', help="every NPC, by faction and then by surname")
+    p = sub.add_parser('list', run=_cmd_list, help="every NPC, by faction and then by surname")
     p.add_argument('--location', metavar="place", help="only those usually found there")
-    sub.add_parser('party', help="who is in the party")
+    sub.add_parser('party', run=_cmd_party, help="who is in the party")
     return parser
 
 
@@ -697,134 +611,92 @@ def book_lines(manager: "NPCManager", name: str) -> list[str]:
     return ["", "What the book says of them:", *(f"  | {book_search.excerpt(p['text'])}" for p in found)]
 
 
-def main():
-    args = build_parser().parse_args()
-
-    manager = NPCManager()
-
-    if args.action == 'show':
-        from cli_output import show_each
-        sys.exit(show_each(args.names, lambda name: "\n".join([manager.show(name), *book_lines(manager, name)])))
-    elif args.action == 'cast':
-        from cast import view
-        key = manager._npc_key(args.name) if args.name else ""
-        if args.name and not key:
-            sys.exit(1)
-        print(view(manager.json_ops, key))
-    elif args.action == 'secrets':
-        from cast import give
-        from cli_output import emit_error, json_input
-        try:
-            people, ties = give(manager.json_ops, json_input(args.given, "the secrets"))
-        except ValueError as error:
-            sys.exit(emit_error(error))
-        print(f"[SUCCESS] Recorded something of their own for {len(people)}, and {ties} ties")
-    elif args.action == 'mind':
-        from mind import mind
-        key = manager._npc_key(args.name)
-        if not key:
-            sys.exit(1)
-        if is_dead(manager._npcs()[key]):
-            print(f"[ERROR] {key} is dead: nobody plays them any more.", file=sys.stderr)
-            sys.exit(1)
-        print(mind(manager.json_ops, key))
-    elif args.action == 'create':
-        create_command(manager, args)
-    elif args.action == 'attitude':
-        from note_manager import NoteManager, fact_text
-        notes = NoteManager()
-        player = sheet_mod.name(notes.json_ops.load_json("character.json") or {}) or "the player"
-        try:
-            if args.adjectives is None:
-                feelings = notes.attitudes(args.name)
-                for f in feelings.values():
-                    print(f"{f['id']} {fact_text(f, player)}")
-                if not feelings:
-                    print("No attitude recorded.")
-            else:
-                fid = notes.set_attitude(args.name, args.adjectives, args.towards)
-                print(f"[SUCCESS] Recorded attitude {fid}")
-        except ValueError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            sys.exit(1)
-    elif args.action == 'set':
-        if not manager.set_fields(args.name, sheet_mod.fields_from_args(args)):
-            sys.exit(1)
-    elif args.action == 'aim':
-        from game_time import TimeError
-        try:
-            aim_command(manager, args)
-        except (ValueError, TimeError) as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            sys.exit(1)
-    elif args.action == 'stats':
-        from stat_block import StatError, not_ready, parse_pairs
-        try:
-            result = manager.set_stats(args.name, parse_pairs(args.attr, 'attr'),
-                                       parse_pairs(args.skill, 'skill'), args.remove_skill,
-                                       args.wounds)
-        except (StatError, ValueError) as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            sys.exit(1)
-        if not (args.attr or args.skill or args.remove_skill or args.wounds is not None):
-            from stat_block import describe
-            print(describe(result['name'], {"stats": result['entry'].get("stats"),
-                                            "body": result['entry'].get("body")}))
-            return
-        print("\n".join([f"[SUCCESS] Stats of {result['name']} set"]
-                        + [f"[NOTE] {line}" for line in
-                           not_ready(result['name'], result['entry'], "gm-npc.sh")]
-                        + [f"[CHECK] {w}" for w in result['warnings']]))
-    elif args.action == 'alias':
-        from world_ids import change_aliases
-        try:
-            key, aliases = change_aliases(manager.json_ops, "npc", args.name,
-                                          args.aliases, args.remove)
-        except ValueError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            sys.exit(1)
-        print(f"{key}: also called {', '.join(aliases)}" if aliases else f"{key}: no aliases")
-    elif args.action == 'tag-location':
-        if not manager.tag_location(args.name, *args.locations, remove=args.remove):
-            sys.exit(1)
-    elif args.action == 'item':
-        try:
-            words = sheet_mod.item_words(args.item_action, args.words)
-        except sheet_mod.SheetError as error:
-            print(f"[ERROR] {error}", file=sys.stderr)
-            sys.exit(1)
-        if not manager.item(args.name, args.item_action, *words, args.concealed):
-            sys.exit(1)
-    elif args.action == 'kill':
-        result = manager.kill_npc(args.name, args.cause, **death_fact(args))
-        if not result.get('success'):
-            sys.exit(1)
-        print(f"[SUCCESS] {result['name']} is dead ({result.get('fact')})")
-        print(manager.death_lines, end="")
-        from factions import succession
-        for note in succession(manager.json_ops, f"npc:{result['name']}"):
-            print(f"[NOTE] {note}")
-        from consequence_manager import print_fired
-        print_fired(result.get('fired'))
-        from antagonist import find, next_step
-        if (find(manager.json_ops) or ("", ""))[1] == result['name']:
-            print("\n".join(next_step(manager.json_ops)))
-    elif args.action == 'list':
-        from cli_output import emit_error
-        from factions import known
-        try:
-            lines = list_lines(manager.list_npcs(args.location), known(manager.json_ops))
-        except ValueError as error:
-            sys.exit(emit_error(str(error)))
-        print("\n".join(lines) if lines else
-              "No NPC is usually found there." if args.location else "No NPCs yet.")
-    elif args.action in ('promote', 'demote'):
-        if not manager.set_party(args.name, args.action == 'promote'):
-            sys.exit(1)
-    elif args.action == 'party':
-        party = manager.get_party_members()
-        print(", ".join(party) if party else "No party members.")
+def _cmd_set(manager, args) -> None:
+    manager.set_fields(args.name, sheet_mod.fields_from_args(args))
 
 
-if __name__ == "__main__":
-    main()
+def _cmd_attitude(manager, args) -> None:
+    from note_manager import NoteManager, fact_text
+    notes = NoteManager(manager.base_dir)
+    if args.adjectives is not None:
+        print(f"[SUCCESS] Recorded attitude {notes.set_attitude(args.name, args.adjectives, args.towards)}")
+        return
+    player = sheet_mod.name(notes.json_ops.load_json("character.json") or {}) or "the player"
+    feelings = notes.attitudes(args.name).values()
+    print("\n".join(f"{f['id']} {fact_text(f, player)}" for f in feelings) or "No attitude recorded.")
+
+
+def _cmd_stats(manager, args) -> None:
+    from stat_block import describe, not_ready, parse_pairs
+    result = manager.set_stats(args.name, parse_pairs(args.attr, 'attr'), parse_pairs(args.skill, 'skill'),
+                               args.remove_skill, args.wounds)
+    if not (args.attr or args.skill or args.remove_skill or args.wounds is not None):
+        print(describe(result['name'], {"stats": result['entry'].get("stats"), "body": result['entry'].get("body")}))
+        return
+    print("\n".join([f"[SUCCESS] Stats of {result['name']} set",
+                     *(f"[NOTE] {line}" for line in not_ready(result['name'], result['entry'], "gm-npc.sh")),
+                     *(f"[CHECK] {w}" for w in result['warnings'])]))
+
+
+def _cmd_alias(manager, args) -> None:
+    from world_ids import change_aliases, print_aliases
+    print_aliases(*change_aliases(manager.json_ops, "npc", args.name, args.aliases, args.remove))
+
+
+def _cmd_tag_location(manager, args) -> None:
+    manager.tag_location(args.name, *args.locations, remove=args.remove)
+
+
+def _cmd_item(manager, args) -> None:
+    manager.item(args.name, args.item_action, *sheet_mod.item_words(args.item_action, args.words), args.concealed)
+
+
+def _cmd_kill(manager, args) -> None:
+    from antagonist import find, next_step
+    from consequence_manager import print_fired
+    from factions import succession
+    done = manager.kill_npc(args.name, args.cause, **death_fact(args))
+    print("\n".join([f"[SUCCESS] {done['name']} is dead ({done['fact']})", *done['lines'],
+                     *(f"[NOTE] {note}" for note in succession(manager.json_ops, f"npc:{done['name']}"))]))
+    print_fired(done['fired'])
+    if (find(manager.json_ops) or ("", ""))[1] == done['name']:
+        print("\n".join(next_step(manager.json_ops)))
+
+
+def _cmd_party_member(manager, args) -> None:
+    manager.set_party(args.name, args.action == 'promote')
+
+
+def _cmd_show(manager, args) -> int:
+    from cli_output import show_each
+    return show_each(args.names, lambda name: "\n".join([manager.show(name), *book_lines(manager, name)]))
+
+
+def _cmd_mind(manager, args) -> None:
+    from mind import mind
+    key = manager.key(args.name)
+    if is_dead(manager._npcs()[key]):
+        raise ValueError(f"{key} is dead: nobody plays them any more.")
+    print(mind(manager.json_ops, key))
+
+
+def _cmd_cast(manager, args) -> None:
+    from cast import view
+    print(view(manager.json_ops, manager.key(args.name) if args.name else ""))
+
+
+def _cmd_secrets(manager, args) -> None:
+    from cast import give
+    from cli_output import json_input
+    people, ties = give(manager.json_ops, json_input(args.given, "the secrets"))
+    print(f"[SUCCESS] Recorded something of their own for {len(people)}, and {ties} ties")
+
+
+def _cmd_list(manager, args) -> None:
+    from factions import known
+    lines = list_lines(manager.list_npcs(args.location), known(manager.json_ops))
+    print("\n".join(lines) or ("No NPC is usually found there." if args.location else "No NPCs yet."))
+
+
+def _cmd_party(manager, _args) -> None:
+    print(", ".join(manager.get_party_members()) or "No party members.")

@@ -17,19 +17,25 @@ the player has said where and when to start.
 
 import contextlib
 import io
-import sys
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 from entity_manager import EntityManager
 from sheet import TEXT_FIELDS
 from sheet import name as sheet_name
+from validators import refused
 
 
 class OpeningError(ValueError):
     """The opening can't be set up. Nothing of it was kept."""
+
+
+@contextlib.contextmanager
+def _part(what: str):
+    """An error in one part of the opening says which part it was."""
+    try:
+        yield
+    except ValueError as error:
+        raise OpeningError(f"{what} was refused: {error}") from error
 
 
 def _as_list(value) -> list[Any]:
@@ -44,13 +50,10 @@ def _entry(raw) -> dict[str, Any]:
 
 
 class Opening:
-    def __init__(self, world_state_dir: str = None):
+    def __init__(self, world_state_dir: str | None = None):
         self.wsd = world_state_dir
         base = EntityManager(world_state_dir)
-        if base.campaign_dir is None:
-            raise OpeningError("No active campaign.")
-        self.campaign_dir = Path(base.campaign_dir)
-        self.json_ops = base.json_ops
+        self.campaign_dir, self.json_ops = base.campaign_dir, base.json_ops
 
     # ---------- checks before anything is written ----------
 
@@ -67,25 +70,26 @@ class Opening:
             for raw in _as_list(spec.get(key)):
                 if not str(_entry(raw).get("name") or "").strip():
                     raise OpeningError(f'Every entry in "{key}" needs a "name".')
-        plot = spec.get("plot")
-        if isinstance(plot, str):
-            name, hook = plot, spec.get("hook")
-        elif isinstance(plot, dict):
-            name, hook = plot.get("name"), plot.get("hook")
-            if spec.get("hook"):
-                raise OpeningError('Give the hook inside "plot" (or "plot" as a name plus "hook").')
-        else:
-            raise OpeningError('The opening needs a "plot": every campaign starts with at '
-                               'least one, and the hook is its first beat.')
-        if not str(name or "").strip():
-            raise OpeningError('The plot needs a "name".')
-        if not str(hook or "").strip():
-            raise OpeningError('The plot needs a "hook": the problem that won\'t wait.')
-        if isinstance(plot, dict) and not str(plot.get("goal") or "").strip():
-            raise OpeningError('The plot needs a "goal": what it is after, in a line (the '
-                               'owner\'s aim, or what solving its problem means).')
+        Opening._check_plot(spec)
         if not isinstance(spec.get("developments") or [], list):
             raise OpeningError('"developments" is a list, as /gm world takes it.')
+
+    @staticmethod
+    def _check_plot(spec: dict[str, Any]) -> None:
+        """The plot, by its name with the "hook" beside it, or as an object with both and its goal."""
+        plot = spec.get("plot")
+        if not isinstance(plot, (str, dict)):
+            raise OpeningError('The opening needs a "plot": every campaign starts with at '
+                               'least one, and the hook is its first beat.')
+        given = plot if isinstance(plot, dict) else {"name": plot, "hook": spec.get("hook"), "goal": "on record"}
+        if isinstance(plot, dict) and spec.get("hook"):
+            raise OpeningError('Give the hook inside "plot" (or "plot" as a name plus "hook").')
+        for field, what in (("name", 'The plot needs a "name".'),
+                            ("hook", 'The plot needs a "hook": the problem that won\'t wait.'),
+                            ("goal", 'The plot needs a "goal": what it is after, in a line (the '
+                                     'owner\'s aim, or what solving its problem means).')):
+            if not str(given.get(field) or "").strip():
+                raise OpeningError(what)
 
     def refuse_if_started(self) -> None:
         overview = self.json_ops.load_json("campaign-overview.json") or {}
@@ -122,18 +126,14 @@ class Opening:
         self.check(spec)
         self.refuse_if_started()
         self.check_short_names(spec)
-        out, err = io.StringIO(), io.StringIO()
+        out = io.StringIO()
         try:
-            with self.json_ops.all_or_nothing(), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            with self.json_ops.all_or_nothing(), contextlib.redirect_stdout(out):
                 result = self._apply(spec)
         except ValueError as error:
-            said = [ln.strip() for ln in (out.getvalue() + err.getvalue()).splitlines()
-                    if "[ERROR]" in ln]
-            detail = f" ({'; '.join(said)})" if said else ""
             # The refusals give the command line's flag; here it is the entry's key.
-            text = f"{str(error).rstrip('.')}{detail}".replace(
-                "add --another", 'add "another": true to its entry')
-            raise OpeningError(f"{text}. Nothing of the opening was kept.") from error
+            text = str(error).replace("add --another", 'add "another": true to its entry')
+            raise OpeningError(str(refused([text], "Nothing of the opening was kept."))) from error
         from note_manager import NOBODY_KNOWS
         result["notes"] = [ln.strip() for ln in out.getvalue().splitlines()
                            if "[NOTE]" in ln or NOBODY_KNOWS in ln
@@ -159,7 +159,7 @@ class Opening:
         cid, _ = WorldIds(self.json_ops).resolve_as(name, (kind,))
         return cid.partition(":")[2]
 
-    def _place(self, raw, near: str = None, exits=()) -> tuple[str, bool]:
+    def _place(self, raw, near: str | None = None, exits=()) -> tuple[str, bool]:
         """(key, created) for a place: an existing one, or a new one made with
         gm-location.sh add's function, with its `exits` to places on record."""
         from location_manager import LocationManager
@@ -181,11 +181,9 @@ class Opening:
         if not description:
             raise OpeningError(f"The new place '{name}' needs a \"description\": what it is "
                                f"like, a sentence or two.")
-        locations = LocationManager(self.wsd)
-        if not locations.add_location(name, position, description,
-                                      aliases=_as_list(entry.get("aliases")),
-                                      another=bool(entry.get("another")), exits=exits):
-            raise OpeningError(f"The place '{name}' was refused")
+        with _part(f"The place '{name}'"):
+            LocationManager(self.wsd).add_location(name, position, description, aliases=_as_list(entry.get("aliases")),
+                                                   another=bool(entry.get("another")), exits=exits)
         return name, True
 
     def _ways_out(self, spec: dict[str, Any]) -> list[tuple[str, str]]:
@@ -208,8 +206,7 @@ class Opening:
         locations = self.json_ops.load_json("locations.json") or {}
         if any(c.get("to") == b for c in locations.get(a, {}).get("connections", [])):
             return
-        if not LocationManager(self.wsd).connect_locations(a, b, path):
-            raise OpeningError(f"Could not connect {a} and {b}")
+        LocationManager(self.wsd).connect_locations(a, b, path)
 
     def _npc(self, raw, place: str) -> str:
         """The key of an NPC: an existing one, or a new one made with
@@ -226,11 +223,11 @@ class Opening:
         usual = _as_list(entry.get("location")) or ([] if nowhere else [place])
         fields = {flag: str(entry[key]) for flag in TEXT_FIELDS if flag != "role"
                   for key in (flag, flag.replace("-", "_")) if entry.get(key)}
-        if not NPCManager(self.wsd).create_npc(
+        with _part(f"The NPC '{name}'"):
+            NPCManager(self.wsd).create_npc(
                 name, entry["role"], entry.get("attitude"), locations=usual,
                 nowhere=nowhere, aliases=_as_list(entry.get("aliases")), fields=fields,
-                another=bool(entry.get("another"))):
-            raise OpeningError(f"The NPC '{name}' was refused")
+                another=bool(entry.get("another")))
         return name
 
     def _people(self, spec: dict[str, Any], place: str):
@@ -253,31 +250,26 @@ class Opening:
         notes = NoteManager(self.wsd or "world-state")
         ids = []
         for key, text in known:
-            fid = notes.add_fact(text, check=False, about=[f"npc:{key}"], holders=["player"],
-                                 nowhere=True, first_line=False)
-            if not fid:
-                raise OpeningError(f"What the character knows of {key} could not be recorded")
-            ids.append(fid)
+            with _part(f"What the character knows of {key}"):
+                ids.append(notes.add_fact(text, check=False, about=[f"npc:{key}"], holders=["player"],
+                                          nowhere=True, first_line=False))
         return ids
 
     def _plot(self, spec: dict[str, Any]) -> tuple[str, str]:
         """(plot key, hook): the opening's plot, made or found; the hook is where it
         stands at the start."""
-        from plot_manager import PlotError, PlotManager
+        from plot_manager import PlotManager
         plots = PlotManager(self.wsd)
         plot = spec["plot"]
-        try:
-            if isinstance(plot, str):
-                key, hook = plots.key(plot), str(spec["hook"]).strip()
-                plots.set_stands(key, hook)
-                return key, hook
-            hook = str(plot["hook"]).strip()
-            key = plots.add(plot["name"], plot["goal"], owner=plot.get("owner") or "",
-                            kind=plot.get("kind") or "main",
-                            involves=_as_list(plot.get("involves")), stands=hook,
-                            another=bool(plot.get("another")))
-        except PlotError as error:
-            raise OpeningError(str(error)) from error
+        if isinstance(plot, str):
+            key, hook = plots.key(plot), str(spec["hook"]).strip()
+            plots.set_stands(key, hook)
+            return key, hook
+        hook = str(plot["hook"]).strip()
+        key = plots.add(plot["name"], plot["goal"], owner=plot.get("owner") or "",
+                        kind=plot.get("kind") or "main",
+                        involves=_as_list(plot.get("involves")), stands=hook,
+                        another=bool(plot.get("another")))
         return key, hook
 
     def horizon(self, plot_key: str) -> list[str]:
@@ -327,10 +319,7 @@ class Opening:
         for d in developments:                # they belong to the opening's plot
             if not d.get("plot"):
                 d["plot"] = plot
-        try:
-            applied, written = WorldTick(self.wsd).record(developments)
-        except ValueError as error:
-            raise OpeningError(str(error)) from error
+        _, written = WorldTick(self.wsd).record(developments)
 
         overview = self.json_ops.load_json("campaign-overview.json") or {}
         overview["opened"] = overview.get("game_time") or self.json_ops.get_timestamp()
@@ -368,7 +357,7 @@ def add_command(sub) -> None:
     from cli_output import JSON_AFTER
     from plot_manager import PLOT_KINDS
     p = sub.add_parser(
-        "opening", help="a new campaign's first scene, set up in one go", description=(
+        "opening", run=_cmd_opening, help="a new campaign's first scene, set up in one go", description=(
             "A new campaign's first scene, set up in one go, once the character exists: the place and its "
             "exits, the people there, the main plot, facts, clocks. If any part is refused, nothing is kept."),
         notes=f"""gm-session.sh opening <<'EOF'
@@ -403,20 +392,15 @@ EOF
   developments  what has happened by the start, with the fields of gm-session.sh world-tick --help; they belong to this plot unless they name another
 "another": true in an entry says that a new place or person whose name is close to one on record is someone or somewhere else.""")
     p.add_argument("opening", nargs="?", metavar="JSON", help=JSON_AFTER)
-    p.set_defaults(run=set_up)
 
 
-def set_up(args) -> int:
+def _cmd_opening(args) -> None:
     import cast
     import faction_rules
     import news
-    from cli_output import emit_error, json_input
+    from cli_output import json_input
     opening = Opening()
-    try:
-        result = opening.apply(json_input(args.opening, "the opening"))
-    except ValueError as error:                  # an OpeningError, or no valid JSON
-        return emit_error(error)
+    result = opening.apply(json_input(args.opening, "the opening"))
     before = "Before you narrate the first scene"
     print("\n".join([summary(result), *cast.do_line(opening.json_ops, before), *news.do_line(opening.json_ops, before),
                      *faction_rules.owed_lines(opening.json_ops)]))
-    return 0

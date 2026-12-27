@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from lib.player_manager import PlayerManager
+from player_manager import PlayerManager
+from tests.campaign_helpers import refused
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -43,38 +44,37 @@ def test_achievements_are_a_share_of_the_current_level(campaign, isolated_world_
     mgr = PlayerManager(str(isolated_world_state))
     assert mgr.award("small", "picked the lock")["xp_gained"] == 20     # 20 % of 100
     assert mgr.award("large", "the job is done")["xp_gained"] == 100
-    assert mgr.award("huge", "x")["success"] is False
-    assert mgr.award("small", "")["success"] is False                    # a reason is required
+    refused(mgr.award, "huge", "x")
+    refused(mgr.award, "small", "")                    # a reason is required
 
 
 def test_grow_applies_exactly_one_level(campaign, isolated_world_state):
     mgr = PlayerManager(str(isolated_world_state))
-    assert mgr.grow("AGI", ["Long guns", "Stealth"], "Cat eyes", "+2 Awareness at night")["success"] is False
+    refused(mgr.grow, "AGI", ["Long guns", "Stealth"], "Cat eyes", "+2 Awareness at night")
     mgr.award_xp(400)                                     # level 2 is due: two growths
     for attribute, skills, why in [("DEX", ["Long guns", "Stealth"], "Unknown attribute"),
                                    ("NRV", ["Long guns", "Stealth"], "no die"),
                                    ("AGI", ["Long guns"], "exactly two"),
                                    ("AGI", ["Stealth", "stealth"], "exactly two"),
                                    ("AGI", ["Long guns", "Sneaking"], "No skill 'Sneaking'")]:
-        assert why in mgr.grow(attribute, skills, "Cat eyes", "x")["error"]
+        assert why in refused(mgr.grow, attribute, skills, "Cat eyes", "x")
     assert "Sneaking" not in _sheet(campaign)["stats"]["skills"]       # a refusal changes nothing
-    assert "perk" in mgr.grow("AGI", ["Long guns", "Stealth"], "", "")["error"]
-    result = mgr.grow("agi", ["long guns", "stealth"], "Cat eyes", "+2 Awareness at night, -2 by day")
-    assert result["success"] and result["level"] == 1
+    assert "perk" in refused(mgr.grow, "AGI", ["Long guns", "Stealth"], "", "")
+    assert mgr.grow("agi", ["long guns", "stealth"], "Cat eyes", "+2 Awareness at night, -2 by day") == 1
     sheet = _sheet(campaign)
     assert sheet["stats"]["attributes"]["AGI"] == 12
     assert sheet["stats"]["skills"] == {"Long guns": 3, "Stealth": 0}      # untrained → 0
     assert sheet["stats"]["perks"] == {"Cat eyes": "+2 Awareness at night, -2 by day"}
     assert sheet["progress"]["level"] == 1
-    assert "already" in mgr.grow("DFT", ["Tech", "Stealth"], "cat eyes", "x")["error"]
-    assert mgr.grow("DFT", ["Tech", "Stealth"], "Steady hand", "+1 Tech")["level"] == 2
-    assert mgr.grow("DFT", ["Tech", "Stealth"], "One more", "x")["success"] is False   # nothing due
+    assert "already" in refused(mgr.grow, "DFT", ["Tech", "Stealth"], "cat eyes", "x")
+    assert mgr.grow("DFT", ["Tech", "Stealth"], "Steady hand", "+1 Tech") == 2
+    refused(mgr.grow, "DFT", ["Tech", "Stealth"], "One more", "x")   # nothing due
     log = (campaign / "xp.log").read_text()
     assert "growth applied: level 1: AGI d11 -> d12; Long guns 2 -> 3; Stealth new -> 0" in log
 
 
 def test_the_brief_tells_the_gm_when_growth_is_due(campaign, isolated_world_state):
-    from lib.session_manager import SessionManager
+    from session_manager import SessionManager
     (campaign / "campaign-overview.json").write_text(json.dumps({"campaign_name": "T"}))
     assert "Growth due" not in SessionManager(str(isolated_world_state)).get_full_context()
     PlayerManager(str(isolated_world_state)).award_xp(100)
@@ -83,7 +83,7 @@ def test_the_brief_tells_the_gm_when_growth_is_due(campaign, isolated_world_stat
 
 
 def test_ending_a_fight_pays_for_each_enemy_taken_out(campaign, isolated_world_state):
-    from lib.combat_manager import CombatManager
+    from combat_manager import CombatManager
     combat = CombatManager(str(isolated_world_state))
     combat.add_combatant("Mastiff", 6)
     combat.add_combatant("thug 1", 2)
@@ -104,8 +104,8 @@ def test_raise_attribute_goes_up_one_die_size(campaign, isolated_world_state):
 
 def test_raise_attribute_refuses_unknown_or_missing(campaign, isolated_world_state):
     mgr = PlayerManager(str(isolated_world_state))
-    assert mgr.raise_stat("attribute", "DEX")["success"] is False
-    assert mgr.raise_stat("attribute", "NRV")["success"] is False   # no die on the sheet
+    refused(mgr.raise_stat, "attribute", "DEX")
+    refused(mgr.raise_stat, "attribute", "NRV")   # no die on the sheet
 
 
 def test_raise_skill_adds_one_and_keeps_the_sheets_spelling(campaign, isolated_world_state):
@@ -117,16 +117,16 @@ def test_an_untrained_skill_is_raised_to_zero(campaign, isolated_world_state):
     mgr = PlayerManager(str(isolated_world_state))
     assert mgr.raise_stat("skill", "Medicine")["current"] == 0      # learned, then 1, 2, ...
     assert mgr.raise_stat("skill", "Medicine")["current"] == 1
-    assert mgr.raise_stat("skill", "default")["success"] is False
+    refused(mgr.raise_stat, "skill", "default")
     # A name that is no skill would sit on the sheet where no roll finds it.
-    assert "Did you mean: Medicine" in mgr.raise_stat("skill", "First aid")["error"]
+    assert "Did you mean: Medicine" in refused(mgr.raise_stat, "skill", "First aid")
     assert "First aid" not in _sheet(campaign)["stats"]["skills"]
 
 
 def test_perks_are_name_and_function(campaign, isolated_world_state):
     mgr = PlayerManager(str(isolated_world_state))
     mgr.set_perk("Night eyes", "+2 Awareness in the dark, -2 in bright light")
-    assert mgr.set_perk("night eyes", "+3 in the dark")["replaced"] is True
+    assert mgr.set_perk("night eyes", "+3 in the dark")
     assert _sheet(campaign)["stats"]["perks"] == {"Night eyes": "+3 in the dark"}
 
 

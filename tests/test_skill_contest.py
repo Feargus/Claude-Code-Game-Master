@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.skill_contest import (
+from skill_contest import (
     ContestError,
     apply_luck,
     build_parser,

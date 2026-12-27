@@ -12,10 +12,11 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from lib.consequence_manager import ConsequenceManager
-from lib.note_manager import NoteManager
-from lib.threat_clocks import ThreatClockManager
-from lib.time_manager import TimeManager
+from consequence_manager import ConsequenceManager
+from note_manager import NoteManager
+from tests.campaign_helpers import refused
+from threat_clocks import ThreatClockManager
+from time_manager import TimeManager
 
 CAMPAIGN = "tithonus"
 ROOT = Path(__file__).resolve().parent.parent
@@ -80,7 +81,7 @@ def test_one_nobody_knows_names_who_it_is_about(tithonus):
 
 
 def test_its_plots_go_with_it(tithonus):
-    from lib.plot_manager import PlotManager
+    from plot_manager import PlotManager
     PlotManager(tithonus).add("The Flood", "Flood the lower decks before the crews reach them.")
     cm = ConsequenceManager(tithonus)
     before = {f["id"] for f in _facts(tithonus)}
@@ -99,7 +100,7 @@ def test_bad_fields_are_refused(tithonus):
                 {"type": "fact", "version_of": truth},
                 {"type": "fact", "truth": "wrong", "version_of": "f9999"},
                 {"type": "fact", "at": "Nowhere Known"}):
-        assert cm.add_consequence("x", "y", effects=[bad]) == "", bad
+        refused(cm.add_consequence, "x", "y", effects=[bad])
 
 
 def test_a_clock_brings_it(tithonus):
@@ -137,8 +138,7 @@ def test_a_fact_dated_ahead_is_refused_with_the_commands_that_keep_it(tithonus, 
     TimeManager(tithonus).set_time(datetime(2189, 10, 26, 16, 40))
     before = {f["id"] for f in _facts(tithonus)}
     text = "Marchbank agreed to come down"
-    assert NoteManager(tithonus).add_fact(text, when="2189-10-26 17:30") == ""
-    refusal = capsys.readouterr().err
+    refusal = refused(NoteManager(tithonus).add_fact, text, when="2189-10-26 17:30")
     env = dict(os.environ, GM_WORLD_STATE_BASE=str(tithonus))
     for command in ('tools/gm-clock.sh add "<name>" 1 --due "2189-10-26 17:30"',
                     'tools/gm-consequence.sh add "<the fact>" --trigger-type on_clock '

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Shared entity-name normalization + alias-aware resolution.
 
 Runtime entity lookups (npcs/locations/plots) are exact-match by key, so any
@@ -104,36 +103,17 @@ def resolve_entity_name(query, entities, aliases_key="aliases"):
     """
     if query is None:
         return None
-
-    keys = list(entities)
-
-    # 1. exact
-    if query in keys:
+    if query in entities:
         return query
+    keys, q_lower, q_norm = list(entities), query.lower(), normalize_entity_name(query)
 
-    # 2. case-insensitive exact
-    q_lower = query.lower()
-    for k in keys:
-        if k.lower() == q_lower:
-            return k
+    def same(name: str) -> bool:
+        return name.lower() == q_lower or bool(q_norm) and normalize_entity_name(name) == q_norm
 
-    q_norm = normalize_entity_name(query)
-
-    # 3. explicit aliases on the entity
-    for k in keys:
-        data = entities[k]
-        if isinstance(data, dict):
-            for a in aliases_of(data, aliases_key):
-                if a.lower() == q_lower or (q_norm and normalize_entity_name(a) == q_norm):
-                    return k
-
-    # 4. normalized equality (skip when query is pure titles -> "")
-    if q_norm:
-        for k in keys:
-            if normalize_entity_name(k) == q_norm:
-                return k
-
-    return _in_a_site(keys, q_lower, q_norm) or _by_title(query, entities, aliases_key)
+    in_any_case = [k for k in keys if k.lower() == q_lower]
+    by_alias = [k for k in keys if any(same(a) for a in aliases_of(entities[k], aliases_key))]
+    found = in_any_case or by_alias or [k for k in keys if same(k)]
+    return found[0] if found else _in_a_site(keys, same) or _by_title(query, entities, aliases_key)
 
 
 def _by_title(query: str, entities, aliases_key: str):
@@ -146,12 +126,8 @@ def _by_title(query: str, entities, aliases_key: str):
     return found[0] if len(found) == 1 else None
 
 
-def _in_a_site(keys, q_lower: str, q_norm: str):
+def _in_a_site(keys, same):
     """A location in a site by its own name ("Ilaria's Room" for "The Saffron
     House#Ilaria's Room", sites.py), when only one location has it; else None."""
-    inside = [k for k in keys if "#" in k
-              and ((own := k.split("#", 1)[1].strip()).lower() == q_lower
-                   or (q_norm and normalize_entity_name(own) == q_norm))]
+    inside = [k for k in keys if "#" in k and same(k.split("#", 1)[1].strip())]
     return inside[0] if len(inside) == 1 else None
-
-

@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from lib.items import give
-from lib.json_ops import JsonOperations
-from lib.note_manager import NoteManager
-from lib.npc_manager import NPCManager
-from lib.world_ids import WorldIds
+from items import give
+from json_ops import JsonOperations
+from note_manager import NoteManager
+from npc_manager import NPCManager
 from tests.campaign_helpers import still
+from world_ids import WorldIds
 
 CAMPAIGN = "tithonus"
 
@@ -77,16 +77,10 @@ def test_resolve_all_collapses_duplicates_and_collects_errors(ids):
     assert len(errors) == 1
 
 
-def test_all_ids_lists_everything(ids):
-    every = ids.all_ids()
-    assert every[0] == "player" and {"street", "public", "faction:tenured"} <= set(every)
-    assert "npc:Inspector Maren Solt" in every and "location:The Orrery" in every
-
-
 def test_a_clock_resolves_only_where_a_clock_is_asked_for(ids, tithonus):
     """clock:<key> goes through the same resolver, but a fact is never about or
     held by a clock, so the general lookups refuse it."""
-    from lib.threat_clocks import ThreatClockManager
+    from threat_clocks import ThreatClockManager
     still(Path(tithonus) / "campaigns" / CAMPAIGN)
     assert "no clocks yet" in ids.resolve_as("Tracker", ("clock",))[1]
     tcm = ThreatClockManager(tithonus)
@@ -100,7 +94,6 @@ def test_a_clock_resolves_only_where_a_clock_is_asked_for(ids, tithonus):
     assert ids.resolve("clock:Tracker")[0] == ""
     assert ids.resolve("Tracker")[0] == ""
     assert ids.resolve_holder("clock:Tracker")[0] == ""
-    assert "clock:Tracker" in ids.all_ids()
 
 
 # ---------- every command takes the same names ----------

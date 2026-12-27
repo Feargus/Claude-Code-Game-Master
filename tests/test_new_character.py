@@ -10,9 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from lib.campaign_manager import CampaignManager
-from lib.new_character import CharacterCreator
-from lib.sheet import ATTRIBUTES
+from campaign_manager import CampaignManager
+from new_character import CharacterCreator
+from sheet import ATTRIBUTES
+from tests.campaign_helpers import refused
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMON = ("Brawling", "Throwing", "Evasion", "Guard", "Endurance", "Composure", "Athletics",
@@ -228,12 +229,11 @@ def test_a_canon_character_lacks_the_skills_the_npc_was_bad_at(campaign):
         "attributes": {"STR": 9, "default": 10}, "skills": {"Composure": -2, "Tech": 3, "Insight": -1}}},
         "Vex": {"identity": {"name": "Vex"}, "stats": {"skills": {"default": -1, "Guard": 2}}}}))
     made = CharacterCreator().create({"stats": {"skills": {"Insight": 1}}}, canon="Mags")
-    assert made["success"], made
     stats = made["character"]["stats"]
     assert "Composure" not in stats["skills"] and stats["skills"]["Insight"] == 1
     assert (stats["attributes"]["STR"], stats["attributes"]["EMP"]) == (9, 10)
     made = CharacterCreator().create({}, canon="Vex", replace=True)
-    assert made["success"] and made["character"]["stats"]["skills"] == {"Guard": 2}
+    assert made["character"]["stats"]["skills"] == {"Guard": 2}
 
 
 def test_canon_unknown_npc_is_refused(campaign):
@@ -249,7 +249,7 @@ def test_creating_a_character_moves_nothing(isolated_world_state):
     ov = json.loads((cdir / "campaign-overview.json").read_text())
     ov["player_position"] = {"current_location": "The Tigress"}
     (cdir / "campaign-overview.json").write_text(json.dumps(ov), encoding="utf-8")
-    assert CharacterCreator().create(_named("Conan", identity={"background": "a pirate"}))["success"]
+    CharacterCreator().create(_named("Conan", identity={"background": "a pirate"}))
     ov = json.loads((cdir / "campaign-overview.json").read_text())
     assert ov["player_position"] == {"current_location": "The Tigress"}
 
@@ -263,45 +263,43 @@ def _npcs(campaign, **npcs):
 
 def test_a_name_of_several_words_needs_its_aliases(campaign):
     """Facts, triggers and rolls find someone only by a name they know."""
-    refused = CharacterCreator().create(_named("Dogen Mabuchi"))
-    assert not refused["success"] and '"aliases"' in refused["error"] and '["Dogen"]' in refused["error"]
+    said = refused(CharacterCreator().create, _named("Dogen Mabuchi"))
+    assert '"aliases"' in said and '["Dogen"]' in said
     assert not (campaign / "character.json").exists()
 
     made = CharacterCreator().create(_named("Dogen Mabuchi", identity={"aliases": ["Dogen", " Dogen "]}))
-    assert made["success"] and made["character"]["identity"]["aliases"] == ["Dogen"]
+    assert made["character"]["identity"]["aliases"] == ["Dogen"]
 
 
 def test_no_shorter_name_is_an_answer_and_one_word_needs_none(campaign):
     made = CharacterCreator().create(_named("Old Iron", identity={"aliases": []}))
-    assert made["success"] and "aliases" not in made["character"]["identity"]
-    assert CharacterCreator().create(_named("Mara"), replace=True)["success"]
+    assert "aliases" not in made["character"]["identity"]
+    CharacterCreator().create(_named("Mara"), replace=True)
 
 
 def test_an_alias_that_names_someone_else_is_refused(campaign):
     _npcs(campaign, **{"Mama Seo": {"aliases": ["Seo"]}})
     for alias, why in [("Seo", "already names npc:Mama Seo"), ("player", "a word ids use"),
                        ("Dogen Mabuchi", "own name")]:
-        refused = CharacterCreator().create(_named("Dogen Mabuchi", identity={"aliases": [alias]}))
-        assert not refused["success"] and why in refused["error"], (alias, refused["error"])
+        assert why in refused(CharacterCreator().create, _named("Dogen Mabuchi", identity={"aliases": [alias]})), alias
 
 
 def test_a_canon_character_keeps_the_npcs_aliases(campaign):
     _npcs(campaign, **{"Mama Seo": {"aliases": ["Seo"]}, "Tomas Reyes": {}})
     made = CharacterCreator().create({}, canon="Mama Seo")
-    assert made["success"] and made["character"]["identity"]["aliases"] == ["Seo"]
-    refused = CharacterCreator().create({}, canon="Tomas Reyes", replace=True)
-    assert not refused["success"] and '["Tomas"]' in refused["error"]
+    assert made["character"]["identity"]["aliases"] == ["Seo"]
+    assert '["Tomas"]' in refused(CharacterCreator().create, {}, canon="Tomas Reyes", replace=True)
 
 
 def test_aliases_are_corrected_with_the_alias_command(campaign):
-    from lib.player_manager import PlayerManager
-    from lib.world_ids import WorldIds
+    from json_ops import JsonOperations
+    from world_ids import WorldIds, change_aliases
     _npcs(campaign, **{"Mama Seo": {"aliases": ["Seo"]}})
     CharacterCreator().create(_named("Dogen Mabuchi", identity={"aliases": []}))
-    manager = PlayerManager()
-    assert manager.change_aliases(["Dogen", "the Dog"], [])["aliases"] == ["Dogen", "the Dog"]
-    assert not manager.change_aliases(["Seo"], [])["success"]
-    assert manager.change_aliases([], ["the dog"])["aliases"] == ["Dogen"]
-    ids = WorldIds(manager.json_ops)
+    ops = JsonOperations(str(campaign))
+    assert change_aliases(ops, "player", "", ["Dogen", "the Dog"])[1] == ["Dogen", "the Dog"]
+    refused(change_aliases, ops, "player", "", ["Seo"])
+    assert change_aliases(ops, "player", "", [], ["the dog"])[1] == ["Dogen"]
+    ids = WorldIds(ops)
     assert ids.resolve("dogen") == ("player", "")
     assert ids.mentioned("Juniper told Dogen about the key.") == ["player"]

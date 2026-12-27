@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Reading the campaign's game time: the one place that knows where it is kept.
 
 `game_time` in campaign-overview.json holds the in-game date and time as text,
@@ -26,8 +25,5 @@ def current_time(json_ops) -> datetime | None:
     return datetime.strptime(stored, STORED_FORMAT) if stored else None
 
 
-class TimeError(Exception):
-    """A time command that can't be carried out. The message says how to fix it.
-    Defined here, not in time_manager.py, so that it is one class however that module
-    is loaded: run as the script (`__main__`) and imported by time_stops.py, two
-    copies of a class defined there would not catch each other's errors."""
+class TimeError(ValueError):
+    """A time command that can't be carried out. The message says how to fix it."""

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """The skill list: the canon skills of gm-skills, and a campaign's improvised ones.
 
 Every roll names a skill, and so do the sheets. This module is the one place
@@ -24,11 +23,8 @@ A canon skill can't be redefined by a campaign: the canon entry counts.
 
 import difflib
 import re
-import sys
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 from sheet import ATTRIBUTES
 

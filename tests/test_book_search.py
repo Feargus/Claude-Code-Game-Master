@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from lib import loremaster
-from lib.book_search import _clean, excerpt, passages
-from lib.embedder import FakeEmbedder
-from lib.loremaster import Loremaster, brief_lines, scene_lines
-from lib.npc_manager import NPCManager, book_lines
-from lib.rag import rag_extractor, vector_store
-from lib.rag.rag_extractor import RAGExtractor
-from lib.rag.vector_store import CampaignVectorStore
+import loremaster
+from book_search import _clean, excerpt, passages
+from embedder import FakeEmbedder
+from loremaster import Loremaster, brief_lines, scene_lines
+from npc_manager import NPCManager, book_lines
+from rag import rag_extractor, vector_store
+from rag.rag_extractor import RAGExtractor
+from rag.vector_store import CampaignVectorStore
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 BOOK = """Chapter 1

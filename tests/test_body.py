@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.body import (
+from body import (
     BodyError,
     add_armor,
     add_cyberware,

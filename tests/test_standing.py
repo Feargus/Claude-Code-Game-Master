@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from lib import rule_time
-from lib import world_rules as wr
-from lib.consequence_manager import ConsequenceManager, describe_effects
-from lib.factions import FactionManager
-from lib.json_ops import JsonOperations
+import rule_time
+import world_rules as wr
+from consequence_manager import ConsequenceManager, describe_effects
+from factions import FactionManager
+from json_ops import JsonOperations
 from tests.campaign_helpers import still
 
 CAMPAIGN = "tithonus"
@@ -65,7 +65,7 @@ def test_a_faction_rests_at_its_own_point(ops):
 
 
 def test_a_change_is_at_once_and_the_drift_brings_it_back(ops, tithonus):
-    from lib.time_manager import TimeManager
+    from time_manager import TimeManager
     rule_time.set_rate(ops, "Standing", "Meridian", toward=2)
     wr.change(ops, "Standing", "Meridian", by=2)                   # resting where it is
     report = wr.change(ops, "Standing", "Meridian", by=-5)        # a guard killed
@@ -83,7 +83,7 @@ def test_the_rate_command_takes_a_point(ops, tithonus):
 
 
 def test_a_rule_effect_moves_the_point(ops):
-    import lib.rule_effects as fx
+    import rule_effects as fx
     assert fx._check_one({"rate_of": "Standing", "shift": 1}) == []
     assert fx._check_one({"rate_of": "Standing", "toward": 2, "by": 1}) == []
     assert fx._check_one({"rate_of": "Standing", "toward": 2, "shift": 1})       # one or the other
@@ -117,10 +117,10 @@ def test_a_consequence_carries_rule_effects(ops, tithonus):
     ({"change": "Nothing", "of": "Meridian", "by": 1}, "Nothing"),
     ({"change": "Standing", "of": "Meridian", "set": 9}, "goes from -5 to 5"),
 ])
-def test_a_consequences_rule_effect_is_checked(ops, tithonus, effect, words, capsys):
-    cid = ConsequenceManager(tithonus).add_consequence(
-        "x happens.", "y", trigger_type="on_fact", match="x", effects=[{"type": "rule", **effect}])
-    assert cid == "" and words in capsys.readouterr().err
+def test_a_consequences_rule_effect_is_checked(ops, tithonus, effect, words):
+    with pytest.raises(ValueError, match=words):
+        ConsequenceManager(tithonus).add_consequence(
+            "x happens.", "y", trigger_type="on_fact", match="x", effects=[{"type": "rule", **effect}])
 
 
 def test_the_command_line_takes_a_rule_effect(ops, tithonus):

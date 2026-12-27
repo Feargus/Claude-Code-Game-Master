@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from lib import embedder as embedder_mod
-from lib.embedding_store import LOCK, STORE, EmbeddingStore, job, texts
-from lib.note_manager import NoteManager
-from lib.plot_manager import PlotManager
+import embedder as embedder_mod
+from embedding_store import LOCK, STORE, EmbeddingStore, job, texts
+from note_manager import NoteManager
+from plot_manager import PlotManager
 
 CAMP = ("campaigns", "tithonus")
 

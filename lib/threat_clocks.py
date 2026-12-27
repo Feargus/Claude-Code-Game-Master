@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Threat clocks — felt, mounting pressure (a crackdown, an eviction, air running out).
 
@@ -13,12 +12,8 @@ segment. Tone-respecting: a campaign that wants no doom clock simply declares
 none.
 """
 
-import sys
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).parent))
 
 from entity_manager import EntityManager
 from game_time import STORED_FORMAT, current_time
@@ -117,7 +112,7 @@ def check_name(raw) -> str:
 
 
 class ThreatClockManager(EntityManager):
-    def __init__(self, world_state_dir: str = None):
+    def __init__(self, world_state_dir: str | None = None):
         super().__init__(world_state_dir)
         self._wsd = world_state_dir
         self.clocks_file = "threat-clocks.json"
@@ -132,10 +127,12 @@ class ThreatClockManager(EntityManager):
         from world_ids import find_clock  # the one lookup, shared with on_clock triggers
         return find_clock(data, raw) or None
 
-    def _missing(self, raw) -> str:
-        """Why `raw` names no clock, with close matches (the shared resolver's words)."""
+    def key(self, raw, data: dict[str, Any] | None = None) -> str:
+        """The key of the clock `raw` names (_find); raises ValueError, with those that are close."""
+        if key := self._find(self._load() if data is None else data, raw):
+            return key
         from world_ids import WorldIds
-        return WorldIds(self.json_ops).resolve_as(raw, ("clock",))[1] or f"No clock '{raw}'."
+        raise ValueError(WorldIds(self.json_ops).resolve_as(raw, ("clock",))[1] or f"No clock '{raw}'.")
 
     @staticmethod
     def _schedule(clock: dict[str, Any], now: datetime) -> None:
@@ -147,9 +144,9 @@ class ThreatClockManager(EntityManager):
         clock.setdefault("due_at", due_at.strftime(STORED_FORMAT))
 
     def add_clock(self, name: str, segments: int, advance_on: str = "time",
-                  consequence: str = None, plots=None,
-                  due_at: datetime = None, due_in_minutes: int = None,
-                  text: str = None) -> dict[str, Any]:
+                  consequence: str | None = None, plots=None,
+                  due_at: datetime | None = None, due_in_minutes: int | None = None,
+                  text: str | None = None) -> dict[str, Any]:
         """Add a clock. `name` is its short key (check_name), `text` what it is
         about. A time clock is due at `due_at`, or `due_in_minutes` from now, or
         by default one day per segment from now."""
@@ -170,31 +167,33 @@ class ThreatClockManager(EntityManager):
                 f"A clock '{taken}' exists already ({c.get('current', 0)}/{c.get('max', 1)}); "
                 f"adding it again would reset it. Advance it or move its due time "
                 f"(gm-clock.sh advance / due), or remove it first (gm-clock.sh remove).")
-        entry = {"current": 0, "max": int(segments), "advance_on": advance_on}
-        if str(text or "").strip():
-            entry = {"text": str(text).strip(), **entry}
+        entry = {**({"text": str(text).strip()} if str(text or "").strip() else {}),
+                 "current": 0, "max": int(segments), "advance_on": advance_on}
         if plots:
             from plot_manager import resolve_plots
-            keys, errors = resolve_plots(self.json_ops, plots)
+            entry["plots"], errors = resolve_plots(self.json_ops, plots)
             if errors:
                 raise ValueError(" ".join(errors))
-            entry["plots"] = keys
         if advance_on == "time":
-            now = current_time(self.json_ops)
-            if due_in_minutes is not None:
-                if now is None:
-                    raise ValueError("The campaign has no game time yet, so a clock can't "
-                                     "be due in a duration. Set the time first, or use --due.")
-                due_at = now + timedelta(minutes=due_in_minutes)
-            if due_at is not None:
-                entry["due_at"] = due_at.strftime(STORED_FORMAT)
-            if now is not None:
-                self._schedule(entry, now)
+            self._set_due(entry, due_at, due_in_minutes)
         data[name] = entry
         self.json_ops.save_json(self.clocks_file, data)
         if str(consequence or "").strip():
             return dict(data[name], outcome=self._add_outcome(name, entry, consequence))
         return data[name]
+
+    def _set_due(self, clock: dict[str, Any], due_at: datetime | None, due_in_minutes: int | None) -> None:
+        """When a new time clock starts, and when it is due."""
+        now = current_time(self.json_ops)
+        if due_in_minutes is not None:
+            if now is None:
+                raise ValueError("The campaign has no game time yet, so a clock can't "
+                                 "be due in a duration. Set the time first, or use --due.")
+            due_at = now + timedelta(minutes=due_in_minutes)
+        if due_at is not None:
+            clock["due_at"] = due_at.strftime(STORED_FORMAT)
+        if now is not None:
+            self._schedule(clock, now)
 
     def _add_outcome(self, name: str, clock: dict[str, Any], text: str) -> str:
         """The clock's outcome: a consequence waiting on its last segment, made now,
@@ -205,16 +204,14 @@ class ThreatClockManager(EntityManager):
         import io
 
         from consequence_manager import ConsequenceManager
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            cid = ConsequenceManager(self._wsd).add_consequence(
-                str(text).strip(), trigger_type="on_clock", match=f"{name}:{clock['max']}",
-                plots=clock.get("plots"))
-        if not cid:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return ConsequenceManager(self._wsd).add_consequence(
+                    str(text).strip(), trigger_type="on_clock", match=f"{name}:{clock['max']}",
+                    plots=clock.get("plots"))
+        except ValueError as error:
             self.remove_clock(name)
-            why = " ".join(ln.replace("[ERROR] ", "") for ln in err.getvalue().splitlines())
-            raise ValueError(f"The clock's outcome was refused, so the clock wasn't added: {why}")
-        return cid
+            raise ValueError(f"The clock's outcome was refused, so the clock wasn't added: {error}") from error
 
     def _fire_on_clock(self, name: str, before: int, clock: dict[str, Any]) -> list:
         """Fire the on_clock consequences for every segment the clock just reached.
@@ -231,7 +228,7 @@ class ThreatClockManager(EntityManager):
                                    f"clock {name} at {segment}/{mx}")
         return fired
 
-    def advance(self, name: str, ticks: int = 1) -> dict[str, Any] | None:
+    def advance(self, name: str, ticks: int = 1) -> dict[str, Any]:
         """Advance an event clock by hand. The returned clock lists the on_clock
         consequences this fired under `fired` (not saved).
 
@@ -239,9 +236,7 @@ class ThreatClockManager(EntityManager):
         only stall it until time caught up, full at the same moment as before.
         """
         data = self._load()
-        name = self._find(data, name)
-        if name is None:
-            return None
+        name = self.key(name, data)
         c = data[name]
         if c.get("advance_on", "time") == "time":
             raise ValueError(f"'{name}' is a time clock: it fills as game time passes "
@@ -253,8 +248,8 @@ class ThreatClockManager(EntityManager):
         self.json_ops.save_json(self.clocks_file, data)
         return dict(c, fired=self._fire_on_clock(name, before, c))
 
-    def move_due(self, name: str, due_at: datetime = None, due_in_minutes: int = None,
-                 shift_minutes: int = None) -> dict[str, Any]:
+    def move_due(self, name: str, due_at: datetime | None = None, due_in_minutes: int | None = None,
+                 shift_minutes: int | None = None) -> dict[str, Any]:
         """Move a time clock's due time; give exactly one of the three.
 
         `shift_minutes` moves the current due time (negative = earlier),
@@ -267,10 +262,8 @@ class ThreatClockManager(EntityManager):
         if sum(x is not None for x in (due_at, due_in_minutes, shift_minutes)) != 1:
             raise ValueError("Give exactly one of --earlier, --later, --due-in or --due.")
         data = self._load()
-        key = self._find(data, name)
-        if key is None:
-            raise ValueError(self._missing(name))
-        name, c = key, data[key]
+        name = self.key(name, data)
+        c = data[name]
         if c.get("advance_on", "time") != "time":
             raise ValueError(f"'{name}' is an event clock: it has no due time. "
                              f"Advance it by hand instead.")
@@ -361,9 +354,7 @@ class ThreatClockManager(EntityManager):
         """Reword what a clock is about; its short name, which triggers use,
         stays. An empty text removes it. Returns the clock; raises ValueError."""
         data = self._load()
-        key = self._find(data, name)
-        if key is None:
-            raise ValueError(self._missing(name))
+        key = self.key(name, data)
         rest = {k: v for k, v in data[key].items() if k != "text"}
         data[key] = {"text": text.strip(), **rest} if str(text or "").strip() else rest
         self.json_ops.save_json(self.clocks_file, data)
@@ -408,9 +399,7 @@ class ThreatClockManager(EntityManager):
         ValueError for one that isn't on record."""
         from consequence_manager import sentence, shown
         clocks = self.get_clocks()
-        key = self._find(clocks, raw)
-        if not key:
-            raise ValueError(self._missing(raw))
+        key = self.key(raw, clocks)
         clock, plots = clocks[key], clocks[key].get("plots") or []
         waits = waiting_on(self.json_ops.load_json("consequences.json"), {key: clock}).get(key, [])
         return "\n".join([self.render({key: clock}), *([f"  Plot: {', '.join(plots)}"] if plots else []),
@@ -463,16 +452,16 @@ class ThreatClockManager(EntityManager):
 def build_parser():
     from cli_output import Parser
     parser = Parser(
-        "gm-clock.sh", "clocks: segments that fill, as time passes or by hand.",
+        "gm-clock.sh", "clocks: segments that fill, as time passes or by hand.", manager=ThreatClockManager,
         notes="A clock only counts. What it brings are consequences waiting on its segments "
               "(gm-consequence.sh add ... --trigger-type on_clock --match \"<clock>:<segment>\"): signs "
               "on the way, and its outcome on the last one.")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("list", help="the clocks, the most urgent first; those that have played out as a number")
+    p = sub.add_parser("list", run=_cmd_list, help="the clocks, the most urgent first; those that have played out as a number")
     p.add_argument("--all", action="store_true", help="those that have played out too")
-    p = sub.add_parser("show", help="one in full: how far it is, and what it brings on the way")
+    p = sub.add_parser("show", run=_cmd_show, help="one in full: how far it is, and what it brings on the way")
     p.add_argument("names", nargs="+", metavar="clock", help="which")
-    p = sub.add_parser("add", help="a new clock", description=(
+    p = sub.add_parser("add", run=_cmd_add, help="a new clock", description=(
         "A new clock. A time clock (the default) fills evenly as game time passes and is full when it "
         "is due (--due-in, --due; neither: one day per segment); an event clock (--on event) moves "
         "only by hand. --consequence is its outcome, fired the moment it fills. For an outcome that "
@@ -491,12 +480,12 @@ def build_parser():
     due = p.add_mutually_exclusive_group()
     due.add_argument("--due-in", dest="due_in", metavar="duration", help="a time clock: due after this long (3d, 12h)")
     due.add_argument("--due", metavar="time", help='a time clock: due at "YYYY-MM-DD HH:MM"')
-    p = sub.add_parser("advance", help="move an event clock by hand", description=(
+    p = sub.add_parser("advance", run=_cmd_advance, help="move an event clock by hand", description=(
         "Move an event clock by hand, when what it counts happens. A time clock fills only "
         "as time passes: move its due time instead (due)."))
     p.add_argument("name", help="the clock")
     p.add_argument("--ticks", type=int, metavar="N", default=1, help="how many segments (1)")
-    p = sub.add_parser("due", help="move a time clock's due time", description=(
+    p = sub.add_parser("due", run=_cmd_due, help="move a time clock's due time", description=(
         "Move a time clock's due time when the fiction speeds it up or slows it down. It is "
         "recomputed at once, and may fill and fire."))
     p.add_argument("name", help="the clock")
@@ -505,94 +494,78 @@ def build_parser():
     when.add_argument("--later", metavar="duration", help="due this much later")
     when.add_argument("--due-in", dest="due_in", metavar="duration", help="due this long from now")
     when.add_argument("--due", metavar="time", help='due at "YYYY-MM-DD HH:MM"')
-    p = sub.add_parser("text", help="reword what a clock is about; its name stays")
+    p = sub.add_parser("text", run=_cmd_text, help="reword what a clock is about; its name stays")
     p.add_argument("name", help="the clock")
     p.add_argument("text", help="what it is about")
-    p = sub.add_parser("remove", help="remove a clock, and what waits only on it", description=(
+    p = sub.add_parser("remove", run=_cmd_remove, help="remove a clock, and what waits only on it", description=(
         "Remove a clock, and with it what waits only on it (its signs, its outcome); a "
         "consequence that also waits on something else keeps its other triggers."))
     p.add_argument("name", help="the clock")
     return parser
 
 
-def main():
-    args = build_parser().parse_args()
+def _line(m: ThreatClockManager, name: str) -> str:
+    key = m.key(name)
+    return m.render({key: m.get_clocks()[key]})
 
-    m = ThreatClockManager()
 
-    def refuse(message: str):
-        print(f"[ERROR] {message}", file=sys.stderr)
-        sys.exit(1)
+def _due(args) -> dict[str, Any]:
+    from time_manager import parse_duration, parse_time
+    return {"due_at": parse_time(args.due) if args.due else None,
+            "due_in_minutes": parse_duration(args.due_in) if args.due_in else None}
 
-    def line(clock_name: str, clock: dict[str, Any]) -> str:
-        return m.render({clock_name: clock})
 
-    if args.action == "show":
-        from cli_output import show_each
-        sys.exit(show_each(args.names, m.show))
-    try:
-        if args.action == "add":
-            from time_manager import TimeError, parse_duration, parse_time
-            try:
-                due_at = parse_time(args.due) if args.due else None
-                due_in = parse_duration(args.due_in) if args.due_in else None
-            except TimeError as error:
-                refuse(str(error))
-            out = m.add_clock(args.name, args.segments, advance_on=args.on,
-                              consequence=args.consequence, plots=args.plots,
-                              text=args.text, due_at=due_at, due_in_minutes=due_in)
-            key = m._find(m.get_clocks(), args.name)
-            due = ThreatClockManager.due_text(out)        # computed: news to the GM
-            text = [f"[SUCCESS] Added clock {key}" + (f" ({due[2:]})" if due else "")
-                    + (f", with its outcome {out['outcome']}" if out.get("outcome") else "")]
-            if out.get("outcome"):
-                from recall_notes import event_lines
-                text += event_lines(m.campaign_dir, [f"consequence:{out['outcome']}"])
-        elif args.action == "advance":
-            out = m.advance(args.name, args.ticks)
-            if out is None:
-                refuse(m._missing(args.name))
-            key = m._find(m.get_clocks(), args.name)
-            text = [line(key, out)]
-        elif args.action == "due":
-            from time_manager import TimeError, parse_duration, parse_time
-            try:
-                shift = (-parse_duration(args.earlier) if args.earlier else
-                         parse_duration(args.later) if args.later else None)
-                due_at = parse_time(args.due) if args.due else None
-                due_in = parse_duration(args.due_in) if args.due_in else None
-            except TimeError as error:
-                refuse(str(error))
-            out = m.move_due(args.name, due_at=due_at, due_in_minutes=due_in,
-                             shift_minutes=shift)
-            key = m._find(m.get_clocks(), args.name)
-            text = [line(key, out)]
-        elif args.action == "text":
-            out = m.set_text(args.name, args.text)
-            key = m._find(m.get_clocks(), args.name)
-            text = [f"[SUCCESS] {line(key, out)}"]
-        elif args.action == "remove":
-            key = m._find(m.get_clocks(), args.name)
-            removed = m.remove_clock(args.name)
-            if removed is None:
-                refuse(m._missing(args.name))
-            out = {"removed": key}
-            text = [f"[SUCCESS] Removed clock {key}"
-                    + (f", and what waited on it: {', '.join(removed)}" if removed else "")]
-        else:
-            out = m.get_clocks()
-            over = set() if args.all else played_out(m.json_ops.load_json("consequences.json"), out)
-            shown = {name: clock for name, clock in out.items() if name not in over}
-            text = [m.render(shown)] if shown else [] if over else ["No clocks yet (gm-clock.sh add)."]
-            if over:
-                text.append(f"+{len(over)} played out (gm-clock.sh list --all)")
-    except ValueError as error:
-        refuse(str(error))
+def _moved(m: ThreatClockManager, name: str, fired) -> None:
+    """The clock as it stands now, and what it has brought."""
+    from consequence_manager import print_fired
+    print(_line(m, name))
+    print_fired(fired)
 
-    print("\n".join(text))
-    if args.action in ("advance", "due") and out:
-        from consequence_manager import print_fired
-        print_fired(out.get("fired", []))
 
-if __name__ == "__main__":
-    main()
+def _cmd_list(m, args) -> None:
+    clocks = m.get_clocks()
+    over = set() if args.all else played_out(m.json_ops.load_json("consequences.json"), clocks)
+    if shown := {name: clock for name, clock in clocks.items() if name not in over}:
+        print(m.render(shown))
+    elif not over:
+        print("No clocks yet (gm-clock.sh add).")
+    if over:
+        print(f"+{len(over)} played out (gm-clock.sh list --all)")
+
+
+def _cmd_show(m, args) -> int:
+    from cli_output import show_each
+    return show_each(args.names, m.show)
+
+
+def _cmd_add(m, args) -> None:
+    clock = m.add_clock(args.name, args.segments, advance_on=args.on, consequence=args.consequence,
+                        plots=args.plots, text=args.text, **_due(args))
+    due, outcome = m.due_text(clock), clock.get("outcome")         # computed: news to the GM
+    print(f"[SUCCESS] Added clock {m.key(args.name)}" + (f" ({due[2:]})" if due else "")
+          + (f", with its outcome {outcome}" if outcome else ""))
+    if outcome:
+        from recall_notes import event_lines
+        for line in event_lines(m.campaign_dir, [f"consequence:{outcome}"]):
+            print(line)
+
+
+def _cmd_advance(m, args) -> None:
+    _moved(m, args.name, m.advance(args.name, args.ticks)["fired"])
+
+
+def _cmd_due(m, args) -> None:
+    from time_manager import parse_duration
+    shift = -parse_duration(args.earlier) if args.earlier else parse_duration(args.later) if args.later else None
+    _moved(m, args.name, m.move_due(args.name, shift_minutes=shift, **_due(args))["fired"])
+
+
+def _cmd_text(m, args) -> None:
+    m.set_text(args.name, args.text)
+    print(f"[SUCCESS] {_line(m, args.name)}")
+
+
+def _cmd_remove(m, args) -> None:
+    key = m.key(args.name)
+    gone = m.remove_clock(key)
+    print(f"[SUCCESS] Removed clock {key}" + (f", and what waited on it: {', '.join(gone)}" if gone else ""))
