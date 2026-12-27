@@ -11,8 +11,10 @@ working. The sheet stores how many boxes are filled.
              4 destroyed. A zone heals by itself as time passes (body_time.py), faster
              with care: first aid and a doctor's treatment (`treat`), which last until
              it has healed or is wounded again.
-- armor:     items with boxes per zone. Each box absorbs one wound and is used up.
-             Layers are listed outermost first, and the outermost absorbs first.
+- armor:     items with boxes per zone. Each box absorbs one wound and is used up; a DR
+             takes wounds off every hit before that. A piece protects a zone only as long
+             as it has boxes left there. Layers are listed outermost first, and the
+             outermost absorbs first.
 - cyberware: items in a zone, with boxes of their own. A wound that gets past the
              armor lands at random in any empty box of the zone, flesh or chrome.
              Chrome boxes only decide whether the chrome works, never the flesh effects.
@@ -89,7 +91,7 @@ def hit(sheet: dict[str, Any], zone: str, wounds: int, rng=random) -> list[str]:
     empty box of flesh or chrome. Returns what happened, one line each."""
     zone = zone_key(zone)
     events = []
-    covering = [item for item in _items(sheet, "armor") if zone in item["zones"]]
+    covering = [item for item in _items(sheet, "armor") if zone in item["zones"] and _left(item["zones"][zone])]
 
     reduced = min(wounds, sum(item.get("dr", 0) for item in covering))
     if reduced:
@@ -102,7 +104,9 @@ def hit(sheet: dict[str, Any], zone: str, wounds: int, rng=random) -> list[str]:
         if layer:
             row = layer["zones"][zone]
             row["damage"] += 1
-            events.append(f"{layer['name']} absorbed a wound on the {zone}, {_left(row)} left there")
+            events.append(f"{layer['name']} absorbed a wound on the {zone}, " + (
+                f"{_left(row)} left there" if _left(row) else
+                "its last there: it protects nothing there until it is repaired"))
             continue
 
         if part["wounds"] >= FLESH_BOXES:
@@ -474,7 +478,7 @@ def build_parser():
     p.add_argument("name", help="what it is")
     p.add_argument("zones", nargs="+", metavar="<zone>:<boxes>...", help="each zone it covers, and its boxes "
                                                                   "there: chest:3 left_arm:2")
-    p.add_argument("--dr", metavar="N", default="0", help="wounds it takes off every hit before its boxes")
+    p.add_argument("--dr", metavar="N", default="0", help="wounds it takes off every hit where it has boxes left")
     p = sub.add_parser("cyberware", help="new chrome in a zone, with boxes of its own")
     p.add_argument("name", help="what it is")
     p.add_argument("zone", help="where it is built in")
@@ -482,7 +486,7 @@ def build_parser():
     p.add_argument("--effect", metavar="text", default="", help="what it does")
     p.add_argument("--replaces", action="store_true",
                    help="it takes the limb's place: the wounds there are gone, and so is what was built into it")
-    p = sub.add_parser("repair", help="armor or cyberware is whole again")
+    p = sub.add_parser("repair", help="a piece is whole again, after a Tech roll or a professional's work (gm-combat)")
     p.add_argument("name", help="which")
     p = sub.add_parser("remove", help="armor taken off, or cyberware taken out")
     p.add_argument("name", help="which")

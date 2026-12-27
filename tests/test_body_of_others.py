@@ -59,7 +59,8 @@ def test_a_hit_lands_on_the_one_it_names(ops):
 def test_armor_and_chrome_work_as_for_the_character(ops):
     run("gm-body.sh", "armor", "Warden vest", "chest:1", "--of", SOLT)
     out = run("gm-body.sh", "hit", "chest", "2", "--of", SOLT)[1]
-    assert out.startswith(f"[SUCCESS] {SOLT}: Warden vest absorbed a wound on the chest, 0 left there\n")
+    assert out.startswith(f"[SUCCESS] {SOLT}: Warden vest absorbed a wound on the chest, its last there: "
+                          "it protects nothing there until it is repaired\n")
     assert wounds(ops, SOLT) == {"chest": 1}
 
 

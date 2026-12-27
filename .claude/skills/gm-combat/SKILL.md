@@ -54,7 +54,7 @@ bash tools/gm-body.sh hit chest 2
 bash tools/gm-body.sh hit left_arm 2 --of "Inspector Solt"
 ```
 
-Narrate what it prints: armor that took the blow, chrome that broke, the wound and its effect. `gm-body.sh show` shows the whole body. Healing comes by itself (below, "Healing"); armor and chrome: `gm-body.sh repair`. What a companion is wearing or has built in goes on record the same way (`gm-body.sh armor|cyberware … --of`). Tell their actor what has hit them: whether they fight on, fall back or hide it is theirs.
+Narrate what it prints: armor that took the blow, chrome that broke, the wound and its effect. `gm-body.sh show` shows the whole body. Healing comes by itself (below, "Healing"); armor and chrome have to be repaired ("Repair"). What a companion is wearing or has built in goes on record the same way (`gm-body.sh armor|cyberware … --of`). Tell their actor what has hit them: whether they fight on, fall back or hide it is theirs.
 
 **Enemies:** each wound counts toward their total, and one to a limb also disables that limb.
 
@@ -88,6 +88,15 @@ Wounds heal by themselves as game time passes: the time commands work it out, on
 - **A critical wound needs more:** it heals only after a doctor's treatment, or first aid with a medpack or the like from the items of anyone there (`--with "medpack"`, used up). Without, it stays critical.
 - **Destroyed never heals:** it needs a replacement, chrome (`gm-body.sh cyberware … --replaces`) or vat-grown.
 - **Luck** comes back by itself too, a point at a time, over weeks; rest doesn't speed it.
+
+## Repair
+
+Armor protects only where it has boxes left, and chrome with none is broken. Neither mends by itself:
+
+- **Doing it oneself** takes time, a Tech roll and often material: about half an hour for each box, against 15 for a few dents, 20 when a zone has nothing left, 25 for chrome. After a failure the time and the material are gone, and the piece is as it was.
+- **A professional** takes money, at this world's prices, and has to be found first. No roll.
+
+Then `gm-body.sh repair "<piece>"` makes every box of it whole.
 
 ## Death
 

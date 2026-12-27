@@ -153,6 +153,18 @@ def test_dr_stops_wounds_without_damaging_the_armor():
     assert sheet["body"]["armor"][0]["zones"]["chest"]["damage"] == 1
 
 
+def test_a_piece_protects_only_where_it_has_boxes_left():
+    sheet = {}
+    add_armor(sheet, "Vest", ["chest:1", "groin:1"], dr=1)
+    assert hit(sheet, "chest", 2, FLESH) == ["DR stopped 1 wound", "Vest absorbed a wound on the chest, its "
+                                             "last there: it protects nothing there until it is repaired"]
+    hit(sheet, "chest", 1, FLESH)
+    assert sheet["body"]["zones"]["chest"]["wounds"] == 1
+    assert hit(sheet, "groin", 1, FLESH) == ["DR stopped 1 wound"]
+    repair(sheet, "Vest")
+    assert hit(sheet, "chest", 1, FLESH) == ["DR stopped 1 wound"]
+
+
 def test_repair_restores_every_box():
     sheet = {}
     add_armor(sheet, "Coat", ["chest:2", "left_arm:1"])
