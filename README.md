@@ -93,6 +93,7 @@ claude
 | Command | What it does |
 |---|---|
 | `/gm end` | Stop for now: where everything stands, and what the people want next, is written down. Invents nothing. |
+| `/gm plot` | A new story: say what you're in the mood for, or nothing at all. |
 | `/gm character` | Show your character sheet. |
 
 **The world moves while time passes in the game,** on a journey, overnight, in a week of lying low: factions act, people go after what they want, deadlines run out. There is no command for it: let time pass.
@@ -108,7 +109,7 @@ Campaign data lives in `world-state/campaigns/`, which git ignores: **back it up
 | Folder | Contents |
 |---|---|
 | `CLAUDE.md` | The GM's always-loaded instructions. |
-| `.claude/skills/` | The rules, loaded when needed: `gm-skills` (rolls, attributes, skills), `gm-combat` (fights and wounds), `gm-conditions`, `gm-growth`, `gm-death`, `gm-sites`, `gm-factions`, `gm-rules` (a world's own rules). |
+| `.claude/skills/` | The rules, loaded when needed: `gm-skills` (rolls, attributes, skills), `gm-combat` (fights and wounds), `gm-conditions`, `gm-growth`, `gm-death`, `gm-sites`, `gm-factions`, `gm-plots` (a new plot), `gm-rules` (a world's own rules). |
 | `.claude/commands/` | The slash commands (`/gm`, `/new-game`, `/create-character`, …). |
 | `.claude/agents/` | Helpers the GM starts by itself (the people in a scene, what they hide, what the factions do, plot threads, site layouts, book extraction). |
 | `tools/` | The shell commands the GM runs; each wraps a Python module in `lib/`. |

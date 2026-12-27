@@ -71,8 +71,7 @@ def _main_plot(json_ops) -> list[str]:
     main = {key: plot for key, plot in (json_ops.load_json("plots.json") or {}).items()
             if plot.get("kind") == "main" and (plot.get("status") or "open") == "open"}
     if not main:
-        return ['the main plot, the character\'s trouble: bash tools/gm-plot.sh add "<name>" --goal "<what it is after>" '
-                '--stands "<the problem that won\'t wait>" --owner "<who makes the trouble>" --involves "<who or where>"...']
+        return ["the main plot, the character's trouble: bash tools/gm-plot.sh plan (the skill `gm-plots`)"]
     out = [f'the problem that won\'t wait, where "{key}" stands now: bash tools/gm-plot.sh stands "{key}" "<...>"'
            for key, plot in main.items() if not plot.get("stands")]
     clocks = (json_ops.load_json("threat-clocks.json") or {}).values()

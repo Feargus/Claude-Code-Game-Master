@@ -124,27 +124,19 @@ Built around the character, now that they exist. The player sees none of it unti
      [{"fact": "<what the character knows of them>", "holders": ["player"], "about": ["npc:<Name>"]}]
      EOF
      ```
-5. **The main plot: the character's trouble,** made concrete. It is theirs, the reason why tonight isn't like other nights, and it stands at a problem that won't wait.
-   ```bash
-   bash tools/gm-plot.sh add "<short name>" --goal "<what it is after: the owner's aim, or what solving the trouble means>" --stands "<the problem that won't wait>" --owner "<who makes the trouble>" --involves "<who or where>"...
-   ```
-6. **The premise and the secrets,** as facts, each with who knows it (`"holders": []` for what nobody knows yet), in as many calls as you like: what is behind the trouble, what the opponent has done and plans, what the people around the character hide from them. A fact is true or done by now; what is still to come never is one.
+5. **The main plot: the character's trouble,** made concrete, with whoever stands behind it, and a clock that runs whether the character does something or not. Load the skill `gm-plots` ("Making it") and hand it in with `bash tools/gm-plot.sh plan`.
+6. **What else is hidden,** as facts, each with who knows it (`"holders": []` for what nobody knows yet), in as many calls as you like: the rest of what is behind the trouble, what the people around the character hide from them.
    ```bash
    bash tools/gm-note.sh beat --plot "<plot>" <<'EOF'
-   [{"fact": "<the premise, or a secret>", "holders": ["<who knows it: npc:<name>, faction:<id>, street, player>"]},
+   [{"fact": "<a secret>", "holders": ["<who knows it: npc:<name>, faction:<id>, street, player>"]},
     {"fact": "<what somebody wrongly believes of it>", "holders": ["<who>"], "truth": "wrong", "version_of": "#1"}]
    EOF
    ```
-7. **The opponent's clock,** of whoever stands behind the main plot: it comes to a head whether the player does something or not, when it would if nobody interfered (`3d`, `2w`). One clock, not a list of dooms. A sign on the way, what the character may notice when it reaches 2, is a consequence.
-   ```bash
-   bash tools/gm-clock.sh add "<short name>" 4 --due-in 3d --text "<the opponent's aim>" --consequence "<what happens in the world when it is full>" --plot "<plot>"
-   bash tools/gm-consequence.sh add "<the sign, as the fact it will be>" --trigger-type on_clock --match "<clock>:2" --fact --plot "<plot>"
-   ```
-8. **What the agents add.** They go by everything on record, so ask them once it is all there, in one message, and wait:
+7. **What the agents add.** They go by everything on record, so ask them once it is all there, in one message, and wait:
    - `secret-keeper`, "Give the cast what is theirs.": what everyone keeps to themselves, which you don't get to read, and what ties them to each other;
    - `newsmonger`, "Write the news.": what carries the news in this world, and the first of it;
    - `plot-weaver`, "Weave the plots. The story begins at <place>.": what happens where all these plots cross.
-9. **Begin.** The character walks in, with whoever is there:
+8. **Begin.** The character walks in, with whoever is there:
    ```bash
    bash tools/gm-session.sh begin "<place>" "<who is there>"...
    ```

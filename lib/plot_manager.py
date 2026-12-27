@@ -6,7 +6,7 @@ clock's. A plot holds:
     goal          what it is after, one line: the owner's aim, or for a plot nobody
                   owns, what solving its problem means
     owner         whose goal it is (player, npc:<key>, faction:<id>); may be empty
-    kind          one of PLOT_KINDS (main, antagonist, mystery, ...)
+    kind          one of PLOT_KINDS (main, antagonist, side, background)
     status        open, completed or failed
     stands        where it stands now, one line, replaced by each update
     stands_at     the game time of that update
@@ -38,12 +38,10 @@ INVOLVED = ("npc", "location", "faction")          # who and what it can involve
 # The kinds of plot, in the order the brief and gm-plot.sh list sort them (the
 # last tie-breaker). Add a kind here, where it belongs; nowhere else lists them.
 PLOT_KINDS = {
-    "main": "the campaign's starting hook and what follows from it",
+    "main": "the character's own trouble, which carries the campaign (never more than one)",
     "antagonist": "the one person who works against the character on their own account "
                   "(never more than one; needs --because)",
-    "mystery": "an open question the story turns on",
-    "conspiracy": "people working together in secret towards something",
-    "side": "something someone the character knows asked of them: a small story of its own",
+    "side": "a small story of its own, done in an evening or two",
     "background": "a faction's or the world's own business, going on beside the character",
 }
 PLOT_KIND_ORDER = {kind: i for i, kind in enumerate(PLOT_KINDS)}
@@ -116,11 +114,33 @@ def _when(stamp: str) -> datetime | None:
 
 def goal_check(key: str, plot: dict[str, Any]) -> str:
     """After `stands`: the goal beside where the plot now stands, so a goal reached
-    or lost ends the plot and gets the one that replaces it (a faction's its agent makes)."""
-    replaced = "" if str(plot.get("owner")).startswith("faction:") else " --next \"<the plot that replaces it, added first>\""
+    or lost ends the plot."""
     return (f"[CHECK] Its goal: {plot.get('goal', '').rstrip('.')}. If it is reached or lost: bash tools/gm-plot.sh "
-            f"complete|fail \"{key}\" \"<what came of it>\"{replaced}")
+            f"complete|fail \"{key}\" \"<what came of it>\"")
 
+
+def main_plot(plots: dict[str, Any], ended: bool = False) -> str:
+    """The open main plot, or ''; with `ended`, the last one that is over."""
+    keys = [k for k, p in plots.items() if p.get("kind") == "main" and ((p.get("status") or "open") != "open") == ended]
+    return max(keys, key=lambda k: str(plots[k].get("ended_at") or ""), default="")
+
+
+def without_main(json_ops) -> list[str]:
+    """What the brief says as long as the character has no main plot, once the story has begun."""
+    from begin import begun
+    from time_manager import derive_date
+    plots = json_ops.load_json(PLOTS) or {}
+    if main_plot(plots) or not begun(json_ops):
+        return []
+    last = main_plot(plots, ended=True)
+    when = _when(plots.get(last, {}).get("ended_at", ""))
+    return [f"[DO] The character has no main plot{f' since {derive_date(when)}' if when else ''}"
+            + (f" ({last}, {plots[last]['status']})" if last else "")
+            + ". A quiet time is good; when it is over, make the next one: load the skill `gm-plots`."]
+
+
+ENDED = ("[DO] That was the main plot. Its end gets a scene of its own, and then some quiet; the skill `gm-plots` says "
+         "how, and how the next one comes about.")
 
 ACHIEVEMENT = ("[CHECK] If the character brought this about, it is an achievement: bash tools/"
                "gm-player.sh award --size large --reason \"<what>\"")
@@ -289,12 +309,15 @@ class PlotManager(EntityManager):
     # ---------- making and changing ----------
 
     def add(self, raw_key: str, goal: str, owner: str = "",
-            kind: str = "main", involves=(), follows: str = "", stands: str = "",
+            kind: str = "side", involves=(), follows: str = "", stands: str = "",
             another: bool = False, because: str = "") -> str:
-        """A new plot. Returns its key; raises PlotError."""
+        """A new plot. Returns its key; raises PlotError. A main plot follows the last one."""
         key, plots = self.new_key(raw_key, another), self.plots()
         if kind not in PLOT_KINDS:
             raise PlotError(f"A plot's kind is one of {', '.join(PLOT_KINDS)}, not '{kind}'.")
+        if kind == "main" and (now := main_plot(plots)):
+            raise PlotError(f"'{now}' is the main plot, and there is never more than one. This one is a side plot, or "
+                            f"the next main plot once that one has ended (gm-plot.sh complete|fail).")
         if not str(goal or "").strip():
             raise PlotError("Say what the plot is after, in a line: --goal \"...\" (the "
                             "owner's aim, or what solving its problem means).")
@@ -303,7 +326,7 @@ class PlotManager(EntityManager):
         if owner:
             row["owner"] = self._ids([owner], OWNERS)[0]
         row.update(self._reason(kind, row.get("owner", ""), because))
-        if follows:
+        if follows := follows or (main_plot(plots, ended=True) if kind == "main" else ""):
             row["follows"] = self.key(follows)
         now = stored_time(self.json_ops)
         if str(stands or "").strip():
@@ -362,9 +385,8 @@ class PlotManager(EntityManager):
         self._save(plots)
         return key, before
 
-    def end(self, raw_key: str, status: str, outcome: str, next_plot: str = "") -> str:
-        """Complete or fail a plot with its outcome. `next_plot` names the plot that
-        replaces it (made first); that one then follows it."""
+    def end(self, raw_key: str, status: str, outcome: str) -> str:
+        """Complete or fail a plot with its outcome."""
         if status not in ("completed", "failed"):
             raise PlotError(f"A plot ends completed or failed, not '{status}'.")
         key = self.key(raw_key)
@@ -373,15 +395,10 @@ class PlotManager(EntityManager):
         plots = self.plots()
         if plots[key].get("status", "open") != "open":
             raise PlotError(f"'{key}' is {plots[key]['status']} already.")
-        follower = self.key(next_plot) if next_plot else ""
-        if follower == key:
-            raise PlotError("A plot can't follow itself.")
         plots[key].update(status=status, outcome=" ".join(outcome.split()))
         now = stored_time(self.json_ops)
         if now:
             plots[key]["ended_at"] = now
-        if follower:
-            plots[follower]["follows"] = key
         self._save(plots)
         return key
 
@@ -450,6 +467,27 @@ def _suggest_facts(key: str) -> None:
         print(f'  If it is: bash tools/gm-note.sh plot {f["id"]} --add "{key}"')
 
 
+PLAN_HELP = """gm-plot.sh plan <<'EOF'
+{
+  "name": "<one to four words>", "kind": "main|side",
+  "goal": "<what it is after, a line>", "stands": "<where it stands now, the problem that won't wait>",
+  "owner": "<whose goal it is: an NPC, a faction or player>", "involves": ["<who or where>"],
+  "behind": [{"fact": "<what is really behind it>", "holders": ["<who knows it>"]}],
+  "branches": [{"if": "<what would have to happen>", "then": "<what comes of it>"}],
+  "due_in": "3d", "steps": 4, "then": "<what happens when nobody stops it>",
+  "signs": [{"after": <steps done by then>, "fact": "<what somebody notices>", "truth": "partial|wrong", "holders": "street"}],
+  "way_in": {"triggers": [{"type": "on_npc", "match": "<who>"}], "shows": "<what the character comes upon>"}
+}
+EOF
+A main plot needs all but "owner", "involves" and "way_in"; a side plot only its name and its goal.
+"behind": facts as gm-note.sh beat takes them; "holders" is [] while nobody knows it yet.
+"due_in": when it comes to a head if nobody interferes, or "due": "YYYY-MM-DD HH:MM"; "steps" alone: a
+clock that you move by hand.
+"signs", "truth": left out when it is so; "holders" left out is the street.
+"way_in": any triggers that a consequence can wait for, or a piece of the news, which comes next:
+{"on": "<channel>", "text": "<a line or two>"}."""
+
+
 WEAVE_HELP = """gm-plot.sh weave <<'EOF'
 {
   "crossings": [
@@ -480,7 +518,7 @@ def build_parser():
     p.add_argument("--goal", metavar="text", required=True,
                    help="what it is after, one line: the owner's aim, or what solving it means")
     p.add_argument("--owner", metavar="who", default="", help="whose goal it is: player, an NPC or a faction")
-    p.add_argument("--kind", default="main", choices=list(PLOT_KINDS), help="what kind of plot (main)")
+    p.add_argument("--kind", default="side", choices=list(PLOT_KINDS), help="what kind of plot (side)")
     p.add_argument("--involves", action="append", metavar="who or where", default=[],
                    help="a person, place or faction it involves")
     p.add_argument("--stands", metavar="text", default="", help="where it stands at the start")
@@ -489,6 +527,10 @@ def build_parser():
     p.add_argument("--because", metavar="fact id", default="",
                    help="the antagonist's reason: a recorded fact about the character that they hold, how "
                         "the character wronged them or why the two can't both have their way")
+    p = sub.add_parser("plan", run=_cmd_plan, help="a whole plot at once: the main plot, or a side plot", description=(
+        "A whole plot at once, with all that belongs to it: the character's main plot or a side plot. How to make a good "
+        "one: the skill gm-plots."), notes=PLAN_HELP)
+    p.add_argument("spec", nargs="?", metavar="JSON", default="-", help=JSON_AFTER)
     p = sub.add_parser("stands", run=_cmd_stands, help="where a plot stands now: its one sentence")
     p.add_argument("key", metavar="plot", help="its name")
     p.add_argument("stands", metavar="text", help="where it stands")
@@ -504,7 +546,6 @@ def build_parser():
         p = sub.add_parser(action, run=_cmd_end, help=how)
         p.add_argument("key", metavar="plot", help="its name")
         p.add_argument("outcome", metavar="text", help="what came of it")
-        p.add_argument("--next", metavar="plot", default="", help="the plot that replaces it (add it first)")
     p = sub.add_parser("show", run=_cmd_show, help="a plot in full: its clocks, consequences and facts")
     p.add_argument("keys", nargs="+", metavar="plot", help="which")
     sub.add_parser("threads", run=_cmd_threads, help="all the plots, the hidden parts too, for the one who weaves them together",
@@ -535,6 +576,19 @@ def _cmd_add(m, args) -> None:
     _suggest_facts(key)
 
 
+def _cmd_plan(m, args) -> None:
+    import plot_plan
+    from begin import begun
+    from cli_output import json_input
+    spec = json_input(args.spec, "the plot")
+    key, lines = plot_plan.write(m.json_ops, spec)
+    print("\n".join([f"[SUCCESS] Plot {key} ({m.plots()[key]['kind']})", *lines]))
+    if begun(m.json_ops) and not spec.get("way_in"):
+        print(f"[CHECK] Is the character in it already? If not, it needs a way in: bash tools/gm-consequence.sh add "
+              f"\"<what they come upon>\" --trigger-type on_npc --match \"<who>\" --fact --plot \"{key}\"")
+    _suggest_facts(key)
+
+
 def _cmd_stands(m, args) -> None:
     key, _ = m.set_stands(args.key, args.stands)
     print(f"[SUCCESS] Where {key} stands is updated\n{goal_check(key, m.plots()[key])}")
@@ -553,9 +607,10 @@ def _cmd_goal(m, args) -> None:
 def _cmd_end(m, args) -> None:
     """A plot is completed, or has failed."""
     from faction_plan import after
-    key = m.end(args.key, "completed" if args.action == "complete" else "failed", args.outcome, args.next)
+    key = m.end(args.key, "completed" if args.action == "complete" else "failed", args.outcome)
     print("\n".join([f"[SUCCESS] {key} {'completed' if args.action == 'complete' else 'failed'}", ACHIEVEMENT,
-                     *loose_ends(m.waiting(key)), *after(m.json_ops, key)]))
+                     *loose_ends(m.waiting(key)), *after(m.json_ops, key),
+                     *([ENDED] if m.plots()[key].get("kind") == "main" else [])]))
 
 
 def _cmd_show(m, args) -> int:

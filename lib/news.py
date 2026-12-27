@@ -175,7 +175,8 @@ def write(json_ops, spec: Any) -> int:
         problems += [f"Item {i}: {w}" for w in wrong]
     if problems:
         raise NewsError(" ".join(problems) + " Nothing was taken.")
-    data.update(channels=channels, before=[_plain(item) for item in data["items"]], items=items,
+    kept = [item for item in _unseen(data) if item.get("first")]
+    data.update(channels=channels, before=[_plain(item) for item in data["items"] if item not in kept], items=[*kept, *items],
                 written=now.strftime(STORED_FORMAT), next=data["next"] or _later(now, random))
     json_ops.save_json(FILE, data)
     return len(items)
@@ -251,21 +252,34 @@ def read(json_ops, n: int = 0, rng=None) -> list[str]:
     return ["[SUCCESS] In the news:", *_take(json_ops, data, n or rng.randint(*READ), rng)]
 
 
+def next_up(json_ops, on: str, text: str, fid: str) -> None:
+    """A piece made of the fact `fid`, which comes before all others and with the next stretch of time: a plot
+    reaches the character by it (plot_plan.py)."""
+    data, now = load(json_ops), current_time(json_ops)
+    item, wrong = _item(json_ops, {"on": on, "text": text, "from": [fid]}, data["channels"], {fid})
+    if wrong:
+        raise NewsError(" ".join(wrong))
+    data["items"].append({**item, "first": True})
+    data.update(used=[*data["used"], fid], next=now.strftime(STORED_FORMAT) if now else data["next"])
+    json_ops.save_json(FILE, data)
+
+
 def _take(json_ops, data: dict[str, Any], n: int, rng) -> list[str]:
-    """Take `n` unseen items out of the stock, at random; the character knows now what they were made
-    of. Returns the lines for the GM."""
+    """Take `n` unseen items out of the stock, at random, but first what has to come next; the character
+    knows now what they were made of. Returns the lines for the GM."""
     from consequence_manager import fired_lines
     rest = _unseen(data)
     rng.shuffle(rest)
+    out = [i for i in rest if i.get("first")][:n]
+    rest = [i for i in rest if not i.get("first")]
     real, noise = [i for i in rest if i.get("from")], [i for i in rest if not i.get("from")]
-    out: list[dict[str, Any]] = []
     while len(out) < n and (real or noise):
         out.append((real if real and (not noise or rng.random() < REAL_SHARE) else noise).pop())
     now = current_time(json_ops)
     for item in out:
         item["seen"] = now.strftime(STORED_FORMAT) if now else "yes"
     facts = list(dict.fromkeys(fid for item in out for fid in item.get("from") or []))
-    data["used"] = [*data["used"], *facts]
+    data["used"] = list(dict.fromkeys([*data["used"], *facts]))
     json_ops.save_json(FILE, data)
     fired = _tell(json_ops, facts)
     return [*_by_channel(data, out), *(line for c in fired for line in fired_lines(c))]

@@ -311,7 +311,7 @@ def test_an_ask_draws_someone_and_leaves_the_rest_to_their_actor(asked):
     assert fj.askers(asked) == [PELL, YUSRA]
     lines = fj.ask(asked, rng=Dice())
     assert lines[0].startswith(f"[DO] {PELL} wants something of Noor Halvorsen. Ask their actor: \"You are {PELL}.")
-    assert f'--kind side --owner "{PELL}"' in lines[1] and "ask --again" in lines[2]
+    assert "gm-plot.sh plan" in lines[1] and "ask --again" in lines[2]
     assert fj.ask(asked) == lines                                 # the same one, as long as it is owed
     assert fr.offer_lines(asked)[0].startswith(f"[DO] When a moment fits, {PELL} wants something")
     lines = fj.ask(asked, rng=Dice(), again=True)

@@ -56,14 +56,14 @@ def test_a_plot_has_a_short_key_and_the_new_fields(world):
 
 def test_where_it_stands_who_it_involves_and_how_it_ends(world):
     pm = PlotManager(world)
-    pm.add("The Descent", "Down the stairs.")
     pm.add("Pell Mardi's Debt", "Pell owes the Air Bank.", kind="background")
+    pm.add("The Descent", "Down the stairs.", follows="Pell Mardi's Debt")
     assert pm.set_stands("the descent", "Solt found the stairs.") == ("The Descent", "")
     assert pm.involve("The Descent", ["Inspector Maren Solt", "The Orrery"]) == ["npc:Inspector Maren Solt", "location:The Orrery"]
     assert pm.involve("The Descent", remove=["Inspector Maren Solt"]) == ["location:The Orrery"]
     with pytest.raises(PlotError, match="outcome"):
         pm.end("The Descent", "completed", "")
-    pm.end("Pell Mardi's Debt", "completed", "Paid in teeth.", next_plot="The Descent")
+    pm.end("Pell Mardi's Debt", "completed", "Paid in teeth.")
     plots = _load(world, "plots.json")
     assert plots["Pell Mardi's Debt"]["status"] == "completed"
     assert plots["Pell Mardi's Debt"]["outcome"] == "Paid in teeth."
@@ -114,7 +114,7 @@ def test_open_plots_are_sorted_most_pressing_first(world):
     here = _load(world, "campaign-overview.json")["player_position"]["current_location"]
     pm.add("Background Noise", "x", kind="background")
     pm.add("Quiet Main", "x", kind="main")
-    pm.add("Clocked", "x", kind="mystery")
+    pm.add("Clocked", "x", kind="side")
     pm.add("Right Here", "x", kind="background", involves=[here])
     pm.add("Fired", "x", kind="background")
     from time_manager import TimeManager, parse_time
@@ -145,7 +145,7 @@ def test_the_brief_is_ordered_by_plot(world):
     names a fact shown above by id."""
     from session_manager import SessionManager
     notes = NoteManager(world)
-    PlotManager(world).add("The Descent", "Down the stairs.", stands="The timer runs.")
+    PlotManager(world).add("The Descent", "Down the stairs.", kind="main", stands="The timer runs.")
     ThreatClockManager(world).add_clock("Collapse", 3, advance_on="event", plots=["The Descent"],
                                         text="The stairs wear thin",
                                         consequence="The whole stairwell falls")
@@ -229,8 +229,7 @@ def test_stands_shows_the_goal_and_an_ending_the_achievement(world):
     out = plot("stands", "Nausicaa", "Rook found her in the Drain.").stdout
     assert out.splitlines()[1] == (
         '[CHECK] Its goal: find Nausicaa before her hunters do. If it is reached or lost: '
-        'bash tools/gm-plot.sh complete|fail "Nausicaa" "<what came of it>" --next '
-        '"<the plot that replaces it, added first>"')
+        'bash tools/gm-plot.sh complete|fail "Nausicaa" "<what came of it>"')
     out = plot("complete", "Nausicaa", "Found alive among the Children.").stdout
     assert out.splitlines() == [
         "[SUCCESS] Nausicaa completed",

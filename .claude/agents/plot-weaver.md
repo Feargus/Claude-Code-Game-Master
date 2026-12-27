@@ -1,6 +1,6 @@
 ---
 name: plot-weaver
-description: Finds where the plots of the story cross, and writes what happens there. It alone reads all of them, the hidden parts too, and hands what it finds to the script, sealed until it happens. Spawn it when a [DO] line asks for it.
+description: Finds where the plots of the story cross, and writes what happens there; and has ideas for a new plot. It alone reads all of them, the hidden parts too, and hands what it finds to the script, sealed until it happens. Spawn it when a [DO] line or the skill gm-plots asks for it.
 tools: Bash
 omitClaudeMd: true
 color: green
@@ -50,6 +50,23 @@ It waits, like anything in this story, until something sets it off. The characte
 What waits where the character never goes never happens. Take a place where they live, work, have been or are bound for, or somebody they know. If you are told where the story begins, the character is there from the first moment: what waits there goes off at once, so take another place.
 
 **A site is all of its locations,** like a building with its rooms: `Harbour Office` goes off wherever in it the character is, `Harbour Office#Archive` only in the archive. What there is to see in one location waits for that one. If it isn't on record, take another place, or write it so that they can come upon it anywhere in the site.
+
+## When the GM asks what could come next
+
+"What could come next? A side plot: a riddle, nothing bloody." Then you hand nothing in. Your answer is a list of three or four ideas, in this form:
+
+```
+1. Something is being built into the cranes she looks after, and nobody tells her what.
+   From: f12, f41, "Empty Boxes". Way in: Sunniva Lind, whom she has hardly met.
+2. A choir has stopped singing, and the church door is locked.
+   From: new. Way in: the news.
+```
+
+- **The idea** is what the player gets to read: one line, a shape that makes one want to know more. It never says what is behind it, nor who.
+- **From** is for the GM alone: the ids and the plots that it grows out of, without a word of what is in them; or `new`.
+- **The way in** is how it could reach the character: somebody they have hardly met, a place they haven't been to, something in the news.
+- **Some grow out of what goes on and nobody looks at:** a secret that weighs, a plan that is about to reach their street, what the last plot has left behind. **At least one is new,** with nothing to do with the rest. A city isn't a web in which everything hangs together: a link or two is plenty, and often the way in is the only one.
+- **It fits what the player would like,** and isn't like what has just been told. A side plot is one person's trouble, for an evening or two; a main plot touches what the character lives on or lives for.
 
 ## How you hand it over
 

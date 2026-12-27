@@ -29,8 +29,8 @@ import io
 from typing import Any
 
 import facts as fact_file
-from faction_decisions import noticed
 from faction_turns import TurnError, base_folder
+from plot_plan import let_wait, sign, taken
 
 TEXTS = {"name": "what the plan is called, one to four words", "goal": "what it is after, a line",
          "plan": "how it means to get there", "then": "what has changed for everyone once it has worked"}
@@ -105,41 +105,18 @@ def _checked(json_ops, spec: Any) -> dict[str, Any]:
     plan = {k: " ".join(str(spec.get(k) or "").split()) for k in TEXTS}
     problems += [f"Give \"{k}\": {what}." for k, what in TEXTS.items() if not plan[k]]
     if plan["name"]:
-        problems += _taken(json_ops, plan["name"])
+        problems += taken(json_ops, plan["name"])
     if spec.get("steps") not in STEPS:
         problems.append(f"\"steps\" is how many successful actions it takes, {STEPS[0]} to {STEPS[-1]}.")
         raise TurnError(" ".join(problems))
     plan["steps"] = spec["steps"]
     try:
-        plan["signs"] = [_sign(json_ops, raw, plan["steps"]) for raw in spec.get("signs") or [None]]
-    except TurnError as error:
+        plan["signs"] = [sign(json_ops, raw, plan["steps"]) for raw in spec.get("signs") or [None]]
+    except ValueError as error:
         problems.append(str(error))
     if problems:
         raise TurnError(" ".join(problems))
     return plan
-
-
-def _taken(json_ops, name: str) -> list[str]:
-    """Why a plan can't be called this: its plot and its clock share the name for good."""
-    from plot_manager import PlotError, PlotManager
-    from validators import SHORT, short_name
-    from world_ids import find_clock
-    if not short_name(name):
-        return [f"\"name\" is {SHORT}."]
-    try:
-        PlotManager(base_folder(json_ops)).new_key(name)
-        free = not find_clock(json_ops.load_json("threat-clocks.json") or {}, name)
-    except PlotError:
-        free = False
-    return [] if free else [f"Something is called \"{name}\" already, or nearly so: choose another name."]
-
-
-def _sign(json_ops, raw: Any, steps: int) -> dict[str, Any]:
-    """One sign: after how many steps, and what someone notices then."""
-    if not isinstance(raw, dict) or raw.get("after") not in range(1, steps):
-        raise TurnError(f"\"signs\" is a list of what others hear on the way, at least one: {{\"after\": <1 to {steps - 1}, "
-                        f"how many steps are done by then>, \"fact\": \"<what they hear>\", \"truth\": \"partial|wrong\"}}.")
-    return {"after": raw["after"], **noticed(json_ops, {k: v for k, v in raw.items() if k != "after"}, "\"signs\"")}
 
 
 def _record(json_ops, fid: str, plan: dict[str, Any]) -> None:
@@ -159,8 +136,6 @@ def _record(json_ops, fid: str, plan: dict[str, Any]) -> None:
         ThreatClockManager(base).add_clock(key, plan["steps"], advance_on="event", plots=[key])
         truth = NoteManager(base).add_fact(plan["plan"], check=False, holders=[me], nowhere=True, plots=[key],
                                            sealed=True, news=False)
-        waits = [(sign["after"], sign["fact"], {"holders": sign["holders"], **(
-            {"truth": sign["truth"], "version_of": truth} if sign.get("truth") else {})}) for sign in plan["signs"]]
-        for step, text, fact in [*waits, (plan["steps"], plan["then"], {"holders": ["public"]})]:
-            ConsequenceManager(base).add_consequence(text, trigger_type="on_clock", match=f"{key}:{step}", plots=[key],
-                                                     effects=[{"type": "fact", **fact}], offscreen=True)
+        let_wait(json_ops, key, plan["signs"], truth)
+        ConsequenceManager(base).add_consequence(plan["then"], trigger_type="on_clock", match=f"{key}:{plan['steps']}", plots=[key],
+                                                 effects=[{"type": "fact", "holders": ["public"]}], offscreen=True)

@@ -60,7 +60,7 @@ def made(empty):
     TimeManager(empty).set_time(parse_time("2084-11-15 15:00"))
     places.add_location("Pell's Kitchen", "on the quay", "Six stools and a steaming pot.", exits=[("Cooper's Bend", "a green door")])
     NPCManager(empty).create_npc("Wanda Pell", "runs the kitchen", "fond", locations=["Pell's Kitchen"], aliases=["Wanda"])
-    PlotManager(empty).add("The Rent", "Wanda keeps her kitchen", stands="A notice hangs on the green door.")
+    PlotManager(empty).add("The Rent", "Wanda keeps her kitchen", kind="main", stands="A notice hangs on the green door.")
     ThreatClockManager(empty).add_clock("Eviction", 4, plots=["The Rent"], consequence="The kitchen is boarded up.")
     return empty
 

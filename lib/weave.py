@@ -23,6 +23,9 @@ What they do about it, the factions and the people decide for themselves, throug
 The agent is asked before the story begins (begin.py), and when a session ends, if the plots have moved
 since the last time (`wanted`).
 It also keeps up what it wrote: what no longer fits it drops.
+
+For a new plot of the character's (the skill gm-plots) it has ideas, from what goes on and nobody looks at, and
+new ones. It tells the GM with each what it grows from, by id, and how it could reach the character.
 """
 
 import contextlib
@@ -37,6 +40,7 @@ MESSAGE = "Weave the plots."
 AT_ONCE, WAITING = 2, 4         # crossings at most: new ones at once, and waiting in all
 FACTS = 12                      # how many of a plot's facts are read: the newest
 PATH = 8                        # how many of the character's places and people
+HARDLY = 3                      # so few facts shared since the story began: hardly met
 FIELDS = ("between", "triggers", "shows", "happens", "holders", "noticed")
 THERE = ("on_location", "on_npc")            # the character is there when these fire
 
@@ -87,7 +91,7 @@ class Threads(Cast):
 
     def lines(self) -> list[str]:
         plots = self.json_ops.load_json("plots.json") or {}
-        parts = [self._world(), [*self._character(), *self._path()],
+        parts = [self._world(), [*self._character(), *self._path()], self._ended(plots),
                  *(self._plot(key, plot) for key, plot in plots.items() if (plot.get("status") or "open") == "open"),
                  self._everybody(), self._places(), self._woven(), self._time()]
         return [line for part in parts if part for line in [*part, ""]][:-1]
@@ -102,9 +106,40 @@ class Threads(Cast):
         been = dict.fromkeys(sites.site_of(f["at"].partition(":")[2]) for f in shared if f.get("at"))
         met = dict.fromkeys(self._name(h) for f in shared for h in f["holders"] if h.startswith("npc:"))
         home = (me.get("possessions") or {}).get("lodging") or []
+        strangers, elsewhere = self._new_to_them(shared, {site, *been, *home})
         found = (("Lives at", home), ("Is now at", [now]), ("Has been at lately", [p for p in been if p != site][:PATH]),
-                 ("Has lately been with", list(met)[:PATH]))
+                 ("Has lately been with", list(met)[:PATH]), ("Has hardly met so far in this story", strangers[:PATH]),
+                 ("Hasn't been to so far", elsewhere[:PATH]))
         return [f"  {label}: {'; '.join(x for x in things if x)}" for label, things in found if any(things)]
+
+    def _new_to_them(self, shared: list[dict[str, Any]], been: set[str]) -> tuple[list[str], list[str]]:
+        """(people, places) that the character hardly knows since the story began, the least known first: a way
+        in to something new."""
+        import sites
+        from entity_manager import is_dead, is_party_member
+        opened, met = str(self.overview.get("opened") or ""), {}
+        for f in shared:
+            for holder in f["holders"] if f.get("at") and str(f.get("game_time") or "") >= opened else ():
+                met[holder] = met.get(holder, 0) + 1
+        people = [name for name, sheet in self.npcs.items() if not is_dead(sheet) and not is_party_member(sheet)
+                  and met.get(f"npc:{name}", 0) < HARDLY]
+        places = [p for p in self.json_ops.load_json("locations.json") or {} if not sites.in_site(p) and p not in been]
+        return sorted(people, key=lambda name: met.get(f"npc:{name}", 0)), places
+
+    def _ended(self, plots: dict[str, Any]) -> list[str]:
+        """The last main plot, as long as there is no new one: what came of it, and what never came out."""
+        from plot_manager import main_plot
+        if main_plot(plots) or not (key := main_plot(plots, ended=True)):
+            return []
+        kept = [f for f in self._facts() if key in (f.get("plots") or []) and not fact_file.is_state(f)
+                and not {"player", "public"} & {*(f.get("holders") or [])}]
+        return [f"The character has no main plot. The last one, \"{key}\", has {plots[key]['status'].replace('completed', 'succeeded')}: "
+                f"{plots[key].get('outcome', '')} It was after: {plots[key].get('goal', '')}",
+                *(["What the character never learned of it:", *self._by_day(kept[-FACTS:], self._beside)] if kept else [])]
+
+    def _beside(self, f: dict[str, Any]) -> str:
+        """With the fact's id: the GM looks up by it what an idea grows from."""
+        return f" ({f['id']}; {super()._beside(f)[2:]}"
 
     def _plot(self, key: str, plot: dict[str, Any]) -> list[str]:
         """One plot: what it is after and where it stands, how far it is, what waits in it, and the
@@ -149,7 +184,7 @@ class Threads(Cast):
             if aim := now.get(f"npc:{name}"):
                 lines.append(f"    Is after: {aim['fact']}" + "".join(
                     f" By {step['by']}: {step['what']}" for step in aims.steps(self.json_ops, aim)))
-            lines += [f"    Keeps quiet: {f['fact']}" for f in self.facts if keeps(f) == f"npc:{name}"]
+            lines += [f"    Keeps quiet ({f['id']}): {f['fact']}" for f in self.facts if keeps(f) == f"npc:{name}"]
         return ["The people:", *lines] if lines else []
 
     def _places(self) -> list[str]:

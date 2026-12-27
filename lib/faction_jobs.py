@@ -284,6 +284,5 @@ def ask(json_ops, rng=None, again: bool = False) -> list[str]:
     return [f"[DO] {who} wants something of {player}. Ask their actor: \"You are {who}. <Where you are, and when.> There "
             f"is something you want of {player}, and you mean to get it. What is it, what would you give for it, and how "
             f"do you go about it: in person, by a message, by a call?\" Bring it as they say, at the next quiet moment.",
-            f"  A favour is a beat; anything larger is a small side plot: bash tools/gm-plot.sh add \"<short name>\" "
-            f"--kind side --owner \"{who}\" --goal \"<what they want>\"",
+            "  A favour is a beat; anything larger is a side plot of theirs: bash tools/gm-plot.sh plan (the skill `gm-plots`)",
             *([] if token.get("again") else ["  If it can't fit, draw someone else once: bash tools/gm-faction.sh ask --again"])]

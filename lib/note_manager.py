@@ -967,8 +967,9 @@ class NoteManager(EntityManager):
             self.last_fired = fired
         return {"who": cid, "taught": taught, "suggested": suggested}
 
-    def beat(self, items, plots=()) -> list[str]:
+    def beat(self, items, plots=(), news: bool = True) -> list[str]:
         """Several facts of one beat at once, all of them or none; each belongs to `plots` too.
+        `news`: False for what was so all along (add_fact).
 
         Each item is a fact as `add` takes it (BEAT_FIELDS; "plot", or "plots", is one
         plot's name or a list);
@@ -999,7 +1000,7 @@ class NoteManager(EntityManager):
         fact_file.save(self.json_ops, [*facts, *(one.entry for one in new)])
         print(f"[SUCCESS] Recorded {', '.join(ids)}")
         for one in new:
-            self._say(one, named=True)
+            self._say(one, named=True, news=news)
         self.check(ids)
         return ids
 

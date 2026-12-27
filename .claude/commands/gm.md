@@ -4,6 +4,7 @@
 |---|---|
 | `/gm` | The menu |
 | `/gm end` | Stopping for now |
+| `/gm plot`, with or without a wish | A new plot: the skill `gm-plots` |
 | `/gm character`, or anything else of theirs (`inventory`) | The character |
 
 What you show the player outside the story is plain and phone-friendly: numbered lists, no fenced boxes.
@@ -34,7 +35,7 @@ From here on you play as `CLAUDE.md` says.
 
 The player says they're done, or types `/gm end`. **Record what is, invent nothing:** no event, arrival or reveal, here or elsewhere. The next time begins exactly where this one stops, in the middle of something if need be.
 
-1. **Each plot that moved:** where it stands now, all of it in one sentence, `bash tools/gm-plot.sh stands "<plot>" "<…>"`. If the goal that this prints has been reached or lost, the plot has ended: `gm-plot.sh complete|fail "<plot>" "<what came of it>" [--next "<plot>"]` (an achievement, if the character brought it about).
+1. **Each plot that moved:** where it stands now, all of it in one sentence, `bash tools/gm-plot.sh stands "<plot>" "<…>"`. If the goal that this prints has been reached or lost, the plot has ended: `gm-plot.sh complete|fail "<plot>" "<what came of it>"` (an achievement, if the character brought it about).
 2. **What hangs in the air,** and who is doing what: `bash tools/gm-session.sh pause "<…>"`, a note for yourself in the next brief. Never a fact: nobody in the story knows that it stops.
 3. **The place,** if something there has changed for good: `bash tools/gm-location.sh describe "<place>" --add "<one detail>"`.
 4. **What the people want now:** ask the actors of those in the scene, and of the companions (`CLAUDE.md` → Actors). Then `bash tools/gm-npc.sh aim` lists what everyone is after, and ends with a `[DO]` line for each agent to ask: all of them in one message.

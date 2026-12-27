@@ -362,10 +362,10 @@ def _here(ops):
 
 def test_a_faction_owns_and_is_in_plots(manager, tithonus):
     plots = _plots(tithonus)
-    key = plots.add("Hostile Takeover", "own every guard post on the ring", owner="Meridian", involves=["faction:concord"])
+    key = plots.add("Hostile Takeover", "own every guard post on the ring", owner="Meridian", kind="background", involves=["faction:concord"])
     stored = plots.plots()[key]
     assert stored["owner"] == "faction:meridian-group" and stored["involves"] == ["faction:concord"]
-    assert "=== Hostile Takeover (main, Meridian Group, open) ===" in plots.show(key)
+    assert "=== Hostile Takeover (background, Meridian Group, open) ===" in plots.show(key)
     assert "goal: own every guard post on the ring" in plots.show(key)
     assert "Plot Hostile Takeover (open), goal: own every guard post on the ring" in manager.show("Meridian")
     assert "Hostile Takeover" in manager.show("concord").split("In plots: ")[1].splitlines()[0]
@@ -375,8 +375,8 @@ def test_a_faction_owns_and_is_in_plots(manager, tithonus):
 
 def test_the_brief_names_a_faction_owner(manager, tithonus):
     from session_manager import SessionManager
-    _plots(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian")
-    assert "Hostile Takeover (main, Meridian Group): own every guard post" in SessionManager(tithonus).get_full_context()
+    _plots(tithonus).add("Hostile Takeover", "own every guard post", owner="Meridian", kind="background")
+    assert "Hostile Takeover (background, Meridian Group): own every guard post" in SessionManager(tithonus).get_full_context()
 
 
 def test_a_faction_with_a_member_here_gets_a_card(manager, ops, tithonus):

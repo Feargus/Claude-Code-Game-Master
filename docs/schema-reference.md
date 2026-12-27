@@ -380,7 +380,8 @@ changes (`lib/plot_manager.py`, whose docstring is the reference).
 - `goal`: what the plot is after, one line: the owner's aim, or, for a plot nobody owns,
   what solving its problem means. Required.
 - `owner` (optional): `player`, `npc:<key>` or `faction:<id>`.
-- `kind`: one of `PLOT_KINDS`; `status`: open, completed or failed.
+- `kind`: main (never more than one open), antagonist, side or background; `status`: open,
+  completed or failed.
 - `stands`, `stands_at`: where it stands now, one line, and the game time it was written.
 - `involves`: the people, places and factions it involves; `follows`: the plot it replaces;
   `because` (the antagonist's plot only): the id of the fact its owner holds it for.

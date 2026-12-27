@@ -23,7 +23,7 @@ class Brief:
     # consequences waiting in it and what the character doesn't know of it; then
     # what belongs to no plot; the character; the world; the scene; then the
     # newest facts not shown above, so the cards don't repeat them.
-    SECTIONS = ("header", "fight", "plots", "unplotted",
+    SECTIONS = ("header", "fight", "plots", "main_plot", "unplotted",
                 "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns", "cast", "weave", "news",
                 "voice", "scene", "latest")
     SECRETS_PER_PLOT = 5     # what the character doesn't know, newest first
@@ -386,6 +386,12 @@ class Brief:
         a session ends, and here if that was forgotten."""
         import cast
         lines = cast.do_line(self.json_ops, "Before the first scene")
+        return ["", *lines] if lines else []
+
+    def _section_main_plot(self) -> list[str]:
+        """The character has no main plot (plot_manager.py)."""
+        from plot_manager import without_main
+        lines = without_main(self.json_ops)
         return ["", *lines] if lines else []
 
     def _section_weave(self) -> list[str]:

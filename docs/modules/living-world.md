@@ -88,11 +88,25 @@ A plot is someone's goal with progress, or the problem the story turns on (`gm-p
 `lib/plot_manager.py`). It never moves by itself: a clock, a consequence or a faction's turn moves
 it, and `gm-plot.sh add --owner` says so when nothing does. Facts, clocks and consequences name the
 plots they belong to, so the brief can show each plot with what pushes it and what is still
-secret, and recall can suggest where a new fact belongs. A plot ends `completed` or `failed`, and
-the plot that replaces it can name it (`--next`); a faction's plots its own agent makes (below). The
+secret, and recall can suggest where a new fact belongs. A plot ends `completed` or `failed`. The
 command that ends it lists what still waits in it (`PlotManager.waiting`, as `gm-plot.sh show`
 does), and the GM decides for each whether it still comes. What is left waiting goes on, and the
 brief shows it as in no plot.
+
+**The character's plots** are of two kinds: one main plot, their own trouble, which carries the
+campaign, and side plots, small stories of an evening or two. Both are recorded with one form,
+`gm-plot.sh plan` (`lib/plot_plan.py`), at the start of a campaign and later: what it is after and
+where it stands, what is really behind it (facts, with who knows them), the ways it can go
+(consequences that wait for a recorded fact), what moves it (a clock, with what others notice on the
+way), and how it reaches the character (a consequence where they come by, or a piece of the news). A
+faction's plan has a form of its own, made of the same parts (`lib/faction_plan.py`).
+
+The skill `gm-plots` says how a new one comes about: the player is asked what kind of story they
+would like, and which of a few ideas. Some of these come from the agent `plot-weaver`, which reads
+what goes on and nobody looks at, and which is also to have new ones: not everything hangs together.
+The GM then makes the spine and the branches, and the agent adds a detail here and there
+(`gm-plot.sh weave`). When the main plot ends, the command and every later brief point there until
+there is a new one (`plot_manager.without_main`); it follows the last one (`follows`).
 
 People have steps of their own: what someone does about what they are after is a clock with one
 segment, made when a scene with them ends
