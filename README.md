@@ -92,7 +92,7 @@ claude
 
 | Command | What it does |
 |---|---|
-| `/gm end` | Stop for now: the plots that moved get their one sentence. Invents nothing. |
+| `/gm end` | Stop for now: where everything stands, and what the people want next, is written down. Invents nothing. |
 | `/gm character` | Show your character sheet. |
 
 **The world moves while time passes in the game,** on a journey, overnight, in a week of lying low: factions act, people go after what they want, deadlines run out. There is no command for it: let time pass.

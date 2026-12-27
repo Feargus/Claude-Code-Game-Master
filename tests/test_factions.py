@@ -41,6 +41,17 @@ def manager(ops):
     return m
 
 
+def test_how_strong_it_is_comes_with_it(ops):
+    import faction_rules
+    m = FactionManager(ops)
+    m.create("Meridian Group", "A security firm.", fid="meridian", power=["military=6", "Covert=1"])
+    assert faction_rules.power(ops, "meridian") == {"Military": 6, "Economic": 3, "Political": 3, "Covert": 1}
+    for wrong in ("Muscle=4", "Military=11", "Military"):
+        with pytest.raises(FactionError, match="--power is one or more of Military"):
+            m.create("Grey Hands", "Pickpockets.", fid="grey", power=[wrong])
+    assert "grey" not in known(ops)
+
+
 def test_an_id_comes_from_the_name():
     assert make_id("Lull Corporation") == "lull-corporation"
     assert make_id("The Caprock Combine") == "caprock-combine"

@@ -184,16 +184,17 @@ class FactionManager:
 
     def create(self, name: str, description: str, fid: str = "", kind: str = "",
                impulses=(), values=(), aliases=(), tags=(), leader: str = "",
-               successor: str = "", another: bool = False) -> str:
+               successor: str = "", another: bool = False, power=()) -> str:
         """A new faction; returns its id. `description` is required: what it is, a
-        sentence or two (on disk before it is narrated, like a place)."""
+        sentence or two (on disk before it is narrated, like a place). `power`: how strong
+        it is, "<power>=N" each (_strength)."""
         name = " ".join(str(name or "").split())
         description = " ".join(str(description or "").split())
         if not name:
             raise FactionError("A faction needs a name.")
         if not description:
             raise FactionError(f"{name} needs a description: what it is, in a sentence or two.")
-        fid = _check_id((fid or make_id(name)).strip().lower())
+        fid, strength = _check_id((fid or make_id(name)).strip().lower()), _strength(power)
         table = load(self.json_ops)
         if fid in table:
             raise FactionError(f"There is a faction '{fid}' already ({table[fid].get('name')}). "
@@ -214,6 +215,9 @@ class FactionManager:
         table[fid] = row
         self._save(table)
         self._into_bag(fid)
+        for which, value in strength.items():
+            import world_rules
+            world_rules.change(self.json_ops, which, f"faction:{fid}", to=value, cause="a new faction")
         for field in PEOPLE_FIELDS:
             if row.get(field):
                 self._ensure_member(fid, row[field], field)
@@ -522,7 +526,7 @@ def _notes(m) -> None:
 
 def _cmd_create(m, args):
     fid = m.create(args.name, args.description, args.id, args.kind or "", args.impulses or [], args.values or [],
-                   args.alias, args.tags or [], args.leader or "", args.successor or "", args.another)
+                   args.alias, args.tags or [], args.leader or "", args.successor or "", args.another, args.power)
     print(f"[SUCCESS] Faction faction:{fid} ({args.name})")
     _notes(m)
 
@@ -765,6 +769,20 @@ FIELD_OPTIONS = {"description": ("text", "what it is, a sentence or two"), "kind
                  "successor": ("npc", "who takes over after them")}
 
 
+def _strength(given) -> dict[str, int]:
+    """{power: value} of a new faction, from "<power>=N" each."""
+    from faction_rules import POWERS
+    out = {}
+    for raw in given or ():
+        name, _, number = str(raw).rpartition("=")
+        which = next((p for p in POWERS if p.lower() == name.strip().lower()), None)
+        if not which or not number.strip().isdigit() or int(number) > 10:
+            raise FactionError(f"--power is one or more of {', '.join(POWERS)}, each with a number from 0 to 10 "
+                               f"(--power Military=6 Economic=4); got '{raw}'.")
+        out[which] = int(number)
+    return out
+
+
 def _add_fields(p, new: bool) -> None:
     for option, (metavar, what) in FIELD_OPTIONS.items():
         if option in LIST_FIELDS:
@@ -792,6 +810,8 @@ def build_parser():
     p.add_argument("--id", default="", help='its short id, which never changes ("lull"); without it, made '
                                             "from the name")
     _add_fields(p, new=True)
+    p.add_argument("--power", action="append", metavar="power=N", default=[],
+                   help="how strong it is, 0 to 10: Military=6 Economic=4 Political=4 Covert=2 (3 if left out); later gm-rule.sh")
     p.add_argument("--alias", action="append", metavar="name", default=[], help="a shorter name")
     p.add_argument("--another", action="store_true", help="another faction, though the name is close")
     p = sub.add_parser("set", run=_cmd_set, help="replace fields of a faction",

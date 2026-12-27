@@ -140,7 +140,6 @@ class CampaignManager:
             own.parent.mkdir(exist_ok=True)
             own.write_text(folder)
             self._forget_old_sessions(own.parent)
-        print(f"[SUCCESS] Active campaign set to: {folder}")
         return folder
 
     @staticmethod
@@ -161,7 +160,6 @@ class CampaignManager:
             raise ValueError(f"Campaign '{folder.name}' already exists")
         folder.mkdir(parents=True)
         self.init_campaign_files(folder, campaign_name or name)
-        print(f"[SUCCESS] Created campaign: {folder.name}")
         return folder
 
     def delete(self, name: str) -> None:
@@ -239,7 +237,7 @@ def build_parser():
     sub.add_parser('list', run=_cmd_list, help="every campaign, with its character and where they are; * is the active one")
     p = sub.add_parser('switch', run=_cmd_switch, help="make another campaign the active one")
     p.add_argument('name', help="the campaign")
-    p = sub.add_parser('create', run=_cmd_create, help="a new, empty campaign; it isn't active until switched to")
+    p = sub.add_parser('create', run=_cmd_create, help="a new, empty campaign, active from now on")
     p.add_argument('name', help='its name ("The Tidewater"); the folder is named after it (the-tidewater)')
     p.add_argument('--campaign-name', metavar="name", help="another name to show for it")
     p = sub.add_parser('delete', run=_cmd_delete, help="delete a campaign with everything in it, for good")
@@ -275,11 +273,12 @@ def _cmd_active(manager, _args) -> None:
 
 
 def _cmd_switch(manager, args) -> None:
-    manager.set_active(args.name)
+    print(f"[SUCCESS] Active campaign set to: {manager.set_active(args.name)}")
 
 
 def _cmd_create(manager, args) -> None:
-    print(f"Campaign created at: {manager.create(args.name, args.campaign_name or args.name)}")
+    name = manager.set_active(manager.create(args.name, args.campaign_name).name)
+    print(f"[SUCCESS] Created campaign {name}; it is the active one")
 
 
 def _cmd_delete(manager, args) -> None:

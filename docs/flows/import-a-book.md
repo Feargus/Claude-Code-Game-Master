@@ -8,14 +8,12 @@ the campaign file is a journal; the book is the world.
 
 ## The shape
 
-1. **`prepare` + immediate `switch`.** Extract text, chunk it, build the vector
-   index, then make the campaign active. Every later RAG read
-   (`gm-search.sh`, `gm-lore.sh`) resolves against
-   the *active* store. Assert the switch (`gm-campaign.sh active` matches the
-   slug). A silent mismatch here grounds the opening in the wrong book — or none.
+1. **The book on the shelf.** `gm-extract.sh prepare` takes the text out of the file, cuts it
+   into pieces, has them indexed in the background, and makes the campaign the active one, so
+   that every later look into the book (`gm-search.sh`, `gm-lore.sh`) finds this one.
 2. **The door.** Ask who they are, or who they came to meet. Do not preview
    entity counts. Do not run the extractors *as a census* (full records) — their
-   one sanctioned use is the light one-sentence World Index (Step 5).
+   one sanctioned use is a light list of the names in it, a sentence each (`/import` → 4).
 3. **World identity.** Bible → the book's own rules (`gm-rules`) → voice. Tone
    and how the holodeck *sounds*. Horizon names, not a gazetteer. The player
    approves it before anything is built on it.
@@ -26,15 +24,7 @@ the campaign file is a journal; the book is the world.
    wait, made step by step as in [a world of one's own](author-a-world.md); last
    `gm-session.sh begin`. Still not a fake session.
 6. **Play.** When someone new walks on, search the book for them, then
-   `gm-npc.sh create`, then narrate. `move` already creates a blank destination; first visit
-   already fires a lore brief.
-
-## Why the switch is load-bearing
-
-`prepare` can create the folder; tools read `active-campaign.txt`. Switch late
-and the stage is built from the previous campaign's book, or from nothing.
-Compare slugs, not display names. Resolve the directory with
-`gm-campaign.sh path` — never hand-build `world-state/campaigns/<display-name>`.
+   `gm-npc.sh create`, then narrate. The first visit to a place prints its chapter.
 
 ## Why identity precedes the stage
 

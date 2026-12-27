@@ -869,7 +869,10 @@ def _cmd_set(ops, args) -> None:
         return
     if not value.lstrip("-").isdigit():
         raise RulesError(f"A value is a whole number; got '{value}'.")
-    print("\n".join(change_lines(ops, change(ops, name, holder, to=int(value), axis=args.axis))))
+    import faction_rules
+    report = change(ops, name, holder, to=int(value), axis=args.axis)
+    first, *others = change_lines(ops, report)
+    print("\n".join([first + faction_rules.rests_there(ops, report["rule"], report["holder"], int(value)), *others]))
 
 
 def _cmd_move(ops, args) -> None:
@@ -1093,7 +1096,10 @@ def build_parser():
     sub = parser.add_subparsers(dest="action")
     sub.add_parser("list", run=_cmd_list, help="every rule, and where it stands")
     for action, run, words, what in BY_WORDS:
-        p = sub.add_parser(action, run=run, scattered="words", help=what)
+        p = sub.add_parser(action, run=run, scattered="words", help=what, description=(
+            "A value outright: a number, or a states rule's state (any). While a campaign is made, a faction's "
+            "Standing or Relation rests there too; another resting point: gm-rule.sh rate, afterwards.")
+            if action == "set" else None)
         p.add_argument("words", nargs="+", metavar=words, help=f"the rule's name; {HOLDER}")
         if action in ("change", "set"):
             p.add_argument("--axis", help="a plane: along which of its two axes")

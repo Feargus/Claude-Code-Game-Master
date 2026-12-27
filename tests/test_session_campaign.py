@@ -25,3 +25,11 @@ def test_each_session_keeps_the_campaign_it_switched_to(isolated_world_state, mo
     assert CampaignManager().get_active() == "idle"
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-c")   # never switched: the shared one
     assert CampaignManager().get_active() == "idle"
+
+
+def test_a_new_campaign_is_the_active_one(isolated_world_state):
+    made = subprocess.run(["bash", str(TOOLS / "gm-campaign.sh"), "create", "The Tidewater"], capture_output=True, text=True)
+    assert made.stdout == "[SUCCESS] Created campaign the-tidewater; it is the active one\n", made.stderr
+    assert CampaignManager().get_active() == "the-tidewater"
+    again = subprocess.run(["bash", str(TOOLS / "gm-campaign.sh"), "create", "The Tidewater"], capture_output=True, text=True)
+    assert (again.returncode, again.stderr) == (1, "[ERROR] Campaign 'the-tidewater' already exists\n")

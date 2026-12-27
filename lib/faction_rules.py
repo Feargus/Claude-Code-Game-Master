@@ -392,6 +392,18 @@ def _resting(json_ops, holder: str) -> int:
     return int(rate.get("toward", 0) or 0)
 
 
+def rests_there(json_ops, rule: str, holder: str, value: int) -> str:
+    """While a campaign is made, how a faction stands with another one or with the character is how it has
+    long been: a value set for it is also where it rests. Returns what to add to the line that says so."""
+    import rule_time
+    import world_rules
+    from begin import begun
+    if rule not in (RELATION, world_rules.STANDING) or begun(json_ops) or not world_rules.find_rule(json_ops, rule).get("rate"):
+        return ""
+    rule_time.set_rate(json_ops, rule, holder, toward=value)
+    return "; it rests there too"
+
+
 def set_relation(json_ops, holder: str, exact: float, cause: str) -> dict[str, Any] | None:
     """Give a pair's Relation a new decimal value (kept within −5..5). Returns the
     whole number's change report when it moved, else None."""

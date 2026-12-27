@@ -172,10 +172,10 @@ def test_what_the_book_says_of_a_person_and_a_place(camp):
     first = "\n".join(scene_lines(camp, "The village bakery", arriving=True))
     assert "The book's chapter on The village bakery: Chapter 2" in first
     assert 'The whole chapter: bash tools/gm-lore.sh "The village bakery" --full' in first
-    assert "The book on The village bakery:" in first
+    assert "The book on The village bakery, for your eyes only:" in first
     assert scene_lines(camp, "The village bakery", arriving=True) == []           # a later visit
     brief = "\n".join(scene_lines(camp, "The village bakery"))
-    assert "chapter on" not in brief and "The book on The village bakery:" in brief
+    assert "chapter on" not in brief and "The book on The village bakery, for your eyes only:" in brief
 
 
 # ---------- the commands ----------

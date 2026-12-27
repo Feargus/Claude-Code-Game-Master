@@ -83,10 +83,14 @@ def _files(ws):
     return {p.name: p.read_bytes() for p in (Path(ws) / "campaigns" / "brine").iterdir() if p.is_file()}
 
 
-def _run(ws, *words):
-    done = subprocess.run(["bash", str(ROOT / "tools" / "gm-session.sh"), *words], capture_output=True, text=True,
+def _tool(ws, tool, *words):
+    done = subprocess.run(["bash", str(ROOT / "tools" / tool), *words], capture_output=True, text=True,
                           env=dict(os.environ, GM_WORLD_STATE_BASE=str(ws)))
     return done.returncode, done.stdout, done.stderr
+
+
+def _run(ws, *words):
+    return _tool(ws, "gm-session.sh", *words)
 
 
 def test_an_empty_campaign_lacks_everything_at_once(empty):
@@ -159,6 +163,24 @@ def test_until_then_nobody_learns_anything_by_itself(world):
     assert [holders(f) for f in (secret, one, two)] == [[], [], ["player"]]
     begin(SessionManager(world), "Pell's Kitchen", ["Wanda"])
     assert holders(notes.add_fact("Mara read the notice.")) == ["player", "npc:Wanda Pell"]
+
+
+def test_how_they_stand_before_it_is_where_they_rest(world):
+    """A Relation and a Standing set while the campaign is made don't fade by themselves; what is set later does."""
+    import rule_time
+    import world_rules
+    from tests.test_standing import STANDING
+    ops = _ops(world)
+    world_rules.define(ops, [STANDING])
+    rests = lambda rule, holder: rule_time.rate_of(  # noqa: E731
+        found := world_rules.find_rule(ops, rule), world_rules.entry(ops, found, holder)).get("toward")
+    for words in (["Relation", "tallow+watch", "-3"], ["Standing", "faction:watch", "2"], ["Military", "faction:watch", "6"]):
+        said = _tool(world, "gm-rule.sh", "set", *words)[1]
+        assert ("it rests there too" in said) == (words[0] != "Military"), said
+    assert (rests("Relation", "pair:tallow+watch"), rests("Standing", "faction:watch"), rests("Military", "faction:watch")) == (-3, 2, 3)
+    begin(SessionManager(world), "Pell's Kitchen", [])
+    assert "rests" not in _tool(world, "gm-rule.sh", "set", "Relation", "tallow+watch", "1")[1]
+    assert rests("Relation", "pair:tallow+watch") == -3
 
 
 def test_there_is_no_way_into_the_story_but_this(world):

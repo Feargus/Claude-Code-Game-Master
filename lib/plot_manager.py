@@ -281,6 +281,11 @@ class PlotManager(EntityManager):
         except ValueError as error:
             raise PlotError(str(error)) from None
 
+    def _involved(self, names) -> list[str]:
+        """The ids of whom and what a plot involves. The character may be named too, and isn't kept:
+        the story is about them anyway."""
+        return [cid for cid in self._ids(names, ("player", *INVOLVED)) if cid != "player"]
+
     # ---------- making and changing ----------
 
     def add(self, raw_key: str, goal: str, owner: str = "",
@@ -294,7 +299,7 @@ class PlotManager(EntityManager):
             raise PlotError("Say what the plot is after, in a line: --goal \"...\" (the "
                             "owner's aim, or what solving its problem means).")
         row = {"goal": " ".join(str(goal).split()), "kind": kind,
-               "status": "open", "involves": self._ids(involves, INVOLVED)}
+               "status": "open", "involves": self._involved(involves)}
         if owner:
             row["owner"] = self._ids([owner], OWNERS)[0]
         row.update(self._reason(kind, row.get("owner", ""), because))
@@ -341,7 +346,7 @@ class PlotManager(EntityManager):
         if missing:
             raise PlotError(f"'{key}' doesn't involve {', '.join(missing)}.")
         have = [i for i in have if i not in gone]
-        have += [i for i in self._ids(add, INVOLVED) if i not in have]
+        have += [i for i in self._involved(add) if i not in have]
         plots[key]["involves"] = have
         self._save(plots)
         return have

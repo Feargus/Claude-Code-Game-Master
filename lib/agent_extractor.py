@@ -1,6 +1,6 @@
 """Preparing a book for play (gm-extract.sh): a campaign with the book's whole text
 (source/current-document.txt), the index that gm-search.sh and gm-lore.sh read (vectors/), and
-the same pieces as files for the agents that list what is in the book (chunks/; /import, Step 5).
+the same pieces as files for the agents that list what is in the book (chunks/; /import → 4).
 
 No records are made from the book here: they are made when play walks toward someone, with
 gm-npc.sh create.
@@ -51,8 +51,8 @@ def build_parser():
               "failed is removed with its campaign: gm-campaign.sh delete.")
     sub = parser.add_subparsers(dest="action")
     p = sub.add_parser("prepare", run=_cmd_prepare, help="make a book searchable, in a campaign of its own", description=(
-        "Make a book searchable: the campaign's folder, the book's text, its pieces, and their index, which "
-        "is made in the background (a book indexed for an earlier campaign is copied in seconds)."))
+        "Make a book searchable: a campaign, which is active from now on, the book's text, its pieces, and their "
+        "index, which is made in the background (a book indexed for an earlier campaign is copied in seconds)."))
     p.add_argument("file", help="the book: a PDF, DOCX, Markdown or text file")
     p.add_argument("campaign", nargs="?", metavar="campaign name", help="without it: named after the file")
     p = sub.add_parser("wait", run=_cmd_wait, takes_turns=False, help="wait until the book is indexed", description=(
@@ -76,7 +76,8 @@ def _cmd_prepare(args) -> None:
         raise BookFileError(f"{error} Nothing was imported.") from error
     book = AgentExtractor(CampaignManager().world_state_dir, args.campaign or document.stem)
     pieces, indexed = book.prepare_for_agents(document.stem, text)
-    print(f"[SUCCESS] {document.stem} is in campaign {book.extraction_dir.name}: {len(text):,} characters, "
+    name = book.campaign_manager.set_active(book.extraction_dir.name)
+    print(f"[SUCCESS] {document.stem} is in campaign {name}, the active one now: {len(text):,} characters, "
           f"in {pieces} pieces")
     print("  It is indexed already, from an earlier campaign." if indexed else
           f"  It is indexed in the background, about {max(1, round(pieces * 4 / 60))} min. Nothing that searches "

@@ -103,7 +103,7 @@ def test_a_hand_over_moves_the_values_with_the_people(campaign):
 def test_the_interviews_example_saves(campaign):
     """The GM writes the sheet after the example in /create-character."""
     text = (ROOT / ".claude" / "commands" / "create-character.md").read_text(encoding="utf-8")
-    data = json.loads(re.search(r"gm-player.sh create <<'EOF'\n(\{.*\})\nEOF", text).group(1))
+    data = json.loads(re.search(r"gm-player.sh create <<'EOF'\n(\{.*?\})\nEOF", text, re.S).group(1))
     skills = _ok(_create(data=data))["stats"]["skills"]
     assert "Brawling" not in skills and skills["Guard"] == 0 and skills["Piloting"] == 4
 

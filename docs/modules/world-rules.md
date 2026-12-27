@@ -110,7 +110,9 @@ through `world_rules.change`.
 **`Standing`** (`world_rules.STANDING`): how each faction regards the character. Every
 campaign defines it, and scripts read it by this name, so a rule of that name must be a
 counter held by factions. A faction's own point is a holder's rate `toward`
-(`gm-rule.sh rate --toward`).
+(`gm-rule.sh rate --toward`). While a campaign is made, `gm-rule.sh set` puts that point
+where it puts the value, and so it does for a pair's Relation (`faction_rules.rests_there`):
+how they stand at the start is how it has long been.
 
 **A holder's own rate** (`rule_time.set_rate`) replaces the rule's for that holder. For a
 rule with one holder (held by the world or the player alone) a rate set by command is the

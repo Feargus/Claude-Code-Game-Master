@@ -1,6 +1,6 @@
 ---
 name: index-extractor
-description: Reads a book's chunk files and lists the named things of one kind (npcs, locations, items or monsters), one sentence each, for the campaign's roster (/import, Step 5), which the GM turns into sketch records.
+description: Reads a book's chunk files and lists the named things of one kind (npcs, locations, items or monsters), one sentence each, for the campaign's roster (/import → 4), which the GM turns into sketch records.
 tools: Read, Glob, Grep
 ---
 

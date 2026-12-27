@@ -700,36 +700,21 @@ RULES:
 
 Power holds by default; give a faction its own drift and resting point: `gm-rule.sh
 rate "Military" "faction:police" --by 1 --toward 8`. A pair's Relation drifts by
-itself; give it its own resting point with `gm-rule.sh rate "Relation" "kin+hardtop"
---toward -2` (no `--by`: the drift is the relaxation above). Resting points move as
+itself, toward what was set while the campaign was made, or toward its own resting point:
+`gm-rule.sh rate "Relation" "kin+hardtop" --toward -2` (no `--by`: the drift is the
+relaxation above). Resting points move as
 byproducts of plots and deals: a consequence's `--rule-effect '{"rate_of": "Relation",
 "of": "kin+hardtop", "shift": 1}'`.
 
 ### Standing: every campaign has it
 
 `Standing` is how each faction regards the character, and the scripts read it by this
-name: a counter held by factions (`"held_by": "faction"`; another shape is refused).
-It is the heat, too: the police's standing is how hot the character is. Define it in
-every world with its own words, as any counter: a range (−5 to +5 works), `start` 0,
-results at both ends that say how the faction acts (a `gm` line where it must be
-played at once: "they act against the character"), usually hidden (the player reads
-it from how they are treated), and a rate pulling it back to its point (laying low):
-
-```json
-{"name": "Standing", "block": "counter", "held_by": "faction", "known": false,
- "range": [-5, 5], "start": 0,
- "summary": "How a faction regards the character: friend, stranger, enemy.",
- "when": "The character helps, crosses, robs or embarrasses a faction.",
- "rate": {"by": 1, "every": "14d", "toward": 0},
- "results": [{"from": -5, "to": -3, "text": "Enemies: they work against the character.",
-              "gm": "Bring their next move against the character into play."},
-             {"from": 3, "to": 5, "text": "Friends: favours, warnings, a door left open."}]}
-```
-
-Each faction's own point (`gm-rule.sh rate "Standing" "faction:<id>" --toward N`) is
-where it settles when nothing happens: above 0 for old friends, below for those who
-hate what the character is. Set its value too (`gm-rule.sh set "Standing"
-"faction:<id>" N`), so it moves from the start.
+name: a counter held by factions (another shape is refused). It is the heat, too: the
+police's standing is how hot the character is. You define it in the world's own words, with
+the factions' first values, once the character exists: `/new-game` → E 2 has its form. It is
+usually hidden, since the player reads it from how they are treated, and it drifts back to
+each faction's own point (laying low): above 0 for old friends, below for those who hate
+what the character is.
 
 ## 4. Writing them down
 

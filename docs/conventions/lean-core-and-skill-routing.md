@@ -18,6 +18,12 @@ condition tables, what earns XP, how a site is played. What every reply needs, s
 to narrate, belongs in `CLAUDE.md`: a skill meant for every reply isn't loaded for every
 reply.
 
+**Command files hold what is started on purpose:** a session, a new world, the interview. All
+of a file comes into the conversation each time its command is typed (`/gm` and `/gm end` are
+the same file), and making a world reads several of them. So each thing stands in one of them
+only, the others point to it, and none explains what a script prints or checks. A pointer has its
+price too: a reference to a skill makes the GM load all of it.
+
 **The tools say the rest.** `CLAUDE.md` says when to do something and what makes it good. How a
 command is written, with all its options, stands in its `--help`; what to do next, in its output
 ([output](output.md)); what the GM must be reminded of at a certain moment, in a `[DO]` line. Said in

@@ -45,7 +45,7 @@ What a plot changes for good between two factions, when it succeeds or fails, is
 
 ## A new faction
 
-`gm-faction.sh create "<name>" --description "<what it is>"` before it acts in the story, with its impulses and values (what drives it; what it stands for or never does); then its ties (`tie`), its assets (`asset`), its power and relations (`gm-rule.sh set`; unset, each power is 3 and each Relation 0), and its presence; last, ask its agent for its plan (above). `gm-faction.sh create --help` has every field. Its id never changes.
+`gm-faction.sh create "<name>" --description "<what it is>"` before it acts in the story, with its impulses and values (what drives it; what it stands for or never does) and its power (`--power Military=6 Economic=4`; unset 3); then its ties (`tie`), its assets (`asset`), its relations (`gm-rule.sh set "Relation" "<id>+<other id>" N`; unset 0), and its presence; last, ask its agent for its plan (above). `gm-faction.sh create --help` has every field. Its id never changes.
 
 **Members:** `gm-faction.sh join`, or `gm-npc.sh create … --faction`. What a faction knows, every member knows: joining fires what waits on them learning it, leaving loses it (`tell` them what they take along).
 

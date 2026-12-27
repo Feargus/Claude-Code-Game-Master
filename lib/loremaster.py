@@ -97,7 +97,8 @@ def scene_lines(campaign_dir, place: str, arriving: bool = False) -> list[str]:
         found = passages(campaign_dir, f"{place.replace('#', ', ')} atmosphere inhabitants features", 3)
     except BookError as error:
         return [*lines, "", f"What the book says of {place} can't be looked up: {error}"]
-    return [*lines, "", f"The book on {place}:", *(f"  | {excerpt(p['text'])}" for p in found)]
+    return [*lines, "", f"The book on {place}, for your eyes only: its details, its tone and the way its people talk go into "
+            f"the narration in your own words, never a passage of it:", *(f"  | {excerpt(p['text'])}" for p in found)]
 
 
 def build_parser():

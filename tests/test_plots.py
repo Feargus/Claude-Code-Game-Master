@@ -37,6 +37,8 @@ def test_a_plot_has_a_short_key_and_the_new_fields(world):
     p = _load(world, "plots.json")["The Descent"]
     assert p["owner"] == "npc:Pell Mardi" and p["goal"] == "keep his crew alive"
     assert p["involves"] == ["npc:Mother Oduya", "location:The Well"]
+    pm.add("Her Own Trouble", "x", kind="side", involves=["player", "The Well"])       # the character is in it anyway
+    assert pm.plots()["Her Own Trouble"]["involves"] == ["location:The Well"]
     assert p["status"] == "open" and p["stands"] == "The timer runs." and p["kind"] == "main"
     for raw, why in (("The Long and Winding Road Down", "name is short"), ("Plot: two", "name is short"),
                      ("the descent", "already"), ("Descent", "close to the plot")):
