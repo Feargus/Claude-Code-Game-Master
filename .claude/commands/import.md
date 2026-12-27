@@ -66,7 +66,7 @@ The book is now searchable. That is enough of a "world" to start.
 
 ## Step 3: The door, not the gazetteer
 
-Do **not** launch extractor agents yet (they only list the book's names, Step 5.5). Do **not** preview entity counts. Do **not**
+Do **not** launch extractor agents yet (they only list the book's names, Step 5). Do **not** preview entity counts. Do **not**
 ask "what should I extract?"
 
 Ask, in the book's tone:
@@ -78,7 +78,7 @@ Two doors (same as `/gm` identity-first):
 - someone from the book (name a few you can actually find via RAG — Conan, Bêlit, Valeria…)
 - someone of their own
 
-The `/create-character` interview (Step 5) also asks their trouble, in broad strokes
+The `/create-character` interview (Step 6) also asks their trouble, in broad strokes
 ("owes money", "is in hiding"): it becomes the main plot. Someone from the book brings
 theirs from the book.
 
@@ -92,7 +92,7 @@ to begin:
 opening scene for this book/character) but make it plain they can name their own:
 a specific location, a particular moment or scene from the source, or a point in
 the character's timeline ("the night Bêlit dies," "before he was king," "the sack
-of such-and-such city"). Build Step 5's opening around **that** start, not the
+of such-and-such city"). Build Step 6's stage around **that** start, not the
 book's default first page.
 
 ---
@@ -140,9 +140,9 @@ factions). Factions with no ties are a cast list, not a world; a couple of real
 relationships (the villain's faction vs the player's, the caravan vs the hunt)
 pay off in every scene. Do not build a full relationship map.
 
-Then give the factions their power, relations and `Standing` as the book has them:
-the steps are `/new-game`'s Phase C step 2 and Phase E step 1 (`.claude/commands/new-game.md`). Unset, every
-faction has 3 in each power and 0 with every other, which makes them all alike.
+Then give the factions their power and relations as the book has them: `/new-game`'s Phase C
+step 2 (`.claude/commands/new-game.md`). Unset, every faction has 3 in each power and 0 with
+every other, which makes them all alike.
 
 Attributes are always the nine from `gm-skills`, actions are skill contests, and growth is `gm-growth`'s.
 
@@ -179,87 +179,12 @@ Ask them: **looks right — play it** / **change something**. Go on only after t
 
 ---
 
-## Step 5: Build the STAGE — only this room
-
-After they pick a door, read the book for **that** opening. Persist nothing else.
-
-A stage is:
-
-- **1 location** you can stand in (a room, a deck, an alley — not a kingdom)
-- **2–4 exits** you can see from here (names + connections; do not fully build the destinations)
-- **2–4 people** in this room
-- **0–2 objects** in hand or in reach
-- **1 hook** that will not wait until morning
-
-```bash
-bash tools/gm-search.sh "<character or opening scene>" -n 8
-bash tools/gm-lore.sh "<place>" --important
-```
-
-Create the PC first: the `/create-character` interview, with the answer to who they
-are (someone from the book, or their own concept), fast or slow as the player chooses. Save with
-`bash tools/gm-player.sh create` with the JSON after it (`<<'EOF'`, the JSON, a line `EOF`), adding `--canon "<NPC name>"` for someone from
-the book; that one NPC is created first (`gm-npc.sh create`, from what the book says),
-and stays out of the opening's people.
-
-Then write the opening, before narrating, in one call (the example below; the fields it
-leaves out are listed under the example in `/new-game`, Phase E: `.claude/commands/new-game.md`).
-It makes the place, exits and people through the normal tools, and keeps nothing if any
-part is refused. **Every campaign starts with its main plot:** the character's trouble,
-made concrete; it involves the character specifically. Its `hook` is the
-problem that will not wait and becomes its first beat; its `involves` names people and
-places that are records: made by this opening, or already there.
-
-**Give the story a spine — the opponent's clock.** A stage without a countdown is
-inert. At least one development carries a threat clock whose aim completes off-screen
-whether or not the player engages — the book's looming danger (Yara's sorcery, the
-caravan fleeing the city, the cult's ritual). It is due when the aim would complete if
-nobody interferes (`3d`, `2w`): one clock, grounded in the book's plot, not a gazetteer
-of doom.
-
-```bash
-bash tools/gm-session.sh opening <<'EOF'
-{
-  "time": "<YYYY-MM-DD HH:MM>",
-  "place": {"name": "<this room, not a kingdom>", "position": "<where it is>",
-            "description": "<what it is like, from the book>"},
-  "exits": [{"name": "<what you can see from here>", "path": "<how one gets there>",
-             "description": "<what it is like, a sentence or two>"}],
-  "npcs": [{"name": "<Name>", "role": "<who they are, in the book>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
-            "aliases": ["<short name the story uses>"], "physique": "<…>", "style": "<…>",
-            "presence": "<…>", "big_five": "<O1 C0 E2 A-1 N1>", "voice": "<…>"}],
-  "plot": {"name": "<short name, one to four words>", "kind": "main",
-           "hook": "<the problem that will not wait: where it stands at the start>",
-           "goal": "<what it is after: the owner's aim, or what solving its problem means>",
-           "owner": "<whose goal it is, if anyone's: an NPC>",
-           "involves": ["<people and places it involves; each a record already, sketches too>"]},
-  "developments": [
-    {"fact": "<what is true here that the book establishes>", "holders": ["<who knows it>"]},
-    {"fact": "<what the opponent is doing>", "holders": [],
-     "clock": {"name": "<short name, one to four words>", "text": "<the opponent's aim>",
-               "segments": 4, "due_in": "<3d>",
-               "consequence": "<what happens in the world when it fills>"}}]
-}
-EOF
-```
-
-When play walks toward a new name: `gm-search.sh "<name>"` for what the book
-says, then `gm-npc.sh create` or `gm-location.sh add`.
-
-So that the people in this room speak as they do in the book, read what it says of each
-before writing their `voice`: `gm-npc.sh show "<Name>"` ends with it.
-
-The one use of the `index-extractor` agent is the light roster below: sketches, not a
-gazetteer. A name with only a sketch means not on stage yet.
-
----
-
-## Step 5.5: Name the book's people, places, creatures and things (sketches, NOT a census)
+## Step 5: The book's people, places, creatures and things (sketches, NOT a census)
 
 A light roster of the named things that actually exist in this book, so the GM
 reaches for real names (Yara, the Elephant Tower, Yag-kosha) instead of inventing
 generic ones. Each becomes a bare record, a sketch filled in when play walks
-toward it. No full records, no stats.
+toward it: a name with only a sketch means not on stage yet. No full records, no stats.
 
 Spawn the `index-extractor` agent over the campaign's chunk files
 (`chunks/chunk_NNN.txt`) — **hard cap 6 agents, and state that 6-agent cap INSIDE
@@ -277,25 +202,64 @@ bash tools/gm-glossary.sh add "<item or term>" "<the note>"                     
 
 A name close to one already made is refused: give the existing record an alias
 (`gm-npc.sh alias`) if the book uses both names for one person.
-   **Every person needs a way back into the story on its own:** a usual place
-   (`--location`, a bare place is fine: the location card lists them as "usually
-   found here" whenever the story goes there), or a part in the opening's clock or
-   consequences. A sketch tied only to "when they are in the scene" is forgotten,
-   since nothing brings them into the scene.
+**Every person needs a way back into the story on its own:** a usual place
+(`--location`, a bare place is fine: the location card lists them as "usually
+found here" whenever the story goes there), or a part in the opponent's clock or in a
+consequence. A sketch tied only to "when they are in the scene" is forgotten,
+since nothing brings them into the scene.
 
 Also put the book's own words (the voice's terms) into the glossary, one line each.
 
-**Around the character:** for a character of their own, add their people (a friend,
-someone they owe, a rival: from their background and trouble) and their places, as
-`/new-game` Phase E step 2 says; someone from the book has theirs in the book.
-
-**What people hide, and what the factions are after:** a faction whose plan the book tells gets it from you,
-`bash tools/gm-faction.sh plan "<faction>"` (`--help` has the fields). Then ask all the agents that the `[DO]` lines at
-the end of `opening` named, in one message: `secret-keeper`, `newsmonger`, and `faction` for each of the others.
+**What each faction is after.** A faction whose plan the book tells gets it from you,
+`bash tools/gm-faction.sh plan "<faction>"` (`--help` has the fields). Ask the agent `faction` once for
+each of the others, all in one message, with "You decide for <Name>." and nothing more, and wait.
 
 ---
 
-## Step 6: Open the door
+## Step 6: The character and the STAGE — only this room
+
+Create the character first: the `/create-character` interview, with the answer to who they
+are (someone from the book, or their own concept), fast or slow as the player chooses. Save with
+`bash tools/gm-player.sh create` with the JSON after it (`<<'EOF'`, the JSON, a line `EOF`), adding `--canon "<NPC name>"` for someone from
+the book; if that person has no record yet, they get one first (`gm-npc.sh create`, from what the book says).
+
+Then read the book for **the start they picked,** and build that. Persist nothing else. A stage is:
+
+- **1 location** you can stand in (a room, a deck, an alley — not a kingdom)
+- **2–4 exits** you can see from here (names + connections; do not fully build the destinations)
+- **2–4 people** in this room
+- **0–2 objects** in hand or in reach
+- **1 problem** that will not wait until morning
+
+```bash
+bash tools/gm-search.sh "<character or opening scene>" -n 8
+bash tools/gm-lore.sh "<place>" --important
+```
+
+**Make it as `/new-game` does in Phase E** (`.claude/commands/new-game.md`), its steps 1 to 8 with their
+commands, one after the other, with the book in place of invention: when it starts (you have asked
+already), `Standing`, the place, the people, the main plot, the premise and the secrets, the opponent's
+clock, and what the agents add. Until the story begins nobody is there to learn anything: a fact is
+known to nobody unless you say who knows it. With a book:
+
+- **What the roster has already** gets what it lacks: `gm-location.sh describe`, `gm-npc.sh set`.
+- **The people in this room** speak as they do in the book: read what it says of each before
+  writing their `voice` (`gm-npc.sh show "<Name>"` ends with it).
+- **A character of their own** gets people of their own (a friend, someone they owe, a rival: from
+  their background and trouble) and places; someone from the book has theirs in the book.
+- **The opponent's clock** is the book's looming danger (Yara's sorcery, the caravan fleeing the
+  city, the cult's ritual): one, not a gazetteer of doom. A stage without it is inert.
+
+---
+
+## Step 7: Open the door
+
+```bash
+bash tools/gm-session.sh begin "<place>" "<who is there>"...
+```
+
+The character comes into the room, last of all. If anything is missing, it says all of it, and
+nothing has begun; otherwise it prints the scene, with the passages of the book that fit it.
 
 Narrate the room. Let them talk. One beat. The book is right there — `gm-search.sh`
 when someone new walks on, `gm-lore.sh` for a place. Persist that one new face

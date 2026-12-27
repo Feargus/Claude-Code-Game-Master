@@ -60,7 +60,7 @@ A new marker is added here first, with its meaning, and only when none of these 
   the GM just typed (the fact's own text, every field that was set).
 - **An action ends with the full command**, ready to run: `bash tools/gm-note.sh plot f52 --add "The Sold Contract"`.
 - **No pointer into the code.** Output never sends the GM to `lib/`, `tools/` or the
-  campaign's JSON files ("the fields: `lib/opening.py`"): what it needs to know or write is
+  campaign's JSON files ("the fields: `lib/sheet.py`"): what it needs to know or write is
   in the output itself, the command's help or the GM's instructions.
 - **Nothing to report: no line.** Not `(nothing triggered)`, not `No facts match.` after a
   command whose job was something else. A lookup that finds nothing says so in one line.

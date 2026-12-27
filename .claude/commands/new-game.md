@@ -13,10 +13,11 @@ Two ways, as the player chose in `/gm`:
   you without questions, and setting and lore only, unless the player asks for rules of
   its own.
 
-**The order:** the world's frame first (A–C), then the character
-(D), then the people, places and plots around the character (E). The character needs
-the world to make sense; the cast needs the character, so the people in the first scene
-are the character's own, and none are shown to the player before play.
+**The order:** the world's frame first, with factions that are after something already
+(A–C), then the character (D), then the people, places and plots around the character (E).
+The world is in motion before the character comes into it, and it doesn't turn around them;
+the cast needs the character, so the people in the first scene are the character's own, and
+none are shown to the player before play.
 
 ---
 
@@ -183,6 +184,11 @@ or accept. Then Phase C.
    A name close to one already made is refused (one record per person or place). Every place
    but the first comes with its exits, one `--exit` for each place on record it leads to:
    the party can only go where the exits lead, so give the ways the world has now.
+4. **What each faction is after.** The frame stands, so each faction makes its first plan,
+   before there is a character it could be about. Ask the agent `faction` once for each, all
+   in one message, with "You decide for <Name>." and nothing more, and wait. Then read what
+   they are after, `bash tools/gm-plot.sh list`; how they mean to get there is theirs to know.
+   What follows grows out of this too: who gains by it, who loses, who does the work.
 
 ---
 
@@ -201,7 +207,7 @@ Run the `/create-character` interview. It asks:
   nothing of the cast is given away. The role becomes the concept;
 - **their trouble**, in broad strokes: what they are in when the story starts ("owes
   money", "is in hiding", "someone they love is missing"), six options that fit the
-  concept. It becomes the main plot (Phase E), so the player knows its shape and none
+  concept and the world as it moves now. It becomes the main plot (Phase E), so the player knows its shape and none
   of its secrets;
 - **fast or slow**, and saves with `gm-player.sh create`.
 
@@ -209,124 +215,102 @@ Run the `/create-character` interview. It asks:
 
 ## PHASE E — THE CHARACTER'S WORLD
 
-Built around the character, now that they exist. The player sees none of it until
-play.
+Built around the character, now that they exist, with the commands you play with, one step
+after the other: what is refused, put right, and go on. The player sees none of it until play.
 
-1. **Standing**, how each faction regards the character (`gm-rules`, "Standing"):
+**Until the story begins, nobody is there to learn anything:** a fact is known to nobody unless
+you say who knows it (`--holders`). So whatever is secret goes on record before the character
+comes in, which is the last step. What turns out to be missing later is recorded in play.
+
+1. **Where and when to start:** ask (in a quick world, choose it yourself). Offer a fitting
+   default but let them name their own: a specific location, scene, or point in the
+   timeline. It is the last question: now you build, and then you narrate.
+   ```bash
+   bash tools/gm-time.sh set "<YYYY-MM-DD HH:MM>"
+   ```
+2. **Standing**, how each faction regards the character (`gm-rules`, "Standing"):
    define it in the world's words (`gm-rule.sh define`), then for each faction its
    value and the point it rests at, from the character's background and trouble
    (`gm-rule.sh set "Standing" "faction:<id>" N`, `gm-rule.sh rate "Standing"
    "faction:<id>" --toward N`). Check with `bash tools/gm-rule.sh list`.
-2. **Their people and their street:** about 6–10 people and 4–8 places in all,
-   recognizable, not a gazetteer, invented from the character and the world:
-   - **their people,** from their background and trouble: a friend, family, someone
-     they owe or who owes them, a rival, the one they wouldn't sell out. The first
-     scene should have someone they care about in it;
-   - **the faces of the factions** they will meet: the bouncer at their door, the
-     cop on their street, the boss's right hand;
-   - **their places:** where they sleep, work and drink, and the street between.
+3. **Their places,** 4–8: where they sleep, work and drink, the street between, and **the
+   place where it starts** (a street, a room, a deck), with 2–5 exits one can see from there.
+   That place and its exits get what they are like, a sentence or two: what is there every
+   time one comes, not the moment. The others may stay bare until the story goes there.
    ```bash
-   bash tools/gm-location.sh add "<place>" "<where it is>" --exit "<place>" "<how one gets there>"
+   bash tools/gm-location.sh add "<place>" "<where it is>" "<what it is like>" --exit "<place>" "<how one gets there>" --alias "<short name>"
+   bash tools/gm-location.sh add "<place>#<a room or an alley of it>" "<where in it>" "<what it is like>"     # part of the place, needs no exit
+   bash tools/gm-location.sh describe "<a place of the frame>" "<what it is like>"                          # it is on record already
    bash tools/gm-location.sh presence "<place>" <faction id>=N ...
-   bash tools/gm-npc.sh create "<Name>" --background "<one sentence>" --location "<place>" --alias "<short name>" [--faction <id>]   # a sketch; any few fields
    ```
-   Places first, so people can be usually found there. **Every person needs a way back
-   into the story on its own:** a usual place (`--location`, a bare place is fine: the
-   location card lists them as "usually found here" whenever the story goes there), or
-   a part in the opening's clock or consequences. A sketch tied only to "when they are
-   in the scene" is forgotten, since nothing brings them into the scene.
-3. **Where and when to start:** ask (in a quick world, choose it yourself). Offer a
-   fitting default but let them name their own opening — a specific location, scene,
-   or point in the timeline — and fit the sketch to it.
-4. **Sketch the opening, then write it** with `gm-session.sh opening`:
-   - **the place** you stand in (a street, a room, a deck), with 2–5 **exits** you can see;
-     each with a sentence or two of what it is like (written before it is narrated);
-   - **2–4 people** there, from step 2 or new: who they are, their attitude towards the
-     player if they have one (adjectives only), their look and personality, the short
-     names the story will use (aliases), and where each is usually found;
-   - **the main plot: the character's trouble,** from the interview, made concrete. It
-     involves the character specifically: it is theirs, the reason tonight is not like
-     other nights. Its **hook** is the problem that won't wait, and becomes its first
-     beat. Its owner is whoever makes the trouble. Its `npcs` and `locations` may name
-     people and places on the horizon that get no record yet;
-   - **the premise and the secrets** as facts with who knows them (`holders`; none
-     for a secret nobody knows yet), e.g. "Auntie Ro hid the sleeve", held by Ro;
-   - **the story's spine: the opponent's clock,** of whoever stands behind the main plot. A stage without a countdown is
-     inert. At least one threat clock whose aim completes off-screen whether or not
-     the player engages, due when it would come to a head if nobody interferes
-     (`3d`, `2w`). One clock, not a doom gazetteer;
-   - **the start time** (`YYYY-MM-DD HH:MM`).
+4. **Their people,** about 6–10, recognizable, not a gazetteer, invented from the character and
+   the world as it moves now:
+   - **their people,** from their background and trouble: a friend, family, someone
+     they owe or who owes them, a rival, the one they wouldn't sell out;
+   - **the faces of the factions** they will meet: the bouncer at their door, the
+     cop on their street, the boss's right hand.
+   ```bash
+   bash tools/gm-npc.sh create "<Name>" "<who they are>" ["<attitude towards the character: adjectives>"] \
+     --location "<place>" --alias "<short name>" [--faction <id>] [--background "<one sentence>"]
+   ```
+   **Every person needs a way back into the story on its own:** a usual place (`--location`:
+   the card of that place lists them whenever the story goes there), or a part in the
+   opponent's clock or in a consequence. A sketch tied only to "when they are in the
+   scene" is forgotten, since nothing brings them into the scene.
 
-   Every development is a fact: something true or done by the start (the premise, a
-   secret, the opponent's plan). Never write what is still to come as a fact. A sign
-   on the way (what the character may notice when the clock reaches 2) is a consequence,
-   added right after the opening, once its clock exists: `bash tools/gm-consequence.sh
-   add "<the sign, as the fact it will be>" --trigger-type on_clock --match "<clock>:2"
-   --fact` (who will know it: `--holders`; none given: whoever is there when it happens).
+   **The 2–4 who are there when it starts,** someone the character cares about among them, also
+   get a look and a personality, grounded in the bible: `--physique --style --presence
+   --big-five "O1 C0 E2 A-1 N1" --voice --drive`. Leave out `mannerisms` and `tells`: they are
+   drawn by lot, and the cards say who has which. The others get theirs when they walk on.
 
-**Write the opening**, all of it in one call (the example shows the usual fields). It makes everything through the normal tools, and keeps nothing
-if any part is refused:
-
-```bash
-bash tools/gm-session.sh opening <<'EOF'
-{
-  "time": "<YYYY-MM-DD HH:MM>",
-  "place": {"name": "<the place>", "position": "<where it is>", "description": "<what is there every time one comes, not the moment>"},
-  "exits": [{"name": "<a place of the frame>", "path": "<how one gets there>"},
-            {"name": "<what you can see>", "position": "<where it is>", "path": "<how one gets there>",
-             "description": "<what it is like, a sentence or two>", "aliases": ["<short name>"]},
-            {"name": "<the place>#<a room in it>", "description": "<what it is like>"}],
-  "npcs": [{"name": "<Name>", "role": "<who they are>", "attitude": "<attitude towards the player: one or more adjectives, comma separated; leave out if none>",
-            "aliases": ["<short name>"], "physique": "<…>", "style": "<…>",
-            "presence": "<…>", "big_five": "<O1 C0 E2 A-1 N1>", "voice": "<…>",
-            "character_knows": "<what the character knows of them; leave out for a stranger>"}],
-  "plot": {"name": "<short name, one to four words>", "kind": "main",
-           "hook": "<the problem that will not wait: where it stands at the start>",
-           "goal": "<what it is after: the owner's aim, or what solving the character's trouble means>",
-           "owner": "<whose goal it is, if anyone's: an NPC>",
-           "involves": ["<people and places it involves; each a record already, sketches too>"]},
-  "developments": [
-    {"fact": "<the premise, or a secret>", "holders": ["<who knows it>"]},
-    {"fact": "<what the opponent is doing>", "holders": ["<the opponent: npc:<name> or faction:<id>>"],
-     "clock": {"name": "<short name, one to four words>", "text": "<the opponent's aim>",
-               "segments": 4, "due_in": "<3d>",
-               "consequence": "<what happens in the world when it fills>"}}]
-}
-EOF
-```
-
-**Fields the example leaves out**, when needed (someone usually found elsewhere or not in the
-scene, a cover story, what a development sets in motion): `gm-session.sh opening --help`. A
-place or person that exists already (an import made it) is given by its name alone.
-
-**A new place is joined to the world:** one of its exits is a place on record (its name and
-the `path` there are enough). The exits are the ways the party can take from here.
-
-**A room of the place** (upstairs, the back office, its alley) is a location in its site,
-`"<the place>#<the room>"`, not a place beside it: it shares the place's presence, people
-and facts, and the place's card lists it.
-
-**Give every NPC on the stage a look and a personality** in the opening (the PC gets
-theirs at `/create-character`): `physique`, `style`, `presence`, `big_five` and `voice`
-(`gm-npc.sh set --help` says what goes into each); `drive` and
-`fears` too if you know them. Ground them in the bible. Leave out `mannerisms` and `tells`:
-they are drawn by lot, and the cards say who has which.
-Only the people on this stage: the rest get theirs when they walk on
-(`gm-npc.sh set "<NPC>" --physique "..." ...`).
-
-**Say what the character knows of everyone they would know** (`character_knows`, a
-sentence: who they are to the character, and what anyone like them would know): it
-becomes a fact the character holds, on that person's card, and the narration
-introduces them by it the first time their name comes up.
-
-**What people hide, and what the factions are after.** `opening` ends with `[DO]` lines. Before you narrate, ask all
-the agents they name, in one message, and wait: `secret-keeper` gives everyone something they keep to themselves, which
-you don't get to read, and ties them to each other; `newsmonger` says what carries the news in this world, and writes
-the first; `faction`, once for each faction, makes its first plan. Then read what the factions are after,
-`bash tools/gm-plot.sh list` (how they mean to get there is theirs to know), and take a piece of the news into the first
-scene, if anything there can carry it: `bash tools/gm-news.sh read 1`.
-
-Then open the scene from what `opening` printed: the place, who is here, the hook.
+   **What the character knows of everyone they would know,** a sentence each: who they are
+   to the character, and what anyone like them would know. It stands on that person's card,
+   and the narration introduces them by it.
+   ```bash
+   bash tools/gm-note.sh beat <<'EOF'
+   [{"fact": "<what the character knows of them>", "holders": ["player"], "about": ["npc:<Name>"]}]
+   EOF
+   ```
+5. **The main plot: the character's trouble,** from the interview, made concrete. It
+   involves the character specifically: it is theirs, the reason tonight is not like
+   other nights. It stands at the problem that won't wait, which becomes the first beat.
+   ```bash
+   bash tools/gm-plot.sh add "<short name>" --goal "<what it is after: the owner's aim, or what solving the trouble means>" \
+     --stands "<the problem that won't wait>" --owner "<who makes the trouble>" --involves "<who or where>"...
+   ```
+6. **The premise and the secrets** as facts, each with who knows it (`"holders"`; none for what
+   nobody knows yet), in as many calls as you like: what is behind the trouble, what the
+   opponent has done and plans, what the people around the character hide from them. A
+   fact is true or done by now; never write what is still to come as one.
+   ```bash
+   bash tools/gm-note.sh beat --plot "<plot>" <<'EOF'
+   [{"fact": "<the premise, or a secret>", "holders": ["<who knows it: npc:<name>, faction:<id>, street, player>"]},
+    {"fact": "<what somebody wrongly believes of it>", "holders": ["<who>"], "truth": "wrong", "version_of": "#1"}]
+   EOF
+   ```
+7. **The story's spine: the opponent's clock,** of whoever stands behind the main plot. A
+   stage without a countdown is inert. It comes to a head whether or not the player engages,
+   due when it would if nobody interferes (`3d`, `2w`). One clock, not a doom gazetteer. A sign
+   on the way, what the character may notice when it reaches 2, is a consequence.
+   ```bash
+   bash tools/gm-clock.sh add "<short name>" 4 --due-in 3d --text "<the opponent's aim>" \
+     --consequence "<what happens in the world when it is full>" --plot "<plot>"
+   bash tools/gm-consequence.sh add "<the sign, as the fact it will be>" --trigger-type on_clock --match "<clock>:2" --fact --plot "<plot>"
+   ```
+8. **What the agents add.** They go by everything on record, so ask them once all of it is
+   there, in one message, and wait:
+   - `secret-keeper`, "Give the cast what is theirs.": it gives everyone something they keep to
+     themselves, which you don't get to read, and ties them to each other;
+   - `newsmonger`, "Write the news.": it says what carries the news in this world, and writes the first;
+   - `plot-weaver`, "Weave the plots. The story begins at <place>.": it finds where all these plots cross.
+9. **Begin.** The character comes into the first scene, last of all, with whoever is there:
+   ```bash
+   bash tools/gm-session.sh begin "<place>" "<who is there>"...
+   ```
+   If anything is missing, it says all of it, and nothing has begun. Otherwise it prints the
+   scene. Take a piece of the news into it, if anything there can carry it
+   (`bash tools/gm-news.sh read 1`), and open it from what is printed: the place, who is here,
+   the problem that won't wait.
 
 When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitude: adjectives>"] [--location "<place>"] --alias "<short name>"` or `gm-location.sh add "<place>" "<where>" "<what it is like>" --exit "<place>" "<how one gets there>"`.
 
@@ -337,7 +321,7 @@ When a new name walks on in play: `gm-npc.sh create "<name>" "<role>" ["<attitud
 The player gives one sentence about the world. That is the only question about the
 world: you build everything else from it, with no questionnaire and no approval
 gate. **Setting and lore only,** unless the player asks for more:
-no rules of its own but `Standing`, which every world has (Phase E step 1); the
+no rules of its own but `Standing`, which every world has (Phase E step 2); the
 campaign plays by the repo's rules (`gm-skills`, `gm-combat`, `gm-growth`).
 
 When you ask for the sentence, say in a line that a world can have rules of its own (a
@@ -352,8 +336,8 @@ cases, and write the ones they approve (Phase C step 1).
    is their sentence with what fits it; genre bend, tone, themes and voice grow from it.
    The narration is second person, present tense, unless the player asked for another.
    Don't present it for approval.
-3. **The frame:** Phase C steps 2–3 (the factions' power and relations, the frame's
-   places), and step 1 only for the rules the player asked for.
+3. **The frame:** Phase C steps 2–4 (the factions' power and relations, the frame's
+   places, what each faction is after), and step 1 only for the rules the player asked for.
 4. **The character:** Phase D, the `/create-character` interview (their own, or one
    of six roles from this world; their trouble; fast or slow).
 5. **The character's world:** Phase E, all of it; choose the start yourself, don't
@@ -364,14 +348,14 @@ cases, and write the ones they approve (Phase C step 1).
 ## COMPLETION CHECKLIST (play tonight)
 - [ ] the world bible: it lacks nothing, and the player approved it
 - [ ] the world's own rules (`gm-rule.sh list`)
-- [ ] the frame: factions with power and relations, the districts and landmarks
+- [ ] the frame: factions with power, relations and a plan of their own, the districts and landmarks
 - [ ] the `/create-character` interview (`gm-player.sh create`): who, their trouble, fast or slow
-- [ ] the character's world: Standing, their people and places
-- [ ] the opening written with `gm-session.sh opening` (one place, exits, the people there,
-      the main plot from the character's trouble and its hook, the premise and secrets, the
-      opponent's clock, the start time)
-- [ ] the cast's secrets and ties (the agent `secret-keeper`), the first news (`newsmonger`) and the factions' first plans (`faction`)
+- [ ] the character's world, step by step, everything secret in it
+- [ ] what the agents add: the cast's secrets and ties, the first news, where the plots cross
+- [ ] `gm-session.sh begin`: it lacks nothing, and the character is in the first scene
 
 ## ERROR RECOVERY
+- Stopped halfway → everything made so far is on record: `gm-session.sh context` ends with what the
+  story still needs; go on from there.
 - Campaign exists → switch / rename / recreate.
 - The bible lacks something → `gm-bible.sh write` with that field.

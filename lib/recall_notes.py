@@ -362,9 +362,11 @@ def _untwine(fact, earlier) -> list[str]:
 
 def event_lines(campaign_dir, keys) -> list[str]:
     """check_events for the commands that make a consequence (or a clock with its
-    outcome): the lines to print."""
+    outcome): the lines to print. None while the world is still being made."""
+    from begin import begun
     from embedder import get_embedder
-    return check_events(campaign_dir, keys, get_embedder()) if keys else []
+    from json_ops import JsonOperations
+    return check_events(campaign_dir, keys, get_embedder()) if keys and begun(JsonOperations(str(campaign_dir))) else []
 
 
 def _quoted(holder: str) -> str:

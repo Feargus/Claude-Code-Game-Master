@@ -47,7 +47,7 @@ Look for it as things stand, now or soon, if everybody goes on as they do:
 
 It waits, like anything in this story, until something sets it off. The character comes to a place, `{"type": "on_location", "match": "Cooper's Bend"}`, or is with somebody, `{"type": "on_npc", "match": "Tomas Reik"}`: then it has just happened, and they come upon it. `bash tools/gm-consequence.sh add --help` lists what else something can wait for.
 
-What waits where the character never goes never happens. Take a place where they live, work, have been or are bound for, or somebody they know.
+What waits where the character never goes never happens. Take a place where they live, work, have been or are bound for, or somebody they know. If you are told where the story begins, the character is there from the first moment: what waits there goes off at once, so take another place.
 
 **A site is all of its locations,** like a building with its rooms: `Harbour Office` goes off wherever in it the character is, `Harbour Office#Archive` only in the archive. What there is to see in one location waits for that one. If it isn't on record, take another place, or write it so that they can come upon it anywhere in the site.
 

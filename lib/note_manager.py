@@ -33,12 +33,12 @@ def with_plot(item: dict) -> dict:
 
 def check_attitude(raw) -> tuple:
     """(attitude, '') or ('', why it was refused). An attitude is one or more
-    adjectives, comma separated ("wary", "fond, exasperated"), never a sentence:
+    adjectives, comma separated ("wary", "fond, a little guilty"), never a sentence:
     a whole relationship written into it ("a regular at Seo's, polite; does not know
     Dogen beyond sight") would hide plain facts from the player. Empty is fine: not everyone has an attitude."""
     words = [w.strip() for w in str(raw or "").strip().rstrip(".").split(",")]
     words = [w for w in words if w]
-    if any(re.search(r"[.;:!?]", w) or len(w.split()) > 2 for w in words):
+    if any(re.search(r"[.;:!?]", w) or len(re.sub(r"^a (little|bit) ", "", w).split()) > 2 for w in words):
         return "", (f"The attitude is one or more adjectives, comma separated (\"wary\", "
                     f"\"fond, exasperated\"), not a sentence: '{raw}'. Leave it out for someone "
                     f"with no attitude; what they know, remember or do is its own fact "
@@ -836,8 +836,11 @@ class NoteManager(EntityManager):
         """Semantic recall on new facts, printed: the consequences they may trigger,
         a plot they look part of, a person they read like they are about, an
         earlier fact they repeat (not with `twins` False: after an edit)
-        (recall_notes.py); a plot or person it is confident of is linked at once.
-        Returns the lines."""
+        (recall_notes.py); a plot or person it is confident of is linked at once. Not while
+        the world is still being made. Returns the lines."""
+        from begin import begun
+        if not begun(self.json_ops):
+            return []
         from embedder import get_embedder
         from recall_notes import check_facts
         lines, links = check_facts(self.campaign_dir, fact_ids, get_embedder(), twins)
@@ -964,9 +967,8 @@ class NoteManager(EntityManager):
             self.last_fired = fired
         return {"who": cid, "taught": taught, "suggested": suggested}
 
-    def beat(self, items, plots=(), check: bool = True) -> list[str]:
+    def beat(self, items, plots=()) -> list[str]:
         """Several facts of one beat at once, all of them or none; each belongs to `plots` too.
-        `check`: compare them by meaning with what is on record (`check`).
 
         Each item is a fact as `add` takes it (BEAT_FIELDS; "plot", or "plots", is one
         plot's name or a list);
@@ -998,8 +1000,7 @@ class NoteManager(EntityManager):
         print(f"[SUCCESS] Recorded {', '.join(ids)}")
         for one in new:
             self._say(one, named=True)
-        if check:
-            self.check(ids)
+        self.check(ids)
         return ids
 
     @staticmethod

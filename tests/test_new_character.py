@@ -241,7 +241,7 @@ def test_canon_unknown_npc_is_refused(campaign):
 
 
 def test_creating_a_character_moves_nothing(isolated_world_state):
-    """The opening (gm-session.sh opening) comes after the character, so creating
+    """The first scene (gm-session.sh begin) comes after the character, so creating
     one leaves the position as it is."""
     cm = CampaignManager()
     cdir = cm.create("Hyboria", "Hyboria")

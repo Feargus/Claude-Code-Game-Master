@@ -15,14 +15,17 @@ the campaign file is a journal; the book is the world.
    slug). A silent mismatch here grounds the opening in the wrong book — or none.
 2. **The door.** Ask who they are, or who they came to meet. Do not preview
    entity counts. Do not run the extractors *as a census* (full records) — their
-   one sanctioned use is the light one-sentence World Index (Step 5.5).
+   one sanctioned use is the light one-sentence World Index (Step 5).
 3. **World identity.** Bible → the book's own rules (`gm-rules`) → voice. Tone
    and how the holodeck *sounds*. Horizon names, not a gazetteer. The player
    approves it before anything is built on it.
-4. **The stage.** The `/create-character` interview (`gm-player.sh create`), then one
-   room, the exits you can see, the people in it, and a plot whose hook will not
-   wait, written with `gm-session.sh opening`. Still not a fake session.
-5. **Play.** When someone new walks on, search the book for them, then
+4. **What the factions are after,** once the book's places and people are on record as
+   sketches: from the book where it says so, else from an agent each.
+5. **The stage.** The `/create-character` interview (`gm-player.sh create`), then one
+   room, the exits you can see, the people in it, and a plot with a problem that will not
+   wait, made step by step as in [a world of one's own](author-a-world.md); last
+   `gm-session.sh begin`. Still not a fake session.
+6. **Play.** When someone new walks on, search the book for them, then
    `gm-npc.sh create`, then narrate. `move` already creates a blank destination; first visit
    already fires a lore brief.
 

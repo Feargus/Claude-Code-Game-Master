@@ -122,14 +122,18 @@ class SceneManager:
                 keys.append(cid[4:])
         return keys, errors
 
+    def unfit(self, names) -> list[str]:
+        """Why some of `names` can't join a scene: nobody on record, or dead."""
+        keys, errors = self._resolve(names)
+        npcs = self._npcs()
+        return errors + [f"{k} is dead." for k in keys if is_dead(npcs[k])]
+
     def enter(self, names) -> dict[str, list[str]]:
         """NPCs join the scene. Returns {"entered", "already"}; raises ValueError
         (and changes nothing) for an unknown or dead NPC."""
-        keys, errors = self._resolve(names)
-        npcs = self._npcs()
-        errors += [f"{k} is dead." for k in keys if is_dead(npcs[k])]
-        if errors:
+        if errors := self.unfit(names):
             raise ValueError("; ".join(errors))
+        keys, npcs = self._resolve(names)[0], self._npcs()
         overview = self._overview()
         listed = self._listed(overview)
         already = [k for k in keys if k in listed or is_party_member(npcs[k])]

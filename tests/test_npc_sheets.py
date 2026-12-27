@@ -57,11 +57,13 @@ def test_create_needs_little_and_the_attitude_becomes_a_fact(world, capsys):
     assert NPCManager(ws).create_npc("Benno", "a handler", locations=["The Pens"])  # no attitude
     assert "one or more adjectives" in refused(NPCManager(ws).create_npc,
         "Seo", "a cook", "fond of him; feeds him for free and tells him so", locations=["The Pens"])
-    assert NPCManager(ws).create_npc("Seo", "a cook", "Fond,  exasperated.", locations=["The Pens"])
+    assert NPCManager(ws).create_npc("Seo", "a cook", "Fond,  a little exasperated.", locations=["The Pens"])
     out = capsys.readouterr().out
     fid = out.split("; attitude ")[-1].split()[0]
-    assert [f["fact"] for f in NoteManager(ws).show([fid])] == ["Fond, exasperated"]
+    assert [f["fact"] for f in NoteManager(ws).show([fid])] == ["Fond, a little exasperated"]
     assert NoteManager(ws).find(held_by=["npc:Benno"]) == []
+    assert "Benno is on record already. What is missing: bash tools/gm-npc.sh set" in \
+        refused(NPCManager(ws).create_npc, "Benno", "a handler", locations=["The Pens"])
     assert "Big Five" in refused(NPCManager(ws).create_npc, "Bad", "x", nowhere=True, fields={"big-five": "ENTJ"})
 
 

@@ -24,7 +24,8 @@ names, short names), and puts the new character in their place:
 - it **refuses to overwrite a sitting PC**; `--replace` is the explicit hand-off, and it
   archives the outgoing sheet to `fallen/` before writing
 - it sets `current_character` in `campaign-overview.json`
-- it moves nothing: in a new campaign the opening comes after it (`gm-session.sh opening`)
+- it moves nothing: in a new campaign the character comes into the first scene last of all
+  (`gm-session.sh begin`)
 - with `--canon`, the character is someone the world has already: their sheet is the base, it
   moves out of `npcs.json`, and what they knew is now known to the player (below)
 

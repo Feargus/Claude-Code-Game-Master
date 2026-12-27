@@ -211,7 +211,7 @@ def test_a_site_being_laid_out_may_have_rooms_that_read_alike(tithonus, capsys):
         assert "reads like The Mirror Arrays#" in refused(places.add_location, f"{site}#Back Room", "on the command deck", OFFICE)
 
 
-def test_before_the_opening_nothing_is_checked(tithonus):
+def test_before_the_story_begins_nothing_is_checked(tithonus):
     """Building a world makes many records at once."""
     from npc_manager import NPCManager
     _open(tithonus, opened=False)

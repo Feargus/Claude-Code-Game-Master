@@ -31,7 +31,7 @@ place on the way: the consequences waiting there are checked, and one that fires
 trip there. A blocked exit stops it at the place before; when time stops between two
 places, the party is at the last one it passed. Otherwise the output names the way and the
 places passed, with the factions that have eyes there. Every site has an exit from the
-moment it is recorded (`gm-location.sh add --exit`, or the opening's `path`), so the map is
+moment it is recorded (`gm-location.sh add --exit`), so the map is
 one piece; a move writes none.
 
 So three weeks and ten minutes are not the same pressure: the GM passes how much time
@@ -46,7 +46,7 @@ ever move by hand.
 What a clock brings are consequences waiting on its segments (`on_clock`
 `"<name>:<segment>"`): signs on the way, and its outcome on the last segment. The outcome
 is made with the clock from its `consequence` text (`add_clock`, `gm-clock.sh add
---consequence`, an opening's or a `start_clock` effect's clock), so it is shown,
+--consequence`, or a `start_clock` effect's clock), so it is shown,
 compared, fired and resolved like any other consequence, and the brief shows it under the
 clock as "When full". Each fires when the clock reaches its segment (`_fire_on_clock`,
 after the clocks file is saved), with the reason "clock <name> at 3/3", and only once,
@@ -119,7 +119,7 @@ owed, and each faction is asked once for all of its own:
    `build`. The GM reads what others noticed, and narrates what of that the character would.
 
 **Its plan** the faction makes itself too (`gm-faction.sh plan`, `lib/faction_plan.py`): the first one
-when the campaign opens or the faction comes up, and a new one when its plot has succeeded or failed;
+when the world is made or the faction comes up, and a new one when its plot has succeeded or failed;
 then the agent goes by what the faction knows of how it ended. Whoever has no plan is asked for one in
 the same message as for the turns. The script makes the plot, its clock, what others hear on the way,
 and what everyone learns when it has worked. The GM reads all that, since it judges when a goal is out

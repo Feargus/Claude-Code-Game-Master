@@ -29,9 +29,9 @@ loading screen. Talking to Bêlit on the *Tigress* is the game.
 4. Play. When a new face or place is needed, `gm-npc.sh create` or
    `gm-location.sh add` (in a campaign from a book, search it first), then narrate.
 
-`gm-session.sh opening` writes that stage once, through the normal tools (places,
-NPCs, the scene list, a plot whose hook is its first beat, facts, clocks). Nothing
-is kept as a separate pack, so nothing goes stale.
+That stage is made with the commands of play (places, people, a plot, facts, a clock),
+and last of all `gm-session.sh begin` brings the character into it. Nothing is kept as
+a separate pack, so nothing goes stale.
 
 Identity first. Extract last. Extract only the stage.
 

@@ -74,10 +74,12 @@ def test_it_is_asked_when_the_plots_have_moved(ops, tithonus):
     assert weave.do_line(ops) == []                                       # one plot alone crosses nothing
 
 
-def test_not_before_anything_has_been_played(ops):
+def test_until_the_story_begins_no_line_asks_for_it(ops):
     overview = ops.load_json("campaign-overview.json")
-    ops.save_json("campaign-overview.json", {**overview, "opened": overview["game_time"]})
+    ops.save_json("campaign-overview.json", {k: v for k, v in overview.items() if k != "opened"})
     assert weave.do_line(ops) == []
+    ops.save_json("campaign-overview.json", {**overview, "opened": overview["game_time"]})
+    assert weave.do_line(ops)
 
 
 def test_the_end_of_a_session_and_the_brief_ask_for_it(ops, tithonus):

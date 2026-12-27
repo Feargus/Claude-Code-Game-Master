@@ -2,7 +2,7 @@
 
 What the commands print is in docs/conventions/output.md. There is no JSON output
 (the GM reads text, and the tests call the functions); JSON is only ever input
-(`json_input`: the opening, a beat, a character).
+(`json_input`: a beat, a character, a faction's plan).
 
 A tool's help is written once, where its words are defined, and `Parser` puts it into
 form: the tool's `--help` lists its commands, each with its usage and its one line; a

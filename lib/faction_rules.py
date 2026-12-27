@@ -320,7 +320,7 @@ def relations(json_ops, fid: str) -> dict[str, int]:
 
 def ties_without_relation(json_ops) -> list[tuple[str, str]]:
     """Pairs of factions with a tie (either side's) but no Relation written: unset
-    is not 0 (a value chosen), so the opening names them (opening.py)."""
+    is not 0 (a value chosen), so they are named as the story begins (begin.py)."""
     import factions
     import world_rules
     state = world_rules.load_state(json_ops)

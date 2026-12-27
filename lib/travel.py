@@ -57,6 +57,8 @@ class Trip:
         self.goal = self.session.check_destination(goal)
         self.places = self.ops.load_json("locations.json") or {}
         self.start = self.session.location()
+        if not self.start:
+            raise TravelError("The story hasn't begun yet: bash tools/gm-session.sh begin \"<place>\" \"<who is there>\"...")
         self.takes, self.around, self.cut, self.together = takes, around, cut, together
         if cut and takes:
             raise TravelError("--cut has no journey, so no travel time: let time pass with "
@@ -73,7 +75,7 @@ class Trip:
         self.company = list(scene.get("present") or []) if here and not together else []
 
     def _way(self) -> list[ways.Leg]:
-        """The legs of the trip; none within a site, for a cut, or from nowhere."""
+        """The legs of the trip; none within a site, for a cut, or from a place that is gone."""
         if self.cut or self.start not in self.places or sites.same_site(self.start, self.goal):
             return []
         legs = ways.find(self.places, self.start, self.goal, self.around)

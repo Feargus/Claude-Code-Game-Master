@@ -54,8 +54,9 @@ every agent and command in this folder.
 
 Everyone hides something, and nobody stands alone. An agent, the `secret-keeper`
 (`.claude/agents/secret-keeper.md`, `lib/cast.py`), gives both to the whole cast at once: before a
-campaign's first scene, and when a session ends to whoever has come into the story since. The
-scripts ask for it with a `[DO]` line (the opening, `gm-npc.sh aim`, the brief) until it is done.
+campaign's story begins, and when a session ends to whoever has come into the story since. The
+scripts ask for it until it is done: `gm-session.sh begin` won't begin without it, and later a
+`[DO]` line says so (`gm-npc.sh aim`, the brief).
 
 - **What someone keeps to themselves** is a fact only they and those in on it know, and it is
   [sealed](living-world.md#factions-act-by-themselves): the GM sees that there is something, their

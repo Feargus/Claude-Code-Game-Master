@@ -65,8 +65,9 @@ in UTC.
   worked out from it (`lib/game_time.py`).
 - `scene`: who is there besides the party (`gm-scene.sh`), and who hears it without being
   there. A list that belongs to another place counts as empty.
-- `opened`: when `gm-session.sh opening` set up the first scene. The scene itself is in the
-  ordinary files (places, NPCs, a plot, facts, clocks).
+- `opened`: the time in the story at which it began (`gm-session.sh begin`, `lib/begin.py`). As long as
+  it is missing, the world is still being made: the character is nowhere (no `player_position`), and
+  nobody learns a fact by being there.
 - `woven`: how far each plot was when the plot-weaver last looked where they cross (`lib/weave.py`):
   its status, the steps of its clocks, and where it stood.
 - `paused`: the GM's note on where play stopped (`gm-session.sh pause`). The brief shows it as long as
@@ -206,7 +207,7 @@ death) can't be removed.
   can't be one). `gm-note.sh` defaults to the player plus the NPCs present (the party and
   the scene list, `gm-scene.sh`; never the dead) and the scene's listeners
   (`gm-scene.sh listen`); `--also` adds to that, `--holders` replaces it,
-  `--secret` stores `[]`, and so do an opening's developments given none. `[]`
+  `--secret` stores `[]`, and so does a fact that names nobody before the story has begun. `[]`
   means nobody knows it yet; what happened behind the character's back is held by whoever
   did it. `gm-note.sh tell <fact id> <holder>...` adds holders.
 - `told` (optional): who told it to whom, a list of `{"to": [ids], "by": id, "at":

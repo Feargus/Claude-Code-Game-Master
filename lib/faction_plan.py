@@ -1,6 +1,7 @@
 """A faction's plan. The agent who decides for a faction (.claude/agents/faction.md) makes it, from
-what the faction knows and where it stands (its view: mind.py): the first one when the campaign
-opens, or when a new faction comes up, and a new one whenever the last has succeeded or failed.
+what the faction knows and where it stands (its view: mind.py): the first one while the world is
+made (begin.py), or when a new faction comes up, and a new one whenever the last has succeeded or
+failed.
 It hands the plan to the script:
 
     bash tools/gm-faction.sh plan "The Tallow Court" <<'EOF'
@@ -45,9 +46,10 @@ def own(json_ops, fid: str, ended: bool = False) -> list[str]:
 
 
 def wanted(json_ops) -> list[str]:
-    """The factions that have no plan, once the campaign is open: each is asked for one."""
+    """The factions that have no plan, once the story has begun: each is asked for one."""
     import factions
-    if not (json_ops.load_json("campaign-overview.json") or {}).get("opened"):
+    from begin import begun
+    if not begun(json_ops):
         return []
     return [fid for fid in factions.known(json_ops) if not own(json_ops, fid)]
 

@@ -16,7 +16,7 @@ from consequence_manager import ConsequenceManager
 from location_manager import LocationManager
 from scene_manager import SceneManager
 from session_manager import SessionManager
-from tests.campaign_helpers import refused
+from tests.campaign_helpers import move_to, refused
 
 ROOT = Path(__file__).resolve().parent.parent
 CAMPAIGN = "tithonus"
@@ -64,7 +64,7 @@ def test_refusals_change_nothing(tithonus):
 def test_a_move_resets_the_scene_to_the_party(tithonus):
     SceneManager(tithonus).enter(["Pell Mardi"])
     LocationManager(tithonus).set_description("The Orrery", "Brass ribs, and a slow model of the planets.")
-    SessionManager(tithonus).move_party("The Orrery")
+    move_to(tithonus, "The Orrery")
     scene = _overview(tithonus)["scene"]
     assert scene == {"location": "The Orrery", "present": []}
     assert set(SceneManager(tithonus).present()) == PARTY
@@ -74,7 +74,7 @@ def test_moving_to_the_same_place_keeps_the_scene(tithonus):
     sm = SceneManager(tithonus)
     sm.enter(["Pell Mardi"])
     LocationManager(tithonus).set_description(sm.location(), "A long hall of tanks.")
-    SessionManager(tithonus).move_party(sm.location())
+    move_to(tithonus, sm.location())
     assert "Pell Mardi" in sm.present()
 
 
@@ -240,7 +240,7 @@ def test_a_move_resets_the_listeners_as_the_scene(tithonus):
     sm.enter(["Marta Quill"])
     assert sm.listening() == ["npc:Pell Mardi"]                 # entering keeps them
     LocationManager(tithonus).set_description("The Orrery", "Brass ribs, and a slow model of the planets.")
-    SessionManager(tithonus).move_party("The Orrery")
+    move_to(tithonus, "The Orrery")
     assert sm.listening() == []
     with pytest.raises(ValueError, match="a listener is an NPC or a faction"):
         sm.listen(["street"])

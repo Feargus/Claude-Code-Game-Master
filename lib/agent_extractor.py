@@ -1,6 +1,6 @@
 """Preparing a book for play (gm-extract.sh): a campaign with the book's whole text
 (source/current-document.txt), the index that gm-search.sh and gm-lore.sh read (vectors/), and
-the same pieces as files for the agents that list what is in the book (chunks/; /import, Step 5.5).
+the same pieces as files for the agents that list what is in the book (chunks/; /import, Step 5).
 
 No records are made from the book here: they are made when play walks toward someone, with
 gm-npc.sh create.

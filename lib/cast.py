@@ -1,8 +1,8 @@
 """What the people of a story keep to themselves, and what ties them to each other.
 
 The agent `secret-keeper` (.claude/agents/secret-keeper.md) gives both to the whole cast at
-once: before a campaign's first scene, and when a session ends to whoever has come into the
-story since (`do_line`). It reads what is on record of them, what is sealed too (`view`,
+once: before a campaign's story begins (begin.py), and when a session ends to whoever has come
+into the story since (`do_line`). It reads what is on record of them, what is sealed too (`view`,
 gm-npc.sh cast), and hands in (`give`, gm-npc.sh secrets):
 
     {"private": [{"who": "Tod", "fact": "...", "at": "The Dry Quay", "also": ["Wren"],
@@ -55,13 +55,14 @@ def keeps(fact: dict[str, Any]) -> str:
 
 def lacking(json_ops) -> list[str]:
     """The living who have nothing of their own yet, MOST at once, those first who are most
-    in the story. As a campaign begins that is everyone on record; later, whoever has come
-    into the story."""
+    in the story. Before a campaign's story begins that is everyone on record; later, whoever
+    has come into it."""
+    from begin import begun
     npcs, facts = json_ops.load_json("npcs.json") or {}, fact_file.load(json_ops)
     overview = json_ops.load_json("campaign-overview.json") or {}
     done = {keeps(f) for f in facts}
     weight = _in_story(json_ops, npcs, facts, overview)
-    begins = bool(overview.get("opened")) and overview["opened"] == overview.get("game_time")
+    begins = not begun(json_ops)
     names = [name for name, sheet in npcs.items() if isinstance(sheet, dict) and not is_dead(sheet)
              and f"npc:{name}" not in done and (weight.get(name) or begins)]
     return sorted(names, key=lambda name: -weight.get(name, 0))[:MOST]
@@ -84,10 +85,11 @@ def _in_story(json_ops, npcs, facts, overview) -> dict[str, int]:
 
 
 def do_line(json_ops, when: str) -> list[str]:
-    """The [DO] line that asks for the agent, if someone has nothing of their own yet; `when`:
-    the moment for it, in words."""
+    """The [DO] line that asks for the agent, if someone in the story has nothing of their own
+    yet; `when`: the moment for it, in words."""
+    from begin import begun
     names = lacking(json_ops)
-    if not names:
+    if not names or not begun(json_ops):
         return []
     return [f"[DO] {when}: ask the agent `secret-keeper`, \"{MESSAGE}\" It gives {', '.join(names)} "
             f"something they keep to themselves, which you don't get to read, and ties to each other."]

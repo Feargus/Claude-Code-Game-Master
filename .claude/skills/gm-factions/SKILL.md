@@ -35,7 +35,7 @@ A turn can't be undone. Faction turns are about the world, not the character, an
 
 ## A faction's plot
 
-A faction's plot is its plan: a goal, a clock on which every success for it is a step, and what others hear of it on the way. **The faction makes it itself:** the first one when the campaign opens or a new faction comes up, and a new one whenever the last has ended (`gm-plot.sh complete|fail "<plot>" "<what came of it>"`). A `[DO]` says whom to ask, and the agent hands the plan to the script.
+A faction's plot is its plan: a goal, a clock on which every success for it is a step, and what others hear of it on the way. **The faction makes it itself:** the first one when the world is made or a new faction comes up, and a new one whenever the last has ended (`gm-plot.sh complete|fail "<plot>" "<what came of it>"`). A `[DO]` says whom to ask, and the agent hands the plan to the script.
 
 - **You read** what each faction is after (`gm-plot.sh list`), what will be heard of it on the way, and what changes when it works. How it means to get there is `[SEALED]`.
 - **It touches the character only indirectly:** it plays out in a place they know, or reaches them or their people because it reaches many (a rent rise, a raid on their street). It is never aimed at the character; that is the main plot's job.

@@ -20,7 +20,8 @@ wait for, and is sealed until it fires (consequence_manager.shown). Then the scr
 is behind it (a sealed fact of those who know it), what there is to see, and what others noticed.
 What they do about it, the factions and the people decide for themselves, through their own agents.
 
-The agent is asked when a session ends, if the plots have moved since the last time (`wanted`).
+The agent is asked before the story begins (begin.py), and when a session ends, if the plots have moved
+since the last time (`wanted`).
 It also keeps up what it wrote: what no longer fits it drops.
 """
 
@@ -56,12 +57,16 @@ def _state(json_ops) -> dict[str, str]:
     return state
 
 
+def several(json_ops) -> bool:
+    """There are two open plots or more, that could cross."""
+    return sum(how.startswith("open") for how in _state(json_ops).values()) > 1
+
+
 def wanted(json_ops) -> bool:
-    """Once something has been played: there are two open plots or more, and one has begun, ended or
-    moved since the last time."""
-    overview, state = json_ops.load_json("campaign-overview.json") or {}, _state(json_ops)
-    return bool(overview.get("opened")) and overview["opened"] != overview.get("game_time") \
-        and sum(how.startswith("open") for how in state.values()) > 1 and state != overview.get("woven")
+    """Once the story has begun: one of several plots has begun, ended or moved since the last time."""
+    from begin import begun
+    overview = json_ops.load_json("campaign-overview.json") or {}
+    return begun(json_ops) and several(json_ops) and _state(json_ops) != overview.get("woven")
 
 
 def do_line(json_ops, when: str = "The plots have moved") -> list[str]:

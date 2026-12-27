@@ -28,7 +28,7 @@ Two questions make a new campaign; ask them in plain text, numbered, phone-frien
 
 **2. How do we make the character?** Their own, or one of six roles from this world (from a book: someone the book has); their trouble, in broad strokes; fast or slow. The `/create-character` interview asks this once the world's frame exists, and before its people do: the cast is built around the character, so none of it is shown before play.
 
-Every path ends the same way: the interview saves the character (`gm-player.sh create`), the people, places and plots around them are made, then `gm-session.sh opening` writes the first scene with the main plot (the character's trouble), its hook, clock and start time.
+Every path ends the same way: the interview saves the character (`gm-player.sh create`), the people, places and plots around them are made, with the character's trouble as the main plot, and last of all `gm-session.sh begin` brings the character into the first scene.
 
 ---
 
@@ -50,12 +50,12 @@ archives the outgoing sheet to `fallen/` first.
 
 **After identity, before you open the scene, ask where/when they want to start.** Offer a
 fitting default (an iconic opening for this world/character) but make it plain they can name
-their own: a specific location, a particular scene, or a point in the timeline. Build the
-opening around **that** start and write it in one call: `bash tools/gm-session.sh opening <<'EOF'`, the JSON, a line `EOF`
-(the place, its exits, the people there and what the character knows of them, the main plot (the character's trouble) and its hook,
-the premise and secrets, the opponent's clock, the start time; the fields and an example: `/new-game`, Phase E,
-in `.claude/commands/new-game.md`). Then narrate the first scene from what it prints: open on the
-scene itself, not on an overview of the world.
+their own: a specific location, a particular scene, or a point in the timeline. Make what the
+world still lacks around **that** start, step by step (`/new-game`, Phase E, in `.claude/commands/new-game.md`):
+the place with its exits, the people and what the character knows of them, the main plot (the character's
+trouble), the premise and the secrets, the opponent's clock, and what the agents add. Last comes
+`bash tools/gm-session.sh begin "<place>" "<who is there>"...`: it says what is still missing, or prints the
+first scene. Narrate it from that: open on the scene itself, not on an overview of the world.
 
 ---
 
@@ -72,7 +72,8 @@ It has a fight that is on, the plots (with their clocks, the consequences to pla
 The brief's LATEST lists the newest facts not shown above it. For more, filter, usually by two things: `bash tools/gm-note.sh find --about "npc:<who>" --at "<where>"`, or `--plot "<plot>"`, `--held-by "<who>"`; `gm-note.sh show <id>` for one in full. Never read `facts.json` or the other campaign files yourself.
 
 **If there is no character yet,** don't narrate a scene into a void: go to ENTERING A WORLD
-above, ask the one question, then come back and finish these steps.
+above. **If the brief ends with "The story hasn't begun yet",** it was left halfway: make what is
+missing (`/new-game`, Phase E), until `gm-session.sh begin` opens it.
 
 ### Step 2: Where the story stands
 The brief's location, time, plots and facts are the truth: every move, time step and fact

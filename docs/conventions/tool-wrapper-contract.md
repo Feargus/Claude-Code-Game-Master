@@ -7,8 +7,8 @@ module reads the words, does the work and prints what happened.
 **The GM knows the tools only from outside:** their output, their help and its own
 instructions (`CLAUDE.md`, the skills, the command files). It never reads `lib/`, `tools/`
 or the campaign's JSON files, and nothing it reads sends it there. A format the GM has to
-write (an opening, a rule's definition) is given in full in the command's help or in its
-instructions, never as "the fields: `lib/opening.py`". When something the GM needs is
+write (a character, a rule's definition) is given in full in the command's help or in its
+instructions, never as "the fields: `lib/sheet.py`". When something the GM needs is
 missing there, the fix is to add it there, not to let the GM read the code.
 
 ## A wrapper only passes the words on
@@ -29,7 +29,7 @@ Every wrapper is the same two lines: it loads `common.sh`, then calls
 Each module has a `build_parser()`: the tool's commands, and every word and option with its
 explanation, beside the code that reads them (`Parser`, `lib/cli_output.py`). A tool whose
 commands live in several modules collects them: `gm-session.sh move` is defined in
-`travel.py`, the opening in `opening.py`.
+`travel.py`, `begin` in `begin.py`.
 
 **Each command is a function of its own,** named where the command is defined:
 
@@ -149,7 +149,7 @@ same names: `holders` and `also`, `at`, `about`, `truth`, `version_of`, `plot`, 
 
 What a command prints, and how, is in [output.md](output.md). There is no machine format:
 the tests call the managers' functions, or read the campaign files a command wrote. JSON is
-only ever input (`cli_output.json_input`: the opening, a beat, a character).
+only ever input (`cli_output.json_input`: a character, a beat, a faction's plan).
 
 ## Input is checked by the managers
 

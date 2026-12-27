@@ -23,6 +23,13 @@ def _change(campaign, name, change):
         p.write_text(json.dumps(change(data), indent=2), encoding="utf-8")
 
 
+def move_to(world, place):
+    """The party is somewhere else, without a trip."""
+    from session_manager import SessionManager
+    session = SessionManager(world)
+    session.place_party(session.check_destination(place))
+
+
 def put_in_scene(campaign, *names):
     """NPCs who are here. Presence is the scene list, not location tags, so it is written
     the way gm-scene.sh enter does (lib/scene_manager.py)."""

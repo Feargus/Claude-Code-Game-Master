@@ -127,8 +127,8 @@ def test_open_plots_are_sorted_most_pressing_first(world):
 
 
 def test_plot_is_the_field_everywhere(world):
-    """The command line says --plot; so do a beat's facts and an opening's developments
-    ("plot": a name or a list). "plots" is the same field."""
+    """The command line says --plot; so do a beat's facts ("plot": a name or a list).
+    "plots" is the same field."""
     notes = NoteManager(world)
     PlotManager(world).add("The Descent", "Down the stairs.")
     [fid] = notes.beat([{"fact": "The stairs creak.", "plot": "The Descent"}])

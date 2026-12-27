@@ -5,6 +5,8 @@
 """
 
 
+from typing import Any
+
 import facts as fact_file
 from consequence_manager import fact_trigger, sentence, then_line
 from entity_manager import is_party_member
@@ -112,26 +114,35 @@ class Brief:
         return ["", "--- THE WORLD (what you invent fits it: people, places, events) ---",
                 *lines] if lines else []
 
+    def _sketches(self, plot: dict[str, Any]) -> list[str]:
+        """The plot's people and places that are only named: a person with no look or personality, a place
+        with no description."""
+        npcs, places = self.json_ops.load_json("npcs.json") or {}, self.json_ops.load_json("locations.json") or {}
+        out = []
+        for kind, _, key in (cid.partition(":") for cid in plot.get("involves") or []):
+            npc = npcs.get(key, {})
+            if (kind == "npc" and not (npc.get("look") or npc.get("personality"))) or \
+                    (kind == "location" and not str(places.get(key, {}).get("description") or "").strip()):
+                out.append(key)
+        return out
+
     def _section_plots(self) -> list[str]:
         """Every open plot, most pressing first (plot_manager.plot_order): where it
         stands, whose goal it is, who and what in it is still a sketch, its
         clocks, the consequences waiting in it, and what the character doesn't
         know of it (secrets and facts only others hold), newest first."""
-        from opening import Opening
         from plot_manager import plot_name, plot_order
         plots = self.json_ops.load_json("plots.json") or {}
         self.open_plots = keys = plot_order(self.json_ops, plots)
         if not keys:
             return []
-        horizon = Opening(self._wsd).horizon
         lines = ["", "--- PLOTS (most pressing first; gm-plot.sh show \"<plot>\" for one in full) ---"]
         for key in keys:
             p = plots[key]
             lines.append(f"{plot_name(self.json_ops, key, p)}: {p.get('stands') or p.get('goal', '')}")
             if p.get("stands") and p.get("goal"):
                 lines.append(f"  goal: {p['goal']}")
-            sketches = horizon(key)
-            if sketches:
+            if sketches := self._sketches(p):
                 lines.append(f"  still sketches (named, not built): {', '.join(sketches)}")
             lines += self._belongings(lambda plots_of, k=key: k in plots_of,
                                       f'gm-note.sh find --plot "{key}" --hidden')

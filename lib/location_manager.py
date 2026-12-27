@@ -40,9 +40,12 @@ class LocationManager(EntityManager):
         new site needs one (_ways_in). Returns its name."""
         description, places = str(description or "").strip(), self.places()
         aliases, dropped = WorldIds.drop_needless_aliases([a.strip() for a in aliases or []], name)
+        if name in places:
+            raise refused([f'{name} is on record already. What it is like: bash tools/gm-location.sh describe "{name}" "<...>"',
+                           f'Another way there: bash tools/gm-location.sh connect "{name}" "<place>" "<how one gets there>"'])
         ids = WorldIds(self.json_ops)
         errors = [e for a in aliases if (e := ids.check_alias(a, f"location:{name}"))]
-        errors += sites.name_errors(name, places) or ([f"Location '{name}' already exists"] if name in places else [])
+        errors += sites.name_errors(name, places)
         exits, wrong = self._ways_in(name, exits)
         if not errors and not another and (like := self._like_another(ids, name, position, description)):
             errors.append(like)

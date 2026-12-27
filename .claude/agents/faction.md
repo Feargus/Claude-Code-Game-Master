@@ -99,7 +99,7 @@ If the script refuses it, put right what it says and hand it over again. The cal
 
 ## When it needs a plan
 
-Your view says so: the story begins, or its last plan has succeeded or failed. Make the plan first. The turns and the job, if it has any to decide, are then steps towards it.
+Your view says so: it has none yet, or its last plan has succeeded or failed. Make the plan first. The turns and the job, if it has any to decide, are then steps towards it.
 
 - **What does it want now?** Go by what drives it, what it holds to, and where it stands: its strength, its people, its places, its rivals, and all that has happened. The first plan is what it has wanted for a long time and can begin with now. After a success it wants more, something that this success has put within its reach. After a failure it wants something smaller, or comes from another side; it never simply tries the same again.
 - **It is about the city, not about one person.** It plays out at places and among people that you know of, and when it has worked, many feel it: a rent, a street, a trade, a law, the water. It isn't aimed at the player's character, who has no part in it.

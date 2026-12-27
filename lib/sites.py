@@ -11,8 +11,8 @@ on the site fires in each of them, a faction's presence and an NPC's usual place
 written for the site hold in each of them. A location's own records count only
 there. Within a site every location can be reached from every other, unless it has a
 layout: connections between its locations (the site-architect agent, or by hand). The
-connections of a place are its exits; only `gm-location.sh connect` and the opening
-write them.
+connections of a place are its exits; `gm-location.sh add --exit` and `connect` write
+them.
 """
 
 import re

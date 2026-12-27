@@ -20,26 +20,34 @@ distinct; those three do.
 |---|---|---|
 | **A — Seed** | genre-aware questionnaire: premise, tone, genre bend, voice, narration | — |
 | **B — The bible and the factions** | the answers become the world bible (`gm-bible.sh write`); the factions and their ties; all **shown for approval** with the districts and the world's own rules | play gates on approval |
-| **C — The rules and the frame** | the world's own rules; the factions' power and relations; the districts and landmarks, the world's words. No people yet | — |
+| **C — The rules and the frame** | the world's own rules; the factions' power and relations; the districts and landmarks, the world's words; what each faction is after, by an agent each. No people yet | — |
 | **D — The character** | the `/create-character` interview: their own concept or one of six roles (never a named person), their trouble in broad strokes, fast or slow (`gm-player.sh create`) | — |
-| **E — The character's world** | Standing; their people and places; where and when to start; `gm-session.sh opening` with the main plot, the character's trouble; then agents for what the people hide and what the factions are after | — |
+| **E — The character's world** | where and when to start; Standing; their places and people; the main plot, which is the character's trouble; the secrets; the opponent's clock; what the agents add (what the people hide, the news, where the plots cross); last `gm-session.sh begin` | `begin` names what is missing |
 
 ## The stage, not the planet
 
 Phase E writes only what tonight needs: one location you can stand in, 2–4 people
-in the room, the exits you can see, and the hook that will not wait — never a
+in the room, the exits you can see, and the problem that will not wait — never a
 continent. When play walks toward a name that isn't in the journal yet,
 `gm-npc.sh create` or `gm-location.sh add` makes it then. Do not census ahead.
 
-## Opening the scene
+## The world first, the character last
 
-The opening is written after the character exists and the player has said where
-and when to start, so it fits them: `gm-session.sh opening` (`lib/opening.py`) makes
-the stage through the normal tools, all or nothing, and refuses once a session has
-ended. Every campaign starts with its main plot, the character's trouble from the
-interview made concrete; its hook is the plot's first beat, and the people and places it names without a record are its horizon, shown with
-the plot in the brief. Before the first scene an agent gives the whole cast something they keep to themselves
-and ties them to each other ([what an NPC carries](../modules/npc-model.md#what-they-keep-to-themselves-and-what-ties-them)).
+Everything is made with the commands of play, one step after the other, so a mistake costs
+one command, and a start that was interrupted goes on where it stopped. The factions make their
+plans once the frame stands, before there is a character: the world is in motion and doesn't
+turn around them. The main plot is the character's trouble from the interview, made concrete.
+
+**Until the story begins the character is nowhere,** so nobody is there to learn anything: a
+fact is known to nobody unless it says who knows it, and no secret slips to the character
+because they happen to stand in the scene. Once all that the GM makes is there, the agents add what goes by it: something that everyone
+keeps to themselves, and what ties them to each other
+([what an NPC carries](../modules/npc-model.md#what-they-keep-to-themselves-and-what-ties-them)),
+the news, and what happens where the plots cross.
+
+`gm-session.sh begin "<place>" "<who is there>"...` (`lib/begin.py`) comes last. It names everything
+that is still missing, or it brings the character into the first scene and prints it. The brief of a
+campaign whose story hasn't begun ends with the same list.
 
 ## Related
 

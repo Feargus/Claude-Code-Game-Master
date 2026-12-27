@@ -264,9 +264,9 @@ def close_in_meaning(json_ops, kind: str, text: str, among=None, needed=None):
     """(name, similarity) of the existing person or place (`kind` "npc" or
     "location") closest in meaning to `text` that reaches `needed(name)`
     (SAME_MEANING if not given), among the names `among` keeps (all if not given);
-    else None. Only once play has begun (the opening has run): building a world makes
-    many records at once."""
-    if not (json_ops.load_json("campaign-overview.json") or {}).get("opened"):
+    else None. Only once the story has begun: making a world makes many records at once."""
+    from begin import begun
+    if not begun(json_ops):
         return None
     from embedder import get_embedder
     from embedding_store import EmbeddingStore, location_text, npc_text

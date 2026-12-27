@@ -53,12 +53,12 @@ class NPCManager(EntityManager):
         """What is wrong with a new person's names: one of these letters, one that is taken, one so
         close to somebody on record that it may be them (unless `another`)."""
         from world_ids import close_name_refusal
+        if name in self._npcs():
+            return [f'{name} is on record already. What is missing: bash tools/gm-npc.sh set "{name}" --<field> "..."']
         ids = WorldIds(self.json_ops)
         errors = [ids.check_alias(a, f"npc:{name}") for a in aliases]
         errors.append(name_error(name))
-        if name in self._npcs():
-            errors.append(f"NPC {name} already exists")
-        elif not another:
+        if not another:
             errors.append(close_name_refusal(ids.close_names(name, "npc"), "npc", name))
         return [e for e in errors if e]
 

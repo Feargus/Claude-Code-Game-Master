@@ -309,8 +309,7 @@ class WorldIds:
         being made: an alias the name check already finds as `name` (case,
         punctuation, a leading 'the' or 'Saint') adds nothing, and a common word
         ("the flat") is no name (check_alias). A record is made without them rather
-        than refused: one such alias ("the Underpass", "Ayo's", "the flat") would
-        throw away a whole opening. Added later (change_aliases), a
+        than refused: the rest of it is right. Added later (change_aliases), a
         common word is refused."""
         own = normalize_entity_name(name)
         kept, notes = [], []
@@ -372,11 +371,14 @@ class WorldIds:
     def present(self, listening: bool = True) -> list[str]:
         """Default holders in a scene: the player plus the NPCs present (party
         members and the scene list; never the dead), and the scene's listeners
-        unless `listening` is False (who is really here)."""
+        unless `listening` is False (who is really here). As long as the character
+        is nowhere, because the story hasn't begun (begin.py), nobody is."""
         from entity_manager import is_dead, npcs_present, scene_listeners
         overview = self.json_ops.load_json("campaign-overview.json") or {}
         pos = overview.get("player_position") or {}
         here = pos.get("current_location", "") if isinstance(pos, dict) else ""
+        if not here:
+            return []
         npcs = self._load()["npc"]
         present = ["player"] + [f"npc:{name}" for name in
                                 npcs_present(npcs, here, overview.get("scene"))]

@@ -80,9 +80,10 @@ def _unseen(data: dict[str, Any]) -> list[dict[str, Any]]:
 # ---------- when a new stock is wanted ----------
 
 def wanted(json_ops) -> bool:
-    """Once the campaign is open: a new day has begun, or hardly anything is left that nobody has seen."""
+    """Once the story has begun: a new day has begun, or hardly anything is left that nobody has seen."""
+    from begin import begun
     now, data = current_time(json_ops), load(json_ops)
-    if now is None or not (json_ops.load_json("campaign-overview.json") or {}).get("opened"):
+    if now is None or not begun(json_ops):
         return False
     return data["written"][:10] != f"{now:%Y-%m-%d}" or len(_unseen(data)) <= LOW
 

@@ -57,6 +57,12 @@ def ops(tithonus):
     return ops
 
 
+def not_begun(ops) -> None:
+    """The world is there, and its story hasn't begun."""
+    overview = ops.load_json("campaign-overview.json")
+    ops.save_json("campaign-overview.json", {k: v for k, v in overview.items() if k != "opened"})
+
+
 def recorded(ops, text: str) -> dict:
     [fact] = [f for f in fact_file.load(ops) if f["fact"] == text]
     return fact
@@ -78,11 +84,11 @@ def test_a_sketch_is_asked_for_once_it_comes_into_the_story(ops, tithonus):
     assert "Ada Reik" in cast.lacking(ops)
 
 
-def test_as_a_campaign_begins_everyone_on_record_is(ops, tithonus):
+def test_before_the_story_begins_everyone_on_record_is(ops, tithonus):
     NPCManager(tithonus).create_npc("Ada Reik", "tram conductor", nowhere=True, aliases=["Ada"])
-    overview = ops.load_json("campaign-overview.json")
-    ops.save_json("campaign-overview.json", {**overview, "opened": overview["game_time"]})
+    not_begun(ops)
     assert "Ada Reik" in cast.lacking(ops)
+    assert cast.do_line(ops, "Before the first scene") == []                    # `begin` asks for the agent
 
 
 def test_a_script_asks_until_it_is_done(ops, tithonus):
@@ -247,8 +253,7 @@ def test_the_agents_example_is_what_the_script_takes(tithonus):
     provided(ops, "Tomas Reik")
     text = AGENT.read_text(encoding="utf-8")
     example = json.loads(text[text.index("<<'EOF'\n") + 8:text.index("\nEOF")])
-    overview = ops.load_json("campaign-overview.json")
-    ops.save_json("campaign-overview.json", {**overview, "opened": overview["game_time"]})
+    not_begun(ops)
     assert cast.give(ops, example) == (["Tomas Reik"], 1)
 
 

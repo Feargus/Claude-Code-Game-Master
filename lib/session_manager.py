@@ -1,7 +1,7 @@
 """
 The session (gm-session.sh): where the party is, and the brief.
-Its other commands are defined beside what they do: a trip (travel.py), the opening
-(opening.py).
+Its other commands are defined beside what they do: a trip (travel.py), and how a new
+campaign's story begins (begin.py).
 """
 
 from datetime import UTC, datetime
@@ -75,13 +75,6 @@ class SessionManager(EntityManager):
                                  "present": list(left.get("present") or []) if together and here else []}
         self.json_ops.save_json(self.campaign_file, campaign)
 
-    def move_party(self, location: str) -> str:
-        """Put the party at a place, by its name or an alias, without a trip (the opening).
-        Returns its key; raises ValueError (check_destination)."""
-        key = self.check_destination(location)
-        self.place_party(key)
-        return key
-
     def pause(self, note: str) -> None:
         """The GM's note on where play stops: who is doing what, what hangs in the air. It is no
         fact, since nobody in the story knows that it stops; the next brief has it."""
@@ -107,25 +100,26 @@ class SessionManager(EntityManager):
 
 
 def build_parser():
-    import opening
+    import begin
     import travel
     from cli_output import Parser
-    parser = Parser("gm-session.sh", "the session: its brief, the party's moves, a new campaign's first scene.")
+    parser = Parser("gm-session.sh", "the session: its brief, the party's moves, and how a new story begins.")
     sub = parser.add_subparsers(dest='action')
     sub.add_parser('context', run=_cmd_context, help="the brief: everything to play from, at the start of a session")
     travel.add_command(sub)
     p = sub.add_parser('pause', run=_cmd_pause, help="a note for yourself on where play stops; the next brief has it")
     p.add_argument('note', help="who is doing what, and what hangs in the air")
     sub.add_parser('header', run=_cmd_header, help="the header, a reply's last line in play, from the records")
-    opening.add_command(sub)
+    begin.add_command(sub)
     return parser
 
 
 def _cmd_context(_args) -> None:
+    from begin import not_yet
     from loremaster import scene_lines
     manager = SessionManager()
     print(manager.get_full_context())
-    for line in scene_lines(manager.campaign_dir, manager.location()):
+    for line in [*scene_lines(manager.campaign_dir, manager.location()), *not_yet(manager.json_ops)]:
         print(line)
 
 
