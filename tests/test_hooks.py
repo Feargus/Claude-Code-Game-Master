@@ -40,4 +40,4 @@ def test_settings_have_one_hook():
     [hook] = entry["hooks"]
     assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/game-tools.py"'
     assert sorted(p.name for p in (ROOT / ".claude" / "hooks").glob("*.py")) == [
-        "game-tools.py", "one-view-only.py"]
+        "game-tools.py", "one-view-only.py", "plain_calls.py"]             # the last is what both read a command with

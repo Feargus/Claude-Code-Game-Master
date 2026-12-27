@@ -55,8 +55,9 @@ In this mode Claude Code asks the player about every command that isn't allowed,
 about a shell command in the middle of the story helps nobody. So the settings allow the game's
 tools, agents and skills (before `gm-campaign.sh delete` it asks), and a hook decides about each
 command with one of the tools (`.claude/hooks/game-tools.py`): calls written out in full run, also
-with a text after them (`<<'EOF'`), about which Claude Code asks whatever the rules say. Anything
-else, like a loop, the hook refuses with a hint, and the GM writes it anew.
+in a loop over some words (`for f in f12 f15; do ... done`) or with a text after them (`<<'EOF'`),
+about which Claude Code asks whatever the rules say. Anything else, like another program or a
+`while`, the hook refuses with a hint, and the GM writes it anew.
 
 **Checking it:** the agents' transcripts (`<session>/subagents/*.jsonl`, below) hold no
 `forwardedIntent`.
