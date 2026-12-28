@@ -308,6 +308,21 @@ def test_a_confident_plot_and_person_are_linked_at_once_with_the_undo(tithonus, 
     assert f"{fid} reads like it is about npc:Vex Marrow" in printed
 
 
+def test_a_plot_far_ahead_of_the_next_is_linked_sooner(tithonus, monkeypatch, capsys):
+    """From PLOT_AHEAD_LINK already, if it leads the next plot by PLOT_AHEAD; else it is suggested."""
+    import recall_notes
+    from plot_manager import PlotManager
+    monkeypatch.setattr(recall_notes, "PLOT_LINK", 0.99)
+    monkeypatch.setattr(recall_notes, "PLOT_AHEAD_LINK", 0.30)    # the fake embedder's scores are low
+    PlotManager(tithonus).add("Stolen Loot", "Who buys the stolen hull parts, and for whom.")
+    _embed(tithonus)
+    for ahead, said in ((0.10, "put in Stolen Loot by recall"), (0.95, "looks part of Stolen Loot")):
+        monkeypatch.setattr(recall_notes, "PLOT_AHEAD", ahead)
+        capsys.readouterr()
+        NoteManager(tithonus).add_fact("The one-eyed fence was buying stolen hull parts again.", holders=["player"], nowhere=True)
+        assert said in capsys.readouterr().out
+
+
 def test_a_new_fact_that_repeats_an_earlier_one_is_named_with_the_fix(tithonus, capsys):
     """"X told Y …" after the news is on record: tell the earlier fact, keep only
     what is new. When someone holds the new one and not the earlier, they may have

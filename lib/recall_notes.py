@@ -37,7 +37,8 @@ same event, which would then happen twice (the story sped a clock up, and a
 consequence now brings what the clock's outcome still will). Two that wait on
 the same clock are left out: a sign is meant to resemble the clock's outcome.
 
-A plot from PLOT_LINK up, or a person from ABOUT_LINK up, is not suggested but linked
+A plot from PLOT_LINK up (from PLOT_AHEAD_LINK, if it is far ahead of the next one), or a
+person from ABOUT_LINK up, is not suggested but linked
 at once, and the output says so with the command to undo it: a wrong link costs less
 than a missing one. The thresholds are set from what play showed (recall-check.log below). A
 consequence is only ever named: the GM fires it.
@@ -53,10 +54,12 @@ from pathlib import Path
 
 TRIGGER_NOTE = 0.65         # nine wrong matches in play scored 0.51–0.62
 PLOT_NOTE, PLOT_MARGIN = 0.45, 0.05
-PLOT_LINK = 0.60            # a plot linked by itself from here. In play 35 facts scored this much:
-                            # 25 ended up in that plot, none in another, and the 10 the GM had left
-                            # in none fit it; from 0.55 to 0.60 a few don't, none of them more than
-                            # 0.16 ahead of the next plot
+PLOT_LINK = 0.60            # a plot linked by itself from here. In play 36 facts scored this much:
+                            # 26 ended up in that plot, none in another, and the 10 the GM had left
+                            # in none fit it
+PLOT_AHEAD, PLOT_AHEAD_LINK = 0.25, 0.55        # so far ahead of the next plot, it is linked from here: in
+                            # play 18 facts, 6 of them in that plot, none in another, and the 12 left in
+                            # none fit it. Those that didn't fit were 0.16 ahead at most
 ABOUT_NOTE = 0.55
 ABOUT_LINK = 0.65           # a person linked by itself from here: a first guess, none has scored it
 TWIN_NOTE = 0.80            # in play: a repeat 0.83, the next beat of the same scene (no
@@ -238,7 +241,7 @@ class _Check:
             return
         fid, (score, plot) = fact["id"], ranked[0]
         gap = score - ranked[1][0] if len(ranked) > 1 else 1.0
-        linked = score >= PLOT_LINK and gap >= PLOT_MARGIN
+        linked = gap >= PLOT_MARGIN and score >= (PLOT_AHEAD_LINK if gap >= PLOT_AHEAD else PLOT_LINK)
         self.log.append(f"{fid} plot \"{plot}\" {score:.2f} (ahead by {gap:.2f}){' linked' if linked else ''}")
         if linked:
             self.links.append(("plot", fid, plot))
