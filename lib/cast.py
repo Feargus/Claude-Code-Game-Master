@@ -103,6 +103,8 @@ class Cast(Mind):
     side or everyone knows them, or they are about them). A long campaign's record would be
     too long to hand over whole, so of the others there is more only by name (`one`)."""
 
+    IDS = False                 # whether each fact comes with its id, for an answer that refers to it
+
     def __init__(self, json_ops):
         super().__init__(json_ops, "")
         self.lacking = lacking(json_ops)
@@ -188,7 +190,7 @@ class Cast(Mind):
         words = set(f["fact"].replace("'s", "").split())
         about = [name for name in (self._name(cid) for cid in f.get("about") or [] if cid.startswith("npc:"))
                  if not set(name.split()) & words]
-        said = [f"about {', '.join(about)}" if about else "",
+        said = [f["id"] if self.IDS else "", f"about {', '.join(about)}" if about else "",
                 {"wrong": "not so", "partial": "not the whole of it"}.get(f.get("truth"), ""),
                 f"what {self._name(f['holders'][0])} was after then" if f.get("aim") else "",
                 f"{self._name(keeps(f))} keeps it quiet" if keeps(f) else "",

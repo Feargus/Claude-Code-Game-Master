@@ -7,7 +7,8 @@ each section names the module that owns the file.
 ## The folder
 
 Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is played is in
-`world-state/active-campaign.txt`, and for each session of Claude Code in `world-state/sessions/`.
+`world-state/active-campaign.txt`, and for each session of Claude Code in `world-state/sessions/`
+(`<session>.typed`: what the player typed, until it is answered).
 
 ```
 <campaign>/
@@ -29,6 +30,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── rule-state.json          # where each of those stands, per holder
 ├── combat_state.json        # the fight while there is one, then its nameless enemies until the next
 ├── improvised-skills.md     # skills invented in play
+├── story.md                 # the story as the player read it, with what they typed
 ├── fallen/                  # sheets of characters whose story is over
 ├── embeddings.npz           # vectors for recall by meaning; rebuilt when missing
 ├── *.log                    # every roll, XP award, change of a rule and comparison by recall
@@ -57,7 +59,8 @@ in UTC.
   "opened": "1311-04-12T19:30",
   "woven": {"The Sold Contract": "open 2 Ilaria knows her contract is sold …", "Dry Hours": "open 0"},
   "paused": {"note": "Jory stands in the door, and she hasn't answered him.",
-             "at": "The Saffron House#Ilaria's Room", "game_time": "1311-04-13T02:22"}
+             "at": "The Saffron House#Ilaria's Room", "game_time": "1311-04-13T02:22"},
+  "looked_through": {"story": 45120, "facts": 131}
 }
 ```
 
@@ -73,6 +76,8 @@ in UTC.
   its status, the steps of its clocks, and where it stood.
 - `paused`: the GM's note on where play stopped (`gm-session.sh pause`). The brief shows it as long as
   place and time are still the same.
+- `looked_through`: how far the scribe has compared the story with the records (`lib/scribe.py`): the
+  characters of `story.md`, and the number of the newest fact at that time.
 
 ---
 

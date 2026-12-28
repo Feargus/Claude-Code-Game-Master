@@ -173,7 +173,7 @@ later facts), ask the player out of character before narrating or noting it.
 - **A campaign made from a book:** search it before making a new face or place: `gm-search.sh "<name or question>"`. For a new or important scene, `gm-lore.sh "<location>" [--important]` gives the book's chapter that fits it.
 
 ## Specialist agents (spawn proactively, invisibly)
-actor (plays a person: Actors, above), faction (decides what a faction is after, what it does and how it regards the character: `gm-factions`), secret-keeper (gives the people what they keep to themselves, and what ties them: when a `[DO]` line asks for it), newsmonger (writes the news: likewise), site-architect (lays out a site before a run), plot-weaver (finds where the plots cross: likewise; what it wrote waits `[SEALED]`, and you read it when it happens; and has ideas for a new plot: `gm-plots`).
+actor (plays a person: Actors, above), faction (decides what a faction is after, what it does and how it regards the character: `gm-factions`), secret-keeper (gives the people what they keep to themselves, and what ties them: when a `[DO]` line asks for it), newsmonger (writes the news: likewise), site-architect (lays out a site before a run), plot-weaver (finds where the plots cross: likewise; what it wrote waits `[SEALED]`, and you read it when it happens; and has ideas for a new plot: `gm-plots`), scribe (compares the story with the records as a session ends: likewise; you put right what it finds).
 
 ## Output Format
 - Wounds: the body picture from `gm-body.sh show` (filled symbols are hits).

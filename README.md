@@ -92,11 +92,13 @@ claude
 
 | Command | What it does |
 |---|---|
-| `/gm end` | Stop for now: where everything stands, and what the people want next, is written down. Invents nothing. |
+| `/gm end` | Stop for now: where everything stands and what the people want next is written down, and the records are compared with the story. Invents nothing. |
 | `/gm plot` | A new story: say what you're in the mood for, or nothing at all. |
 | `/gm character` | Show your character sheet. |
 
 **The world moves while time passes in the game,** on a journey, overnight, in a week of lying low: factions act, people go after what they want, deadlines run out. There is no command for it: let time pass.
+
+**Your story, to read again:** what you typed and what you read is written along, turn after turn, in `world-state/campaigns/<name>/story.md`. The game's own commands (`/gm …`) and their answers are left out.
 
 **Permission mode:** in the Claude app, set each new session to "Manual" before you type `/gm` (**+**, then **Permission**). In auto mode Claude Code hands what you type to the agents who play the people, so they would read your character's thoughts. You won't be asked about the game's own commands: they are allowed.
 
@@ -111,7 +113,7 @@ Campaign data lives in `world-state/campaigns/`, which git ignores: **back it up
 | `CLAUDE.md` | The GM's always-loaded instructions. |
 | `.claude/skills/` | The rules, loaded when needed: `gm-skills` (rolls, attributes, skills), `gm-combat` (fights and wounds), `gm-conditions`, `gm-growth`, `gm-death`, `gm-sites`, `gm-factions`, `gm-plots` (a new plot), `gm-rules` (a world's own rules). |
 | `.claude/commands/` | The slash commands (`/gm`, `/new-game`, `/create-character`, …). |
-| `.claude/agents/` | Helpers the GM starts by itself (the people in a scene, what they hide, what the factions do, plot threads, site layouts, book extraction). |
+| `.claude/agents/` | Helpers the GM starts by itself (the people in a scene, what they hide, what the factions do, plot threads, what got lost in the records, site layouts, book extraction). |
 | `tools/` | The shell commands the GM runs; each wraps a Python module in `lib/`. |
 | `tests/` | The test suite. |
 | `docs/` | How the parts work, for people; partly out of date. |

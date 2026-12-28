@@ -37,8 +37,7 @@ The player says they're done, or types `/gm end`. **Record what is, invent nothi
 
 1. **Each plot that moved:** where it stands now, all of it in one sentence, `bash tools/gm-plot.sh stands "<plot>" "<…>"`. If the goal that this prints has been reached or lost, the plot has ended: `gm-plot.sh complete|fail "<plot>" "<what came of it>"` (an achievement, if the character brought it about).
 2. **What hangs in the air,** and who is doing what: `bash tools/gm-session.sh pause "<…>"`, a note for yourself in the next brief. Never a fact: nobody in the story knows that it stops.
-3. **The place,** if something there has changed for good: `bash tools/gm-location.sh describe "<place>" --add "<one detail>"`.
-4. **What the people want now:** ask the actors of those in the scene, and of the companions (`CLAUDE.md` → Actors). Then `bash tools/gm-npc.sh aim` lists what everyone is after, and ends with a `[DO]` line for each agent to ask: all of them in one message.
+3. **What the people want now:** ask the actors of those in the scene, and of the companions (`CLAUDE.md` → Actors). Then `bash tools/gm-npc.sh aim` lists what everyone is after, and ends with a `[DO]` line for each agent to ask: all of them in one message.
 
 Then tell the player where the story rests, who is where, and that all of it is recorded. Only what the character knows, and nothing that is still to come ("the priests come for Ishbel at 16:30" is yours); what has shown itself in play may be recalled ("something on Level 18 scraped, then went still").
 

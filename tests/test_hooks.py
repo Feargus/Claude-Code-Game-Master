@@ -1,8 +1,7 @@
-"""The Claude Code settings: the mode the game is played in, long output reaches the GM whole, and
-the one hook decides about each command with the game's tools (test_game_tools_hook.py).
-The agents who know only one side have a hook of their own, in their own files (test_mind.py,
-test_faction_decisions.py).
-Nothing runs after a turn: recall reads the facts directly, so nothing needs refreshing."""
+"""The Claude Code settings: the mode the game is played in, long output reaches the GM whole, one
+hook decides about each command with the game's tools (test_game_tools_hook.py), and one writes the
+story along, from what the player types and what they read (test_scribe.py).
+The agents who may run only their own commands have a hook in their own files (test_one_view_only_hook.py)."""
 
 import json
 from pathlib import Path
@@ -32,12 +31,11 @@ def test_the_game_is_not_played_in_auto_mode():
     assert settings()["permissions"]["defaultMode"] == "default"
 
 
-def test_settings_have_one_hook():
-    s = settings()
-    assert list(s["hooks"]) == ["PreToolUse"]
-    [entry] = s["hooks"]["PreToolUse"]
-    assert entry["matcher"] == "Bash"
-    [hook] = entry["hooks"]
-    assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/game-tools.py"'
+def test_each_hook_runs_when_it_should():
+    given = {event: [(entry.get("matcher"), hook["command"]) for entry in entries for hook in entry["hooks"]]
+             for event, entries in settings()["hooks"].items()}
+    script = 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/{}"'
+    along = [(None, script.format("story.py"))]
+    assert given == {"PreToolUse": [("Bash", script.format("game-tools.py"))], "UserPromptSubmit": along, "Stop": along}
     assert sorted(p.name for p in (ROOT / ".claude" / "hooks").glob("*.py")) == [
-        "game-tools.py", "one-view-only.py", "plain_calls.py"]             # the last is what both read a command with
+        "game-tools.py", "one-view-only.py", "plain_calls.py", "story.py"]         # plain_calls: how the first two read a command

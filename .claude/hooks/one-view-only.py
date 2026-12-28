@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A Claude Code hook (PreToolUse, Bash) of the agents who stand between the GM and what the
 people of the story know (.claude/agents/actor.md, faction.md, secret-keeper.md, newsmonger.md,
-plot-weaver.md): each may read its own view, all but the actor may hand in what they wrote, and that is all. Any other command
-could show them what isn't theirs, or change the records, so it is refused before it runs
-(exit code 2: the agent reads the reason).
+plot-weaver.md), and of the one who looks through the records (scribe.md): each may read its own view,
+some may hand in what they wrote, and that is all. Any other command could show them what isn't theirs,
+or change the records, so it is refused before it runs (exit code 2: the agent reads the reason).
 
     one-view-only.py actor            bash tools/gm-npc.sh mind "<name>"
     one-view-only.py faction          bash tools/gm-faction.sh mind "<name>"
@@ -18,6 +18,8 @@ could show them what isn't theirs, or change the records, so it is refused befor
     one-view-only.py plot-weaver      bash tools/gm-plot.sh threads
                                       bash tools/gm-consequence.sh add --help
                                       bash tools/gm-plot.sh weave <<'EOF' ... EOF
+    one-view-only.py scribe           bash tools/gm-session.sh story [<part>|done]
+                                      bash tools/gm-note.sh find --like "<text>"
 
 Several of its own may go in one command, since a faction may owe several things, or in a loop over some
 names, with a step into the game's folder before them (plain_calls.py reads the command).
@@ -40,7 +42,8 @@ MAY = {
                 ("gm-faction.sh", "decide", NAME, TEXT), ("gm-faction.sh", "job", NAME, "write", TEXT)),
     "secret-keeper": (("gm-npc.sh", "cast"), ("gm-npc.sh", "cast", NAME), ("gm-npc.sh", "secrets", TEXT)),
     "newsmonger": (("gm-news.sh", "view"), ("gm-news.sh", "write", TEXT)),
-    "plot-weaver": (("gm-plot.sh", "threads"), ("gm-consequence.sh", "add", "--help"), ("gm-plot.sh", "weave", TEXT))}
+    "plot-weaver": (("gm-plot.sh", "threads"), ("gm-consequence.sh", "add", "--help"), ("gm-plot.sh", "weave", TEXT)),
+    "scribe": (("gm-session.sh", "story"), ("gm-session.sh", "story", NAME), ("gm-note.sh", "find", "--like", NAME))}
 REASON = {
     "actor": "[ERROR] You run one command only: bash tools/gm-npc.sh mind \"<your person's name>\". "
              "Everything else the GM tells you.",
@@ -54,7 +57,10 @@ REASON = {
                   "bash tools/gm-news.sh write <<'EOF', the news, and a last line EOF.",
     "plot-weaver": "[ERROR] You run these commands only, and nothing else with them: bash tools/gm-plot.sh threads, bash "
                    "tools/gm-consequence.sh add --help, and bash tools/gm-plot.sh weave <<'EOF', what you found, "
-                   "and a last line EOF."}
+                   "and a last line EOF.",
+    "scribe": "[ERROR] You run these commands only, and nothing else with them: bash tools/gm-session.sh story (story 2 for "
+              "the next part), bash tools/gm-note.sh find --like \"<what you look for>\", and bash tools/gm-session.sh story "
+              "done. What is to be put right the GM does: give it the command in your list."}
 
 
 def its_own(side: str, call: Call) -> bool:

@@ -103,6 +103,7 @@ class SessionManager(EntityManager):
 
 def build_parser():
     import begin
+    import scribe
     import travel
     from cli_output import Parser
     parser = Parser("gm-session.sh", "the session: its brief, the party's moves, and how a new story begins.")
@@ -113,6 +114,7 @@ def build_parser():
     p.add_argument('note', help="who is doing what, and what hangs in the air")
     sub.add_parser('header', run=_cmd_header, help="the header, a reply's last line in play, from the records")
     begin.add_command(sub)
+    scribe.add_command(sub)
     return parser
 
 

@@ -429,10 +429,11 @@ def _cmd_aim(manager: NPCManager, args) -> None:
     import aims
     if not args.name:
         import cast
+        import scribe
         import weave
         ends = "When the session ends, before your farewell"
         print("\n".join([*aims.everyone(manager.json_ops), *cast.do_line(manager.json_ops, ends),
-                         *weave.do_line(manager.json_ops, ends)]))
+                         *weave.do_line(manager.json_ops, ends), *scribe.do_line(manager.json_ops, ends)]))
     elif args.text:
         _set_aim(manager, args)
     elif args.steps or args.times:

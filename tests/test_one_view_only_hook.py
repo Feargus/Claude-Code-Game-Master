@@ -1,6 +1,6 @@
-"""The hook of the agents who know only one side (.claude/hooks/one-view-only.py): each runs its own commands,
-in the forms agents write them in, and nothing else. What each may run: the tests of the agents (test_mind.py,
-test_faction_decisions.py, test_cast.py, test_news.py, test_weave.py)."""
+"""The hook of the agents who may run only their own commands (.claude/hooks/one-view-only.py), in the forms agents
+write them in, and nothing else. What each may run: the tests of the agents (test_mind.py, test_faction_decisions.py,
+test_cast.py, test_news.py, test_weave.py, test_scribe.py)."""
 
 import json
 import os
@@ -14,7 +14,8 @@ HOOK = Path(__file__).resolve().parent.parent / ".claude" / "hooks" / "one-view-
 HOME = "/home/ines/Rust & Chrome/game"
 MIND, DECIDE = 'bash tools/gm-faction.sh mind "The Kin"', "bash tools/gm-faction.sh decide \"The Kin\" <<'EOF'\n{}\nEOF"
 OWN = {"actor": 'bash tools/gm-npc.sh mind "Tod"', "faction": MIND, "secret-keeper": "bash tools/gm-npc.sh cast",
-       "newsmonger": "bash tools/gm-news.sh view", "plot-weaver": "bash tools/gm-plot.sh threads"}
+       "newsmonger": "bash tools/gm-news.sh view", "plot-weaver": "bash tools/gm-plot.sh threads",
+       "scribe": "bash tools/gm-session.sh story"}
 
 
 def refused(command: str, side: str = "faction") -> bool:

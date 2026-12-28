@@ -90,6 +90,8 @@ def _mine(json_ops) -> list[dict[str, Any]]:
 class Threads(Cast):
     """All the plots, with everything on record of them, for the one who weaves them together."""
 
+    IDS = True                  # the GM looks up by it what an idea grows from
+
     def lines(self) -> list[str]:
         plots = self.json_ops.load_json("plots.json") or {}
         parts = [self._world(), [*self._character(), *self._path()], self._ended(plots),
@@ -137,10 +139,6 @@ class Threads(Cast):
         return [f"The character has no main plot. The last one, \"{key}\", has {plots[key]['status'].replace('completed', 'succeeded')}: "
                 f"{plots[key].get('outcome', '')} It was after: {plots[key].get('goal', '')}",
                 *(["What the character never learned of it:", *self._by_day(kept[-FACTS:], self._beside)] if kept else [])]
-
-    def _beside(self, f: dict[str, Any]) -> str:
-        """With the fact's id: the GM looks up by it what an idea grows from."""
-        return f" ({f['id']}; {super()._beside(f)[2:]}"
 
     def _plot(self, key: str, plot: dict[str, Any]) -> list[str]:
         """One plot: what it is after and where it stands, how far it is, what waits in it, and the
