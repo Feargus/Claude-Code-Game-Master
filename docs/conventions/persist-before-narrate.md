@@ -35,7 +35,8 @@ An agent looks for it when a session ends: the `scribe` (`.claude/agents/scribe.
   description, which is what everybody sees.
 - **Plots, clocks and what waits are not its business:** the GM goes through those with every turn of the story
   (the plot check, `CLAUDE.md`).
-- **It is asked once there are ten turns to look through** (`do_line`); fewer wait for the next session.
+- **It is asked whenever a session ends** and something new has been told (`do_line`). It looks through all of
+  that, also what is left from a session that was broken off.
 
 ## Ordering inside a beat
 

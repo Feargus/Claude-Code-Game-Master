@@ -11,8 +11,9 @@ and the GM runs those that are right: the GM knows more than was told, and the s
 Plots, clocks and what waits aren't its business: the GM goes through those with every turn of the
 story (CLAUDE.md, The plot check).
 
-It is asked when a session ends, if there are NEW turns or more that nobody has looked through, else
-the next time (`do_line`). `done` marks how far it has come: `looked_through` in campaign-overview.json.
+It is asked whenever a session ends and something new has been told (`do_line`), and looks through all
+of that, also what is left from a session that wasn't ended. `done` marks how far it has come:
+`looked_through` in campaign-overview.json.
 """
 
 from pathlib import Path
@@ -23,7 +24,6 @@ import sheet as sheet_mod
 from cast import Cast
 
 MESSAGE = "Look whether anything got lost."
-NEW = 10                    # turns: fewer aren't worth the reading
 PART = 90_000               # characters: Claude Code cuts an output that is longer than 100,000
 FACTS = 300                 # at most, the newest of those that concern what comes up
 
@@ -51,10 +51,10 @@ def turns(text: str) -> int:
 
 
 def do_line(json_ops, when: str) -> list[str]:
-    """The [DO] that asks for the agent, if there is enough to look through."""
+    """The [DO] that asks for the agent, if something new has been told."""
     return [f"[DO] {when}: ask the agent `scribe`, \"{MESSAGE}\", in one message with any other agent you ask now. It compares the "
             f"story with the records, and answers with what got lost, each with its command: run those that are right, all in one "
-            f"call, and leave out what you know better."] if turns(unread(json_ops)) >= NEW else []
+            f"call, and leave out what you know better."] if turns(unread(json_ops)) else []
 
 
 def done(json_ops) -> int:
@@ -168,7 +168,8 @@ def _cmd_story(args) -> None:
     from campaign_manager import active_files
     ops = active_files()
     if args.part == "done":
-        print(f"[SUCCESS] Looked through: {done(ops)} turns")
+        new = done(ops)
+        print(f"[SUCCESS] Looked through: {new} turn{'s' if new != 1 else ''}")
     elif args.part.isdigit():
         print(view(ops, int(args.part)))
     else:

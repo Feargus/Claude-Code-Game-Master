@@ -134,16 +134,14 @@ def test_a_broken_event_disturbs_nothing(ops):
 
 # ---------- when the scribe is asked ----------
 
-def test_it_is_asked_once_there_is_enough_to_read(ops):
+def test_it_is_asked_whenever_something_new_has_been_told(ops):
     assert scribe.do_line(ops, "Before your farewell") == []                    # no story yet
-    tell(ops, scribe.NEW - 1)
-    assert scribe.do_line(ops, "Before your farewell") == []
     tell(ops, 1)
     [line] = scribe.do_line(ops, "Before your farewell")
     assert line.startswith('[DO] Before your farewell: ask the agent `scribe`, "Look whether anything got lost."')
-    assert scribe.done(ops) == scribe.NEW
+    assert scribe.done(ops) == 1
     assert scribe.do_line(ops, "Before your farewell") == []
-    tell(ops, scribe.NEW)
+    tell(ops, 2)
     assert scribe.do_line(ops, "Before your farewell")
 
 
@@ -235,11 +233,11 @@ def run(ops, tool, *words):
 
 
 def test_the_end_of_a_session_asks_for_it_until_it_is_done(ops):
-    tell(ops, scribe.NEW)
+    tell(ops, 3)
     assert "ask the agent `scribe`" in run(ops, "gm-npc.sh", "aim")
     assert "swing over the bare mud" in run(ops, "gm-session.sh", "story")
     assert "[ERROR]" in run(ops, "gm-session.sh", "story", "everything")
-    assert run(ops, "gm-session.sh", "story", "done") == "[SUCCESS] Looked through: 10 turns\n"
+    assert run(ops, "gm-session.sh", "story", "done") == "[SUCCESS] Looked through: 3 turns\n"
     assert "ask the agent `scribe`" not in run(ops, "gm-npc.sh", "aim")
 
 
