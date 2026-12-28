@@ -535,4 +535,4 @@ The news ([how it reaches the character](modules/living-world.md#the-news); `lib
 ## Related
 
 - [Names and ids](modules/entity-graph.md): how these files point at each other
-- [Importing a book](flows/import-a-book.md): how they are filled from one
+- [A new campaign](flows/new-campaign.md): how they are filled

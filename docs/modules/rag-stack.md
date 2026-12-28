@@ -49,5 +49,5 @@ reads the whole chapter from the book's text.
 
 ## Related
 
-- [Importing a book](../flows/import-a-book.md): what `/import` does before and after
+- [A new campaign](../flows/new-campaign.md#with-a-book): what `/import` does before and after
 - [Scene context](scene-context.md): what else the GM is shown

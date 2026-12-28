@@ -116,7 +116,7 @@ Campaign data lives in `world-state/campaigns/`, which git ignores: **back it up
 | `.claude/agents/` | Helpers the GM starts by itself (the people in a scene, what they hide, what the factions do, plot threads, what got lost in the records, site layouts, book extraction). |
 | `tools/` | The shell commands the GM runs; each wraps a Python module in `lib/`. |
 | `tests/` | The test suite. |
-| `docs/` | How the parts work, for people; partly out of date. |
+| `docs/` | How the parts work, what runs by itself and what you can change, in plain words: start with `docs/index.md`. |
 
 ## Development
 

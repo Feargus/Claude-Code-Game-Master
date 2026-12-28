@@ -43,7 +43,7 @@ moment the GM tells the actor, who answers with what they say, do and want. A ho
 (`.claude/hooks/one-view-only.py`, set in the agent's own file) refuses the actor every other
 command. Claude Code itself would hand the actor what the player types, so the game isn't played
 in auto mode ([its own messages](../conventions/claude-code-messages.md)). What a faction does is
-decided the same way ([factions act by themselves](living-world.md#factions-act-by-themselves)).
+decided the same way ([factions](factions.md#a-turn)).
 
 One actor stays with its person until the scene ends, so it remembers the conversation. Claude Code
 continues an agent in the background, and the GM's reply would be over before the answer is there;
@@ -59,7 +59,7 @@ scripts ask for it until it is done: `gm-session.sh begin` won't begin without i
 `[DO]` line says so (`gm-npc.sh aim`, the brief).
 
 - **What someone keeps to themselves** is a fact only they and those in on it know, and it is
-  [sealed](living-world.md#factions-act-by-themselves): the GM sees that there is something, their
+  [sealed](factions.md#what-really-happened-is-sealed): the GM sees that there is something, their
   actor reads what it is. A lot decides whether it is harmless or weighs, so a seal by itself says
   nothing. What somebody else has noticed of it is a fact of theirs, and the thread to it.
 - **A tie** (family, a debt, an old quarrel) is a fact both know, sealed if nobody else does, and how

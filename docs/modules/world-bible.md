@@ -48,6 +48,5 @@ the answer.
 
 ## Related
 
-- [Importing a book](../flows/import-a-book.md)
-- [Authoring a world](../flows/author-a-world.md)
+- [A new campaign](../flows/new-campaign.md): a world of one's own, or a book's
 - [Scene context](scene-context.md): the rest of the brief

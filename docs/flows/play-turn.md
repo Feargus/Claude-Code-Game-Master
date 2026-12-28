@@ -1,65 +1,56 @@
-# A play turn
+# One turn of play
 
-*Not rewritten yet: some details may be out of date (the code decides).*
+Every turn goes through four steps, always in this order: what everybody intends, what comes of it,
+what is written down, and only then the story.
 
-**INTENTIONS → RESULT → RECORD → SCENE.** The order is the product: who wants what, what comes of
-it, what is written down, and only then the story.
+1. **Intentions.** You say what your character says, does and wants. Every person with a name who has
+   a reason to act now is asked the same, through [an actor of their own](../modules/npc-model.md#their-own-view);
+   the GM plays everyone else. An intention is never a fact: it may come to nothing.
+2. **Result.** What nothing stands against happens. Where two intentions collide, the dice decide. A
+   script rolls, keeps the dice to itself, and tells the GM only how well it went. What both sides
+   said stays said, and whoever wins has the last word.
+3. **Record.** Every change is written down before it is told: a wound, money, who knows what now, a
+   place that isn't as it was.
+4. **Scene.** One scene out of all this, up to the next moment at which you could act. There is no
+   menu of options and no question at the end.
 
-## The loop, concretely
+A place or a person that isn't on record yet is made at this moment, not ahead of it
+([only what play reaches](new-campaign.md#only-what-play-reaches)).
 
-What the GM goes by is the session brief (`gm-session.sh context`) at the start, then the cards that
-come with the commands that change the scene; see [scene context](../modules/scene-context.md).
+## What happens by itself on the way
 
-1. **INTENTIONS** — the player says what the character says, does and wants. Every person with a
-   name who has a reason to act now is asked the same, through an agent of their own, the actor, who
-   knows only what that person knows ([their own view](../modules/npc-model.md#their-own-view)). The
-   GM plays everyone else. The order is whatever suits the moment, as a rule with one action each.
-2. **RESULT** — what nothing stands against happens. Where two intentions collide, the dice decide:
-   the table in `CLAUDE.md` names the skill with the rules for it, loaded on demand
-   ([lean core and skill routing](../conventions/lean-core-and-skill-routing.md)). Dice only ever
-   come from `lib/dice.py`, one roll per command, never inlined. What both sides said stays said, and
-   whoever wins has the last word: the actor is told how it went and answers with the words that
-   show it.
-3. **RECORD** — write every state change *before* narrating. See
-   [persist before narrate](../conventions/persist-before-narrate.md).
-4. **SCENE** — one scene around what everyone said and did. The GM may polish a line and shift the
-   order, but adds nothing that says more than they said. The length matches the beat; the narration
-   stops where the player could act, with no menu of options and no closing question.
+| When | What |
+|---|---|
+| The party goes somewhere (`gm-session.sh move`) | The time of the trip passes. What waits at a place on the way happens there, and may stop the trip. Those left behind are asked what they want now, and the card of the new place is printed. |
+| Time passes (`gm-time.sh advance`) | Clocks, rules, wounds, factions and the news move, moment by moment. Time stops at the first thing to play now. |
+| Somebody joins the scene (`gm-scene.sh enter`) | Their card is printed, and what waited for them happens. |
+| A fact is recorded (`gm-note.sh`) | It is linked to the people and places it names. Recall compares it with the plots, with what waits, and with earlier facts. |
 
-When the beat needs a face or place that is not in the journal yet,
-`gm-npc.sh create` or `gm-location.sh add` (in a campaign from a book, search it
-first), then narrate. The world is written down as play reaches it, not ahead: `move` takes the
-party only to a place that is on record with a description, and on a first visit the output has
-what the book says of it, if there is a book. See [the dream](../conventions/the-dream.md).
+So going somewhere is never only that: something may be waiting. How all this works is in [the living
+world](../modules/living-world.md).
 
-## Three things fire without anyone asking
+## Nothing gets lost
 
-This is the part that is easy to forget when reasoning about a turn, because none of it
-appears in the transcript:
+**Written down first, told afterwards.** What isn't on record hasn't happened, as far as the next
+session is concerned: Claude's memory ends with the conversation, or shrinks to a summary when it gets
+too long. No script can force the GM to write something down. Its instructions do, and two things
+catch what was missed:
 
-| Trigger | What fires | Where |
-|---|---|---|
-| `gm-session.sh move` | from place to place: with `--takes`, time passes (clocks recomputed), then a consequence tick at each place on the way and at the destination; then a lore brief on *first* visit to a place with retained book text | `lib/travel.py`, `tools/gm-session.sh` |
-| `gm-time.sh advance` / `set` | time clocks recomputed from the new time (`update_time_clocks`), then consequence tick | `tools/gm-time.sh` |
+- **The story file.** What you typed and what you read is written along, turn after turn, in the
+  campaign's `story.md` (`.claude/hooks/story.py`), under the day you played it. The game's own commands
+  and their answers are left out.
+- **The scribe.** When a session ends, this agent compares the new part of the story with the records
+  (`gm-session.sh story`, `lib/scribe.py`). It looks above all for what is still on record though it isn't so
+  any more: a place described as it was before it changed, a thing that somebody else has now. It
+  answers with a list, each entry with the command that puts it right, and the GM runs those that are
+  right. Plots, clocks and what waits it leaves alone: the GM goes through those with every turn of the
+  story.
 
-So moving the party is never *only* moving the party — it can surface a consequence that
-changes the scene you were about to narrate. Check the tick output before writing the beat,
-not after. See [the living world](../modules/living-world.md).
+## The beginning and the end of a session
 
-## Startup is a decision tree, not a greeting
-
-Before the first word to the player, the harness checks: is the venv built (else `/setup`),
-does any campaign exist (else route to `/gm` → New Adventure), do campaigns exist with none
-active (else campaign selection — `gm-campaign.sh list`, then `switch <name>`), does the
-active campaign have a `character.json` (else the one question and the `/create-character` interview). Each failure has a
-specific destination — see [onboarding and the death hand-off](onboarding-and-death.md) and
-install and setup.
-
-The "exists but none active" state is its own branch because it is not a broken install and
-`/setup` does not fix it: a command that needs a campaign then stops with the two commands that
-fix it (`require_campaign`, `lib/cli_output.py`). Help still works, and so does a command that
-names its campaign (`gm-extract.sh wait <campaign>`).
-
-## Related
-
-- [The world's own rules](../modules/world-rules.md) — what the rules are
+- **`/gm`** lists the campaigns, or starts [a new one](new-campaign.md). When you have picked one, the GM
+  reads [the brief](../modules/scene-context.md) and opens the scene where you left it.
+- **`/gm end`** writes down where each plot stands, what hangs in the air, and what the people want next.
+  Then the agents whose turn it is are asked, all at once: for the secrets of new people, for places
+  where the plots cross, and the scribe. It invents nothing: the next session begins exactly where this
+  one stops.

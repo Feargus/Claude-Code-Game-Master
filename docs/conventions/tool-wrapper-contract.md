@@ -162,5 +162,5 @@ JSON input and another module's call are held to the same.
 ## Related
 
 - [A play turn](../flows/play-turn.md) — where these calls sit in the loop
-- [Persist before narrate](persist-before-narrate.md) — when to call them
+- [What stands where](what-stands-where.md) — where a command is explained to the GM
 - [Output](output.md) — what the commands print

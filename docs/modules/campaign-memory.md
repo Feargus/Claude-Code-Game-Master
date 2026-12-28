@@ -1,69 +1,53 @@
 # Recall by meaning
 
-*Not rewritten yet: some details may be out of date (the code decides).*
+The records are searched by what they mean, not only by their words: "have we met a clown?" finds
+"Pagliacci took off his makeup and wept". A small language model on your own computer does it, and
+nothing leaves the machine. The game doesn't run without it.
 
-`gm-note.sh find --like "<question>"` ranks the facts by how close they are to the
-question: "have we met a clown?" finds "Pagliacci took off his makeup and wept".
+## A question
 
-- **The model** (`lib/embedder.py`): EmbeddingGemma-300m, 4-bit, on ONNX Runtime; no
-  PyTorch. Chosen by a benchmark on a Raspberry Pi 4: about 6 s to load, under a second per
-  text, 0.5 GB of RAM. Part of the game: the packages come with `uv sync`, the model with
-  `gm-recall.sh setup`, and no command works on a campaign without it
-  (`cli_output.require_model`, checked where a command starts).
-- **The helper** (`lib/embed_helper.py`): a process that keeps the model loaded, reached
-  through a Unix socket in a RAM folder. The first command that needs the model starts it;
-  it exits after 30 minutes unused; a command that finds it outdated (other model files or
-  code) replaces it, and one that can't reach it loads the model itself. A question by
-  meaning then takes about 1.3 s instead of 7.
-- **The vectors** (`lib/embedding_store.py`): one per fact, place, person, plot and
-  `on_fact` trigger (`trigger:<consequence id>`: only the fact it waits for, not what the
-  consequence does), in the campaign's `embeddings.npz` (derived). A new fact
-  and the triggers are embedded at once, as the fact is recorded; for the rest, saving
-  `facts.json`, `locations.json` or `plots.json` starts a background job when the command
-  ends; one job runs at a time (a lock), embeds what is new or changed and exits.
-- **The ranking** (`lib/recall.py`): who knows a fact is a hard filter (`--held-by`,
-  `--hidden`, `--secret`, `--truth`, `--words`); what comes from matching words
-  is only a bonus (`--about` +0.10, `--at` +0.05, `--plot` +0.05, recency up to +0.05),
-  because those links can be missing. Facts a hard filter removed but that would have
-  ranked among the shown ones are named as near-misses, so a gap in the data shows.
-  The question is asked without the character's name, which nearly every fact has; one
-  that reads like a single person by their sheet (0.35 or more, 0.08 ahead of the next)
-  gives that person's facts the `--about` bonus, and says so. Attitudes are left out.
-  Each fact is shown with its score, which compares only within one question (right
-  facts scored 0.38–0.44 for one, wrong ones 0.51–0.57 for another), and a drop of 0.08
-  or more after the best ones is marked.
-- **Suggestions:** `gm-plot.sh add` lists the recorded facts closest to the new plot; once
-  play has begun, `gm-npc.sh create` and `gm-location.sh add` refuse a record that reads like
-  an existing one (similarity 0.70 or more; a person re-described scored 0.63 to 0.74,
-  different people at most 0.65; a room of a site against the other rooms of its site 0.75,
-  since they share where they are and what they are like, and only against those something
-  is known of, so that laying a site out refuses none) unless `--another` is given.
-- **The check as a fact is recorded** (`lib/recall_notes.py`): the new fact is compared
-  with the `on_fact` triggers (0.65: each consequence it may trigger, with the command to
-  fire it; nothing fires by itself), the open plots (0.45, clearly the best), the people
-  (0.55, and closer than the character and everyone it is linked to), the consequences
-  still waiting (0.60: one whose event it may already be, played before its trigger, with
-  the command to resolve it; 0.75 for what a clock brings when full, which the facts leading
-  up to it read like: a faction's plan, a meeting set) and the earlier facts (0.80; 0.85 for one
-  from the same scene, at the same site within the hour, whose moments read alike; versions of
-  one truth aside, not after an edit: a fact it may repeat, with the commands to tell the earlier one and edit
-  the new one down to what is new, or to make the new one a partial version of it) and the cases written for the world's rules (0.50, a
-  first guess: the closest, with how the rule is judged there and the command to change it;
-  only what happens in a case is embedded; a case kept from play is left out, since whatever
-  happens around the same people and places reads like it), and the fact's own output names
-  what fits.
-- **The check as a consequence or clock is made** (`check_events`, the same module):
-  `gm-consequence.sh add` and `gm-clock.sh add` with an outcome compare it
-  with the consequences still waiting and the outcomes of the clocks not yet full (0.60,
-  a sign on its own clock aside): the same event twice, with the commands to move or
-  remove the clock, or to keep one of the two. A plot from 0.60 (`PLOT_LINK`; from 0.55 if it is 0.25 ahead of the next one) or a person from 0.65
-  (`ABOUT_LINK`) is linked at once, with the
-  command to undo it; a consequence is only ever named. Every comparison worth a look goes into `recall-check.log`,
-  with each consequence the GM fired by a fact, to tune the thresholds.
-- **A fact not embedded yet** (the background job is still running) is embedded by the
-  query itself, up to 10; beyond that it counts as average.
+`gm-note.sh find --like "<question>"` ranks the facts by how close they are to the question
+(`lib/recall.py`).
+
+- **Who knows it is strict.** Asked for what Tod knows, it shows nothing that Tod doesn't know.
+- **Whom or what it is about only helps.** Those links are made from names in the text, and one can be
+  missing. So a fact about the right person ranks higher, and the others stay in.
+- **What fell out is named.** If a fact would have ranked high but isn't known to the person asked about, the
+  output says so, so that a gap in the records shows.
+
+The score only compares facts within one question. In a campaign from a book, [the book](rag-stack.md) is
+searched in the same way.
+
+## What it notices by itself
+
+Whenever a fact is recorded, it is compared with everything that could go with it (`lib/recall_notes.py`),
+and the output says what to check:
+
+| Compared with | What happens |
+|---|---|
+| the plots | if it clearly belongs to one, it is put there at once, with the command to undo it; if it may, the plot is suggested |
+| the people | the same for somebody it seems to be about, though it doesn't name them |
+| what waits for a fact | the consequence it may set off is named; the GM decides |
+| what is still to come | something may just have happened early, and shouldn't happen twice |
+| earlier facts | it may repeat one: then the earlier one is told to whoever learns it now |
+| the cases of the world's own rules | the closest one is named, so that the rule is judged alike |
+
+A new person or place that reads like one on record is refused, unless the GM says that it really is
+another. A new event is compared with those that already wait.
+
+How close is close enough was measured in play and stands with each number in the code. Every comparison
+worth a look is written into the campaign's `recall-check.log`, so that the numbers can be corrected.
+
+## How it runs
+
+- **The model** (`lib/embedder.py`) is Google's EmbeddingGemma, small enough for a Raspberry Pi. `gm-recall.sh
+  setup` fetches it once.
+- **A helper** (`lib/embed_helper.py`) keeps it loaded, so that a question takes about a second. It starts when
+  it is needed, and stops by itself after half an hour without work.
+- **Each text becomes a list of numbers,** kept in the campaign's `embeddings.npz`. The file can be deleted: it is
+  made again. A new fact is done at once, a new description or plot in the background.
 
 ## Related
 
-- [Scene context](scene-context.md): the start brief and the cards
-- [Book search](rag-stack.md): the search over a campaign's source book
+- [What the GM is shown](scene-context.md): the cards choose their facts by meaning too
+- [Names and ids](entity-graph.md): the links made from names
