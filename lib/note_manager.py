@@ -875,7 +875,7 @@ class NoteManager(EntityManager):
         return out
 
     def find(self, held_by=None, about=None, secret=False, hidden=False, truth=None,
-             text=None, at=None, since=None, until=None, plot=None) -> list:
+             text=None, at=None, plot=None) -> list:
         """Facts matching every filter given, newest first.
 
         held_by: holder ids (or names); each must know it: an NPC knows what their
@@ -916,56 +916,10 @@ class NoteManager(EntityManager):
             (words, lambda f, known: all(w in str(f.get('fact', '')).lower() for w in words)),
             (place, lambda f, known: sites.at(f.get('at') or '', place)),
             (plot_key, lambda f, known: plot_key in (f.get('plots') or [])),
-            (since or until, lambda f, known: f.get('game_time') and (since or '') <= f['game_time'] <= (until or '~')),
         ) if given]
         found = [f for f in self._all() if all(test(f, set(f.get('holders') or [])) for test in tests)]
         return [dict(f, public=True) if any(not mine[h] & set(f.get('holders') or []) for h in holders) else f
                 for f in found]
-
-    def witness(self, who: str, at=None, since=None, until=None, include=None,
-                dry_run: bool = False) -> dict:
-        """Someone was there: they learn the facts recorded at a place (default:
-        the current location), optionally within a game-time window.
-
-        Taught by default: what happened in the open there, the facts the player
-        or the public holds (except the player's wrong beliefs). Not taught, only
-        suggested: secrets, facts only others hold, wrong beliefs; `include`
-        adds chosen ones (the GM decides what this person could have perceived).
-        Facts they hold already are skipped. Returns {"who", "taught",
-        "suggested"} as lists of facts; with `dry_run` nothing is changed.
-        Raises ValueError.
-        """
-        from time_manager import parse_time
-        cid = WorldIds(self.json_ops).one(who, "npc")
-        if at is None:
-            place, _ = self._where()
-            if not place:
-                raise ValueError("Where were they? The current location is unknown; give --at.")
-            at = place
-        window = [parse_time(t).strftime(STORED_FORMAT) if t else None for t in (since, until)]
-        from factions import knowers
-        theirs = knowers(cid, self.json_ops.load_json("npcs.json") or {})   # and their factions'
-        candidates = [f for f in self.find(at=at, since=window[0], until=window[1])
-                      if not theirs & set(f.get('holders') or [])]
-        def seen(f):
-            known = f.get('holders')
-            return (isinstance(known, list) and bool({'player', 'public'} & set(known))
-                    and f.get('truth') != 'wrong')
-        chosen = set(include or [])
-        unknown = chosen - {f['id'] for f in candidates}
-        if unknown:
-            raise ValueError(f"Not among the facts at that place (or known already): "
-                             f"{', '.join(sorted(unknown))}.")
-        taught = [f for f in candidates if seen(f) or f['id'] in chosen]
-        suggested = [f for f in candidates if f not in taught]
-        self.last_fired = []
-        if not dry_run:
-            fired = []
-            for f in reversed(taught):  # oldest first, as they happened
-                self.tell(f['id'], [cid])
-                fired += self.last_fired
-            self.last_fired = fired
-        return {"who": cid, "taught": taught, "suggested": suggested}
 
     def beat(self, items, plots=(), news: bool = True) -> list[str]:
         """Several facts of one beat at once, all of them or none; each belongs to `plots` too.
@@ -1143,17 +1097,6 @@ EOF
     p.add_argument("words", nargs="+", metavar="<fact id>... <holder>...",
                    help="the facts, then who learns them")
     p.add_argument("--from", dest="by", metavar="npc", help="who told them, if someone did; they must know it")
-    p = sub.add_parser("witness", run=_cmd_witness, help="someone was there: they learn what happened at a place", description=(
-        "Someone was there, before they had a name perhaps: they learn what happened there in the open. "
-        "Secrets, facts only others hold and wrong beliefs are listed, not taught."))
-    p.add_argument("who", metavar="npc", help="who was there")
-    p.add_argument("--at", metavar="place", help="where, if not here")
-    p.add_argument("--since", metavar="time", help='only from then on: "YYYY-MM-DD HH:MM"')
-    p.add_argument("--until", metavar="time", help='only until then: "YYYY-MM-DD HH:MM"')
-    p.add_argument("--include", action="append", metavar="fact id", default=[],
-                   help="one of the facts only listed that they could have perceived: they learn it too")
-    p.add_argument("--dry-run", dest="dry_run", action="store_true", help="only list what they would learn")
-
     p = sub.add_parser("open", run=_cmd_open, help="read a sealed fact, when the character looks into it", description=(
         "Read a sealed fact, one an agent recorded for its own side, once the character looks into it: "
         "they search the place where it happened, follow someone who knows it, go after what others "
@@ -1231,18 +1174,6 @@ def _cmd_tell(manager, args) -> None:
     print(told_line(manager.tell_many(fact_ids, holders, by=args.by)))
     for entry in manager.opened:
         print(f"[NOTE] {entry['id']} was sealed and is open now: {entry['fact']}")
-    print_fired(manager.last_fired)
-
-
-def _cmd_witness(manager, args) -> None:
-    from consequence_manager import print_fired
-    result = manager.witness(args.who, args.at, args.since, args.until, args.include, args.dry_run)
-    print("\n".join([f"{result['who']} {'would learn' if args.dry_run else 'learned'} {len(result['taught'])} fact(s):",
-                     *(f"  {fact_line(f)}" for f in result['taught'])]))
-    if result['suggested']:
-        print("\n".join(["Not taught (secrets, facts only others hold, wrong beliefs): add any this person could have "
-                         "perceived with --include <id>, or later gm-note.sh tell:",
-                         *(f"  {fact_line(f)}" for f in result['suggested'])]))
     print_fired(manager.last_fired)
 
 

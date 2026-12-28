@@ -1,6 +1,6 @@
 """Facts recorded precisely: where they happened (`at`), several facts of one beat at once (`beat`,
-with "#2" pointing at an earlier one), and catching up a witness who got a name later
-(`witness`)."""
+with "#2" pointing at an earlier one), and what somebody who gets a name in the middle of a scene may
+have noticed of it (`NPCManager.all_along`)."""
 
 import json
 import subprocess
@@ -11,6 +11,7 @@ import pytest
 
 from note_manager import NoteManager
 from npc_manager import NPCManager
+from session_manager import SessionManager
 from tests.campaign_helpers import refused
 from tests.sheets import npc, player
 
@@ -110,52 +111,30 @@ def test_a_refused_beat_writes_nothing(world):
     assert not (camp / "facts.json").exists() or _facts(camp) == {}
 
 
-def test_witness_learns_what_happened_in_the_open(world):
+def test_somebody_new_may_have_been_there_all_along(world):
+    """Whoever gets a name in the middle of a scene: what has happened there since it began, and somebody
+    noticed, is listed with the command that tells them. The GM leaves out what they couldn't notice."""
     ws, camp = world
-    notes = NoteManager(ws)
-    _set_time(camp, "2189-11-09T23:44", "The Sanguine Ring")
-    fight = notes.add_fact("Lullaby killed the Mastiff.")
-    before = notes.add_fact("Ysolde dropped her glass.")
-    secret = notes.add_fact("Ysolde paid for the bout.", secret=True)
-    belief = notes.add_fact("Ysolde is only curious.", truth="wrong",
-                            version_of=secret)
-    elsewhere = notes.add_fact("Pike taped his knuckles.", at="The Holding Pens")
-    _set_time(camp, "2189-11-09T23:58")
-    late = notes.add_fact("The gallery emptied.")
-    NPCManager(ws).create_npc("Casimir Thane", "an old lord", "neutral", nowhere=True)
-
-    preview = notes.witness("Casimir Thane", since="2189-11-09 23:40", until="2189-11-09 23:50",
-                            dry_run=True)
-    assert [f["id"] for f in preview["taught"]] == [before, fight]
-    assert sorted(f["id"] for f in preview["suggested"]) == sorted([secret, belief])
-    assert "npc:Casimir Thane" not in _facts(camp)[fight]["holders"]
-
-    result = notes.witness("Casimir Thane", since="2189-11-09 23:40",
-                           until="2189-11-09 23:50", include=[secret])
-    facts = _facts(camp)
-    for fid in (fight, before, secret):
-        assert "npc:Casimir Thane" in facts[fid]["holders"]
-    for fid in (belief, elsewhere, late):
-        assert "npc:Casimir Thane" not in facts[fid]["holders"]
-    assert result["suggested"] and [f["id"] for f in result["suggested"]] == [belief]
-    assert notes.witness("Casimir Thane")["taught"][0]["id"] == late  # the rest of the evening
-    with pytest.raises(ValueError, match="Not among the facts"):
-        notes.witness("Casimir Thane", include=[elsewhere])
-
-
-def test_creating_an_npc_points_at_witness(world, capsys):
-    ws, _ = world
-    NoteManager(ws).add_fact("Lullaby hummed in the pens.")
-    capsys.readouterr()
-    NPCManager(ws).create_npc("Grey Coat", "a house guard", "hostile",
-                              locations=["The Holding Pens"])
-    out = capsys.readouterr().out
-    assert 'Was Grey Coat here for what happened before (1 fact(s) at The Holding Pens)?' in out
-    assert 'gm-note.sh witness "Grey Coat"' in out
-    NPCManager(ws).create_npc("Far Hand", "a ferryman", locations=["The Sanguine Ring"])   # found elsewhere
-    assert "here for what happened before" not in capsys.readouterr().out
-    NPCManager(ws).create_npc("Drifter", "nobody's man", nowhere=True)
-    assert "Was Drifter here for what happened before" in capsys.readouterr().out
+    notes, npcs = NoteManager(ws), NPCManager(ws)
+    earlier = notes.add_fact("Pike taped his knuckles in the pens.")
+    notes.add_fact("The Ring burned last year.", at="The Sanguine Ring")
+    SessionManager(ws).place_party("The Sanguine Ring")
+    fight, hidden = notes.add_fact("Lullaby killed the Mastiff."), notes.add_fact("Lullaby palmed its tag.", holders=["player"])
+    unseen, elsewhere = notes.add_fact("A coin lies in the sand.", secret=True), notes.add_fact("Pike left.", at="The Holding Pens")
+    sealed = notes.add_fact("Benno sold the bout.", holders=["npc:Benno Rusk"], sealed=True)
+    npcs.create_npc("Casimir Thane", "an old lord", "neutral", nowhere=True)
+    said = npcs.all_along("Casimir Thane")
+    assert said[0].startswith("[CHECK] Was Casimir Thane here all along?")
+    assert [line.split()[0] for line in said[1:-1]] == [fight, hidden] and "known to: player)" in said[2]
+    assert said[-1] == f'  bash tools/gm-note.sh tell {fight} {hidden} "Casimir Thane"'
+    assert not {earlier, unseen, elsewhere, sealed} & set(" ".join(said).split())
+    notes.tell_many([fight, hidden], ["Casimir Thane"])
+    assert npcs.all_along("Casimir Thane") == []                                   # they know it now
+    npcs.create_npc("Far Hand", "a ferryman", locations=["The Holding Pens"])      # found elsewhere
+    assert npcs.all_along("Far Hand") == []
+    SessionManager(ws).place_party("The Holding Pens")                             # a new scene
+    npcs.create_npc("Drifter", "nobody's man", nowhere=True)
+    assert npcs.all_along("Drifter") == []
 
 
 def test_cli(world):
@@ -174,8 +153,6 @@ def test_cli(world):
     assert lines[0] == "[SUCCESS] Recorded f1, f2"               # the first line, for the beat
     assert lines[1].startswith("[CHECK] f1 holders: ")
     assert lines[2].startswith("[CHECK] f2 holders: npc:Benno")
-    r = run("witness", "Tod", "--dry-run")
-    assert "npc:Tod would learn 0 fact(s)" in r.stdout and "f2" in r.stdout  # Tod knew f1
     r = run("add", "It rained there", "--at", "The Sanguine Ring", "--nowhere")
     assert r.returncode == 1 and "--nowhere: not allowed with argument --at" in r.stderr
 

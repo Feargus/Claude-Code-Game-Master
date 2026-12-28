@@ -277,8 +277,7 @@ def may_have_seen(json_ops, place: str, after: int | None) -> list[str]:
     import factions
     import sites
     names, npcs, lines = factions.known(json_ops), json_ops.load_json("npcs.json") or {}, []
-    new = [f for f in fact_file.load(json_ops) if after is not None and fact_file.number(f) > after and "player" in (f.get("about") or [])
-           and f.get("at") and sites.at(f["at"], sites.site_of(place)) and not f.get("sealed") and not fact_file.is_state(f)]
+    new = [f for f in fact_file.since(json_ops, after, place) if "player" in (f.get("about") or [])]
     for fid, _ in factions.eyes(json_ops, f"location:{place}") if new else ():
         its_own = [f"npc:{name}" for name, _ in factions.members(npcs, fid)]
         ids = [f["id"] for f in new if not factions.knows(f"faction:{fid}", f.get("holders"), npcs) and not {*its_own} & {*(f.get("holders") or [])}]

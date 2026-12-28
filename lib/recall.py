@@ -3,7 +3,7 @@
 `gm-note.sh find --like "<question>"` (docs/modules/campaign-memory.md). The ranking:
 
 - **Who knows it is a hard filter** (`--held-by`, `--hidden`, `--secret`, `--truth`,
-  `--words`, `--since`/`--until`): those are recorded, not guessed.
+  `--words`): those are recorded, not guessed.
 - **What comes from matching words is a bonus, never a filter.** `about` and `at`
   are found by names in the text, and plots are linked by hand, so all three can
   be missing ("the clown came back" isn't linked to Pagliacci). With `--like`,
@@ -128,7 +128,7 @@ def _bonus(fact: dict, abouts, place, plot_key, newest: int) -> float:
 
 REASONS = {"held_by": "not held by {v}", "hidden": "the character knows it",
            "secret": "someone knows it", "truth": "not {v}",
-           "text": "lacks the words of --words", "since": "before {v}", "until": "after {v}"}
+           "text": "lacks the words of --words"}
 
 
 def _why_out(notes, fact: dict, hard: dict) -> str:
@@ -141,12 +141,10 @@ def _why_out(notes, fact: dict, hard: dict) -> str:
 
 
 def find_like(notes, question: str, limit: int = 10, held_by=None, about=None, secret=False,
-              hidden=False, truth=None, text=None, at=None, since=None,
-              until=None, plot=None) -> dict:
+              hidden=False, truth=None, text=None, at=None, plot=None) -> dict:
     """{"facts": ranked facts (each with "score"), "near_misses": [(id, reason)],
     "not_embedded": n, ...}. Raises ValueError for an unknown id, as find does."""
-    hard = {"held_by": held_by, "secret": secret, "hidden": hidden, "truth": truth,
-            "text": text, "since": since, "until": until}
+    hard = {"held_by": held_by, "secret": secret, "hidden": hidden, "truth": truth, "text": text}
     allowed = notes.find(**hard)              # resolves and checks the hard filters
     # The soft ones, resolved the same way find does (an unknown name is still an error).
     from world_ids import WorldIds

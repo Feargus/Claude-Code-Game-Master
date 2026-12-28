@@ -82,6 +82,14 @@ def newest_first(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(facts, key=number, reverse=True)
 
 
+def since(json_ops, after: int | None, site: str) -> list[dict[str, Any]]:
+    """What has happened at a site since the fact with that number (a scene's `after`: the newest when it
+    began), as the GM may read it; nothing without a number."""
+    import sites
+    return [f for f in load(json_ops) if after is not None and number(f) > after and f.get("at")
+            and sites.at(f["at"], sites.site_of(site)) and not f.get("sealed") and not is_state(f)]
+
+
 def by_id(facts: list[dict[str, Any]], fact_id: str) -> dict[str, Any] | None:
     """The fact with this id, or None."""
     return next((f for f in facts if f.get("id") == fact_id), None)

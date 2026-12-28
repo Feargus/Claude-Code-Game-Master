@@ -154,8 +154,8 @@ def hand_over(json_ops, outgoing: dict[str, Any] | None, canon: str | None) -> l
         json_ops.save_json("npcs.json", npcs)
         notes += move_id(json_ops, "player", f"npc:{key}")
         notes.append(f"{sheet_mod.name(outgoing)} is npc:{key} now, with what they knew. The new "
-                     f"character knows only what they witnessed or were told: "
-                     f"gm-note.sh witness / tell.")
+                     f"character knows only what you tell them, what they were there for too: "
+                     f"bash tools/gm-note.sh tell <fact id>... player")
     if canon:
         npcs = json_ops.load_json("npcs.json") or {}
         if canon in npcs:

@@ -90,7 +90,7 @@ class NPCManager(EntityManager):
 
     def create_npc(self, name: str, role: str = "", attitude: str | None = None,
                    locations=None, nowhere: bool = False, aliases=None,
-                   fields: dict[str, str] | None = None, another: bool = False, hint: bool = True) -> str:
+                   fields: dict[str, str] | None = None, another: bool = False) -> str:
         """Create an NPC sheet. Returns their name.
 
         A sheet can start as a sketch: a name and any few fields (a role, a
@@ -106,7 +106,6 @@ class NPCManager(EntityManager):
         `fields`: any further text fields by flag name (sheet.TEXT_FIELDS), e.g.
         a fear, a look, the Big Five. A name close to an existing NPC's
         (world_ids.close_names) is refused unless `another` says it is someone else.
-        `hint`: whether to point at what they may have witnessed here.
         """
         places, errors = self._usual_places(locations)
         if nowhere and places:
@@ -133,8 +132,6 @@ class NPCManager(EntityManager):
             print(f"[NOTE] {name} has no short name now, and facts and triggers find people "
                   f"only by a name they know: bash tools/gm-npc.sh alias \"{name}\" "
                   f"\"<short name>\"")
-        if hint:
-            self._witness_hint(name)
         return name
 
     def _first_feeling(self, name: str, attitude: str) -> str:
@@ -143,22 +140,25 @@ class NPCManager(EntityManager):
         from note_manager import NoteManager
         return NoteManager(self.base_dir).set_attitude(name, attitude, "player")
 
-    def _witness_hint(self, name: str) -> None:
-        """A new NPC may have seen what happened here before they had a name (Lord
-        Thane in the gallery, a guard who was a mob): point at gm-note.sh witness
-        when facts were recorded at the current location. Not for someone usually
-        found at another site."""
+    def all_along(self, name: str) -> list[str]:
+        """Somebody new may have been here before they had a name (a lord in the gallery, a guard who was a
+        mob): what has happened here since the scene began, with the command that tells them. The GM leaves out
+        what they couldn't have noticed: no script can judge that. Not for someone usually found at another
+        site."""
+        import facts as fact_file
         import sites
-        from note_manager import NoteManager
-        notes = NoteManager(self.base_dir)
-        place, _ = notes._where()
-        here = notes.find(at=place) if place else []
-        usual = ((self._npcs().get(name) or {}).get("places") or {}).get("usual") or []
-        elsewhere = usual and not any(sites.same_site(where, place) for where in usual)
-        if here and not elsewhere:
-            print(f"[CHECK] Was {name} here for what happened before ({len(here)} fact(s) at "
-                  f"{place[9:]})? bash tools/gm-note.sh witness \"{name}\" [--since \"YYYY-MM-DD HH:MM\"] "
-                  f"(--dry-run to see what they would learn)")
+        from factions import knows
+        from note_manager import fact_line
+        overview, npcs = self.json_ops.load_json("campaign-overview.json") or {}, self._npcs()
+        scene, here = overview.get("scene") or {}, (overview.get("player_position") or {}).get("current_location") or ""
+        usual = (npcs[name].get("places") or {}).get("usual") or []
+        if scene.get("location") != here or usual and not any(sites.same_site(where, here) for where in usual):
+            return []
+        seen = [f for f in fact_file.since(self.json_ops, scene.get("after"), here)
+                if f.get("holders") and not knows(f"npc:{name}", f["holders"], npcs)]
+        return [f"[CHECK] Was {name} here all along? Then tell them what has happened since the scene began, "
+                f"but for what they couldn't have noticed:", *(f"  {fact_line(f)}" for f in seen),
+                f"  bash tools/gm-note.sh tell {' '.join(f['id'] for f in seen)} \"{name}\""] if seen else []
 
     # ---------- changing ----------
 
@@ -418,10 +418,10 @@ def _cmd_create(manager: NPCManager, args) -> None:
     joins = _faction_ids(manager, args.faction, args.secret_factions)   # checked first
     fight = _was_an_enemy(args)
     manager.create_npc(args.name, args.role, args.attitude, locations=args.locations, nowhere=args.nowhere,
-                       aliases=args.aliases, fields=fields, another=args.another, hint=not fight)
+                       aliases=args.aliases, fields=fields, another=args.another)
     _join(manager, args.name, joins)
-    if fight:
-        print("\n".join(fight.becomes(args.was, args.name, args.remembers)))
+    for line in fight.becomes(args.was, args.name, args.remembers) if fight else manager.all_along(args.name):
+        print(line)
 
 
 def _cmd_aim(manager: NPCManager, args) -> None:

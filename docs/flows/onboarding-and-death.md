@@ -56,8 +56,7 @@ passes on, the ids follow the people, not the seat (`lib/handover.py`):
   sheet is also kept in `fallen/`.
 - **Someone the world had already** (`--canon`) turns from `npc:<name>` into `player`: what they
   knew, the player's character knows now.
-- **A new character** knows only what they are told or were there for (`gm-note.sh tell`,
-  `witness`).
+- **A new character** knows only what the GM tells them, what they were there for too (`gm-note.sh tell`).
 
 Nothing is deleted, so the world can go on speaking of the dead, mourning, looting and avenging them.
 
