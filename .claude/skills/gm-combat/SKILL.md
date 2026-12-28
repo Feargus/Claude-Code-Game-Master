@@ -73,6 +73,8 @@ These decide only whether it hits: whoever hits through the gap hits as hard as 
 
 Each fact counts once. Where only the head shows, aiming at it is the −6, and the cover isn't added. How somebody moves is in the dice already (firing on the move, zigzagging).
 
+**Everything else that speaks for one side** (sand in the eyes, the higher ground, a friend who draws their fire) is advantage or disadvantage, [as in any roll](../gm-skills/SKILL.md#advantage-or-modifier).
+
 ## Wounds
 
 A hit deals **1 wound, and 1 more for every full 10 points** of its quality and the weapon's damage together. The script says how many, with the command that records them.
@@ -114,7 +116,7 @@ A wound is a person's own state, so it's always a disadvantage, never a modifier
 Wounds heal by themselves as game time passes: the time commands work it out, one box at a time, from the worst down, and print what healed, the character's and that of whoever is with them. Narrate it when the character would notice: a bruise faded, the arm working again. Never heal by hand, except to correct a mistake (`gm-body.sh heal`). All of this holds for companions too (`--of "<npc>"`); someone who isn't with the character has their wounds seen to on their own.
 
 - **It goes faster with care,** each of these doubling the pace: lying still (asleep, or in a hospital bed: `gm-time.sh advance 8h --rest`); first aid; a doctor's treatment on top. A doctor's treatment while resting heals eight times as fast as a wound left alone.
-- **First aid or treatment is a Medicine contest:** one for all the zones treated, against the difficulty of the worst wound (bruise 15, injured 20, critical 25), at −1 for each further zone (several things at once). Anyone may give first aid, the character to themselves too; a **doctor** is someone whose profession it is, back alley or hospital, and their treatment counts double again. Modifiers come from the fiction, as always (a clinic's equipment, a dark alley, shaking hands). On a success: `gm-body.sh treat <zone>... [--doctor] [--with "<item>"]`; it says how long it takes (5 minutes a bruise, 15 an injury, 30 a critical wound, an hour at most), pass that time. The care lasts until the zone has healed or is wounded again.
+- **First aid or treatment is a Medicine contest:** one for all the zones treated, against the difficulty of the worst wound (bruise 15, injured 20, critical 25), at −1 for each further zone (several things at once). Anyone may give first aid, the character to themselves too; a **doctor** is someone whose profession it is, back alley or hospital, and their treatment counts double again. What helps or hampers counts as always (a clinic's equipment, a dark alley, shaking hands). On a success: `gm-body.sh treat <zone>... [--doctor] [--with "<item>"]`; it says how long it takes (5 minutes a bruise, 15 an injury, 30 a critical wound, an hour at most), pass that time. The care lasts until the zone has healed or is wounded again.
 - **A critical wound needs more:** it heals only after a doctor's treatment, or first aid with a medpack or the like from the items of anyone there (`--with "medpack"`, used up). Without, it stays critical.
 - **Destroyed never heals:** it needs a replacement, chrome (`gm-body.sh cyberware … --replaces`) or vat-grown.
 - **Luck** comes back by itself too, a point at a time, over weeks; rest doesn't speed it.

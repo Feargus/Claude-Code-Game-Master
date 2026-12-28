@@ -55,17 +55,29 @@ Improvised skills are untrained for everyone until someone learns them.
 
 ## Advantage or modifier
 
-Ask: **does it change the person, or the task?** The roll already assumes the character is fit and trying their best; only what differs from that counts.
+Ask: **does it have a number already?**
 
-- **The person: advantage or disadvantage** on the attribute it affects. What the character currently *is*: hurt, tired, drunk, frightened, surprised, rested, on a stim. A positive state must already exist in the story before the roll (he slept; he took the stim). Words in the action such as "focused" or "carefully" don't create one. Surprise is the surprised side's disadvantage, usually on ITU, not a bonus for the other side.
-- **The task: a modifier.** What the character *has* or is *in*, which would affect anyone doing it: gear, cover, height, light, footing, time pressure, help from others. Cyberware's active functions are gear that happens to be inside the body: a zoom is a modifier like a scope.
-- **Rule values: a modifier of fixed size.** Set by the rules or the sheet, not judged in the moment: [several things at once](#several-things-at-once), a trait, the quality of a supporting roll.
+- **What has a number on record is a modifier, with that number:** a weapon, a tool, a trait or a perk that names one, `Standing`, the tables for fights, [several things at once](#several-things-at-once), the quality of a supporting roll. Never make one up yourself.
+- **Everything you judge yourself is advantage or disadvantage,** on the one attribute it helps or hampers. Look at both sides before the roll: what do they know, what have they prepared, what are they right now (hurt, tired, drunk, frightened, rested), where do they stand, who helps them, what is it to them?
 
-Permanent features are on the sheet already, as die sizes, skills or traits. Don't add them again.
+**Whose is it? Whomever it is true of.** What she knows, has prepared or stands on is her advantage. What he fears, wants to believe, doesn't know or can't see is his disadvantage, and not an advantage of hers. Never both for the same thing. Where it could be either, it is the advantage of whoever brought it about.
 
-**Each fact counts once:** in the difficulty, which describes the task in general, or as a modifier or advantage, which describes what's different right now. "No rope" that set the difficulty doesn't come back as a penalty.
+| What is so | On the dice |
+|---|---|
+| She has watched the rounds for two nights | her advantage on ITU |
+| The yard is dark | the watchman's disadvantage on ITU |
+| He doesn't expect her there | his disadvantage on ITU |
+| She names what he is afraid of | his disadvantage on NRV |
+| He would love to believe her | his disadvantage on EMP |
+| Letting her in could cost him his post | his advantage on NRV |
+| Somebody holds the valve for her | her advantage on DFT |
 
-**What a good description earns.** It always chooses the attributes (see [Building a roll](#building-a-roll)). When it adds a fact, such as a method, preparation, using the surroundings or something learned earlier, that fact earns a modifier or a lower difficulty, not both. It can remove the uncertainty and with it the roll. Intensity words ("listening hard", "with all his strength") describe doing the task, which is what the roll measures; they earn nothing.
+- **Each thing counts once,** on one attribute, or in the difficulty, which describes the task in general: "no rope" that set the difficulty doesn't come back as a disadvantage. A strong position is several things. Only what leaves hardly a choice (a gun to the head) counts on two attributes.
+- **What touches none of the three dice doesn't count.**
+- **It must be so in the story before the roll:** he slept, she has traced the fault, the screws are loose.
+- **The roll already assumes that everyone is fit and trying their best.** "Focused", "carefully" or "with all his strength" is the trying, and earns nothing. What is permanent is on the sheet already, as die sizes and skills.
+
+**What a good description earns.** It always chooses the attributes (see [Building a roll](#building-a-roll)). When it adds something (a method, preparation, the surroundings, something learned earlier), that is an advantage, a disadvantage for the other side, or a lower difficulty. It can remove the uncertainty and with it the roll. **Let the narration show what helped:** the two nights of watching pay off.
 
 ## Several things at once
 
@@ -121,8 +133,8 @@ Every roll is a contest between an **active** side, which acts, and a **reactive
 bash tools/gm-skill-contest.sh \
   --active Fearghas Persuasion PRS EMP ITU \
   --reactive "Dock boss" Composure LOG NRV NRV \
-  --active-adv EMP "well rested" --reactive-dis NRV "frightened" \
-  --mod +2 "he owes Fearghas" --mod -5 "it could cost him the dock"
+  --active-adv PRS "the whole crew stands behind him" --reactive-dis LOG "drunk" \
+  --reactive-adv NRV "it could cost him the dock" --mod +2 "Silver Tongue"
 
 bash tools/gm-skill-contest.sh --active Fearghas Larceny DFT DFT LOG --reactive-dc 20 "sturdy lock"
 bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas Endurance VIG VIG ITU
@@ -141,9 +153,10 @@ bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas 
   ```
   `--attr default=N` is the die for every attribute not listed; `--skill default=N` the value for untrained skills (otherwise −3). The script checks every value and warns about a skill that isn't canon or improvised.
 - **Decide the stats before the roll that needs them,** and don't change them because of how a roll went: they are facts about the world, and the world doesn't get harder after a failure.
-- **Advantage and disadvantage** belong to an attribute and affect all its dice in the roll. Each flag takes the attribute and a reason. Repeat the flag to stack them. See [Advantage or modifier](#advantage-or-modifier) for which to use.
+- **Advantage and disadvantage** belong to an attribute, one of the three that this side rolls, and affect all its dice in the roll. Each flag takes the attribute and a reason. Repeat the flag to stack them. See [Advantage or modifier](#advantage-or-modifier) for which to use.
 - **An attack** has more to it: the weapon, where it is aimed, what is in the way (`gm-combat`).
-- **`--mod`** is one net list, relative to the active side: positive helps the active side, negative helps the reactive side. Leave out anything that affects both sides equally. Every modifier has a label.
+- **`--mod`** takes the numbers on record, each with its label, relative to the active side: positive helps the active side, negative helps the reactive side.
+- **Leave out anything that affects both sides equally.**
 - **Difficulties:** easy 15, normal 20, hard 25, very hard 30, extreme 35 or more.
 
 The script prints one line, such as `quality: 7`. Quality 0 or more means the **active** side succeeds, so a tie goes to the active side. When the player is the reactive side, read the result from their opponent's point of view: a positive quality is bad for the player.
@@ -160,7 +173,10 @@ The script prints one line, such as `quality: 7`. Quality 0 or more means the **
 | Insight | Deception | Read what they hide |
 
 - **Their actor first** (`CLAUDE.md` → Actors): roll only when their answer stands against the player. Then tell the actor how it went, and let it say the words that show it.
-- **Modifiers for the player:** the person's attitude (first on their card), +2 friendly, −2 hostile; or, with someone who goes by their faction's line and knows the character, its `Standing`, the number as it is; a lie that is mostly true +2, an outrageous one −2; an unreasonable request −5.
+- **What usually counts,** on the anchor they resist with (NRV for Composure, EMP for Insight):
+  - **Their attitude** (first on their card): their disadvantage if they are fond of the character, their advantage if they are hostile. With someone who goes by their faction's line and knows the character, its `Standing` counts instead: a modifier, the number as it is.
+  - **What it would cost them:** their advantage, and for an unreasonable request on a second attribute too.
+  - **A lie** that is mostly true is the liar's advantage, an outrageous one the liar's disadvantage.
 - **No roll:** public information, commerce at listed prices, casual talk, giving things freely, reading what someone shows openly.
 
 ## Narrate by quality

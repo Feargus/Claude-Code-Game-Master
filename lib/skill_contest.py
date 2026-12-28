@@ -376,7 +376,8 @@ def build_parser():
         parser.add_argument(flag, nargs=2, action="append", metavar=("ATTR", "reason"),
                             help=f"{what}: on which attribute, and why")
     parser.add_argument("--mod", nargs=2, action="append", metavar=("N", "label"),
-                        help="a modifier for the active side (minus: against it), and what it is")
+                        help="a number on record (a trait, a tool, Standing), for the active side (minus: against it), "
+                             "and what it is")
     group = parser.add_options('[--weapon <weapon> [<bonus> <damage>]] [--aim <zone>] [--to-hit <N> <label>]...',
                                "An attack, by the active side (gm-combat):")
     group.add_argument("--weapon", nargs="+", metavar="weapon",
