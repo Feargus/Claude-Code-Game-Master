@@ -40,6 +40,15 @@ def test_each_package_brings_its_own(campaign):  # noqa: F811
     assert "corp guard" in repo_mobs(campaign) and find(campaign, "Tech")["anchor"] == "LOG"
 
 
+def test_a_medieval_world_with_magic(campaign):  # noqa: F811
+    _plays_with(campaign, "world-medieval", "magic-elements")
+    assert len(canon(campaign)) == 22 + 5 + 6 and find(campaign, "fire")["anchor"] == "PRS"
+    assert {"man-at-arms", "hill troll", "rat"} <= set(repo_mobs(campaign)) and "ganger" not in repo_mobs(campaign)
+    bolt = run_contest(build_parser().parse_args(["--active", "bandit", "Fire", "DFT", "NRV", "PRS", *DODGE, "--weapon", "bolt of fire", "0", "5"]))
+    assert not bolt["lines"] or bolt["lines"][0].startswith("[DO] It hits: ")
+    assert "it comes with world-dystopia" in refused(find, campaign, "Corpspeak")
+
+
 def test_a_world_that_doesnt_say_plays_as_a_cyberpunk_one_does(campaign):  # noqa: F811
     assert packages.of(campaign) == list(packages.CYBERPUNK)       # no bible, or one that says nothing of it
     assert len(canon(campaign)) == 31 and len(repo_mobs(campaign)) == 6
@@ -47,9 +56,10 @@ def test_a_world_that_doesnt_say_plays_as_a_cyberpunk_one_does(campaign):  # noq
 
 @pytest.mark.parametrize("listed, why", [
     ("world-dystopia", "packages is a list of names"), (["system-magic"], "there is no package 'system-magic' (there are: world-dystopia, "),
-    (["world-dystopia", "world-other"], "one world at most, not world-dystopia and world-other")])
+    (["world-dystopia", "world-other"], "one world at most, not world-dystopia and world-other"),
+    (["magic-elements", "system-firearms", "magic-other"], "one magic at most, not magic-elements and magic-other")])
 def test_what_a_bible_cant_list(tithonus, monkeypatch, listed, why):
-    monkeypatch.setattr(packages, "there_are", lambda: ["world-dystopia", "world-other", "system-firearms"])
+    monkeypatch.setattr(packages, "there_are", lambda: ["world-dystopia", "world-other", "magic-elements", "magic-other", "system-firearms"])
     assert why in refused(WorldBible(tithonus).write, {"packages": listed})
 
 

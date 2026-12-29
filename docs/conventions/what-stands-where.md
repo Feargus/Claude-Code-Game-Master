@@ -8,7 +8,7 @@ the moment it is needed:
 |---|---|---|
 | `CLAUDE.md` | what every turn needs: the four steps, how to tell the story, when to roll, what to write down; and which skill to load when | always |
 | a skill (`.claude/skills/`) | what one kind of moment needs: a fight, a level-up, a new plot | when that moment comes |
-| a package (`.claude/skills/world-…`, `system-…`) | what only some worlds have: [content, no rules](../modules/world-bible.md#what-a-world-plays-with) | as a session starts, if this world plays with it |
+| a package (`.claude/skills/world-…`, `magic-…`, `system-…`) | what only some worlds have: [content, no rules](../modules/world-bible.md#what-a-world-plays-with) | as a session starts, if this world plays with it |
 | a command file (`.claude/commands/`) | what is started on purpose: a session, a new world, the interview | when its command is typed, all of the file |
 | an agent (`.claude/agents/`) | everything that this agent has to know; it doesn't read `CLAUDE.md` | never: only the agent reads it |
 | a command's `--help` | how the command is written, with all its options | when it looks it up |

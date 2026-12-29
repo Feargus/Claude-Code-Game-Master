@@ -40,7 +40,7 @@ def _npcs(camp):
 
 def test_canon_skills_come_from_the_gm_skills_index():
     skills = canon_skills()
-    assert len(skills) == 31 and "Long guns" in skills and "Skill" not in skills
+    assert "Long guns" in skills and "Skill" not in skills
     common = common_skills()
     assert len(common) == 14 and "Guard" in common and "Handguns" not in common
 

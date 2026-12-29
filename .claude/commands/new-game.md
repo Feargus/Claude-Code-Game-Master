@@ -52,18 +52,20 @@ bash tools/gm-bible.sh write <<'EOF'
 EOF
 ```
 
-**What it plays with** (`packages`): the skills, numbers and enemies that not every world has. One world at most, and as many systems as it really has; load each one you take. None that doesn't fit: a world of swords has no firearms.
+**What it plays with** (`packages`): the skills, numbers and enemies that not every world has. One world at most, one magic at most, and as many systems as it really has; load each one you take. None that doesn't fit: a world of swords has no firearms.
 
 | Package | For a world with |
 |---|---|
 | `world-dystopia` | corporations above and the street below |
+| `world-medieval` | walls, lords and guilds, and everything made by hand |
+| `magic-elements` | magic that can do many things: one says what is to happen, by fire, water, earth, air, life or spirit |
 | `system-machines` | engines, electricity, laboratories: almost every one from the age of steam on |
 | `system-firearms` | guns |
 | `system-vehicles` | cars, boats with engines, aircraft, walking machines |
 | `system-chrome` | machines built into bodies |
 | `system-netrunning` | computer systems that somebody breaks into |
 
-A cyberpunk world takes all of them, a gangster story of the 1930s machines, firearms and vehicles, sword and sorcery none (`[]`). What no package has, magic above all, you make for this world: skills of its own (`gm-skill.sh add "<name>" <ATTR> "<what it is>"`) and one of its own rules for what it costs (`gm-rules`).
+A cyberpunk world takes the dystopia and all systems, a gangster story of the 1930s machines, firearms and vehicles, sword and sorcery the medieval world, a ghost story in a village today machines and nothing else. What no package has you make for this world: a craft, or a magic that is one narrow art (asking the dead), is a skill of its own, `gm-skill.sh add "<name>" <ATTR> "<what it is>"`. **What magic costs** is one of this world's own rules, if it costs anything (`gm-rules`).
 
 **The factions:** three to five groups with a goal, a gang, a corp, a church, the claimers on the plain.
 

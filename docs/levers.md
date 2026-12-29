@@ -24,7 +24,7 @@ They are plain text, and count from the next session on.
 |---|---|
 | When dice are rolled, how deadly the game is, how the story is told | `CLAUDE.md` |
 | Difficulties, what counts as an advantage, what a failure costs, how a result is told | `.claude/skills/gm-skills/SKILL.md` |
-| The skills themselves, and examples of enemies | the other files in `.claude/skills/gm-skills/`; machines, guns, vehicles, chrome, netrunning and a dystopia's own in `.claude/skills/system-…` and `world-…` |
+| The skills themselves, and examples of enemies | the other files in `.claude/skills/gm-skills/`; machines, guns, vehicles, chrome, netrunning, magic and a world's own in `.claude/skills/system-…`, `magic-…` and `world-…` |
 | Weapons, aiming, wounds, healing, repair | `.claude/skills/gm-combat/SKILL.md`; the numbers of guns in `system-firearms` |
 | The ready-made conditions (drunk, exhausted): what each does, and how long it lasts | the table in `.claude/skills/gm-conditions/SKILL.md`; the scripts read it from there |
 | What earns XP, and how a level-up goes | `.claude/skills/gm-growth/SKILL.md` |

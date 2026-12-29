@@ -1,0 +1,150 @@
+{
+  "bandit": {
+    "identity": {
+      "name": "bandit",
+      "background": "Hungry, weathered and at home in the wood. Wants the purse, not the fight."
+    },
+    "stats": {
+      "attributes": {
+        "default": 9,
+        "AGI": 10,
+        "ITU": 10
+      },
+      "skills": {
+        "Bludgeons": 2,
+        "Archery": 2,
+        "Guard": 1,
+        "Evasion": 2,
+        "Stealth": 3,
+        "Intimidation": 2
+      }
+    },
+    "body": {
+      "wounds": 2
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "cudgel",
+          "damage": 5
+        },
+        {
+          "name": "hunting bow",
+          "damage": 5
+        }
+      ]
+    }
+  },
+  "man-at-arms": {
+    "identity": {
+      "name": "man-at-arms",
+      "background": "Mail, a lord's colours and years of drill. Holds until told otherwise."
+    },
+    "stats": {
+      "attributes": {
+        "default": 10,
+        "STR": 12,
+        "VIG": 12,
+        "LOG": 9
+      },
+      "skills": {
+        "Slashing": 4,
+        "Fencing": 2,
+        "Guard": 4,
+        "Evasion": 2,
+        "Athletics": 2,
+        "Riding": 2,
+        "Composure": 2
+      }
+    },
+    "body": {
+      "wounds": 3
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "longsword",
+          "damage": 8
+        },
+        {
+          "name": "spear",
+          "bonus": 2,
+          "damage": 5
+        }
+      ]
+    }
+  },
+  "wolf": {
+    "identity": {
+      "name": "wolf",
+      "background": "One of a pack. Goes for whoever falls behind, and leaves when it costs too much."
+    },
+    "stats": {
+      "attributes": {
+        "default": 6,
+        "STR": 9,
+        "AGI": 13,
+        "VIG": 10,
+        "ITU": 13,
+        "NRV": 9
+      },
+      "skills": {
+        "Brawling": 3,
+        "Guard": 2,
+        "Evasion": 3,
+        "Stealth": 3,
+        "Awareness": 4,
+        "Athletics": 3
+      }
+    },
+    "body": {
+      "wounds": 1
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "jaws",
+          "damage": 5
+        }
+      ]
+    }
+  },
+  "hill troll": {
+    "identity": {
+      "name": "hill troll",
+      "background": "Taller than a door and older than the road. Slow to notice, slow to stop."
+    },
+    "stats": {
+      "attributes": {
+        "default": 8,
+        "STR": 20,
+        "VIG": 20,
+        "NRV": 12,
+        "LOG": 5
+      },
+      "skills": {
+        "Brawling": 4,
+        "Bludgeons": 4,
+        "Guard": 1,
+        "Endurance": 5,
+        "Awareness": 1
+      }
+    },
+    "body": {
+      "wounds": 8
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "tree trunk",
+          "bonus": -2,
+          "damage": 15
+        },
+        {
+          "name": "fists",
+          "damage": 8
+        }
+      ]
+    }
+  }
+}

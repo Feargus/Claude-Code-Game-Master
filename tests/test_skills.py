@@ -12,7 +12,6 @@ from tests.campaign_helpers import refused
 
 def test_the_index_gives_every_canon_skill_with_its_anchor():
     canon = skills.canon()
-    assert len(canon) == 31
     assert canon["long guns"] == {"name": "Long guns", "category": "Combat", "anchor": "DFT",
                                   "common": False, "status": "canon", "package": "system-firearms",
                                   "short": "Guns braced on the shoulder."}

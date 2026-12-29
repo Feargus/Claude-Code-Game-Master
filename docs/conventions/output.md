@@ -163,7 +163,7 @@ files. A new idea gets its word here before it is used.
 | **world rule** | A rule of the campaign's own (`gm-rule.sh`); **Standing**, **Relation**, the **powers** are the repo's | signature system, mechanic |
 | **line** | What a faction's people are told of the character (`gm-faction.sh regard`) | policy, orders |
 | **case** | A situation from the world and how a world rule is judged in it: the player's (canon), the GM's **from play**, or **banned** | example, precedent, anchor |
-| **package** | What only some worlds have, as a skill of the GM's (`world-…`, `system-…`); a world **plays with** it | module, add-on, setting |
+| **package** | What only some worlds have, as a skill of the GM's (`world-…`, `magic-…`, `system-…`); a world **plays with** it | module, add-on, setting |
 | **condition** | What somebody is for a while (`gm-condition.sh`): the rolls **count** it, and it **ends** | status, effect, buff |
 | **contest over several rolls** | One whose rolls add up until one side is far enough ahead; it is **won** or **lost** from the character's side | extended test, race |
 | **body**, **zone**, **build** | What can be hit, its parts, and what a **thing** is made of (a car, a ship) with what each zone **needs** | frame, hit location |

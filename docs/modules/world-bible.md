@@ -24,14 +24,24 @@ What has a home of its own is not in the bible:
 The rules are the same for every world. What only some worlds have comes in **packages**, and the bible
 lists those of this one (`packages`, `lib/packages.py`):
 
-- a **world** (`world-dystopia`): its people and enemies, its gear, and the skills that only such a world
-  has. One at most.
+- a **world** (`world-dystopia`, `world-medieval`): its people and enemies, its gear, and the skills that only
+  such a world has. One at most.
+- a **magic** (`magic-elements`): how magic works, and its skills. One at most, since two ways of magic with rules of
+  their own don't go together. What it costs is not in it: that is [a rule of the world's own](world-rules.md), agreed
+  when the world is made.
 - **systems** (`system-machines`, `system-firearms`, `system-vehicles`, `system-chrome`, `system-netrunning`):
   something one can do that needs skills or numbers of its own. As many as the world really has.
 
-Cyberpunk is all of them. A gangster story takes machines, firearms and vehicles, sword and sorcery none, and what no
-package has yet (magic above all) is made for the world: skills invented in play, and a rule of its own for the
-price. A bible that doesn't say is a cyberpunk world's.
+Cyberpunk is the dystopia and all systems, and with magic it is something like Shadowrun. A gangster story takes
+machines, firearms and vehicles, sword and sorcery the medieval world. What no package has is made for the world:
+a craft, or a magic that is one narrow art, as a skill of its own (`gm-skill.sh add`). A bible that doesn't say is a
+cyberpunk world's.
+
+**Magic by elements** is Fire, Water, Earth, Air, Life and Spirit, each a skill like any other. There is no list of
+spells: you say what you want to happen and how you go about it, and the GM judges its size, from what one hand
+could do up to a wonder. The rest is a roll, against a difficulty or against whoever resists, and what comes of it
+lands where everything lands: a wound, a condition, a gate that bursts, a contest over several rolls. Another
+magic (a book of spells, each with its text) would be another package.
 
 Each package is a skill of the GM's (`.claude/skills/`), which it loads as a session starts. The scripts read from it
 which skills there are and which example enemies, so a roll with Handguns is refused in a world without

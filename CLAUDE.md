@@ -44,8 +44,8 @@ The character CAN die. Fail-forward does not mean immortal: a failure changes th
 | A faction owes something (a `[DO]` line), or a new one appears | Factions | `gm-factions` |
 | A story of some kind is asked for (`/gm plot`), or the main plot has ended (a command or the brief says so) | A new plot | `gm-plots` |
 
-The skills called `world-…` and `system-…` are what a world plays with (firearms, vehicles): the brief names those of
-this one. Load them as the session starts, and no others: what they hold doesn't exist elsewhere.
+The skills called `world-…`, `magic-…` and `system-…` are what a world plays with (firearms, vehicles): the brief names
+those of this one. Load them as the session starts, and no others: what they hold doesn't exist elsewhere.
 
 If a skill fails to load, read its file directly: `.claude/skills/<skill>/SKILL.md`.
 
