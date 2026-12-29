@@ -40,11 +40,8 @@ The game keeps its state on disk (character, NPCs, places, threads, clocks, cons
 ```bash
 git clone https://github.com/Feargus/Claude-Code-Game-Master.git
 cd Claude-Code-Game-Master
-git checkout Towards-Cyberpunk
 ./install.sh
 ```
-
-The work happens on the `Towards-Cyberpunk` branch.
 
 ### Semantic recall (required)
 
