@@ -6,9 +6,10 @@ then, under the day it was played. The player can read it like a book, and the a
 it with the records (lib/scribe.py). What the player types waits in world-state/sessions/<session>.typed
 until the GM has answered.
 
-Left out: whatever is typed before a story has begun (the menu, the making of a world), and the game's
-own commands with their answers (/gm end, /gm inventory). A turn that was interrupted has no answer, so
-what was typed for it stands with the next one.
+Left out: whatever is typed before a story has begun (the menu, the making of a world), the game's own
+commands with their answers (/gm end, /gm inventory), and what the player never typed: Claude Code hands an
+agent's report to the GM as if it were a prompt, and what people hide or lie about stands in it. A turn that
+was interrupted has no answer, so what was typed for it stands with the next one.
 
 Reads the hook's JSON on standard input; set in `.claude/settings.json`. It prints nothing, since Claude
 Code would hand that to the GM, and if it can't write, the game goes on without it.
@@ -21,6 +22,8 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
+
+NOT_TYPED = re.compile(r"\s*(<[a-z][a-z-]*[\s>]|\[SYSTEM NOTIFICATION)")     # <agent-message from="...">, <task-notification>
 
 
 def in_play(world: Path, session: str) -> tuple[Path, str] | None:
@@ -62,8 +65,9 @@ def write_along(event: dict) -> None:
     if playing is None:
         return
     if event.get("hook_event_name") == "UserPromptSubmit":
-        with waiting.open("a", encoding="utf-8") as file:
-            file.write(json.dumps(event.get("prompt") or "") + "\n")
+        if not NOT_TYPED.match(typed := event.get("prompt") or ""):
+            with waiting.open("a", encoding="utf-8") as file:
+                file.write(json.dumps(typed) + "\n")
         return
     words, said = typed_words(waiting), (event.get("last_assistant_message") or "").strip()
     if said and not (words and words[-1].startswith("/")):

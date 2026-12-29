@@ -98,6 +98,19 @@ def test_the_games_own_commands_are_no_part_of_it(ops):
     assert "torch" not in story(ops) and "> I go on" in story(ops)
 
 
+def test_an_agents_report_is_no_part_of_it(ops):
+    """Claude Code hands it to the GM as a prompt, and what somebody hides or lies about stands in it."""
+    hook(ops, "UserPromptSubmit", "I ask Bram where he was")
+    hook(ops, "UserPromptSubmit", '<agent-message from="a95a3a">\n[Subagent hand-back] ...\n  (OoC: a lie: he was at the valve.)\n</agent-message>')
+    hook(ops, "UserPromptSubmit", "[SYSTEM NOTIFICATION - NOT USER INPUT]\n<task-notification>\n</task-notification>")
+    hook(ops, "Stop", '"At home," says Bram.')
+    assert story(ops).endswith('> I ask Bram where he was\n\n"At home," says Bram.\n')
+    hook(ops, "UserPromptSubmit", "/gm end")
+    hook(ops, "UserPromptSubmit", '<agent-message from="b11">\nWoven.\n</agent-message>')
+    hook(ops, "Stop", "The story rests here.")
+    assert "rests" not in story(ops) and "Woven" not in story(ops)
+
+
 def test_what_was_typed_before_an_interruption_stands_with_the_next_answer(ops):
     hook(ops, "UserPromptSubmit", "I open the hatch")
     turn(ops, "No, I listen at it first", "Water.")
