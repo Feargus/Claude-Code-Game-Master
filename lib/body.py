@@ -2,15 +2,20 @@
 Wounds, armor and cyberware: the body section of a sheet (sheet.py). The character has one,
 and so has everyone else with a name who is hurt on their side: a companion, a friend
 (`--of "<npc>"`), by the same rules. Enemies in a fight are only a number of wounds
-(combat_manager.py); what it does to one with a name stays on theirs (`fought`).
+(combat_manager.py); what it does to one with a name stays on theirs (`fought`). A thing can
+have one too: a car, a ship, a house (frames.py).
 
 Everything that can break is a row of boxes. A wound fills a box; a full row stops
 working. The sheet stores how many boxes are filled.
 
-- body:      one row of 4 per zone. 1 bruise, 2 injured, 3 critical (nearly unusable),
-             4 destroyed. A zone heals by itself as time passes (body_time.py), faster
-             with care: first aid and a doctor's treatment (`treat`), which last until
-             it has healed or is wounded again.
+- build:     what a body is made of: its zones, each with its boxes and the zones it needs.
+             Where one of those is gone, it is out too. A person's is HUMAN.
+- body:      one row per zone. Scratched at first, injured from half of its boxes on, critical
+             (nearly unusable) with one left, destroyed with none: for a person's 4 that is a
+             bruise, an injury, a critical wound, the end of it. A person's zone heals by
+             itself as time passes (body_time.py), faster with care: first aid and a doctor's
+             treatment (`treat`), which last until it has healed or is wounded again. A
+             thing's is repaired.
 - armor:     items with boxes per zone. Each box absorbs one wound and is used up; a DR
              takes wounds off every hit before that. A piece protects a zone only as long
              as it has boxes left there. Layers are listed outermost first, and the
@@ -36,8 +41,10 @@ ZONES = ("head", "chest", "groin", "left_arm", "right_arm", "left_leg", "right_l
 FATAL = ("head", "chest", "groin")
 LIMBS = ("left_arm", "right_arm", "left_leg", "right_leg")
 FLESH_BOXES = 4
+HUMAN = {zone: {"boxes": FLESH_BOXES, "needs": [z for z in FATAL if z != zone]} for zone in ZONES}
 CRITICAL = 3
 EFFECTS = {1: "bruise, no effect", 2: "injured", 3: "critical, nearly unusable", 4: "destroyed"}
+DAMAGE = {1: "scratched, no effect", 2: "damaged: disadvantage for whoever uses it", 3: "failing, hardly usable", 4: "destroyed"}
 FIRST_AID, DOCTOR, SUPPLIED = "first aid", "doctor", "supplied"   # a zone's care
 TREAT_MINUTES = {1: 5, 2: 15, 3: 30}       # per zone, by its wound; one session at most
 TREAT_MAX = 60
@@ -47,12 +54,37 @@ class BodyError(ValueError):
     """A change that can't be made. The message tells the GM how to fix it."""
 
 
-def zone_key(text: str) -> str:
-    """'Left arm' and 'left_arm' both mean left_arm."""
-    zone = text.strip().lower().replace(" ", "_")
-    if zone not in ZONES:
-        raise BodyError(f"Unknown zone '{text}'. Use one of: {', '.join(ZONES)}.")
+def build(sheet: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """What this body is made of, {zone: {"boxes", "needs"}}: a thing's own, else a person's."""
+    return (sheet.get("body") or {}).get("build") or HUMAN
+
+
+def is_thing(sheet: dict[str, Any]) -> bool:
+    return bool((sheet.get("body") or {}).get("build"))
+
+
+def zone_key(text: str, sheet: dict[str, Any] | None = None) -> str:
+    """'Left arm' and 'left_arm' both mean left_arm; a zone of this sheet's body, or of a person's."""
+    zone, zones = text.strip().lower().replace(" ", "_"), build(sheet or {})
+    if zone not in zones:
+        raise BodyError(f"Unknown zone '{text}'. Use one of: {', '.join(zones)}.")
     return zone
+
+
+def state(wounds: int, boxes: int) -> int:
+    """How bad a zone is, 0 (whole) to 4 (destroyed), whatever number of boxes it has: from half of them on
+    injured, with one left critical."""
+    left = boxes - wounds
+    return 0 if wounds <= 0 else 4 if left <= 0 else CRITICAL if left == 1 else 2 if 2 * wounds >= boxes else 1
+
+
+def out(sheet: dict[str, Any]) -> list[str]:
+    """The zones that do nothing any more: destroyed, or without a zone they need."""
+    made, zones = build(sheet), (sheet.get("body") or {}).get("zones") or {}
+    gone = {zone for zone, part in made.items() if (zones.get(zone) or {}).get("wounds", 0) >= part["boxes"]}
+    while more := {zone for zone, part in made.items() if zone not in gone and gone & set(part.get("needs") or [])}:
+        gone |= more
+    return [zone for zone in made if zone in gone]
 
 
 def _section(sheet: dict[str, Any]) -> dict[str, Any]:
@@ -63,7 +95,7 @@ def _section(sheet: dict[str, Any]) -> dict[str, Any]:
 def body(sheet: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """The body's zones, every zone present."""
     zones = _section(sheet).setdefault("zones", {})
-    for zone in ZONES:
+    for zone in build(sheet):
         zones.setdefault(zone, {"wounds": 0})
     return zones
 
@@ -83,15 +115,18 @@ def _find_item(sheet: dict[str, Any], name: str) -> dict[str, Any] | None:
     return None
 
 
-def _flesh_event(zone: str, wounds: int) -> str:
-    effect = "dead" if wounds == FLESH_BOXES and zone in FATAL else EFFECTS[wounds]
-    return f"{zone}: wound {wounds} of {FLESH_BOXES}, {effect}"
+def _flesh_event(sheet: dict[str, Any], zone: str, wounds: int) -> str:
+    boxes = build(sheet)[zone]["boxes"]
+    if is_thing(sheet):
+        return f"{zone}: hit {wounds} of {boxes}, {DAMAGE[state(wounds, boxes)]}"
+    effect = "dead" if wounds == boxes and zone in FATAL else EFFECTS[state(wounds, boxes)]
+    return f"{zone}: wound {wounds} of {boxes}, {effect}"
 
 
 def hit(sheet: dict[str, Any], zone: str, wounds: int, rng=random) -> list[str]:
     """Deal wounds to a zone: DR first, then armor from the outside in, then a random
     empty box of flesh or chrome. Returns what happened, one line each."""
-    zone = zone_key(zone)
+    zone, boxes_there, worked = zone_key(zone, sheet), build(sheet)[zone_key(zone, sheet)]["boxes"], set(build(sheet)) - set(out(sheet))
     events = []
     covering = [item for item in _items(sheet, "armor") if zone in item["zones"] and _left(item["zones"][zone])]
 
@@ -111,23 +146,25 @@ def hit(sheet: dict[str, Any], zone: str, wounds: int, rng=random) -> list[str]:
                 "its last there: it protects nothing there until it is repaired"))
             continue
 
-        if part["wounds"] >= FLESH_BOXES:
+        if part["wounds"] >= boxes_there:
             events.append(f"{zone} is already destroyed")
             break
 
         chrome = [item for item in _items(sheet, "cyberware")
                   if item["zone"] == zone and _left(item)]
-        boxes = [None] * (FLESH_BOXES - part["wounds"]) + \
+        boxes = [None] * (boxes_there - part["wounds"]) + \
                 [item for item in chrome for _ in range(_left(item))]
         target = rng.choice(boxes)
         if target is None:
             part["wounds"] += 1
             part.pop("care", None)                 # wounded again: the care is undone
-            events.append(_flesh_event(zone, part["wounds"]))
+            events.append(_flesh_event(sheet, zone, part["wounds"]))
         else:
             target["damage"] += 1
             stopped = ", stopped working" if not _left(target) else ""
             events.append(f"{target['name']} took the wound, {_left(target)} left{stopped}")
+    if is_thing(sheet) and (with_it := [z for z in out(sheet) if z in worked and z != zone]):
+        events.append(f"out with it, since they need it: {', '.join(with_it)}")
     return events
 
 
@@ -152,7 +189,13 @@ def chrome_boxes(sheet: dict[str, Any]) -> int:
     return sum(_left(item) for item in _items(sheet, "cyberware"))
 
 
+def _a_person(sheet: dict[str, Any]) -> None:
+    if is_thing(sheet):
+        raise BodyError("A thing doesn't heal, it is repaired: gm-body.sh repair <zone> --of \"<thing>\".")
+
+
 def heal(sheet: dict[str, Any], zone: str, wounds: int) -> list[str]:
+    _a_person(sheet)
     zone = zone_key(zone)
     part = body(sheet)[zone]
     if part["wounds"] >= FLESH_BOXES:
@@ -173,6 +216,7 @@ def treat(sheet: dict[str, Any], zones: list[str], doctor: bool = False,
     their sheets). The care lasts until
     the zone has healed or is wounded again. Returns the lines, the last one the time
     to pass."""
+    _a_person(sheet)
     keys = list(dict.fromkeys(zone_key(z) for z in zones))
     if not keys:
         raise BodyError("Name the zones treated, e.g. treat left_arm chest.")
@@ -225,8 +269,13 @@ def _carried_armor(sheet: dict[str, Any], name: str) -> tuple[str, dict[str, Any
 
 
 def repair(sheet: dict[str, Any], name: str) -> list[str]:
-    """Restore every box of a piece of armor, worn or carried, or of cyberware."""
+    """Restore every box of a piece of armor, worn or carried, or of cyberware; of a thing, a zone of it too."""
     item = _find_item(sheet, name)
+    if item is None and is_thing(sheet):
+        zone, was_out = zone_key(name, sheet), out(sheet)
+        body(sheet)[zone] = {"wounds": 0}
+        again = [z for z in was_out if z not in out(sheet) and z != zone]
+        return [f"{zone} repaired", *([f"working again with it: {', '.join(again)}"] if again else [])]
     if item is None and (carried := _carried_armor(sheet, name)):
         item = {**carried[1]["armor"], "name": carried[1]["name"]}       # the same boxes, not copies of them
     if item is None:
@@ -238,7 +287,7 @@ def repair(sheet: dict[str, Any], name: str) -> list[str]:
 
 def note(sheet: dict[str, Any], zone: str, text: str) -> list[str]:
     """The story of a zone's wounds, e.g. "lost at the elbow". Empty text clears it."""
-    zone = zone_key(zone)
+    zone = zone_key(zone, sheet)
     part = body(sheet)[zone]
     if text:
         part["note"] = text
@@ -293,7 +342,7 @@ def add_armor(sheet: dict[str, Any], name: str, zones: list[str], dr: int = 0) -
         zone, _, boxes = pair.rpartition(":")
         if not zone:
             raise BodyError(f"Expected ZONE:BOXES, got '{pair}'.")
-        rows[zone_key(zone)] = {"boxes": _whole_number(boxes, 1), "damage": 0}
+        rows[zone_key(zone, sheet)] = {"boxes": _whole_number(boxes, 1), "damage": 0}
     item = {"name": name, "dr": dr, "zones": rows}
     _section(sheet).setdefault("armor", []).insert(0, item)
     return [f"{name} worn on the {', '.join(rows)}"]
@@ -303,7 +352,7 @@ def add_cyberware(sheet: dict[str, Any], name: str, zone: str, boxes: int,
                   effect: str = "", replaces: bool = False) -> list[str]:
     """New chrome in a zone. One that `replaces` a limb takes its wounds away with it, and what
     was built into it."""
-    zone = zone_key(zone)
+    zone = zone_key(zone, sheet)
     if _find_item(sheet, name):
         raise BodyError(f"'{name}' is already on the sheet. Remove it first, or pick another name.")
     if replaces and zone not in LIMBS:
@@ -341,15 +390,15 @@ def _boxes(filled: int, size: int, full: str, empty: str) -> str:
 
 
 def cell(sheet: dict[str, Any], zone: str) -> str:
-    """One zone: armor bars, three wound circles (or a cross), chrome diamonds.
+    """One zone: armor bars, a circle for each wound but the last (or a cross), chrome diamonds.
     A filled symbol always means hit."""
-    parts = [LABELS[zone]]
+    parts, boxes = [LABELS.get(zone, zone.replace("_", " "))], build(sheet)[zone]["boxes"]
     armor = "".join(_boxes(item["zones"][zone]["damage"], item["zones"][zone]["boxes"], "▮", "▯")
                     for item in _items(sheet, "armor") if zone in item["zones"])
     if armor:
         parts.append(armor)
     wounds = body(sheet)[zone]["wounds"]
-    parts.append("✖" if wounds >= FLESH_BOXES else _boxes(wounds, FLESH_BOXES - 1, "●", "○"))
+    parts.append("✖" if wounds >= boxes else _boxes(wounds, boxes - (not is_thing(sheet)), "●", "○"))
     chrome = "".join(_boxes(item["damage"], item["boxes"], "◆", "◇")
                      for item in _items(sheet, "cyberware") if item["zone"] == zone)
     if chrome:
@@ -358,7 +407,10 @@ def cell(sheet: dict[str, Any], zone: str) -> str:
 
 
 def picture(sheet: dict[str, Any]) -> str:
-    """Three lines, stacked roughly like a body."""
+    """Three lines, stacked roughly like a body; a thing's, a line for each zone."""
+    if is_thing(sheet):
+        widest = max(len(zone) for zone in build(sheet))
+        return "\n".join(zone.replace("_", " ").ljust(widest) + _zone_line(sheet, zone)[len(zone):] for zone in build(sheet))
     rows = [("left_arm", "chest", "right_arm"), ("left_leg", "groin", "right_leg")]
     cells = [[cell(sheet, zone) for zone in row] for row in rows]
     left = max(len(row[0]) for row in cells)
@@ -366,6 +418,14 @@ def picture(sheet: dict[str, Any]) -> str:
     lines = [" " * (left + 3) + cell(sheet, "head")]
     lines += [f"{a:<{left}}   {b:<{middle}}   {c}".rstrip() for a, b, c in cells]
     return "\n".join(lines)
+
+
+def _zone_line(sheet: dict[str, Any], zone: str) -> str:
+    """A thing's zone: "engine ●●○○: damaged: ...", "wheelhouse ○○○: out, without engine"."""
+    how, needs = state(body(sheet)[zone]["wounds"], build(sheet)[zone]["boxes"]), build(sheet)[zone].get("needs") or []
+    without = [need for need in needs if need in out(sheet)]
+    said = f"out, without {', '.join(without)}" if without and how < 4 else DAMAGE.get(how, "")
+    return cell(sheet, zone) + (f": {said}" if said else "") + (f" (needs {', '.join(needs)})" if needs and not without and how < 4 else "")
 
 
 def details(sheet: dict[str, Any]) -> list[str]:
@@ -385,12 +445,13 @@ def details(sheet: dict[str, Any]) -> list[str]:
 
 def summary(sheet: dict[str, Any]) -> str:
     """One line for the scene context: wounded zones and broken chrome, or "unhurt"."""
-    short = {1: "bruised", 2: "injured", 3: "critical", 4: "destroyed"}
+    short = {1: "scratched", 2: "damaged", 3: "failing", 4: "destroyed"} if is_thing(sheet) else \
+        {1: "bruised", 2: "injured", 3: "critical", 4: "destroyed"}
     parts = []
-    for zone in ZONES:
+    for zone, part in build(sheet).items():
         wounds = ((sheet.get("body") or {}).get("zones") or {}).get(zone, {}).get("wounds", 0)
         if wounds:
-            parts.append(f"{LABELS[zone]} {short[wounds]}")
+            parts.append(f"{LABELS.get(zone, zone.replace('_', ' '))} {short[state(wounds, part['boxes'])]}")
     parts += [f"{item['name']} broken" for item in _items(sheet, "cyberware") if not _left(item)]
     return ", ".join(parts) or "unhurt"
 
@@ -428,23 +489,27 @@ def take_over(sheet: dict[str, Any], former: dict[str, Any]) -> None:
 # --- Whose body ---
 
 class Bodies:
-    """The sheets a command may change: the character's and everyone else's."""
+    """The sheets a command may change: the character's, everyone else's, and those of things."""
+
+    FILES = ("character.json", "npcs.json", "frames.json")
 
     def __init__(self, json_ops):
         self.ops = json_ops
-        self.character = json_ops.load_json("character.json") or {}
-        self.npcs = json_ops.load_json("npcs.json") or {}
-        self.before = copy.deepcopy((self.character, self.npcs))
+        self.character, self.npcs, self.frames = (json_ops.load_json(name) or {} for name in self.FILES)
+        self.before = copy.deepcopy((self.character, self.npcs, self.frames))
 
     def find(self, name: str, change: bool = True) -> tuple[str, dict[str, Any]]:
-        """(who, their sheet) by name, the character without one. To `change` it, they are alive
-        and no enemy in the fight that is on. Raises BodyError."""
+        """(who, their sheet) by name, the character without one, or a thing's. To `change` it, they
+        are alive and no enemy in the fight that is on. Raises BodyError."""
         import sheet as sheet_mod
         from entity_manager import is_dead
         from world_ids import WorldIds
+        if thing := next((key for key in self.frames if key.lower() == name.strip().lower()), None):
+            return thing, self.frames[thing]
         cid, error = WorldIds(self.ops).resolve_as(name, ("player", "npc")) if name else ("player", "")
         if error:
-            raise BodyError(error)
+            raise BodyError(f"{error} A thing gets a body first: gm-body.sh build \"{name}\" <zone>:<boxes>..."
+                            + (f" (those that have one: {', '.join(self.frames)})" if self.frames else ""))
         if cid == "player":
             if not self.character:
                 raise BodyError("No character yet.")
@@ -470,15 +535,18 @@ class Bodies:
         return [self.character, *npcs_present(self.npcs, where, overview.get("scene")).values()]
 
     def save(self) -> None:
-        for name, now, was in zip(("character.json", "npcs.json"), (self.character, self.npcs), self.before, strict=True):
+        for name, now, was in zip(self.FILES, (self.character, self.npcs, self.frames), self.before, strict=True):
             if now != was:
                 self.ops.save_json(name, now)
 
 
 def _death(who: str, sheet: dict[str, Any], character: bool) -> list[str]:
-    """The [DO] line for a fourth wound in head, chest or groin."""
-    if not any(body(sheet)[zone]["wounds"] >= FLESH_BOXES for zone in FATAL):
+    """The [DO] line when nothing works any more: a person's head, chest or groin is destroyed, or
+    what everything in a thing needs."""
+    if len(out(sheet)) < len(build(sheet)):
         return []
+    if is_thing(sheet):
+        return [f"[DO] {who} is a wreck, nothing of it works any more: say what that means for whoever is in it"]
     return [f"[DO] {who} is dead, before you narrate it: bash tools/" + (
         "gm-player.sh kill --cause \"<how>\", then load gm-death" if character else
         f"gm-npc.sh kill \"{who}\" --cause \"<how>\"")]
@@ -489,13 +557,25 @@ def _death(who: str, sheet: dict[str, Any], character: bool) -> list[str]:
 def build_parser():
     from cli_output import Parser
     parser = Parser(
-        "gm-body.sh", "wounds, armor and cyberware, each a row of boxes: the character's, or anyone's "
-        "who is hurt on their side.", run=_cmd_body,
-        notes=f"Zones: {', '.join(ZONES)}.\n"
+        "gm-body.sh", "wounds, armor and cyberware, each a row of boxes: the character's, anyone's "
+        "who is hurt on their side, or a thing's (a car, a ship, a house).", run=_cmd_body,
+        notes=f"A person's zones: {', '.join(ZONES)}.\n"
               "Wounds in a zone: 1 bruised, 2 injured, 3 nearly unusable, 4 destroyed. They heal by "
-              "themselves as game time passes, faster with care (treat).")
+              "themselves as game time passes, faster with care (treat). A thing has the zones it was built "
+              "with, and is repaired.")
     sub = parser.add_subparsers(dest="action")
     sub.add_parser("show", help="the whole body")
+    whole = [sub.add_parser("list", help="the things that have a body, and how they are")]
+    p = sub.add_parser("build", help="a thing gets a body: its zones, their boxes, and what each needs", description=(
+        "A thing that can be hit and still half work gets a body: its zones, each with its boxes and, after a second "
+        "colon, the zones it needs (one that is gone takes along whatever needs it). Name it like the place or the "
+        "vehicle that it is. Given again, it is built anew and keeps its damage."), notes=(
+        'gm-body.sh build "Night Heron" hull:8 engine:4:hull wheelhouse:4:engine guns:3:hull --note "a smuggler\'s launch"'))
+    whole.append(p)
+    p.add_argument("name", help="its short name")
+    p.add_argument("zones", nargs="+", metavar="<zone>:<boxes>[:<zone>,...]", help="a zone, its boxes, what it needs; the first "
+                                                                          "is where it is hit when nobody aims")
+    p.add_argument("--note", metavar="text", default="", help="what it is, in a line")
     p = sub.add_parser("hit", help="a hit lands: the armor takes it first, then flesh or chrome")
     p.add_argument("zone", help="where it lands")
     p.add_argument("wounds", nargs="?", default="1", help="how many wounds it deals (1)")
@@ -525,12 +605,13 @@ def build_parser():
     p.add_argument("--replaces", action="store_true",
                    help="it takes the limb's place: the wounds there are gone, and so is what was built into it")
     p = sub.add_parser("repair", help="a piece is whole again, after a Tech roll or a professional's work (gm-combat)")
-    p.add_argument("name", help="which")
+    p.add_argument("name", help="which; of a thing, a zone too")
     p = sub.add_parser("remove", help="armor taken off, and carried; or cyberware taken out")
     p.add_argument("name", help="which")
     for p in dict.fromkeys(sub.choices.values()):
-        p.add_argument("--of", metavar="whose", default="", help="whose body, if not the character's: a "
-                                                               "companion's, a friend's")
+        if p not in whole:
+            p.add_argument("--of", metavar="whose", default="", help="whose body, if not the character's: a "
+                                                                   "companion's, a friend's, a thing's")
     return parser
 
 
@@ -539,6 +620,9 @@ def run(args: argparse.Namespace, rng=random) -> str:
     campaign_dir = CampaignManager().get_active_campaign_dir()
     if campaign_dir is None:
         raise BodyError("No active campaign.")
+    if args.action in ("list", "build"):
+        import frames
+        return frames.run(JsonOperations(str(campaign_dir)), args)
     bodies = Bodies(JsonOperations(str(campaign_dir)))
     who, sheet = bodies.find(args.of, change=args.action != "show")
     if args.action == "show":

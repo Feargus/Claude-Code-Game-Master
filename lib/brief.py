@@ -329,6 +329,8 @@ class Brief:
             lines += sheet_mod.describe(char, names, skip=(
                 "progress", "possessions.credits", "status.state", "status.conditions"))
             lines += details(char)
+            import frames
+            lines += frames.called(self.json_ops, *sheet_mod.get(char, "possessions", "vehicles", []))
             due = growth_due(char)
             if due:
                 lines.append(f"Growth due: {due} level{'s' if due != 1 else ''}, at the next quiet "

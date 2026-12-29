@@ -29,6 +29,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── ruleset.json             # the world's own rules
 ├── rule-state.json          # where each of those stands, per holder
 ├── combat_state.json        # the fight while there is one, then its nameless enemies until the next
+├── frames.json              # things with a body of their own: cars, ships, houses
 ├── improvised-skills.md     # skills invented in play
 ├── story.md                 # the story as the player read it, with what they typed
 ├── fallen/                  # sheets of characters whose story is over
@@ -430,6 +431,24 @@ without rules of its own has no file.
   writes it, and the one that decides it takes it away (`lib/roll_counters.py`).
 - The attributes are not set here: every campaign uses the nine in `lib/skill_contest.py`.
   Growth is the same for every campaign (`lib/growth.py`).
+
+## frames.json
+
+Things that have a body of their own (`gm-body.sh build`, `lib/frames.py`), by name. The `body` is a
+sheet's, with what it is built of; a campaign without such things has no file.
+
+```json
+{
+  "Night Heron": {
+    "identity": {"name": "Night Heron", "background": "a smuggler's launch"},
+    "body": {
+      "build": {"hull": {"boxes": 8, "needs": []}, "engine": {"boxes": 4, "needs": ["hull"]}},
+      "zones": {"hull": {"wounds": 2}, "engine": {"wounds": 0}},
+      "armor": [], "cyberware": []
+    }
+  }
+}
+```
 
 ## rule-state.json
 

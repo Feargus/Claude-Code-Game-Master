@@ -54,6 +54,7 @@ changed after play. `uv run pytest` shows afterwards what else counted on one.
 | How good a hit has to be for one more wound | `attack.py` | `POINTS_PER_WOUND` |
 | What aiming costs | `attack.py` | `AIM` |
 | How many wounds a part of the body takes, and where the last one kills | `body.py` | `FLESH_BOXES`, `FATAL` |
+| From when a hurt zone hampers, for any number of boxes | `body.py` | `state` |
 | How fast wounds heal and luck returns, and what care does | `body_time.py` | `HALF_LIFE_DAYS`, `LUCK_HALF_LIFE_DAYS`, `REST`, `FIRST_AID`, `DOCTOR` |
 | **Growth and beginnings** | | |
 | What a roll teaches, and how much a skill point takes | `growth.py` | `LEARNING_BANDS`, `LEARNINGS_PER_RANK` |

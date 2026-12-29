@@ -331,10 +331,10 @@ def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
         raise ContestError("No active campaign.")
     active, reactive = _sides(campaign_dir, args)
     mods = [{"value": _whole_number(value), "label": label} for value, label in args.mod or []]
-    attack = attacks.build(args, active, reactive, find_sheet(campaign_dir, args.active[0]) if args.active else None)
+    ops = JsonOperations(str(campaign_dir))
+    attack = attacks.build(ops, args, active, reactive, find_sheet(campaign_dir, args.active[0]) if args.active else None)
     if attack and attack["bonus"]:
         mods.append({"value": attack["bonus"], "label": attack["weapon"]})
-    ops = JsonOperations(str(campaign_dir))
     long = roll_counters.part_of(ops, args, active, reactive)
     costs = roll_counters.costs(ops, args, active, reactive)
 
@@ -402,15 +402,19 @@ def build_parser():
     parser.add_argument("--mod", nargs=2, action="append", metavar=("N", "label"),
                         help="a number on record (a trait, a tool, Standing), for the active side (minus: against it), "
                              "and what it is")
-    group = parser.add_options('[--weapon <weapon> [<bonus> <damage>]] [--aim <zone>] [--to-hit <N> <label>]...',
+    group = parser.add_options('[--weapon <weapon> [<bonus> <damage>]] [--aim <zone>] [--of <whose>] [--to-hit <N> <label>]...',
                                "An attack, by the active side (gm-combat):")
     group.add_argument("--weapon", nargs="+", metavar="weapon",
                        help="with what: a thing of theirs, or anything with its two numbers (\"fire axe\" -2 10); "
                             "left out for a blow with bare hands")
     group.add_argument("--aim", metavar="zone", help=f"where: {', '.join(attacks.AIM)}; the chest if left out. What it "
                                                      "costs is counted by itself")
+    group.add_argument("--of", dest="thing", metavar="whose",
+                       help="whose zone it is aimed at, if not of whoever resists: a thing with a body of its own, a car, "
+                            "a ship (gm-body.sh build)")
     group.add_argument("--to-hit", nargs=2, action="append", metavar=("N", "label"),
-                       help="what only decides whether it hits, and what it is: cover, bad sight, a small target")
+                       help="what only decides whether it hits, and what it is: cover, bad sight, a small target, a "
+                            "large one (+)")
     group = parser.add_options("[--part-of <contest> [--won <what> --lost <what>]]",
                                "One roll of a contest over several (a chase, a hack while somebody traces it):")
     group.add_argument("--part-of", metavar="contest", help="its short name (\"Roof chase\"): the qualities of its "

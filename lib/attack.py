@@ -8,6 +8,9 @@ kinds of modifiers, those of any contest (`mods`, the weapon's bonus among them)
 `to_hit` only, and its wounds go by the quality without the second kind:
 
     1 + (quality without to_hit + damage) / 10, rounded down, and at least 1
+
+It lands on whoever resists, or on a thing with a body of its own (--of: a car, a ship; frames.py), and
+then nobody's sheet says what aiming at a zone of it costs: the GM does (--to-hit).
 """
 
 from typing import Any
@@ -33,24 +36,32 @@ def wounds(quality: int, damage: int) -> int:
 
 
 def is_attack(args, active: dict[str, Any], reactive: dict[str, Any]) -> bool:
-    """Whether a contest is an attack: the GM names the weapon, the zone or what is in the way, or
-    somebody uses a weapon skill against Evasion or Guard. Bare hands also hold, trip and push, so a
-    blow with them has to say where it is aimed."""
-    if args.weapon or args.aim or args.to_hit:
+    """Whether a contest is an attack: the GM names the weapon, the zone, the thing it is aimed at or
+    what is in the way, or somebody uses a weapon skill against Evasion or Guard. Bare hands also hold,
+    trip and push, so a blow with them has to say where it is aimed."""
+    if args.weapon or args.aim or args.to_hit or args.thing:
         return True
     armed = {s["name"] for s in skill_list.canon().values() if s["category"] == "Combat"} - {UNARMED, *DEFENCES}
     return active.get("skill") in armed and reactive.get("skill") in DEFENCES
 
 
-def build(args, active: dict[str, Any], reactive: dict[str, Any], sheet: dict[str, Any] | None) -> dict[str, Any] | None:
-    """The attack, or None if the contest is none: {"weapon", "bonus", "damage", "aim", "to_hit"} and,
-    if the GM should know something about the weapon, a "note", with its marker. `sheet`: the
-    attacker's, None for a difficulty (a turret, a trap)."""
+def build(ops, args, active: dict[str, Any], reactive: dict[str, Any], sheet: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The attack, or None if the contest is none: {"weapon", "bonus", "damage", "aim", "to_hit"}, "of" if
+    it is aimed at a thing and, if the GM should know something about the weapon, a "note", with its
+    marker. `sheet`: the attacker's, None for a difficulty (a turret, a trap)."""
     if not is_attack(args, active, reactive):
         return None
+    to_hit = [{"value": _number(value), "label": label} for value, label in args.to_hit or []]
+    if args.thing:
+        name, thing = body.Bodies(ops).find(args.thing)
+        if not body.is_thing(thing):
+            raise AttackError(f"{name} is a person: an attack on them has them on the other side, --reactive. --of is for "
+                              f"a thing. Nothing was rolled.")
+        zone = body.zone_key(args.aim, thing) if args.aim else next(iter(body.build(thing)))
+        return {**_weapon(args.weapon, active, sheet), "aim": zone, "to_hit": to_hit, "of": name}
     zone = body.zone_key(args.aim or "chest")
-    to_hit = [{"value": AIM[zone], "label": f"aimed at the {_words(zone)}"}] if AIM[zone] else []
-    to_hit += [{"value": _number(value), "label": label} for value, label in args.to_hit or []]
+    if AIM[zone]:
+        to_hit.insert(0, {"value": AIM[zone], "label": f"aimed at the {_words(zone)}"})
     return {**_weapon(args.weapon, active, sheet), "aim": zone, "to_hit": to_hit}
 
 
@@ -114,8 +125,11 @@ def lines(ops, attack: dict[str, Any], result: dict[str, Any], target: dict[str,
     """What the GM reads after the quality: what a hit does, with the command that records it."""
     said = [attack["note"]] if attack.get("note") else []
     if count := result.get("wounds"):
+        thing = attack.get("of")
+        where = f": bash tools/gm-body.sh hit {attack['aim']} {count} --of \"{thing}\"" if thing else \
+            _record(ops, target, attack["aim"], count)
         said.append(f"[DO] It hits: {count} wound{'s' * (count != 1)} to the {_words(attack['aim'])} "
-                    f"({attack['weapon']}){_record(ops, target, attack['aim'], count)}")
+                    f"({attack['weapon']}){where}")
     return said
 
 

@@ -20,6 +20,13 @@ and spent luck come back as time passes, faster at rest and with care (`lib/body
 and anyone else hurt on the character's side, have the same body ([what an NPC
 carries](npc-model.md#the-sheet-who-they-are-and-how-to-play-them)).
 
+**A thing can have a body too:** a car, a ship, a walking machine, a house under fire (`gm-body.sh build`,
+`lib/frames.py`). It is built of zones, each with its boxes and the zones it needs: without the hull there is no
+engine, and without the engine no searchlight, while a hold that is blown open takes nothing along. For any
+number of boxes the same holds as for a person's four: from half of them on it is a disadvantage, with one left it
+hardly works, with none it is gone. A person is one case of this, in whom everything needs the head, the chest
+and the groin. Things are repaired; they don't heal.
+
 ## What they are for a while
 
 Drunk, exhausted, poisoned, held, cursed, blessed: such a **condition** goes on record as soon as it will last

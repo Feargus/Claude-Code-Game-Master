@@ -164,6 +164,8 @@ class Cards:
         if sites.in_site(location):
             lines += [f"  Rule here: {line}" for line in
                       world_rules.holder_lines(self.json_ops, f"location:{location}")]
+            import frames
+            lines += [f"  Its state: {line}" for line in frames.called(self.json_ops, name)]
         return lines
 
     def _usual_line(self, site: str) -> list[str]:
@@ -215,6 +217,8 @@ class Cards:
             lines += self._plots_of(f"location:{site}", "Plots here")
         import world_rules
         lines += [f"Rule here: {line}" for line in world_rules.holder_lines(self.json_ops, f"location:{site}")]
+        import frames
+        lines += [f"Its state: {line}" for line in frames.called(self.json_ops, site)]
         # Not only the facts of the place: whatever fits the scene best, the site's
         # own facts helped by the bonuses (docs/modules/campaign-memory.md). Split by
         # who knows it, so the GM sees at once what the character can draw on.

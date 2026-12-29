@@ -1,6 +1,6 @@
 ---
 name: gm-combat
-description: Running a fight — tracking enemies, order, attack and defense, wounds and what they do, death, and ending it. Load when a hostile action is declared or a fight starts. How a roll works is in gm-skills.
+description: Running a fight — tracking enemies, order, attack and defense, wounds and what they do, damage to cars, ships and houses, death, and ending it. Load when a hostile action is declared or a fight starts. How a roll works is in gm-skills.
 ---
 
 # Fights
@@ -70,6 +70,8 @@ These decide only whether it hits: whoever hits through the gap hits as hard as 
 | **Sight** | dusk, rain | dark, thick smoke | blind: −6 |
 | **Size** | a dog | a rat, a small drone | |
 
+Large things are easier to hit: a car +2, a house or a ship +4.
+
 **Distance takes force too,** so it is a `--mod`: far for this weapon −2, at its limit −4, beyond it no shot.
 
 Each fact counts once. Where only the head shows, aiming at it is the −6, and the cover isn't added. How somebody moves is in the dice already (firing on the move, zigzagging).
@@ -130,6 +132,35 @@ Armor protects only where it has boxes left, and chrome with none is broken. Nei
 - **A professional** takes money, at this world's prices, and has to be found first. No roll.
 
 Then `gm-body.sh repair "<piece>"` makes every box of it whole.
+
+## Things that are hit
+
+A car in a chase, a boat under fire, a walking machine, a house that is stormed: where it matters **how much of a thing still works,** it gets a body too. Its zones have boxes, and a zone can need others: with the hull gone the engine is out, and with the engine whatever needs that. For everything else a difficulty is enough, or a line in its description.
+
+```
+bash tools/gm-body.sh build "Night Heron" hull:8 engine:4:hull helm:3:hull searchlight:1:engine hold:3 --note "a smuggler's launch"
+bash tools/gm-skill-contest.sh --active Rook Handguns DFT ITU NRV --reactive-dc 20 "a boat running, forty metres off" \
+  --weapon "Slug pistol" --aim engine --to-hit -4 "a hatch no bigger than a hand" --of "Night Heron"
+bash tools/gm-body.sh hit engine 2 --of "Night Heron"
+bash tools/gm-body.sh armor "Deck plating" hull:6 --dr 2 --of "Night Heron"
+```
+
+- **Name it like the place or the vehicle that it is:** from then on their card shows how it is (`gm-body.sh list`: all of them).
+- **Who resists** is whoever steers it, or a difficulty for the distance and its speed.
+- **From half of its boxes on,** a zone is a disadvantage for whoever uses it, on the attribute they work it with. With one left it hardly works. With none it is gone, and so is all that needs it.
+- **What shrugs off small arms** has plating with a DR. A tank: `--dr 5`.
+- **It doesn't heal:** `gm-body.sh repair <zone> --of "…"`, with the work or the money that takes (Repair, above).
+
+Examples, for a feeling of what fits:
+
+| Thing | Built of |
+|---|---|
+| Motorbike | frame:3 engine:2:frame wheels:2:frame |
+| Car | body:6 engine:4:body wheels:3:body |
+| Launch | hull:8 engine:4:hull helm:3:hull hold:3 |
+| Walking machine | core:8 legs:6:core arms:5:core cockpit:4:core, plating with a DR of 1 or 2 |
+| Ship | hull:20 core:6:hull engines:8:core bridge:6:core guns:6:core hold:8 |
+| House | walls:12 roof:6:walls door:3 |
 
 ## Death
 
