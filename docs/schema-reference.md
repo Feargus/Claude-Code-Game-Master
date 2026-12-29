@@ -30,7 +30,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── rule-state.json          # where each of those stands, per holder
 ├── combat_state.json        # the fight while there is one, then its nameless enemies until the next
 ├── frames.json              # things with a body of their own: cars, ships, houses
-├── improvised-skills.md     # skills invented in play
+├── improvised-skills.md     # skills made for this world (gm-skill.sh add)
 ├── story.md                 # the story as the player read it, with what they typed
 ├── fallen/                  # sheets of characters whose story is over
 ├── embeddings.npz           # vectors for recall by meaning; rebuilt when missing

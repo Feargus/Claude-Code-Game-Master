@@ -126,9 +126,8 @@ def check(block: dict[str, Any], campaign_dir: Path | None = None) -> list[str]:
             continue
         close = difflib.get_close_matches(name, known, n=1, cutoff=0.6)
         hint = f" Did you mean {close[0]}?" if close else ""
-        warnings.append(f"'{name}' is not a canon skill.{hint} It can't be rolled until it is a "
-                        f"skill: if it is improvised, add it to the campaign's {IMPROVISED_FILE} "
-                        f"(gm-skills, Improvised skills).")
+        warnings.append(f"'{name}' is not a skill of this world.{hint} It can't be rolled until it is one: "
+                        f"bash tools/gm-skill.sh add \"{name}\" <ATTR> \"<what it is>\"")
     wounds = (block.get("body") or {}).get("wounds")
     if wounds is not None and (not isinstance(wounds, int) or wounds < 1):
         raise StatError(f"wounds: at least 1, not {wounds!r}.")

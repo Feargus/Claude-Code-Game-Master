@@ -94,7 +94,7 @@ def test_bad_values_are_refused_and_odd_ones_warned(world):
         manager.set_stats("Nobody", wounds=2)
     warnings = manager.set_stats("Rook", {"STR": 30}, {"Tecch": 2})["warnings"]
     assert any("d30 is outside" in w for w in warnings)
-    assert any("'Tecch' is not a canon skill. Did you mean Tech?" in w for w in warnings)
+    assert any("'Tecch' is not a skill of this world. Did you mean Tech?" in w for w in warnings)
     (camp / "improvised-skills.md").write_text("## Ratcatching\nstatus: improvised\n")
     assert manager.set_stats("Rook", skills={"Ratcatching": 1},
                              remove_skills=["Tecch"])["warnings"] == [
@@ -161,7 +161,7 @@ def test_cli(world):
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout == "[SUCCESS] Stats of Rook set\n"                  # nothing read back
     r = run("npc_manager", "stats", "Rook", "--skill", "Cooking=2")
-    assert r.stdout.splitlines()[1].startswith("[CHECK] 'Cooking' is not a canon skill.")
+    assert r.stdout.splitlines()[1].startswith("[CHECK] 'Cooking' is not a skill of this world.")
     assert run("npc_manager", "stats", "Rook", "--attr", "STR").returncode == 1
     r = run("stat_block", "add", "Mastiff", "--note", "a war-dog", "--attr", "default=12",
             "--wounds", "6")

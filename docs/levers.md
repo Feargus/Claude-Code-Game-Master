@@ -12,7 +12,7 @@ Write to the GM out of character, `(OoC: …)`. That is enough for whatever belo
 | a world without guns, or with ships | what it [plays with](modules/world-bible.md#what-a-world-plays-with) |
 | one of the world's own rules faster, milder, gone, or a new one | the [rule](modules/world-rules.md): its limits, its pace, its results |
 | such a rule judged otherwise | its cases: one becomes fixed or is banned only on your word |
-| a skill made up in play kept, or never used again | its status in the campaign's `improvised-skills.md` |
+| a skill made for this world, or one of those never used again | `gm-skill.sh add` or `ban`; they stand in the campaign's `improvised-skills.md` |
 | a story of a certain kind | `/gm plot` |
 | something on record put right | there is a command for everything on record |
 

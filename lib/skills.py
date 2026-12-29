@@ -9,8 +9,8 @@ skill, and then be taught to the character.
     canon        the index table at the end of .claude/skills/gm-skills/SKILL.md, the skills of
                  every world: name, category, anchor, whether it is common, a line on what it is;
                  and the same table of each package the world plays with (packages.py)
-    improvised   the campaign's improvised-skills.md, written by the GM in play, in
-                 the form the canon skill files use:
+    improvised   the campaign's improvised-skills.md, which `gm-skill.sh add` writes (improvise),
+                 in the form the canon skill files use:
 
                      ## Ratcatching
 
@@ -171,13 +171,9 @@ def find(campaign_dir, name: str) -> dict[str, Any]:
         hint = (" Did you mean: " + "; ".join(f"{s['name']} ({s['short'].rstrip('.')})" if s["short"]
                                               else s["name"] for s in close) + "?") if close else ""
         raise SkillError(
-            f"No skill '{shown}'.{hint} The skills are in the gm-skills index and those of what this world plays with. Only if none "
-            f"fits (a rare action): improvise it first, by adding to the campaign's "
-            f"{IMPROVISED_FILE}\n"
-            f"  ## {shown}\n\n"
-            f"  *Anchor: <{'|'.join(ATTRIBUTES)}> · Status: improvised*\n\n"
-            f"  <one line on what it is>\n"
-            f"and use it then.")
+            f"No skill '{shown}'.{hint} The skills are in the gm-skills index and those of what this world plays with "
+            f"(all: gm-skill.sh list). Only if none fits, make it first: bash tools/gm-skill.sh add \"{shown}\" <ATTR> \"<what it "
+            f"is, a line>\"")
     if skill["status"] == "banned":
         raise SkillError(f"'{skill['name']}' is banned in this campaign ({IMPROVISED_FILE}): "
                          f"never use it, or anything like it. Use a canon skill.")
@@ -190,9 +186,96 @@ def check_anchor(skill: dict[str, Any], attributes: list[str]) -> None:
     anchor = skill.get("anchor")
     if not anchor:
         raise SkillError(
-            f"{skill['name']} has no anchor yet. Give it one in the campaign's {IMPROVISED_FILE}, "
+            f"{skill['name']} has no anchor yet. It needs one in the campaign's {IMPROVISED_FILE}, "
             f"under its heading: *Anchor: <{'|'.join(ATTRIBUTES)}> · Status: improvised*")
     if anchor not in attributes:
         raise SkillError(
             f"{skill['name']} is anchored on {anchor}: one of the three dice must be {anchor} "
             f"(gm-skills, Building a roll). {', '.join(attributes)} is another skill's roll.")
+
+
+# ---------- skills of the world's own ----------
+
+def improvise(campaign_dir, name: str, anchor: str, what: str, uses=()) -> dict[str, Any]:
+    """Write a new skill into the campaign's improvised-skills.md: there from then on, for rolls and
+    sheets. `uses`: "<how>: <ATTR>, <ATTR>, <ATTR>". Raises SkillError."""
+    from validators import SHORT, short_name
+    if not (short := short_name(name)):
+        raise SkillError(f"A skill's name is {SHORT} (\"Gravecraft\"); what it is goes into the line. Got '{name}'.")
+    if have := table(campaign_dir).get(_key(short)):
+        raise SkillError(f"There is {have['name']} already, {have['status']}, anchored on {have['anchor'] or 'nothing yet'}: "
+                         f"{have['short']} Nothing was changed.")
+    anchor, line = _attribute(anchor), " ".join(what.split())
+    if not line:
+        raise SkillError("Say in a line what the skill is.")
+    entry = [f"## {short}", "", f"*Anchor: {anchor} · Status: improvised*", "", line]
+    entry += ["", *(f"- {_use(use, anchor)}" for use in uses)] if uses else []
+    path = Path(campaign_dir) / IMPROVISED_FILE
+    before = path.read_text(encoding="utf-8") if path.exists() else "# Improvised skills\n"
+    path.write_text(before.rstrip("\n") + "\n\n" + "\n".join(entry) + "\n", encoding="utf-8")
+    return improvised(campaign_dir)[_key(short)]
+
+
+def _attribute(text: str) -> str:
+    if (found := text.strip().upper()) not in ATTRIBUTES:
+        raise SkillError(f"Unknown attribute '{text}'. Use one of: {', '.join(ATTRIBUTES)}.")
+    return found
+
+
+def _use(text: str, anchor: str) -> str:
+    """A way of using it with its three dice, the anchor in bold, as the skill files have them."""
+    how, _, dice = text.rpartition(":")
+    found = [_attribute(a) for a in dice.split(",")]
+    if not how.strip() or len(found) != 3 or anchor not in found:
+        raise SkillError(f"A use is \"<how>: <ATTR>, <ATTR>, <ATTR>\", with {anchor} among the three; got '{text}'.")
+    return f"{' '.join(how.split())}: {', '.join(f'**{a}**' if a == anchor else a for a in found)}".replace(f"**{anchor}**, **{anchor}**", f"**{anchor}**, {anchor}")
+
+
+def ban(campaign_dir, name: str) -> str:
+    """The player disliked an improvised skill: it is never used again. Returns its name."""
+    path, skill = Path(campaign_dir) / IMPROVISED_FILE, improvised(campaign_dir).get(_key(name))
+    if skill is None:
+        raise SkillError(f"No improvised skill '{name}' (there are: "
+                         f"{', '.join(s['name'] for s in improvised(campaign_dir).values()) or 'none'}).")
+    head, rest = re.split(rf"(?mi)(?<=^## ){re.escape(skill['name'])}[ \t]*$", path.read_text(encoding="utf-8"), maxsplit=1)
+    path.write_text(head + skill["name"] + re.sub(r"(?i)(status\W+)improvised", r"\1banned", rest, count=1), encoding="utf-8")
+    return skill["name"]
+
+
+# ---------- the command line ----------
+
+def build_parser():
+    from campaign_manager import active_files
+    from cli_output import Parser
+    parser = Parser("gm-skill.sh", "the skills this world has, and new ones of its own.", manager=active_files,
+                    notes="How a skill is rolled: gm-skill-contest.sh, and the gm-skills skill.")
+    sub = parser.add_subparsers(dest="action")
+    sub.add_parser("list", run=_cmd_list, help="every skill this world has, with its anchor, and those made for it")
+    p = sub.add_parser("add", run=_cmd_add, help="a new skill, where none of those there are fits", description=(
+        "A skill of this world's own, where none of those there are fits: a gravedigger's craft, a witch's. It is there from "
+        "then on, for rolls and for sheets."), notes=(
+        'gm-skill.sh add "Ratcatching" AGI "Catching small fast things alive." --use "A grab in the dark: AGI, DFT, ITU"'))
+    p.add_argument("name", help="one to four words")
+    p.add_argument("anchor", metavar="ATTR", help=f"the attribute that makes it this skill: {', '.join(ATTRIBUTES)}")
+    p.add_argument("what", help="what it is, in a line")
+    p.add_argument("--use", action="append", metavar="how: ATTR, ATTR, ATTR", help="a way of using it, with its three dice")
+    p = sub.add_parser("ban", run=_cmd_ban, help="the player disliked an improvised skill: it is never used again")
+    p.add_argument("name", help="which")
+    return parser
+
+
+def _cmd_list(ops, _args) -> None:
+    for skill in table(ops.world_state_dir).values():
+        marks = [skill["anchor"] or "no anchor yet", *(["common"] if skill["common"] else []),
+                 *([skill["status"]] if skill["status"] != "canon" else [])]
+        print(f"{skill['name']} ({', '.join(marks)}): {skill['short']}")
+
+
+def _cmd_add(ops, args) -> None:
+    skill = improvise(ops.world_state_dir, args.name, args.anchor, args.what, args.use or ())
+    print(f"[SUCCESS] {skill['name']} is a skill of this world's now, anchored on {skill['anchor']}. Whoever has learned it: "
+          f"gm-npc.sh stats \"<npc>\" --skill \"{skill['name']}=2\"; the character's comes with creation, or by use")
+
+
+def _cmd_ban(ops, args) -> None:
+    print(f"[SUCCESS] {ban(ops.world_state_dir, args.name)} is banned: never use it, or anything like it")

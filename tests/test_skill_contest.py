@@ -423,7 +423,7 @@ def test_a_name_that_is_no_skill_is_refused_and_teaches_nothing(campaign):
                           "--reactive-dc", "15", "cheap lock"), ScriptedDice(5, 5, 5))
     message = str(refused.value)
     assert "No skill 'Lockpicking'" in message and "Larceny" in message
-    assert "improvised-skills.md" in message and "## Lockpicking" in message
+    assert 'gm-skill.sh add "Lockpicking"' in message
     assert (campaign / "character.json").read_text() == before
     assert not (campaign / "skill-contest.log").exists()
 

@@ -63,7 +63,7 @@ EOF
 | `system-chrome` | machines built into bodies |
 | `system-netrunning` | computer systems that somebody breaks into |
 
-A cyberpunk world takes all of them, a gangster story of the 1930s machines, firearms and vehicles, sword and sorcery none (`[]`). What no package has, magic above all, you make for this world: skills of its own (`gm-skills` → Improvised skills) and one of its own rules for what it costs (`gm-rules`).
+A cyberpunk world takes all of them, a gangster story of the 1930s machines, firearms and vehicles, sword and sorcery none (`[]`). What no package has, magic above all, you make for this world: skills of its own (`gm-skill.sh add "<name>" <ATTR> "<what it is>"`) and one of its own rules for what it costs (`gm-rules`).
 
 **The factions:** three to five groups with a goal, a gang, a corp, a church, the claimers on the plain.
 

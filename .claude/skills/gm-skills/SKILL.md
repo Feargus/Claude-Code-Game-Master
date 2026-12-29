@@ -93,31 +93,23 @@ A character may use one skill to set up another, mainly so a strong skill can ma
 
 Two rolls that each reach a useful part of the goal, without any bonus passed between them, are always allowed too. Both count as good play and good writing.
 
-## Improvised skills and statuses
+## Improvised skills
 
-Rare actions don't need a permanent skill. When nothing in the index fits, check `improvised-skills.md` in the active campaign's folder, then invent a skill on the spot: name, anchor, a one-line description, and the applications used. Add it to that file before rolling it, creating the file if needed, in the form the skill files here use:
+A rare action, or a craft of this world's that no index knows (a gravedigger's, a witch's), can have a skill of its own. Only where nothing fits: `bash tools/gm-skill.sh list` has every skill there is here, those made for this world too.
 
 ```
-## Ratcatching
-
-*Anchor: AGI · Status: improvised*
-
-Catching small fast things alive.
-
-- A grab in the dark: **AGI**, DFT, ITU
+bash tools/gm-skill.sh add "Ratcatching" AGI "Catching small fast things alive." --use "A grab in the dark: AGI, DFT, ITU"
 ```
 
-The roll script reads the name, the anchor and the status from there. New applications of an existing skill go under that skill's name, without the Anchor line.
+It is there from then on, for rolls and for sheets.
 
-Never edit the skill files in this folder during play. They hold the canon skills, and only the player changes them.
+| Status | Meaning |
+|---|---|
+| `canon` | Fixed: the skills of every world, and those of what this one plays with. Use as written. |
+| `improvised` | Made for this world. |
+| `banned` | The player disliked it (`gm-skill.sh ban`). Never use it, and never invent anything like it again. |
 
-| Status | Meaning | Where |
-|---|---|---|
-| `canon` | Fixed. Use as written. | This folder |
-| `improvised` | Invented in play, in effect immediately. | Campaign folder |
-| `banned` | The player disliked it. Never use it, and never invent anything like it again. | Campaign folder |
-
-Only the player changes statuses. The player promotes an improvised skill by moving it to this folder.
+Only the player changes a status, and only they change the skill files.
 
 Narrower expertise comes from **traits**, not extra skills. For example, a piloting trait can give +2 for aircraft only.
 
@@ -142,7 +134,7 @@ bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas 
 ```
 
 - **Names:** the player (by name, or just `player`), an NPC, a mob (`gm-mob.sh list`), or one of several alike by their line in the fight ("street thug 2"). The player and NPCs are found by their aliases too, like everywhere else. Mobs have no personality, and their instances are interchangeable. Mobs you invent belong to the campaign.
-- **Skill and anchor:** the script refuses a skill that is neither in the index, nor in one of the packages this world plays with, nor in the campaign's `improvised-skills.md` (it names the skills you may have meant), a banned one, and a roll whose three attributes don't include the skill's anchor. Fix the roll and run it again; a refused roll rolled nothing.
+- **Skill and anchor:** the script refuses a skill that is neither in the index, nor in one of the packages this world plays with, nor improvised (it names the skills you may have meant), a banned one, and a roll whose three attributes don't include the skill's anchor. Fix the roll and run it again; a refused roll rolled nothing.
 - **Unknown name or no stats:** the script refuses. Give them stats that fit who they are (the strong-willed have Composure, the shrewd Insight), then roll again; never edit the JSON by hand. Someone nameless (a clerk, a guard) is a mob. `gm-mob.sh list` shows the repo's example mobs: they are the scale.
   ```
   bash tools/gm-npc.sh stats "Rook" --attr STR=12 --attr AGI=11 --attr default=10 \
