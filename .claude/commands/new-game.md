@@ -58,7 +58,7 @@ EOF
 |---|---|
 | `world-dystopia` | corporations above and the street below |
 | `world-medieval` | walls, lords and guilds, and everything made by hand |
-| `magic-elements` | magic that can do many things: one says what is to happen, by fire, water, earth, air, life or spirit |
+| `magic-elements` | magic that can do many things: one says what is to happen, by fire, water, earth, air, life, spirit or death |
 | `system-machines` | engines, electricity, laboratories: almost every one from the age of steam on |
 | `system-firearms` | guns |
 | `system-vehicles` | cars, boats with engines, aircraft, walking machines |

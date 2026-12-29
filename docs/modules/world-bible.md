@@ -37,7 +37,7 @@ machines, firearms and vehicles, sword and sorcery the medieval world. What no p
 a craft, or a magic that is one narrow art, as a skill of its own (`gm-skill.sh add`). A bible that doesn't say is a
 cyberpunk world's.
 
-**Magic by elements** is Fire, Water, Earth, Air, Life and Spirit, each a skill like any other. There is no list of
+**Magic by elements** is Fire, Water, Earth, Air, Life, Spirit and Death, each a skill like any other. There is no list of
 spells: you say what you want to happen and how you go about it, and the GM judges its size, from what one hand
 could do up to a wonder. The rest is a roll, against a difficulty or against whoever resists, and what comes of it
 lands where everything lands: a wound, a condition, a gate that bursts, a contest over several rolls. Another

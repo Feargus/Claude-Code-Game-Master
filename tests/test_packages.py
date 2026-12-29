@@ -42,7 +42,7 @@ def test_each_package_brings_its_own(campaign):  # noqa: F811
 
 def test_a_medieval_world_with_magic(campaign):  # noqa: F811
     _plays_with(campaign, "world-medieval", "magic-elements")
-    assert len(canon(campaign)) == 22 + 5 + 6 and find(campaign, "fire")["anchor"] == "PRS"
+    assert len(canon(campaign)) == 22 + 5 + 7 and [find(campaign, e)["anchor"] for e in ("fire", "spirit", "death")] == ["PRS", "LOG", "NRV"]
     assert {"man-at-arms", "hill troll", "rat"} <= set(repo_mobs(campaign)) and "ganger" not in repo_mobs(campaign)
     bolt = run_contest(build_parser().parse_args(["--active", "bandit", "Fire", "DFT", "NRV", "PRS", *DODGE, "--weapon", "bolt of fire", "0", "5"]))
     assert not bolt["lines"] or bolt["lines"][0].startswith("[DO] It hits: ")

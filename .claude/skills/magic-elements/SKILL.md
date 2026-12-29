@@ -1,6 +1,6 @@
 ---
 name: magic-elements
-description: Magic by elements, as one of the packages a campaign plays with — the skills Fire, Water, Earth, Air, Life and Spirit, and how a working is judged, what comes of it and what it costs. Load only when the brief or /new-game names it for this world.
+description: Magic by elements, as one of the packages a campaign plays with — the skills Fire, Water, Earth, Air, Life, Spirit and Death, and how a working is judged, what comes of it and what it costs. Load only when the brief or /new-game names it for this world.
 ---
 
 # Magic by elements
@@ -25,7 +25,7 @@ Whoever works magic says **what they want to happen,** and how they go about it.
 
 ```
 bash tools/gm-skill-contest.sh --active Hester Water LOG ITU NRV --reactive-dc 25 "the river in spate, frozen from bank to bank"
-bash tools/gm-skill-contest.sh --active Hester Spirit NRV PRS EMP --reactive "Watchman" Composure ITU NRV NRV
+bash tools/gm-skill-contest.sh --active Hester Spirit LOG PRS EMP --reactive "Watchman" Composure ITU NRV NRV
 bash tools/gm-skill-contest.sh --active Hester Fire DFT NRV PRS --reactive "bandit 1" Evasion AGI ITU NRV --weapon "bolt of fire" 0 5
 ```
 
@@ -42,7 +42,7 @@ It lands where everything lands:
 - **What asks** (the dead, a dream, a stone) learns what is so, never what will be. Failed, it believes something wrong (`gm-skills` → A failure costs something).
 - **What takes hours, or many together** (a ritual, a ward around a town) is a contest over several rolls, with a `--lost`: it can be spoiled for good.
 
-**A failed working is not nothing: it does what it likes.** Fire takes something else, water finds another way, earth settles where it shouldn't, air carries the word to the wrong ear, life grows where nobody asked it to, a spirit looks back. The worse the quality, the more of it.
+**A failed working is not nothing: it does what it likes.** Fire takes something else, water finds another way, earth settles where it shouldn't, air carries the word to the wrong ear, life grows where nobody asked it to, a mind that was opened looks back, and death takes more than it was offered. The worse the quality, the more of it.
 
 **What it costs is this world's own:** a strength that comes back, blood, something that grows in whoever does it. It is one of the world's own rules (`gm-rules`), and the roll takes it, more for what is bigger: `--active-cost "<its name>" -2`. Some worlds ask nothing for it.
 
@@ -57,7 +57,8 @@ It lands where everything lands:
 | Earth | Magic | VIG | | It gives way to whoever outlasts it: stone, metal, weight, walls. |
 | Air | Magic | AGI | | It goes with whoever is light: wind, sound, lightning, flight. |
 | Life | Magic | EMP | | It answers whoever feels with it: wounds, plants, beasts, sickness. |
-| Spirit | Magic | NRV | | It looks back at whoever looks: minds, dreams, the dead, what is hidden. |
+| Spirit | Magic | LOG | | It opens to whoever understands it: minds, dreams, what only seems, what is hidden. |
+| Death | Magic | NRV | | It comes to whoever doesn't look away: the dead, fear, withering, whatever ends. |
 
 ## Fire
 
@@ -116,14 +117,26 @@ Whatever grows, breathes and sickens: mending it, driving it, turning it into so
 
 ## Spirit
 
+*Anchor: LOG · Status: canon*
+
+Minds and dreams, what only seems to be, and what one isn't meant to see.
+
+- Laying a will on somebody: **LOG**, PRS, PRS
+- A thing that isn't there, seen by a whole room: DFT, **LOG**, PRS
+- Walking into a dream, or a memory: **LOG**, ITU, EMP
+- Seeing what is hidden: **LOG**, ITU, ITU
+
+## Death
+
 *Anchor: NRV · Status: canon*
 
-Minds and dreams, the dead, and what one isn't meant to see.
+The dead and what they know, fear, and the end that is in everything: withering, rust, the last breath.
 
 - Asking the dead: **NRV**, NRV, EMP
-- A thing that isn't there, seen by a whole room: LOG, **NRV**, PRS
-- Laying a will on somebody: **NRV**, PRS, PRS
-- Seeing what is hidden: ITU, ITU, **NRV**
+- Bones that get up and obey: LOG, **NRV**, PRS
+- A touch that withers a hand, or rusts a chain: DFT, **NRV**, NRV
+- The fear of death laid on a whole gang: **NRV**, PRS, PRS
+- A ghost sent to its rest, or a working brought to its end: **NRV**, PRS, EMP
 
 ## A new character here
 
