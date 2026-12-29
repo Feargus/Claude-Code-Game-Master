@@ -100,7 +100,7 @@ claude
 
 **Your story, to read again:** what you typed and what you read is written along, turn after turn, in `world-state/campaigns/<name>/story.md`. The game's own commands (`/gm …`) and their answers are left out.
 
-**Permission mode:** in the Claude app, set each new session to "Manual" before you type `/gm` (**+**, then **Permission**). In auto mode Claude Code hands what you type to the agents who play the people, so they would read your character's thoughts. You won't be asked about the game's own commands: they are allowed.
+**Permission mode:** in the Claude app, set each new session to "Manual" before you type `/gm` (**+**, then **Permission**). In auto mode Claude Code hands what you type to the agents who play the people, so they would read your character's thoughts. You won't be asked about the game's own commands: they are allowed. If you forget, the GM reminds you when it shows the campaigns.
 
 **Long sessions:** when a conversation gets too long, Claude Code summarizes it by itself ("compacts" it). Everything recorded is safe on disk, but of what the GM read at the start (the plots, the secrets, who is in the scene) it now has only the summary. Type `/gm` and pick your campaign again: it reads all of that afresh and goes on where you were. Better still, don't let it come to that. `/context` shows how full the conversation is; when it fills up, stop at a quiet moment with `/gm end`, then start a new conversation with `/clear` and `/gm`.
 

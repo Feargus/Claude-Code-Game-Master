@@ -49,7 +49,8 @@ got none.)
 
 **How:** the game is not played in auto mode. `.claude/settings.json` sets the `default` mode
 (`permissions.defaultMode`), which outranks the player's own setting. A session opened in the app
-started in auto mode all the same: there the player picks "Manual" (**+**, then **Permission**).
+started in auto mode all the same: there the player picks "Manual" (**+**, then **Permission**). If
+they forget, the GM asks them to when it shows the campaigns (`.claude/hooks/auto-mode.py`).
 
 In this mode Claude Code asks the player about every command that isn't allowed, and a question
 about a shell command in the middle of the story helps nobody. So the settings allow the game's
