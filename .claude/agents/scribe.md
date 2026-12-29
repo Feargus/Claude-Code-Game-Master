@@ -56,7 +56,7 @@ Go through the story turn by turn, and compare:
 | A room, or another part of a site, has no record | `bash tools/gm-location.sh add "<Site>#<Location>" "<where it is>" "<what it is like>"` |
 | Somebody's sheet isn't right | `bash tools/gm-npc.sh set "<person>" --role "<what they are now>"`, or `--physique`, `--style`, `--presence`, `--background` |
 | Somebody is usually found elsewhere now | `bash tools/gm-npc.sh tag-location "<person>" "<place>" --remove "<the old one>"` |
-| Somebody has no record | `bash tools/gm-npc.sh create "<name>" "<role>" --location "<where they are usually found>"` |
+| Somebody has no record | `bash tools/gm-npc.sh create "<name>" "<role>" --location "<where they are usually found>" --alias "<shorter name>"`, or `--no-alias` if the story has none; what they look like in the same command, `--physique`, `--style` |
 | A thing isn't as its note says | `bash tools/gm-item.sh describe "<thing>" "<all that its note should say>"` |
 | A thing is somewhere else now | `bash tools/gm-item.sh give "<thing>" "<from>" "<to>"`: `player`, a person or a place |
 | A thing has no record | `bash tools/gm-player.sh item add inventory "<name>: <note>"`, `bash tools/gm-npc.sh item "<person>" add gear "<name>: <note>"` or `bash tools/gm-location.sh item "<place>" add "<name>: <note>"` |
