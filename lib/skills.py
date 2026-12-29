@@ -171,7 +171,7 @@ def find(campaign_dir, name: str) -> dict[str, Any]:
         hint = (" Did you mean: " + "; ".join(f"{s['name']} ({s['short'].rstrip('.')})" if s["short"]
                                               else s["name"] for s in close) + "?") if close else ""
         raise SkillError(
-            f"No skill '{shown}'.{hint} The skills are in the gm-skills index. Only if none "
+            f"No skill '{shown}'.{hint} The skills are in the gm-skills index and those of what this world plays with. Only if none "
             f"fits (a rare action): improvise it first, by adding to the campaign's "
             f"{IMPROVISED_FILE}\n"
             f"  ## {shown}\n\n"

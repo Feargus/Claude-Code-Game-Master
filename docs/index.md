@@ -51,7 +51,7 @@ Nothing has to be started by hand, and nothing moves while no time passes in the
 | [npc-model.md](modules/npc-model.md) | People: what they know, hide and want, and who plays them |
 | [player-character.md](modules/player-character.md) | The character: creation, harm, growth, death |
 | [world-rules.md](modules/world-rules.md) | Rules that only one world has |
-| [world-bible.md](modules/world-bible.md) | What a world is, and how it is told |
+| [world-bible.md](modules/world-bible.md) | What a world is, how it is told, and what it plays with: guns, vehicles, chrome |
 | [scene-context.md](modules/scene-context.md) | What the GM is shown, and when |
 | [campaign-memory.md](modules/campaign-memory.md) | Finding facts by what they mean |
 | [rag-stack.md](modules/rag-stack.md) | Looking things up in a campaign's book |
