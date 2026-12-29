@@ -146,7 +146,7 @@ def test_enemies_read_their_wounds_from_the_sheet(world):
         combat.add_combatant("me", sheet="Cass")
     with pytest.raises(ValueError, match="Unknown name"):
         combat.add_combatant("x", sheet="Nobody")
-    assert "thug 1 [rolls as street thug]: ○○" in combat.header()
+    assert "thug 1: ○○" in combat.header()
 
 
 def test_cli(world):

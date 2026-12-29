@@ -20,7 +20,8 @@ happens silently.
 
 A contest can be an attack (attack.py): then a weapon, a zone and what is in the way
 belong to it, and after the quality it says how many wounds a hit deals. It can be one
-roll of a contest over several, and take a price (roll_counters.py).
+roll of a contest over several, and take a price (roll_counters.py). What somebody is for
+a while (drunk, exhausted) counts in their rolls by itself (conditions.py).
 """
 
 import argparse
@@ -32,10 +33,12 @@ from pathlib import Path
 from typing import Any
 
 import attack as attacks
+import conditions
 import roll_counters
 import sheet as sheet_mod
 import skills as skill_list
 from campaign_manager import CampaignManager
+from game_time import current_time
 from json_ops import JsonOperations
 from sheet import ATTRIBUTES
 from stat_block import COMMON_VALUE, REPO_MOBS, common_skills
@@ -136,7 +139,8 @@ def _find(table: dict[str, Any], name: str) -> Any | None:
 
 
 def find_sheet(campaign_dir: Path, name: str) -> dict[str, Any]:
-    """Find who a name refers to: the player, a named NPC, then a mob.
+    """Find who a name refers to: one of several alike in the fight ("street thug 2": the
+    sheet of their kind, with this one's conditions), the player, a named NPC, then a mob.
 
     The player and NPCs go through the shared resolver (world_ids.py), so an
     alias, a first name without its title, or another case finds them, as in
@@ -146,6 +150,9 @@ def find_sheet(campaign_dir: Path, name: str) -> dict[str, Any]:
     from world_ids import WorldIds
     ops = JsonOperations(str(campaign_dir))
     ids = WorldIds(ops)
+    if (line := conditions.enemy(ops, name)) and line.get("as") and line["as"].lower() != name.strip().lower():
+        return {**(kind := find_sheet(campaign_dir, line["as"])), "status": {"conditions": line["conditions"]},
+                "identity": {**(kind.get("identity") or {}), "name": line["name"]}}
 
     cid, error = ids.resolve_as(name, ("player", "npc"))
     if cid == "player":
@@ -249,8 +256,13 @@ def build_side(campaign_dir: Path, spec: list[str], advantages: list[list[str]] 
     name = sheet_mod.name(sheet) or name   # the sheet's own name, however it was typed
     sizes = dice_sizes(sheet, name, attributes)
     value = skill_value(sheet, skill)
+    held = conditions.count(conditions.on(sheet, current_time(JsonOperations(str(campaign_dir)))), attributes,
+                            known["anchor"], [*advantages, *disadvantages])
+    advantages += [{"attribute": a, "label": c["name"]} for c in held for a in c["adv"]]
+    disadvantages += [{"attribute": a, "label": c["name"]} for c in held for a in c["dis"]]
     return {
         "name": name,
+        "conditions": held,
         "skill": skill,
         "skill_value": untrained_value(sheet, skill) if value is None else value,
         "untrained": value is None and not _common_by_rule(sheet, skill),
@@ -341,7 +353,7 @@ def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
         result["learned"] = practise(campaign_dir, player["skill"], result["quality"])
     counted = roll_counters.count(ops, long, result["quality"]) if long else {}
     lines = (attacks.lines(ops, attack, result, reactive) if attack else []) + counted.pop("lines", [])
-    lines += roll_counters.pay(ops, costs)
+    lines += roll_counters.pay(ops, costs) + conditions.after(ops, [active, reactive])
     write_log(campaign_dir, active=active, reactive=reactive, mods=mods, attack=attack, part_of=counted or None,
               costs=costs or None, result=result)
     return {**result, "lines": lines}
@@ -369,7 +381,7 @@ def build_parser():
         run=_cmd_contest,
         notes='gm-skill-contest.sh --active Fearghas Larceny DFT DFT LOG --reactive-dc 20 "sturdy lock"\n'
               'gm-skill-contest.sh --active Fearghas "Long guns" DFT AGI ITU --reactive rat Evasion AGI '
-              'ITU NRV --reactive-dis NRV "exhausted" --weapon "Hunting rifle" --aim chest --to-hit -2 "dusk"\n'
+              'ITU NRV --reactive-dis NRV "cornered" --weapon "Hunting rifle" --aim chest --to-hit -2 "dusk"\n'
               "Skills, difficulties and what counts as an advantage: the gm-skills skill. Attacks: gm-combat.")
     spec = ("name", "skill", "ATTR", "ATTR", "ATTR")
     who = "a character, an NPC or a mob, the skill they use and its three attributes"

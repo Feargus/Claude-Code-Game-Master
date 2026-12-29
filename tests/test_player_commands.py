@@ -1,5 +1,4 @@
-"""The player's commands (gm-player.sh, gm-condition.sh). They take no name: a campaign has one
-player character."""
+"""The player's commands (gm-player.sh). They take no name: a campaign has one player character."""
 
 import json
 import os
@@ -28,14 +27,6 @@ def test_credits_change_with_just_the_amount(tithonus):
     assert _run(tithonus, "gm-player.sh", "credits", "+50").returncode == 0
     assert _run(tithonus, "gm-player.sh", "credits", "-5").returncode == 0
     assert _credits(tithonus) == before + 45
-
-
-def test_conditions_take_just_the_condition(tithonus):
-    assert _run(tithonus, "gm-condition.sh", "add", "grappled").returncode == 0
-    assert "grappled" in _sheet(tithonus)["status"]["conditions"]
-    assert "grappled" in _run(tithonus, "gm-condition.sh", "show").stdout
-    assert _run(tithonus, "gm-condition.sh", "remove", "grappled").returncode == 0
-    assert "grappled" not in _sheet(tithonus)["status"]["conditions"]
 
 
 def test_spending_more_than_there_is_is_refused(tithonus):

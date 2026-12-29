@@ -9,7 +9,10 @@
         "the wrench's last charge: down on the tiles, twitching, breathing"
       ],
       "conditions": [
-        "sedated: the orderly's needle went into his own arm, slow and heavy"
+        {
+          "name": "Sedated",
+          "note": "the orderly's needle went into his own arm, slow and heavy"
+        }
       ],
       "as": "Helix ward guard",
       "factions": [
@@ -27,7 +30,10 @@
         "a slow round in the hip, still on his feet"
       ],
       "conditions": [
-        "down on one knee in the gel, his baton gone"
+        {
+          "name": "On one knee",
+          "note": "down in the gel, his baton gone"
+        }
       ],
       "as": "Helix ward guard",
       "factions": [

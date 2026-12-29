@@ -57,6 +57,7 @@ Improvised skills are untrained for everyone until someone learns them.
 
 Ask: **does it have a number already?**
 
+- **What is on record as a condition counts by itself** (Drunk, Exhausted: `gm-conditions`): never pass it too.
 - **What has a number on record is a modifier, with that number:** a weapon, a tool, a trait or a perk that names one, `Standing`, the tables for fights, [several things at once](#several-things-at-once), the quality of a supporting roll. Never make one up yourself.
 - **Everything you judge yourself is advantage or disadvantage,** on the one attribute it helps or hampers. Look at both sides before the roll: what do they know, what have they prepared, what are they right now (hurt, tired, drunk, frightened, rested), where do they stand, who helps them, what is it to them?
 
@@ -133,14 +134,14 @@ Every roll is a contest between an **active** side, which acts, and a **reactive
 bash tools/gm-skill-contest.sh \
   --active Fearghas Persuasion PRS EMP ITU \
   --reactive "Dock boss" Composure LOG NRV NRV \
-  --active-adv PRS "the whole crew stands behind him" --reactive-dis LOG "drunk" \
+  --active-adv PRS "the whole crew stands behind him" --reactive-dis LOG "in a hurry" \
   --reactive-adv NRV "it could cost him the dock" --mod +2 "Silver Tongue"
 
 bash tools/gm-skill-contest.sh --active Fearghas Larceny DFT DFT LOG --reactive-dc 20 "sturdy lock"
 bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas Endurance VIG VIG ITU
 ```
 
-- **Names:** the player (by name, or just `player`), an NPC, or a mob (`gm-mob.sh list`). The player and NPCs are found by their aliases too, like everywhere else. Mobs have no personality, and their instances are interchangeable. Mobs you invent belong to the campaign.
+- **Names:** the player (by name, or just `player`), an NPC, a mob (`gm-mob.sh list`), or one of several alike by their line in the fight ("street thug 2"). The player and NPCs are found by their aliases too, like everywhere else. Mobs have no personality, and their instances are interchangeable. Mobs you invent belong to the campaign.
 - **Skill and anchor:** the script refuses a skill that is neither in the index nor in the campaign's `improvised-skills.md` (it names the skills you may have meant), a banned one, and a roll whose three attributes don't include the skill's anchor. Fix the roll and run it again; a refused roll rolled nothing.
 - **Unknown name or no stats:** the script refuses. Give them stats that fit who they are (the strong-willed have Composure, the shrewd Insight), then roll again; never edit the JSON by hand. Someone nameless (a clerk, a guard) is a mob. `gm-mob.sh list` shows the repo's example mobs: they are the scale.
   ```

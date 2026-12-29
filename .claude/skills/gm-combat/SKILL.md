@@ -20,7 +20,7 @@ bash tools/gm-combat.sh add-enemy "street thug 2" --as "street thug"
 bash tools/gm-combat.sh add-enemy "Rook" --as "Rook"
 ```
 
-Contests use the sheet's name ("street thug"), not the numbered line; the fight shows each line's sheet, and the faction it fights for (from the sheet, or `add-enemy … --faction <id>`). An enemy without stats gets them first, as [Rolling](../gm-skills/SKILL.md#rolling) describes. For interchangeable enemies, look for a kind that fits (`gm-mob.sh list`, `--faction <id>` for whose people they are); if none does, make one now, fitted to the scene (`CLAUDE.md`, the stats row).
+Contests take the line's name ("street thug 1"), so that what weighs on this one counts, and the wounds go where they belong. The fight shows the faction each fights for (from the sheet, or `add-enemy … --faction <id>`). An enemy without stats gets them first, as [Rolling](../gm-skills/SKILL.md#rolling) describes. For interchangeable enemies, look for a kind that fits (`gm-mob.sh list`, `--faction <id>` for whose people they are); if none does, make one now, fitted to the scene (`CLAUDE.md`, the stats row).
 
 **Companions need no line,** nor does anyone else who fights on the character's side: they have a body of their own (Wounds, below), and the fight's overview lists them with it. Their actors say what they try, they roll with their own stats, and enemies go for them as they do for the character.
 
@@ -34,13 +34,14 @@ The attacker's weapon skill, as the active side, against the defender's Guard (c
 
 ```
 bash tools/gm-skill-contest.sh --active Fearghas Handguns DFT ITU NRV \
-  --reactive "street thug" Evasion AGI ITU NRV \
+  --reactive "street thug 1" Evasion AGI ITU NRV \
   --weapon "Slug pistol" --aim right_arm --to-hit -2 "legs behind a crate"
 ```
 
 - **`--weapon`:** a thing of the attacker's, by its name (the fight lists what enemies are armed with), or whatever they grab, with its two numbers: `--weapon "fire axe" -2 10`. A blow with bare hands has none, only `--aim`; to hold, trip or push somebody takes neither, and does no wounds.
 - **Several attackers:** a defender facing several attackers in the same beat defends against each, at −1 per other attacker: [several things at once](../gm-skills/SKILL.md#several-things-at-once). Flanking is this and nothing more.
 - **Surprise:** the surprised side has disadvantage on ITU.
+- **Held, dazed, prone:** what lasts longer than this one roll is a condition of theirs (`gm-condition.sh add "Dazed" --of "street thug 1"`), and counts by itself ([gm-conditions](../gm-conditions/SKILL.md)).
 
 ## Weapons
 

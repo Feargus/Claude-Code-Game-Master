@@ -133,7 +133,9 @@ def test_it_says_where_the_wounds_go(armed):
     fight.wound("thug 1", "chest", 2)
     assert _roll(dice, *RIFLE, *thug)["lines"][0].endswith(': bash tools/gm-combat.sh wound "thug 2" chest 4')
     assert _roll(dice, *RIFLE, *EVADE)["lines"][0].endswith(': bash tools/gm-combat.sh wound "Dekker" chest 4')
-    assert "  thug 2 [rolls as street thug]: ○○ (armed: pipe, knife)" in fight.fighter_lines()
+    assert "  thug 2: ○○ (armed: pipe, knife)" in fight.fighter_lines()
+    this_one = _roll(dice, *RIFLE, "--reactive", "Thug 1", *thug[2:])         # by the line's own name
+    assert this_one["lines"][0].endswith(': bash tools/gm-combat.sh wound "thug 1" chest 4')
 
 
 def test_the_command(armed):

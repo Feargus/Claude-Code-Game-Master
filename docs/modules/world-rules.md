@@ -39,7 +39,7 @@ time. A case becomes fixed, or is banned, only on your word.
 ## Results that act
 
 A result can do things by itself (`lib/rule_effects.py`): move another rule, change how fast a value moves,
-start or move a clock, put tokens into a bag, take money, or give the character a condition. One result can
+start or move a clock, put tokens into a bag, take money, or give somebody a condition. One result can
 set off another; a chain ends after a few steps. Whatever a script can't do is printed for the GM as "Do
 now:". A [consequence](living-world.md#what-waits-consequences) can move a rule, and can wait for a value.
 

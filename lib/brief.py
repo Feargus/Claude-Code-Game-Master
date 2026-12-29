@@ -311,14 +311,15 @@ class Brief:
             from world_bible import currency
             identity = char.get('identity') or {}
             who = " ".join(x for x in (identity.get('race'), identity.get('role')) if x)
-            conditions = sheet_mod.conditions(char)
+            import conditions
+            has = conditions.line(self.json_ops, char)
             lines.append(f"{sheet_mod.name(char)}" + (f" ({who})" if who else "")
                          + f" - Level {level(char)} | Wounds: {wound_summary(char)}"
                          f" | XP: {xp_total(char)}/{next_level_xp(char)}"
                          f" | {currency(self.json_ops).capitalize()}: "
                          f"{sheet_mod.get(char, 'possessions', 'credits', 0)}")
-            if conditions:
-                lines.append(f"Conditions: {', '.join(conditions)}")
+            if has:
+                lines.append(f"Conditions: {has}")
             # The whole sheet, as gm-player.sh show has it: traits, perks, luck, the
             # gear and the inventory in full (concealed gear marked), armor and
             # cyberware; not what the line above says, nor the skills' practice.

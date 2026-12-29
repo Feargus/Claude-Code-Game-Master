@@ -17,7 +17,9 @@ The effects (a fixed list):
     {"clock": "<name>", "start": N, "text": "...", "due_in": "3d", "on": "time|event",
      "consequence": "..."}                        start a threat clock (gm-clock.sh)
     {"clock": "<name>", "advance": N}             advance an event clock
-    {"condition": "<name>"}  or  "add": false     a condition on the character
+    {"condition": "<name>"}  or  "add": false     a condition of the character or an NPC, one of the
+                                                   ready-made ones, or with "dis", "adv", "note" and
+                                                   "lasts" as in conditions.py
     {"credits": N}                                the character's credits
 
     {"rate_of": "<rule>", "by": N}                steps added to a holder's rate;
@@ -49,7 +51,7 @@ FIELDS = {"change": ("change", "axis", "by", "set", "of"),
           "state": ("state", "to", "of"),
           "tokens": ("tokens", "add", "remove", "of"),
           "clock": ("clock", "start", "advance", "text", "due_in", "on", "consequence"),
-          "condition": ("condition", "add"),
+          "condition": ("condition", "add", "dis", "adv", "note", "lasts"),
           "credits": ("credits",)}
 MAX_STEPS = 10
 
@@ -114,12 +116,21 @@ def _check_clock(effect) -> list[str]:
 
 
 def _check_condition(effect) -> list[str]:
-    problems = []
     if not isinstance(effect["condition"], str) or not effect["condition"].strip():
-        problems.append("a condition effect names the condition")
+        return ["a condition effect names the condition"]
     if not isinstance(effect.get("add", True), bool):
-        problems.append('"add" is true or false')
-    return problems
+        return ['"add" is true or false']
+    try:
+        _given(effect)
+    except (ValueError, TypeError, AttributeError) as error:
+        return [f"condition {effect['condition']}: {error}"]
+    return []
+
+
+def _given(effect: dict[str, Any]) -> dict[str, Any]:
+    """The condition an effect gives (conditions.py), filled in from the ready-made one of that name."""
+    from conditions import complete, made
+    return complete(made(effect["condition"], **{k: effect[k] for k in ("dis", "adv", "note", "lasts") if k in effect}))
 
 
 def _check_credits(effect) -> list[str]:
@@ -328,17 +339,17 @@ def run(json_ops, effect: dict[str, Any], holder: str, chain: dict[str, Any],
             return _state(json_ops, effect, holder, chain, cause)
         if kind == "tokens":
             return _tokens(json_ops, effect, holder, cause)
-        if kind in ("condition", "credits") and holder != "player":
+        can = {"condition": ("player", "npc"), "credits": ("player",)}.get(kind)
+        if can and holder.partition(":")[0] not in can:
             import world_rules
-            return {"line": f"not done ({kind}): {world_rules.holder_name(json_ops, holder)} "
-                            f"is not the character, and only the character has "
-                            f"{'conditions' if kind == 'condition' else 'credits'}; "
-                            f"play it from the result's text"}
+            why = "is nobody" if kind == "condition" else "is not the character, and only the character has credits"
+            return {"line": f"not done ({kind}): {world_rules.holder_name(json_ops, holder)} {why}; play it from the "
+                            f"result's text"}
         with contextlib.redirect_stdout(sys.stderr):    # the managers announce themselves
             if kind == "clock":
                 return _clock(json_ops, _for_holder(json_ops, effect, holder))
             if kind == "condition":
-                return _condition(json_ops, effect, chain)
+                return _condition(json_ops, effect, holder, chain)
             return _credits(json_ops, effect, chain)
     except (ValueError, OSError) as error:
         return {"line": f"not done ({kind}): {error}"}
@@ -442,25 +453,20 @@ def _character(json_ops):
     return character
 
 
-def _condition(json_ops, effect, chain) -> dict[str, Any]:
-    import sheet as sheet_mod
-    character = _character(json_ops)
-    conditions = sheet_mod.section(character, "status").setdefault("conditions", [])
-    name = " ".join(effect["condition"].split())
-    have = next((c for c in conditions if c.lower() == name.lower()), None)
+def _condition(json_ops, effect, holder: str, chain) -> dict[str, Any]:
+    import conditions
     if effect.get("add", True):
-        if have:
-            return {"line": f"condition {have}: the character has it already"}
-        conditions.append(name)
-        what = f"condition {name} added"
+        who, given, new = conditions.add(json_ops, _given(effect), holder)
+        if not new:
+            return {"line": f"condition {given['name']}: {who} has it already"}
+        what, line = f"condition {given['name']} added", f"condition added: {conditions.words(given)}"
     else:
-        if not have:
-            return {"line": f"condition {name}: the character doesn't have it"}
-        conditions.remove(have)
-        what = f"condition {have} removed"
-    json_ops.save_json("character.json", character)
-    chain["character"].append(what)
-    return {"line": what}
+        who, name = conditions.remove(json_ops, effect["condition"], holder)
+        what = line = f"condition {name} removed"
+    if holder == "player":
+        chain["character"].append(what)
+        return {"line": line}
+    return {"line": f"{who}: {line}"}
 
 
 def _credits(json_ops, effect, chain) -> dict[str, Any]:

@@ -1,10 +1,10 @@
 """The player character's sheet (character.json, in sheet.py's format): show it, change its fields,
-items, credits and conditions, XP and growth, death. (The world's own rules, Bleed and the like,
-are world_rules.py: gm-rule.sh.)
+items and credits, XP and growth, death. (The world's own rules, Bleed and the like, are
+world_rules.py: gm-rule.sh.)
 
-Creation is new_character.py; wounds, armor and cyberware are body.py; the commands for conditions
-are conditions.py. A campaign has one player character, so no command takes a name: they all work
-on the active one.
+Creation is new_character.py; wounds, armor and cyberware are body.py; what they are for a while
+(drunk, exhausted) is conditions.py. A campaign has one player character, so no command takes a
+name: they all work on the active one.
 """
 
 import contextlib
@@ -47,8 +47,6 @@ class PlayerManager(EntityManager):
             line += f" | {rules}"
         if sheet_mod.is_dead(char):
             line += " | DEAD"
-        if sheet_mod.conditions(char):
-            line += f" | Conditions: {', '.join(sheet_mod.conditions(char))}"
         return line
 
     def show_player(self) -> str:
@@ -275,31 +273,6 @@ class PlayerManager(EntityManager):
         self._save(char)
         print("[SUCCESS] Loot into the inventory"
               + (f"; {possessions['credits']} {self._money()} now" if credit_amount else ""))
-
-    # ---------- conditions ----------
-
-    def conditions(self) -> list[str]:
-        return sheet_mod.conditions(self._sheet())
-
-    def modify_condition(self, action: str, condition: str) -> None:
-        """A condition comes (add) or goes (remove)."""
-        char = self._sheet()
-        have = sheet_mod.section(char, "status").setdefault("conditions", [])
-        found = next((c for c in have if c.lower() == condition.strip().lower()), None)
-        if not condition.strip():
-            raise ValueError(f"Which condition? gm-condition.sh {action} \"<condition>\"")
-        if action == 'add' and found:
-            print(f"[SUCCESS] Nothing to do: {sheet_mod.name(char)} is {found} already")
-            return
-        if action == 'add':
-            have.append(condition.strip())
-        elif found:
-            have.remove(found)
-        else:
-            raise ValueError(f"{sheet_mod.name(char)} has no condition '{condition}'. They have: "
-                             f"{', '.join(have) or 'none'}.")
-        self._save(char)
-        print(f"[SUCCESS] {found or condition.strip()} {'added' if action == 'add' else 'removed'}")
 
 
 def _int(text: str, what: str) -> int:

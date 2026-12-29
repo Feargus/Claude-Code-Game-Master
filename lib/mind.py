@@ -195,8 +195,9 @@ class Person(Mind):
             if value := sheet_mod.get(sheet, "personality", field):
                 lines.append(f"{label}: {value}")
         lines += self._abilities() + self._carried() + self._body()
-        if state := sheet_mod.conditions(sheet):
-            lines.append(f"How you are: {', '.join(state)}")
+        import conditions
+        if has := conditions.on(sheet, current_time(self.json_ops)):
+            lines.append(f"How you are: {'; '.join(conditions.felt(c) for c in has)}")
         if usual := sheet_mod.get(sheet, "places", "usual"):
             lines.append(f"Usually found at: {', '.join(self._place(p) for p in usual)}")
         if is_party_member(sheet) and self.player:

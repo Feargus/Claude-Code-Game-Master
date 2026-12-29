@@ -284,7 +284,7 @@ at its `from` and stays on until the value falls back to `off_at`:
  "summary": "Fear building in a bad place.",
  "when": "+1 for each horror seen, each light that goes out, each friend lost from sight.",
  "results": [{"from": 6, "off_at": 2, "text": "Panicking: the character wants out, now. -2 to anything that isn't fleeing or hiding.",
-              "effects": [{"condition": "Panicked"}], "when_off": [{"condition": "Panicked", "add": false}]}]}
+              "effects": [{"condition": "Panicked", "dis": ["LOG", "ITU"]}], "when_off": [{"condition": "Panicked", "add": false}]}]}
 ```
 
 A district's riot, held by places: `{"from": 8, "off_at": 3, "text": "Riot: ..."}`.
@@ -628,12 +628,11 @@ The effects, a fixed list:
 | `{"tokens": "<bag>", "add": {"<kind>": N}}` or `"remove"` (`of` too) | a failed roll on the job: `{"tokens": "The Job", "add": {"trouble": 1}}` |
 | `{"clock": "<name>", "start": N, "text": "...", "due_in": "3d"}` (`"on": "event"`, `"consequence": "..."` too) | Patience at 0 starts their retaliation |
 | `{"clock": "<name>", "advance": N}` | a rumour counter pushes an event clock on |
-| `{"condition": "<name>"}`, `"add": false` to remove | Panic on: the condition Panicked; off: removed |
+| `{"condition": "<name>"}`, `"add": false` to remove; `"dis": ["NRV"]`, `"adv"`, `"note"`, `"lasts": "2h"` for one that isn't ready-made (`gm-conditions`) | Panic on: `{"condition": "Panicked", "dis": ["LOG"]}`, which their rolls count from then on; off: removed |
 | `{"credits": N}` (negative spends; refused if there isn't enough) | a debt result takes 50 |
 
-Conditions and credits are the character's only: in a rule held by NPCs too, they act
-when the character reaches the result, and for an NPC the output says "not done" and
-you play it from the text. A clock started for someone else says whose it is in its
+A condition is the holder's, the character or an NPC. Credits are the character's only: for an
+NPC the output says "not done", and you play it from the text. A clock started for someone else says whose it is in its
 text; its name is the rule's, so a second holder reaching the result while it runs is
 refused ("exists already"): advance it or start another by hand.
 

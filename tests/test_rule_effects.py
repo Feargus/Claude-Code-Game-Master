@@ -93,11 +93,11 @@ def test_a_result_coming_on_carries_out_its_effects_in_a_chain(ops):
     assert (panic["rule"], panic["before"], panic["after"], panic["on"]) == ("Panic", 0, 2, ["from 2"])
     # Panic's own effect would change Stress again: stopped, a rule changes once a chain
     assert "Stress of Noor Halvorsen changed once already" in panic["did"]["from 2"][0]["line"]
-    assert done[1]["line"] == "condition Shaken added"
+    assert done[1]["line"] == "condition added: Shaken"
     assert done[2]["line"] == f"+40 scrip (now {start + 40})"
     assert report["character"] == ["condition Shaken added", f"+40 scrip (now {start + 40})"]
     character = _character(ops)
-    assert "Shaken" in character["status"]["conditions"]
+    assert character["status"]["conditions"] == [{"name": "Shaken"}]
     assert character["possessions"]["credits"] == start + 40
     text = "\n".join(wr.change_lines(ops, report))
     assert "  now on:   from 4: Shaking.\n    → Panic (Noor Halvorsen): 0 → 2" in text
@@ -112,7 +112,7 @@ def test_a_result_going_off_runs_when_off(ops):
     wr.change(ops, "Stress", by=4)
     report = wr.change(ops, "Stress", to=1)
     assert report["off"] == ["from 4"] and report["did"]["from 4"][0]["line"] == "condition Shaken removed"
-    assert "Shaken" not in _character(ops)["status"]["conditions"]
+    assert _character(ops)["status"]["conditions"] == []
     assert report["character"] == ["condition Shaken removed"]
 
 
@@ -128,23 +128,25 @@ def test_an_effect_that_cant_be_done_says_why(ops):
     assert _character(ops)["possessions"]["credits"] == 5 and not report["character"]
 
 
-def test_conditions_and_credits_are_the_characters_only(ops):
-    """A rule held by NPCs too: when an NPC reaches the result, its condition and credits are not
-    given to the character."""
-    wr.define(ops, [_counter("Lungs", held_by=["player", "npc"], results=[
+def test_a_condition_is_for_people_and_credits_are_the_characters_only(ops):
+    """A rule that others hold too: the condition is whoever's it was that reached the result, and nobody
+    pays for somebody else."""
+    wr.define(ops, [_counter("Lungs", held_by=["player", "npc", "faction"], results=[
         {"from": 4, "text": "Short of breath.",
-         "effects": [{"condition": "Short of breath"}, {"credits": -5}]}])])
+         "effects": [{"condition": "Short of breath", "dis": ["VIG"], "lasts": "2h"}, {"credits": -5}]}])])
     start = _character(ops)["possessions"]["credits"]
     report = wr.change(ops, "Lungs", "Inspector Maren Solt", by=4)
-    lines = [d["line"] for d in report["did"]["from 4"]]
-    assert lines == [f"not done ({kind}): Inspector Maren Solt is not the character, and only the character "
-                     f"has {what}; play it from the result's text"
-                     for kind, what in (("condition", "conditions"), ("credits", "credits"))]
+    has, pays = [d["line"] for d in report["did"]["from 4"]]
+    assert has == "Inspector Maren Solt: condition added: Short of breath (disadvantage on VIG; until 2189-06-23 02:41)"
+    assert pays == ("not done (credits): Inspector Maren Solt is not the character, and only the character has credits; play "
+                    "it from the result's text")
     character = _character(ops)
-    assert "Short of breath" not in (character["status"].get("conditions") or [])
-    assert character["possessions"]["credits"] == start and not report["character"]
-    mine = wr.change(ops, "Lungs", "player", by=4)
-    assert [d["line"] for d in mine["did"]["from 4"]][0] == "condition Short of breath added"
+    assert not character["status"].get("conditions") and not report["character"]
+    assert character["possessions"]["credits"] == start
+    assert wr.change(ops, "Lungs", "faction:tenured", by=4)["did"]["from 4"][0]["line"].startswith("not done (condition): ")
+    assert wr.change(ops, "Lungs", "player", by=4)["character"][0] == "condition Short of breath added"
+    with pytest.raises(wr.RulesError, match="Unknown attribute 'LUNG'"):
+        wr.define(ops, [_counter("Air", results=[{"from": 4, "text": "x", "effects": [{"condition": "Out of air", "dis": ["LUNG"]}]}])])
 
 
 def test_an_effect_starts_and_advances_clocks(ops):

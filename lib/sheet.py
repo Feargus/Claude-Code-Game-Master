@@ -218,10 +218,6 @@ def is_dead(sheet: dict[str, Any]) -> bool:
     return get(sheet, "status", "state") == "dead"
 
 
-def conditions(sheet: dict[str, Any]) -> list[str]:
-    return list(get(sheet, "status", "conditions") or [])
-
-
 def look_line(sheet: dict[str, Any]) -> str:
     """The look in one line, for narration."""
     look = sheet.get("look") or {}
@@ -537,6 +533,9 @@ def _in_words(field: str, value: Any, names: dict[str, str]) -> Any:
     if field == "factions":
         value = [names.get(m.get("id"), m.get("id")) + (" (secret: only its members know)" if m.get("secret") else "")
                  for m in value if isinstance(m, dict)]
+    if field == "conditions":
+        from conditions import words
+        return "; ".join(words(c) for c in value)
     if isinstance(value, list):
         return ", ".join(str(v) for v in value)
     return ", ".join(f"{k} {v}" for k, v in value.items()) if isinstance(value, dict) else value

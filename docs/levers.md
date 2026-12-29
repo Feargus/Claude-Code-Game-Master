@@ -25,6 +25,7 @@ They are plain text, and count from the next session on.
 | Difficulties, what counts as an advantage, what a failure costs, how a result is told | `.claude/skills/gm-skills/SKILL.md` |
 | The skills themselves, and examples of enemies | the other files in `.claude/skills/gm-skills/` |
 | Weapons, aiming, wounds, healing, repair | `.claude/skills/gm-combat/SKILL.md` |
+| The ready-made conditions (drunk, exhausted): what each does, and how long it lasts | the table in `.claude/skills/gm-conditions/SKILL.md`; the scripts read it from there |
 | What earns XP, and how a level-up goes | `.claude/skills/gm-growth/SKILL.md` |
 | How a new plot comes about | `.claude/skills/gm-plots/SKILL.md` |
 | How people, factions, secrets, news and crossings are written | the agent's file in `.claude/agents/` |

@@ -132,6 +132,7 @@ def _record(ops, target: dict[str, Any], zone: str, count: int) -> str:
     fight = (ops.load_json("combat_state.json") or {}).get("combatants") or []
     standing = [c["name"] for c in fight if c["taken"] < c["wounds"] and (
         c.get("npc") == npc if npc else str(c.get("as") or c["name"]).lower() == name.lower())]
+    standing = [c["name"] for c in fight if not npc and c["name"].lower() == name.lower()] or standing
     if standing:
         which = standing[0] if len(standing) == 1 else f"<{' or '.join(standing)}>"
         return f": bash tools/gm-combat.sh wound \"{which}\" {zone} {count}"

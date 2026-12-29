@@ -1,5 +1,6 @@
 """Tests for the fight tracker: each enemy's wounds, where they fell and notes survive a resume."""
 
+import conditions
 from combat_manager import CombatManager
 from json_ops import JsonOperations
 from tests.campaign_helpers import refused
@@ -31,7 +32,7 @@ def test_the_brief_shows_the_fight_while_it_is_on(tithonus_fight):
         return SessionManager(tithonus_fight).get_full_context()
     text = brief()
     assert text.index("--- A FIGHT IS ON") < text.index("--- PLOTS")
-    assert "\n  ward guard 2, Helix Perpetua [rolls as Helix ward guard]: ●○○ (left leg disabled, a slow round" in text
+    assert "\n  ward guard 2, Helix Perpetua: ●○○ (left leg disabled, a slow round" in text
     m = CombatManager(tithonus_fight)
     m.end()
     assert "A FIGHT IS ON" not in brief()
@@ -54,8 +55,8 @@ def test_header_shows_boxes_notes_and_conditions(tithonus):
     m.start()
     m.add_combatant("ganger 1", 2)
     m.wound("ganger 1", "left_leg", note="he curses")
-    m.set_condition("ganger 1", "add", "prone")
-    assert "ganger 1: ●○ (left leg disabled, he curses, prone)" in m.header()
+    conditions.add(m.json_ops, conditions.made("Prone", note="lying down", until="they get up"), "ganger 1")
+    assert "ganger 1: ●○ (left leg disabled, he curses, Prone (lying down; until they get up))" in m.header()
 
 
 def test_an_unknown_enemy_is_refused(tithonus):
@@ -114,8 +115,7 @@ def test_each_command_says_what_it_did(tithonus):
         "[SUCCESS] rat 1 joins the fight (1 wound take them out)", "  rat 1: ○", companion]
     assert run("add-enemy", "rat 2", "2").stdout.splitlines()[0] == (
         "[SUCCESS] rat 2 joins the fight (2 wounds take them out)")
-    assert run("condition", "rat 2", "add", "prone").stdout.splitlines() == [
-        "[SUCCESS] prone added to rat 2", "  rat 1: ○", "  rat 2: ○○ (prone)", companion]
+    assert run("show").stdout.splitlines() == ["FIGHT", "  rat 1: ○", "  rat 2: ○○", companion]
     assert run("wound", "rat 1", "chest").stdout.splitlines()[0] == "[SUCCESS] rat 1: 1 of 1 wounds, out"
     assert "[ERROR] Unknown zone 'tail'" in run("wound", "rat 2", "tail").stderr
     missing = run("wound", "rat 3", "chest")
@@ -162,7 +162,7 @@ def test_a_kind_of_enemy_belongs_to_a_faction_and_the_fight_says_whose(tithonus)
     m.add_combatant("tower guard 1", sheet="tower guard")
     m.add_combatant("tower guard 2", sheet="tower guard")
     m.add_combatant("a hired blade", 1, faction="heirs")
-    assert "tower guard 1, The Tenured [rolls as tower guard]: ○○" in m.header()
+    assert "tower guard 1, The Tenured: ○○" in m.header()
     m.wound("tower guard 1", "chest", 2)
     out = m.end()
     assert out["sides"] == {"tenured": {"in": ["tower guard 1", "tower guard 2"],

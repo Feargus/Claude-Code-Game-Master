@@ -325,7 +325,6 @@ class Cards:
         drives them is for their actor (mind.py). Only fields that are filled in."""
         identity = npc.get("identity") or {}
         personality = npc.get("personality") or {}
-        status = npc.get("status") or {}
         who = identity.get("role") or identity.get("background") or ""
         head = [x for x in (who, personality.get("demeanor")) if x]
         lines = [f"{name}" + (f" ({'; '.join(head)})" if head else "") + ":",
@@ -340,8 +339,9 @@ class Cards:
         visible = sheet_mod.visible_items(npc)
         if visible:
             lines.append(f"  gear: {', '.join(visible)}")
-        if status.get("conditions"):
-            lines.append(f"  conditions: {', '.join(status['conditions'])}")
+        import conditions
+        if has := conditions.line(self.json_ops, npc):
+            lines.append(f"  conditions: {has}")
         import body
         return lines + [f"  {line}" for line in body.on_record(npc)]
 

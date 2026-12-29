@@ -29,6 +29,7 @@ Nothing has to be started by hand, and nothing moves while no time passes in the
 | The news | every few hours of the game | [The living world](modules/living-world.md#the-news) |
 | A world's own rules: air that runs out, a debt that grows | with every step of time | [The world's own rules](modules/world-rules.md) |
 | Wounds and luck come back | as time passes | [The character](modules/player-character.md) |
+| Drunk, exhausted, poisoned: the rolls count it, and it ends | in every roll it touches, and as time passes | [The character](modules/player-character.md#what-they-are-for-a-while) |
 | Skills improve with use | after a roll | [The character](modules/player-character.md#growth-xp-levels-skills-that-learn) |
 | Links between a new fact, the plots and the people | as it is recorded | [Recall by meaning](modules/campaign-memory.md) |
 | The story is written along, and compared with the records | after every turn, and at `/gm end` | [One turn of play](flows/play-turn.md#nothing-gets-lost) |

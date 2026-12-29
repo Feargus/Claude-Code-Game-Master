@@ -20,6 +20,18 @@ and spent luck come back as time passes, faster at rest and with care (`lib/body
 and anyone else hurt on the character's side, have the same body ([what an NPC
 carries](npc-model.md#the-sheet-who-they-are-and-how-to-play-them)).
 
+## What they are for a while
+
+Drunk, exhausted, poisoned, held, cursed, blessed: such a **condition** goes on record as soon as it will last
+longer than the moment (`gm-condition.sh`, `lib/conditions.py`). From then on it works by itself. Every roll it
+touches counts it, as an advantage or a disadvantage. It ends when its time is over, after one roll, or when
+something has happened that the GM sees to. Anybody can have one: the character, the people around them, an
+enemy in a fight. Whoever plays them knows how they feel, and a [rule of the world](world-rules.md#results-that-act)
+can give one and take it away.
+
+The ready-made ones are a table in the GM's instructions (`.claude/skills/gm-conditions/SKILL.md`). You can change
+it or add to it: the scripts read it from there.
+
 ## Growth: XP, levels, skills that learn
 
 One system for every campaign (`lib/growth.py`); the GM's side is the `gm-growth` skill. Skills

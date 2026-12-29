@@ -8,7 +8,8 @@ Fights are OPTIONAL: a narrated skirmish that never calls `start` still works.
 
 Each enemy instance has its own line ("street thug 1", "street thug 2") with the
 number of wounds that takes it out, from its sheet, and where it was hit: a wound in a limb
-disables it. The player's wounds live on the sheet (`gm-body.sh`).
+disables it. A roll takes the line's name, so its conditions count (conditions.py) and the wounds
+find their way. The player's wounds live on the sheet (`gm-body.sh`).
 
 An enemy with a name (`npc` on the line) is somebody after the fight too: its wounds go onto
 their sheet as they fall (body.fought), and the chrome they have counts on top of the wounds
@@ -157,15 +158,6 @@ class CombatManager(EntityManager):
             self.json_ops.save_json("npcs.json", npcs)
         return c
 
-    def set_condition(self, name: str, action: str, condition: str) -> dict[str, Any]:
-        """Raises ValueError for somebody who isn't in the fight."""
-        data = self._load()
-        c = self._enemy(data, name)
-        others = [x for x in c['conditions'] if x != condition]
-        c['conditions'] = [*others, condition] if action == 'add' else others
-        self._save(data)
-        return c
-
     def end(self) -> dict[str, Any]:
         """Close the fight. Each enemy taken out earns the player its wounds² × 10
         XP (growth.py), booked and logged here; driving one off or escaping is an
@@ -223,9 +215,10 @@ class CombatManager(EntityManager):
 
     def becomes(self, name: str, npc: str, memory: str) -> list[str]:
         """The nameless enemy `name` is `npc` from now on, a sheet just made: it gets the stats of
-        its kind, its side, the wounds of the fight, and `memory`, a fact only they hold. Returns
-        what came along and what the GM does next."""
+        its kind, its side, the wounds and conditions of the fight, and `memory`, a fact only they
+        hold. Returns what came along and what the GM does next."""
         import aims
+        import sheet as sheet_mod
         from factions import FactionError, FactionManager
         from note_manager import NoteManager
         from skill_contest import find_sheet
@@ -238,6 +231,8 @@ class CombatManager(EntityManager):
         sheet.setdefault('body', {})['wounds'] = line['wounds']
         for zone, count in (line.get('zones') or {}).items():
             body.fought(sheet, zone, count)
+        if line.get('conditions'):
+            sheet_mod.section(sheet, "status")["conditions"] = line['conditions']
         self.json_ops.save_json("npcs.json", npcs)
         line['npc'] = fight['became'] = npc
         self._save(data)
@@ -320,15 +315,17 @@ class CombatManager(EntityManager):
         """One indented line per enemy: who they fight for, their wounds as boxes, where they
         were hit, their notes and conditions, their weapons, and what someone with a name
         brings; then who stands with the character."""
-        lines, npcs = [], self._npcs()
+        import conditions
+        from game_time import current_time
+        lines, npcs, now = [], self._npcs(), current_time(self.json_ops)
         names = self._faction_names()
         for c in self._load().get('combatants') or []:
             boxes = '●' * c['taken'] + '○' * (c['wounds'] - c['taken'])
             out = ', out' if c['taken'] >= c['wounds'] else ''
-            extra = ', '.join(self._hits(c) + c['notes'] + c['conditions'] + self._armed(c) + self._brings(c, npcs))
-            sheet = f" [rolls as {c['as']}]" if c.get('as') and c['as'].lower() != c['name'].lower() else ""
+            has = conditions.on(npcs[c['npc']] if c.get('npc') in npcs else {"status": c}, now)
+            extra = ', '.join(self._hits(c) + c['notes'] + [conditions.words(x) for x in has] + self._armed(c) + self._brings(c, npcs))
             side = "".join(f", {names.get(fid, fid)}" for fid in c.get('factions') or [])
-            lines.append(f"  {c['name']}{side}{sheet}: {boxes}{out}" + (f" ({extra})" if extra else ""))
+            lines.append(f"  {c['name']}{side}: {boxes}{out}" + (f" ({extra})" if extra else ""))
         return lines + self._companion_lines() if lines else []
 
     def after_fight_lines(self, sides: dict) -> list[str]:
@@ -364,10 +361,10 @@ class CombatManager(EntityManager):
 
 def build_parser():
     from cli_output import Parser
-    parser = Parser("gm-combat.sh", "a fight's state: each enemy's wounds, notes and conditions.",
+    parser = Parser("gm-combat.sh", "a fight's state: each enemy's wounds and notes.",
                     manager=CombatManager,
                     notes="The wounds of the character and of those on their side: gm-body.sh. The rolls: "
-                          "gm-skill-contest.sh.")
+                          "gm-skill-contest.sh. Prone, dazed and the like: gm-condition.sh, for enemies too.")
     sub = parser.add_subparsers(dest='action')
     sub.add_parser('start', run=_cmd_start, help="a fight begins")
     p = sub.add_parser('add-enemy', run=_cmd_add_enemy, help="an enemy joins, one line for each",
@@ -384,10 +381,6 @@ def build_parser():
     p.add_argument('zone', help=f"where it lands: {', '.join(body.ZONES)}; a limb is disabled by it")
     p.add_argument('count', type=int, nargs='?', default=1, metavar="wounds", help="how many (1)")
     p.add_argument('--note', metavar="text", help='what else it does to them ("his knife is gone")')
-    p = sub.add_parser('condition', run=_cmd_condition, help="an enemy's condition comes or goes")
-    p.add_argument('name', help="which one")
-    p.add_argument('op', choices=['add', 'remove'], help="whether it comes or goes")
-    p.add_argument('condition', help="prone, blinded, ...")
     sub.add_parser('show', run=_cmd_show, help="the fight as it stands")
     sub.add_parser('end', run=_cmd_end, help="the fight is over: XP for each enemy taken out (wounds squared, times 10)")
     return parser
@@ -411,11 +404,6 @@ def _cmd_add_enemy(fight: CombatManager, args) -> None:
 def _cmd_wound(fight: CombatManager, args) -> None:
     c = fight.wound(args.name, args.zone, args.count, args.note)
     _done(fight, f"{c['name']}: {c['taken']} of {c['wounds']} wounds" + (", out" if c['taken'] >= c['wounds'] else ""))
-
-
-def _cmd_condition(fight: CombatManager, args) -> None:
-    c = fight.set_condition(args.name, args.op, args.condition)
-    _done(fight, f"{args.condition} {'added to' if args.op == 'add' else 'removed from'} {c['name']}")
 
 
 def _cmd_show(fight: CombatManager, _args) -> None:

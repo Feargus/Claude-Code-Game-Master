@@ -258,8 +258,10 @@ class TimeManager:
         with contextlib.redirect_stdout(sys.stderr):
             fired = ConsequenceManager(self.world_state_dir).tick_from_session(on_the_way)["fired"]
         import body_time
+        import conditions
         healed = body_time.recover(self.json_ops, before, after, getattr(self, "resting", False))
-        return {"at": after, "clocks": clocks, "rules": rules, "fired": fired, "healed": healed}
+        return {"at": after, "clocks": clocks, "rules": rules, "fired": fired,
+                "healed": healed + conditions.wear_off(self.json_ops, after)}
 
 
 def print_rule_changes(manager: "TimeManager") -> None:
@@ -315,8 +317,8 @@ def print_moments(manager: "TimeManager") -> None:
         print_fired([c])
     healed = [f"  {describe(m['at'])}: {line}" for m in manager.moments for line in m.get("healed") or []]
     if healed:
-        print("\nWhat healed, the character's where no name is given (narrate it when they'd notice: a bruise "
-              "faded, a stiff arm working again):")
+        print("\nWhat healed or wore off, the character's where no name is given (narrate it when they'd notice: a "
+              "bruise faded, a clear head again):")
         print("\n".join(healed))
     for m in full:
         # the first line gave the time it stopped
