@@ -132,19 +132,21 @@ def test_the_command(campaign):
         assert r.returncode == 1 and r.stderr.startswith("[ERROR] This campaign has no world bible yet")
     r = run("write", given=json.dumps({k: v for k, v in WORLD.items() if k != "themes"}))
     assert r.returncode == 0, r.stderr
-    assert r.stdout.splitlines() == [
+    said = r.stdout.splitlines()
+    assert said.pop().startswith("[CHECK] It doesn't say what it plays with (packages)")
+    assert said == [
         "[SUCCESS] Wrote the world bible of Saltmere", "[NOTE] It still lacks: themes"]
     r = run("write", given='{"mood": "x"}')
     assert r.returncode == 1 and r.stderr.startswith("[ERROR] The bible has no field 'mood'")
     r = run("write")
     assert r.returncode == 1 and "<<'EOF'" in r.stderr
-    assert run("write", json.dumps({"themes": WORLD["themes"]})).returncode == 0
+    assert run("write", json.dumps({"themes": WORLD["themes"], "packages": ["system-firearms"]})).returncode == 0
     assert run("show").stdout.splitlines() == [
         "Saltmere",
         f"Premise: {WORLD['premise']}", f"Genre bend: {WORLD['genre_bend']}", "Tone: tired and wry",
         "Themes:", "  - debt as weather", "  - who gets the dry floors",
         "Narration: second person, present tense", "Voice: Short, wet sentences.",
-        "  | You count the stairs the water has taken.", "Money: tallies",
+        "  | You count the stairs the water has taken.", "Money: tallies", "Plays with: system-firearms",
         "The world's own words:", "  a low: an hour when the lower floors can be walked"]
     assert run("review").stdout.splitlines()[:2] == ["Saltmere", f"Premise: {WORLD['premise']}"]
 

@@ -20,7 +20,7 @@ reaches it. A place needs a description before the party can go there.
 | Step | What is made |
 |---|---|
 | A. The questions | Premise, tone, magic or tech, the kind of place, what sets this world apart, whose prose it is told in, person and tense, rules of its own. Only if you make it together. |
-| B. The bible and the factions | [What the world is and how it is told](../modules/world-bible.md), and three to five [factions](../modules/factions.md) with their ties. You approve it. |
+| B. The bible and the factions | [What the world is, how it is told and what it plays with](../modules/world-bible.md), and three to five [factions](../modules/factions.md) with their ties. You approve it. |
 | C. The frame | [The world's own rules](../modules/world-rules.md), districts and landmarks. Then each faction makes its first plan. |
 | D. The character | [The interview](onboarding-and-death.md), with the trouble they are in. |
 | E. The character's world | Where and when it begins, what each faction knows of them, their places and their people, the main plot (which is their trouble), and what is hidden. Then the agents add secrets, ties, the news and crossings, and the factions judge the character. |

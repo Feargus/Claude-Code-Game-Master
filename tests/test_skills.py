@@ -1,7 +1,9 @@
-"""The skill list (lib/skills.py): the canon skills of gm-skills, read from its index."""
+"""The skill list (lib/skills.py): the canon skills of gm-skills and of the packages, read from their
+indexes."""
 
 import re
 
+import packages
 import skills
 
 
@@ -9,7 +11,7 @@ def test_the_index_gives_every_canon_skill_with_its_anchor():
     canon = skills.canon()
     assert len(canon) == 31
     assert canon["long guns"] == {"name": "Long guns", "category": "Combat", "anchor": "DFT",
-                                  "common": False, "status": "canon",
+                                  "common": False, "status": "canon", "package": "system-firearms",
                                   "short": "Guns braced on the shoulder."}
     assert canon["guard"]["common"] and canon["guard"]["anchor"] == "ITU"
     assert all(s["anchor"] in skills.ATTRIBUTES for s in canon.values())
@@ -20,16 +22,16 @@ def test_the_index_and_the_skill_files_name_the_same_anchors():
     skill's own file. A skill whose two anchors differ would be refused for the
     roll its file describes."""
     canon = skills.canon()
+    files = {path.name: path.read_text(encoding="utf-8") for path in skills.SKILLS_DIR.glob("*.md") if path != skills.SKILLS_FILE}
+    files |= {name: packages.text(name) for name in packages.there_are()}
     seen = set()
-    for path in skills.SKILLS_DIR.glob("*.md"):
-        if path == skills.SKILLS_FILE:
-            continue
-        for section in path.read_text(encoding="utf-8").split("\n## ")[1:]:
+    for file, text in files.items():
+        for section in text.split("\n## ")[1:]:
             name, _, body = section.partition("\n")
-            anchor = re.search(r"Anchor: (\w+)", body)
-            assert name.strip().lower() in canon, f"{path.name}: {name} is not in the index"
-            assert anchor and anchor.group(1) == canon[name.strip().lower()]["anchor"], name
-            seen.add(name.strip().lower())
+            if anchor := re.search(r"Anchor: (\w+)", body):
+                assert name.strip().lower() in canon, f"{file}: {name} is not in the index"
+                assert anchor.group(1) == canon[name.strip().lower()]["anchor"], name
+                seen.add(name.strip().lower())
     assert seen == set(canon)
 
 

@@ -4,16 +4,6 @@
 
 The anchor is in **bold** and is always one of the three dice. The other two follow the description of the action; the applications below are examples, not a closed list. Attributes are always written in the order STR, AGI, DFT, VIG, LOG, ITU, NRV, PRS, EMP.
 
-## Science
-
-*Anchor: LOG · Status: canon*
-
-Chemistry, biology, physics, engineering theory.
-
-- Recalling: **LOG**, LOG, ITU
-- Analyzing a sample: DFT, **LOG**, LOG
-- Improvising a chemical: DFT, **LOG**, ITU
-
 ## Tactics
 
 *Anchor: LOG · Status: canon*

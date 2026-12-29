@@ -68,6 +68,8 @@ class Brief:
         lines.append(f"Campaign: {campaign_name}")
         lines.append(f"Location: {location} | Time: "
                      + (describe(now) if now else 'not set yet (gm-time.sh set "YYYY-MM-DD HH:MM")'))
+        import packages
+        lines += packages.do_line(self.campaign_dir)
         self.campaign = campaign
         self.location = location
         return lines

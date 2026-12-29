@@ -41,7 +41,7 @@ from campaign_manager import CampaignManager
 from game_time import current_time
 from json_ops import JsonOperations
 from sheet import ATTRIBUTES
-from stat_block import COMMON_VALUE, REPO_MOBS, common_skills
+from stat_block import COMMON_VALUE, common_skills, repo_mobs
 
 DICE_PER_ROLL = 3
 
@@ -172,7 +172,7 @@ def _sheet(ops, name: str) -> dict[str, Any]:
                                f"correction for the player to decide, out of character.)")
         return sheet
 
-    mobs = {**json.loads(REPO_MOBS.read_text(encoding="utf-8")), **(ops.load_json("mobs.json") or {})}
+    mobs = {**repo_mobs(ops.world_state_dir), **(ops.load_json("mobs.json") or {})}
     sheet = _find(mobs, name.strip())
     if sheet is not None:
         return sheet

@@ -12,7 +12,7 @@ import pytest
 from combat_manager import CombatManager
 from npc_manager import NPCManager
 from skill_contest import build_side
-from stat_block import Mobs, canon_skills, common_skills, describe, merged
+from stat_block import Mobs, canon_skills, common_skills, describe, merged, repo_mobs
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -195,7 +195,7 @@ def test_a_kind_of_enemy_has_weapons(tithonus):
 
 def test_the_repos_examples_are_armed():
     """All but the rat, which bites."""
-    armed = {name: [i for i in (mob.get("items") or {}).get("gear", []) if "damage" in i] for name, mob in Mobs.repo().items()}
+    armed = {name: [i for i in (mob.get("items") or {}).get("gear", []) if "damage" in i] for name, mob in repo_mobs(None).items()}
     assert [name for name, weapons in armed.items() if not weapons] == ["rat"]
 
 

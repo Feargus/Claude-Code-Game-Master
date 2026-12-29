@@ -1,12 +1,14 @@
-"""The skill list: the canon skills of gm-skills, and a campaign's improvised ones.
+"""The skill list: the canon skills of gm-skills and of a world's packages, and a campaign's improvised
+ones.
 
 Every roll names a skill, and so do the sheets. This module is the one place
 that knows which skills exist, so a name that isn't one is refused where it is
 typed: "Lockpicking" (the skill is Larceny) would otherwise roll as an untrained
 skill, and then be taught to the character.
 
-    canon        the index table at the end of .claude/skills/gm-skills/SKILL.md:
-                 name, category, anchor, whether it is common, a line on what it is
+    canon        the index table at the end of .claude/skills/gm-skills/SKILL.md, the skills of
+                 every world: name, category, anchor, whether it is common, a line on what it is;
+                 and the same table of each package the world plays with (packages.py)
     improvised   the campaign's improvised-skills.md, written by the GM in play, in
                  the form the canon skill files use:
 
@@ -26,6 +28,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+import packages
 from sheet import ATTRIBUTES
 
 SKILLS_DIR = Path(__file__).parent.parent / ".claude" / "skills" / "gm-skills"
@@ -46,12 +49,19 @@ def _key(name: str) -> str:
     return " ".join(str(name).split()).lower()
 
 
-def canon() -> dict[str, dict[str, Any]]:
-    """The canon skills, in the order of the index: {lowercase name: skill}. A
-    skill is {"name", "category", "anchor", "common", "short", "status"}."""
-    index = SKILLS_FILE.read_text(encoding="utf-8").split("## Index", 1)[-1]
+def canon(campaign_dir=None) -> dict[str, dict[str, Any]]:
+    """The canon skills of a campaign's world, those of every world first, in the order of the
+    index: {lowercase name: skill}; without a campaign, those of all packages too. A skill is
+    {"name", "category", "anchor", "common", "short", "status"}, and "package" if it has one."""
+    out = _indexed(SKILLS_FILE.read_text(encoding="utf-8"))
+    for package in packages.of(campaign_dir):
+        out |= {key: {**skill, "package": package} for key, skill in _indexed(packages.text(package)).items()}
+    return out
+
+
+def _indexed(text: str) -> dict[str, dict[str, Any]]:
     out = {}
-    for line in index.splitlines():
+    for line in text.split("## Index", 1)[-1].splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 5 or cells[0] in ("", "Skill") or set(cells[0]) <= {"-", " ", ":"}:
             continue
@@ -93,17 +103,16 @@ def improvised(campaign_dir) -> dict[str, dict[str, Any]]:
 def table(campaign_dir=None) -> dict[str, dict[str, Any]]:
     """Every skill the campaign has: its improvised ones, then the canon ones,
     which win over an improvised skill of the same name."""
-    return {**improvised(campaign_dir), **canon()}
+    return {**improvised(campaign_dir), **canon(campaign_dir)}
 
 
 def _mentions() -> dict[str, str]:
-    """{lowercase canon name: everything gm-skills says about the skill}: its line
-    in the index, and its section in its category file."""
+    """{lowercase canon name: everything the skill files say about the skill}: its line
+    in the index, and its section in its category file or its package."""
     out = {key: f"{s['name']} {s['category']} {s['short']}" for key, s in canon().items()}
-    for path in SKILLS_DIR.glob("*.md"):
-        if path == SKILLS_FILE:
-            continue
-        for section in path.read_text(encoding="utf-8").split("\n## ")[1:]:
+    files = [path.read_text(encoding="utf-8") for path in SKILLS_DIR.glob("*.md") if path != SKILLS_FILE]
+    for text in files + [packages.text(name) for name in packages.there_are()]:
+        for section in text.split("\n## ")[1:]:
             name, _, body = section.partition("\n")
             if _key(name) in out:
                 out[_key(name)] += " " + body
@@ -152,6 +161,10 @@ def find(campaign_dir, name: str) -> dict[str, Any]:
                          "value of the skills the sheet doesn't list.")
     skills = table(campaign_dir)
     skill = skills.get(_key(name))
+    if skill is None and (elsewhere := canon().get(_key(name))):
+        raise SkillError(f"This world has no {elsewhere['name']}: it comes with {elsewhere['package']}, which it doesn't play "
+                         f"with. Take a skill it has (the gm-skills index, and its packages'), or improvise one of its own "
+                         f"({IMPROVISED_FILE}).")
     if skill is None:
         shown = " ".join(str(name).split())
         close = suggestions(shown, skills)

@@ -16,7 +16,7 @@ explicitly, at any value. Player sheets are different: their common skills are
 written onto the sheet at creation (new_character.py).
 
 `gm-npc.sh stats` writes it onto an NPC in npcs.json, `gm-mob.sh` onto a mob in the
-campaign's mobs.json (the repo's mobs.json in gm-skills is the scale, read-only).
+campaign's mobs.json (the repo's, in gm-skills and in the world's packages, are the scale, read-only).
 Everything is checked before it is saved; the GM never edits these files by hand.
 
     gm-mob.sh list [--faction <faction>]
@@ -34,13 +34,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+import packages
 import sheet as sheet_mod
 import skills as skill_list
 from sheet import ATTRIBUTES, SheetError, check_die
 from sheet import check as sheet_check
 from skills import IMPROVISED_FILE
 
-REPO_MOBS = skill_list.SKILLS_DIR / "mobs.json"
 COMMON_VALUE = 0   # a common skill an NPC or mob doesn't list, unless it has a default
 NOT_LISTED = f"common skills {COMMON_VALUE}, the rest untrained −3"
 USUAL_DIE = (4, 24)  # outside: a warning, not a refusal (power creep is fine)
@@ -48,6 +48,12 @@ USUAL_DIE = (4, 24)  # outside: a warning, not a refusal (power creep is fine)
 
 class StatError(ValueError):
     """A stat block that can't be saved. The message says how to fix it."""
+
+
+def repo_mobs(campaign_dir) -> dict[str, Any]:
+    """The repo's example enemies for a campaign's world: those of every world, and its packages'."""
+    files = [skill_list.SKILLS_DIR / "mobs.json", *(packages.SKILLS / name / "mobs.json" for name in packages.of(campaign_dir))]
+    return {name: mob for path in files if path.exists() for name, mob in json.loads(path.read_text(encoding="utf-8")).items()}
 
 
 def canon_skills() -> list[str]:
@@ -282,9 +288,8 @@ class Mobs:
     def campaign(self) -> dict[str, Any]:
         return self.json_ops.load_json("mobs.json") or {}
 
-    @staticmethod
-    def repo() -> dict[str, Any]:
-        return json.loads(REPO_MOBS.read_text(encoding="utf-8"))
+    def repo(self) -> dict[str, Any]:
+        return repo_mobs(self.campaign_dir)
 
     def _key(self, mobs: dict[str, Any], name: str) -> str | None:
         return next((k for k in mobs if k.lower() == name.strip().lower()), None)

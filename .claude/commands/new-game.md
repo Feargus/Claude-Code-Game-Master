@@ -46,10 +46,24 @@ bash tools/gm-bible.sh write <<'EOF'
     "sample_passages": ["<two or three short ones of your own, in that voice, person and tense>"]
   },
   "glossary": {"<a word of its own>": {"description": "<what it means here, a line>"}},
-  "currency": "<its word for money, plural: 'tallies'>"
+  "currency": "<its word for money, plural: 'tallies'>",
+  "packages": ["<what it plays with, below>"]
 }
 EOF
 ```
+
+**What it plays with** (`packages`): the skills, numbers and enemies that not every world has. One world at most, and as many systems as it really has; load each one you take. None that doesn't fit: a world of swords has no firearms.
+
+| Package | For a world with |
+|---|---|
+| `world-dystopia` | corporations above and the street below |
+| `system-machines` | engines, electricity, laboratories: almost every one from the age of steam on |
+| `system-firearms` | guns |
+| `system-vehicles` | cars, boats with engines, aircraft, walking machines |
+| `system-chrome` | machines built into bodies |
+| `system-netrunning` | computer systems that somebody breaks into |
+
+A cyberpunk world takes all of them, a gangster story of the 1930s machines, firearms and vehicles, sword and sorcery none (`[]`). What no package has, magic above all, you make for this world: skills of its own (`gm-skills` → Improvised skills) and one of its own rules for what it costs (`gm-rules`).
 
 **The factions:** three to five groups with a goal, a gang, a corp, a church, the claimers on the plain.
 

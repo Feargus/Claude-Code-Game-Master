@@ -72,30 +72,6 @@ Point work: daggers, rapiers, monoblades, bayonets, and the thrusts of a longswo
 - Knife work at close quarters: STR, AGI, **DFT**
 - Stabbing into a gap in the armor: **DFT**, DFT, ITU
 
-## Handguns
-
-*Anchor: DFT · Status: canon*
-
-Any gun held in one hand or two without a stock. Firing modes apply only if the weapon supports them (burst and full auto: machine pistols).
-
-- Aimed or single shot: **DFT**, ITU, NRV
-- Quick-draw: AGI, **DFT**, ITU
-- Firing on the move: AGI, **DFT**, NRV
-- Short burst or full auto: STR, **DFT**, NRV
-- Suppressive fire, mostly blind, for the psychological effect: **DFT**, NRV, PRS
-
-## Long guns
-
-*Anchor: DFT · Status: canon*
-
-Assault rifles, shotguns, carbines, hunting rifles, SMGs with stocks. Firing modes apply only if the weapon supports them.
-
-- Aimed or single shot: **DFT**, ITU, NRV
-- Short burst: STR, **DFT**, NRV
-- Full auto: STR, **DFT**, ITU
-- Suppressive fire, mostly blind from cover, for the psychological effect: **DFT**, NRV, PRS
-- Close quarters: snap shots while moving through tight spaces: AGI, **DFT**, ITU
-
 ## Guard
 
 *Anchor: ITU · Status: canon*
@@ -106,15 +82,3 @@ Meeting an attack in close combat. The anchor is reading it in time; the other a
 - Parrying with a weapon: AGI, DFT, **ITU**
 - Slipping, ducking: AGI, AGI, **ITU**
 - Breaking a hold: STR, STR, **ITU**
-
-## Heavy weapons
-
-*Anchor: NRV · Status: canon*
-
-Anything rested on the ground, a bipod, a mount or a vehicle, including sniper and anti-materiel rifles, belt-fed guns and launchers. Firing modes apply only if the weapon supports them.
-
-- Aimed or single shot: DFT, ITU, **NRV**
-- Short burst: STR, DFT, **NRV**
-- Full auto: STR, ITU, **NRV**
-- Suppressive fire, for the psychological effect: ITU, **NRV**, PRS
-- Indirect fire, lobbing over cover (grenade launcher, mortar): LOG, ITU, **NRV**

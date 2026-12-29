@@ -50,15 +50,11 @@ A weapon has two numbers. Its **bonus** counts like skill: it hits more easily, 
 | Weapon | Bonus | Damage |
 |---|---|---|
 | Bare hands | 0 | 0 |
-| Knife, pipe, pistol | 0 | +5 |
-| Submachine gun, burst | +2 | +5 |
-| Heavy pistol, good blade | 0 | +8 |
-| Assault rifle | 0 | +10 |
-| Shotgun, close | +2 | +10 |
-| Sledgehammer | −2 | +10 |
-| Sniper rifle, braced | +2 | +15 |
+| Knife, club, pipe | 0 | +5 |
+| Good blade | 0 | +8 |
+| Great axe, sledgehammer | −2 | +10 |
 
-They stand on the item: `--bonus` and `--damage` with `gm-player.sh item`, `gm-npc.sh item` and `gm-location.sh item … add`, and later with `gm-item.sh describe`; a kind of enemy has them with its stats (`gm-mob.sh add … --weapon "pipe" 0 5`). A weapon without numbers counts as 0 and +5.
+Guns have theirs in `system-firearms`, where this world plays with them. They stand on the item: `--bonus` and `--damage` with `gm-player.sh item`, `gm-npc.sh item` and `gm-location.sh item … add`, and later with `gm-item.sh describe`; a kind of enemy has them with its stats (`gm-mob.sh add … --weapon "pipe" 0 5`). A weapon without numbers counts as 0 and +5.
 
 ## Aiming, and what is in the way
 
@@ -128,7 +124,7 @@ Wounds heal by themselves as game time passes: the time commands work it out, on
 
 Armor protects only where it has boxes left, and chrome with none is broken. Neither mends by itself:
 
-- **Doing it oneself** takes time, a Tech roll and often material: about half an hour for each box, against 15 for a few dents, 20 when a zone has nothing left, 25 for chrome. After a failure the time and the material are gone, and the piece is as it was.
+- **Doing it oneself** takes time, often material, and a roll of the skill that makes such things (Tech, where this world has it): about half an hour for each box, against 15 for a few dents, 20 when a zone has nothing left, 25 for chrome. After a failure the time and the material are gone, and the piece is as it was.
 - **A professional** takes money, at this world's prices, and has to be found first. No roll.
 
 Then `gm-body.sh repair "<piece>"` makes every box of it whole.
@@ -148,19 +144,18 @@ bash tools/gm-body.sh armor "Deck plating" hull:6 --dr 2 --of "Night Heron"
 - **Name it like the place or the vehicle that it is:** from then on their card shows how it is (`gm-body.sh list`: all of them).
 - **Who resists** is whoever steers it, or a difficulty for the distance and its speed.
 - **From half of its boxes on,** a zone is a disadvantage for whoever uses it, on the attribute they work it with. With one left it hardly works. With none it is gone, and so is all that needs it.
-- **What shrugs off small arms** has plating with a DR. A tank: `--dr 5`.
+- **What shrugs off small arms** has plating with a DR.
 - **It doesn't heal:** `gm-body.sh repair <zone> --of "…"`, with the work or the money that takes (Repair, above).
 
 Examples, for a feeling of what fits:
 
 | Thing | Built of |
 |---|---|
-| Motorbike | frame:3 engine:2:frame wheels:2:frame |
-| Car | body:6 engine:4:body wheels:3:body |
-| Launch | hull:8 engine:4:hull helm:3:hull hold:3 |
-| Walking machine | core:8 legs:6:core arms:5:core cockpit:4:core, plating with a DR of 1 or 2 |
-| Ship | hull:20 core:6:hull engines:8:core bridge:6:core guns:6:core hold:8 |
 | House | walls:12 roof:6:walls door:3 |
+| Gate of a town | posts:12 doors:8:posts bar:3:doors |
+| Sailing boat | hull:8 mast:4:hull rudder:3:hull hold:3 |
+
+Machines that drive, float or walk are in `system-vehicles`, where this world plays with them.
 
 ## Death
 

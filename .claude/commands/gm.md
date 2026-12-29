@@ -25,7 +25,7 @@ What you show the player outside the story is plain and phone-friendly: numbered
 
 ## Going on
 
-1. `bash tools/gm-session.sh context`, and read all of it. You play from it, and what it says is so, since everything is recorded as it happens; only where a plot stands is your own sentence from when it last moved, and facts newer than that count for more. Ask the agents that its `[DO]` lines name now, all in one message.
+1. `bash tools/gm-session.sh context`, and read all of it. You play from it, and what it says is so, since everything is recorded as it happens; only where a plot stands is your own sentence from when it last moved, and facts newer than that count for more. Load the skills that its first `[DO]` line names, and ask the agents that its `[DO]` lines name now, all in one message.
    **If it ends with "The story hasn't begun yet",** the world was left half made: go on with what it lists (`/new-game`).
 2. Open the scene: where they are, who is there, what is going on. If anything there can carry news, let some in: `bash tools/gm-news.sh read 2`.
 

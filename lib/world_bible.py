@@ -8,7 +8,9 @@
      "voice": {"narration": "second person, present tense", "style": "...",
                "sample_passages": ["..."]},
      "glossary": {"a low": {"description": "..."}},    the world's own words (glossary.py)
-     "currency": "tallies"}  its word for money, plural; without it, credits
+     "currency": "tallies",  its word for money, plural; without it, credits
+     "packages": ["world-dystopia", "system-firearms"]}    what it plays with (packages.py);
+                             without it, all that a cyberpunk world has
 
 /new-game and /import write it with `gm-bible.sh write`, some of the fields or all of
 them. The brief shows what the world is, and its voice, at the start of every session
@@ -21,6 +23,7 @@ the sample passages that are in the book word for word are kept (book_bible.verb
 
 from typing import Any
 
+import packages
 import world_rules
 from book_bible import verbatim
 from campaign_manager import CampaignManager
@@ -28,7 +31,7 @@ from json_ops import JsonOperations
 
 FILE = "world-bible.json"
 TEXTS = ("name", "premise", "genre_bend", "tone")                # a text each
-FIELDS = (*TEXTS, "themes", "voice", "glossary", "currency")     # what `write` takes
+FIELDS = (*TEXTS, "themes", "voice", "glossary", "currency", "packages")     # what `write` takes
 VOICE = ("narration", "style", "sample_passages")
 DEFAULT_CURRENCY = "credits"
 
@@ -65,7 +68,7 @@ def problems(bible: dict[str, Any]) -> list[str]:
         found += check_entries(bible["glossary"])
     if "currency" in bible and not _is_text(bible["currency"]):
         found.append('currency is the word for the money, plural ("tallies", "gold pieces")')
-    return found
+    return found + (packages.problems(bible["packages"]) if "packages" in bible else [])
 
 
 def _voice_problems(voice: Any) -> list[str]:
@@ -155,6 +158,7 @@ class WorldBible:
             **{key: self.bible.get(key) for key in (*TEXTS, "themes")},
             'narration': self.voice().get('narration'),
             'voice_style': self.voice().get('style'),
+            'packages': packages.of(self.campaign_dir),
             'factions': self._faction_names(),
             'rules': [r['name'] for r in world_rules.own_rules(self.json_ops)],
         }
@@ -180,6 +184,7 @@ def bible_lines(bible: dict[str, Any]) -> list[str]:
         lines.append(f"Voice: {voice['style']}")
     lines += [f"  | {p}" for p in voice.get("sample_passages") or []]
     lines.append(f"Money: {bible['currency'].strip() if _is_text(bible.get('currency')) else DEFAULT_CURRENCY}")
+    lines.append(f"Plays with: {', '.join(bible.get('packages', packages.CYBERPUNK)) or 'what every world has'}")
     glossary = bible.get("glossary") if isinstance(bible.get("glossary"), dict) else {}
     if glossary:
         lines.append("The world's own words:")
@@ -193,7 +198,7 @@ def review_lines(summary: dict[str, Any]) -> list[str]:
     for label, key in (("Narration", "narration"), ("Voice", "voice_style")):
         if summary.get(key):
             lines.append(f"{label}: {summary[key]}")
-    for label, key in (("Factions", "factions"), ("The world's own rules", "rules")):
+    for label, key in (("Plays with", "packages"), ("Factions", "factions"), ("The world's own rules", "rules")):
         if summary.get(key):
             lines.append(f"{label}: {', '.join(str(x) for x in summary[key])}")
     return lines
@@ -207,6 +212,9 @@ def _cmd_write(wb: WorldBible, args) -> None:
         print(f"[NOTE] Left out, since the book doesn't have it word for word: \"{passage.strip()}\"")
     if short := lacking(wb.bible):
         print(f"[NOTE] It still lacks: {', '.join(short)}")
+    if "packages" not in wb.bible:
+        print(f"[CHECK] It doesn't say what it plays with (packages), so it has all that a cyberpunk world has: "
+              f"{', '.join(packages.CYBERPUNK)}. Say so, or choose: bash tools/gm-bible.sh write '{{\"packages\": [...]}}'")
 
 
 def build_parser():
@@ -224,8 +232,10 @@ def build_parser():
  "premise": "<what the world is: where, who lives there, how much magic or chrome>",
  "genre_bend": "<what sets it apart from its genre>", "tone": "...", "themes": ["..."],
  "voice": {"narration": "second person, present tense", "style": "...", "sample_passages": ["..."]},
- "glossary": {"<term>": {"description": "..."}}, "currency": "<the money, plural>"}
-EOF""")
+ "glossary": {"<term>": {"description": "..."}}, "currency": "<the money, plural>",
+ "packages": ["world-dystopia", "system-firearms"]}
+EOF
+The packages there are, of which a world takes those that fit: """ + ", ".join(packages.there_are()) + ".")
     p.add_argument("fields", nargs="?", metavar="JSON", help=JSON_AFTER)
     sub.add_parser("show", run=_cmd_show, help="all of it, as text")
     sub.add_parser("review", run=_cmd_review, help="what to show the player for approval, with the factions and rules")

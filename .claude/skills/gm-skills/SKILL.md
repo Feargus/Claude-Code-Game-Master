@@ -86,7 +86,7 @@ Doing several things at once is always allowed. Every roll involved gets −1 fo
 
 ## Cooperating with yourself
 
-A character may use one skill to set up another, mainly so a strong skill can make up for a weak one. Netrunning maps a bomb's wireless trigger, then Tech disarms it.
+A character may use one skill to set up another, mainly so a strong skill can make up for a weak one. Investigation finds where the wall is hollow, then Athletics breaks through it.
 - Both rolls use the **same difficulty**.
 - The quality of the supporting roll becomes a modifier on the main roll.
 - Preparing takes time. In a fight, that's a beat.
@@ -142,7 +142,7 @@ bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas 
 ```
 
 - **Names:** the player (by name, or just `player`), an NPC, a mob (`gm-mob.sh list`), or one of several alike by their line in the fight ("street thug 2"). The player and NPCs are found by their aliases too, like everywhere else. Mobs have no personality, and their instances are interchangeable. Mobs you invent belong to the campaign.
-- **Skill and anchor:** the script refuses a skill that is neither in the index nor in the campaign's `improvised-skills.md` (it names the skills you may have meant), a banned one, and a roll whose three attributes don't include the skill's anchor. Fix the roll and run it again; a refused roll rolled nothing.
+- **Skill and anchor:** the script refuses a skill that is neither in the index, nor in one of the packages this world plays with, nor in the campaign's `improvised-skills.md` (it names the skills you may have meant), a banned one, and a roll whose three attributes don't include the skill's anchor. Fix the roll and run it again; a refused roll rolled nothing.
 - **Unknown name or no stats:** the script refuses. Give them stats that fit who they are (the strong-willed have Composure, the shrewd Insight), then roll again; never edit the JSON by hand. Someone nameless (a clerk, a guard) is a mob. `gm-mob.sh list` shows the repo's example mobs: they are the scale.
   ```
   bash tools/gm-npc.sh stats "Rook" --attr STR=12 --attr AGI=11 --attr default=10 \
@@ -239,7 +239,7 @@ The qualities add up, from the character's side, until one side is 10 ahead, but
 
 ## Index
 
-**Common:** everyone has it at 0 or more unless their sheet says otherwise (see [Untrained](#untrained)).
+**Common:** everyone has it at 0 or more unless their sheet says otherwise (see [Untrained](#untrained)). These are the skills of every world. What this one plays with besides (the brief names it: firearms, vehicles) brings its own, each with an index like this in its skill.
 
 | Skill | Category | Anchor | Common | In short |
 | --- | --- | --- | --- | --- |
@@ -249,17 +249,12 @@ The qualities add up, from the character's side, until one side is 10 ahead, but
 | Throwing | [Combat](combat.md) | AGI | yes | Anything that leaves the hand, or arrives in it. |
 | Evasion | [Combat](combat.md) | AGI | yes | Ranged defense: not being where the bullet goes. |
 | Fencing | [Combat](combat.md) | DFT | | Thrusts, feints and precise stabs. |
-| Handguns | [Combat](combat.md) | DFT | | Pistols and guns held without a stock. |
-| Long guns | [Combat](combat.md) | DFT | | Guns braced on the shoulder. |
 | Guard | [Combat](combat.md) | ITU | yes | Close-combat defense: reading the attack in time. |
-| Heavy weapons | [Combat](combat.md) | NRV | | Guns you can't just pick up and fire. |
 | Endurance | [Resistance](resistance.md) | VIG | yes | The body holding out. |
 | Composure | [Resistance](resistance.md) | NRV | yes | The mind holding out. |
 | Athletics | [Physical](physical.md) | STR | yes | Force: climbing, swimming, lifting. |
 | Acrobatics | [Physical](physical.md) | AGI | yes | Grace: balance, parkour, falling well. |
 | Stealth | [Physical](physical.md) | AGI | yes | Not being noticed. |
-| Rigging | [Vehicles](vehicles.md) | AGI | | Being the machine. |
-| Piloting | [Vehicles](vehicles.md) | DFT | | Driving or flying by hand and eye. |
 | Investigation | [Perception](perception.md) | LOG | yes | Deliberate searching and reasoning. |
 | Awareness | [Perception](perception.md) | ITU | yes | Noticing anything. |
 | Insight | [Perception](perception.md) | EMP | yes | Reading people. |
@@ -267,10 +262,6 @@ The qualities add up, from the character's side, until one side is 10 ahead, but
 | Intimidation | [Social](social.md) | PRS | | Making people afraid enough to comply. |
 | Streetwise | [Social](social.md) | PRS | | Knowing the street. |
 | Deception | [Social](social.md) | EMP | yes | Making people believe what isn't true. |
-| Corpspeak | [Social](social.md) | EMP | | Knowing the suits. |
 | Larceny | [Tradecraft](tradecraft.md) | DFT | | Hands where they shouldn't be. |
-| Tech | [Tradecraft](tradecraft.md) | LOG | | Making machines work, or stop working. |
-| Netrunning | [Tradecraft](tradecraft.md) | LOG | | All computer work worth a roll. |
 | Medicine | [Tradecraft](tradecraft.md) | LOG | | Keeping bodies working. |
-| Science | [Knowledge](knowledge.md) | LOG | | Academic and theoretical knowledge. |
 | Tactics | [Knowledge](knowledge.md) | LOG | | Win first, then fight. |

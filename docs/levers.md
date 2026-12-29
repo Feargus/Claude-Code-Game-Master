@@ -9,6 +9,7 @@ Write to the GM out of character, `(OoC: …)`. That is enough for whatever belo
 | You would like | What the GM changes |
 |---|---|
 | another tone, another person or tense | the [world bible](modules/world-bible.md) |
+| a world without guns, or with ships | what it [plays with](modules/world-bible.md#what-a-world-plays-with) |
 | one of the world's own rules faster, milder, gone, or a new one | the [rule](modules/world-rules.md): its limits, its pace, its results |
 | such a rule judged otherwise | its cases: one becomes fixed or is banned only on your word |
 | a skill made up in play kept, or never used again | its status in the campaign's `improvised-skills.md` |
@@ -23,8 +24,8 @@ They are plain text, and count from the next session on.
 |---|---|
 | When dice are rolled, how deadly the game is, how the story is told | `CLAUDE.md` |
 | Difficulties, what counts as an advantage, what a failure costs, how a result is told | `.claude/skills/gm-skills/SKILL.md` |
-| The skills themselves, and examples of enemies | the other files in `.claude/skills/gm-skills/` |
-| Weapons, aiming, wounds, healing, repair | `.claude/skills/gm-combat/SKILL.md` |
+| The skills themselves, and examples of enemies | the other files in `.claude/skills/gm-skills/`; machines, guns, vehicles, chrome, netrunning and a dystopia's own in `.claude/skills/system-…` and `world-…` |
+| Weapons, aiming, wounds, healing, repair | `.claude/skills/gm-combat/SKILL.md`; the numbers of guns in `system-firearms` |
 | The ready-made conditions (drunk, exhausted): what each does, and how long it lasts | the table in `.claude/skills/gm-conditions/SKILL.md`; the scripts read it from there |
 | What earns XP, and how a level-up goes | `.claude/skills/gm-growth/SKILL.md` |
 | How a new plot comes about | `.claude/skills/gm-plots/SKILL.md` |

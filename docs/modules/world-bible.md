@@ -19,6 +19,26 @@ What has a home of its own is not in the bible:
 - the places and their exits: `locations.json` (`gm-location.sh`)
 - the world's own rules: `ruleset.json` ([the world's own rules](world-rules.md))
 
+## What a world plays with
+
+The rules are the same for every world. What only some worlds have comes in **packages**, and the bible
+lists those of this one (`packages`, `lib/packages.py`):
+
+- a **world** (`world-dystopia`): its people and enemies, its gear, and the skills that only such a world
+  has. One at most.
+- **systems** (`system-machines`, `system-firearms`, `system-vehicles`, `system-chrome`, `system-netrunning`):
+  something one can do that needs skills or numbers of its own. As many as the world really has.
+
+Cyberpunk is all of them. A gangster story takes machines, firearms and vehicles, sword and sorcery none, and what no
+package has yet (magic above all) is made for the world: skills invented in play, and a rule of its own for the
+price. A bible that doesn't say is a cyberpunk world's.
+
+Each package is a skill of the GM's (`.claude/skills/`), which it loads as a session starts. The scripts read from it
+which skills there are and which example enemies, so a roll with Handguns is refused in a world without
+firearms. A new package is a new folder: a `SKILL.md` with an index of its skills like that of `gm-skills`, a
+section for each, its numbers, and what fits a new character; a `mobs.json` with its enemies, if it has any; and
+a line in the table of `/new-game`.
+
 ## What the GM reads
 
 The brief ([scene context](scene-context.md)) has two blocks from it:

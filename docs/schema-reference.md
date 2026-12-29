@@ -481,11 +481,13 @@ it at the start of every session. See [the world bible](modules/world-bible.md).
   "themes": ["..."],
   "voice": { "narration": "string", "style": "string", "sample_passages": ["..."] },
   "glossary": { "<term>": { "description": "string", "plots": ["<plot>"] } },
-  "currency": "the word for its money, plural"
+  "currency": "the word for its money, plural",
+  "packages": ["world-dystopia", "system-firearms"]
 }
 ```
 
-- Needed before play: all but `glossary` and `currency` (without it, "credits").
+- Needed before play: all but `glossary`, `currency` (without it, "credits") and `packages` (without it, all
+  that a cyberpunk world has: [what a world plays with](modules/world-bible.md#what-a-world-plays-with)).
 - `voice.narration` is the person and tense the story is told in ("second person, present
   tense"), first in the brief's NARRATIVE VOICE; without it, `CLAUDE.md`'s default. The
   sample passages are written in it, except an imported book's, which are the book's own words.

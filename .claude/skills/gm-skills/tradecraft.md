@@ -15,29 +15,6 @@ Locks, safes, alarms by hand, pickpocketing, palming, planting.
 - Bypassing an alarm by hand: **DFT**, LOG, NRV
 - Palming or planting an item: **DFT**, NRV, EMP
 
-## Tech
-
-*Anchor: LOG · Status: canon*
-
-Repairing, building and modifying electronics, weapons, vehicles, cyberware and explosives.
-
-- Diagnosing a fault: **LOG**, LOG, ITU
-- Fiddly repair: DFT, DFT, **LOG**
-- Jury-rigging under pressure: DFT, **LOG**, NRV
-- Building and placing explosives: DFT, **LOG**, ITU
-- Defusing: **LOG**, NRV, NRV
-
-## Netrunning
-
-*Anchor: LOG · Status: canon*
-
-Intrusion, data digs, digital forgery, fighting ICE.
-
-- Breaking in: **LOG**, ITU, NRV
-- Finding data: **LOG**, LOG, ITU
-- Digital forgery: DFT, **LOG**, LOG
-- Fighting ICE: **LOG**, NRV, NRV
-
 ## Medicine
 
 *Anchor: LOG · Status: canon*

@@ -23,6 +23,7 @@ Ask both before you build anything, since they decide which pages count, and ask
 
 `/new-game` → B and C 1, after reading large parts of the text: the chapters that carry its voice, from `source/current-document.txt` in the campaign's folder (`bash tools/gm-campaign.sh path`).
 - **The sample passages** are the book's own, word for word: one that isn't in it is left out, and the output says so. They keep the book's person and tense; `narration` is the one you will play in.
+- **What it plays with** (`packages`) is what the book has: guns, engines, or neither.
 - **The factions** are a handful of the book's, with the ties that drive it: the villain's and the hero's, the caravan and the hunt.
 - **Rules of its own:** one to three for what the book's world runs on (a menace that grows, a price for sorcery, a city's patience). Load `gm-rules`.
 
