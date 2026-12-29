@@ -51,7 +51,7 @@ changed after play. `uv run pytest` shows afterwards what else counted on one.
 | How many crossings of two plots there may be | `weave.py` | `AT_ONCE`, `WAITING` |
 | **Rolls and fights** | | |
 | What a skill counts that nobody has learned | `skill_contest.py` | `UNTRAINED` |
-| How far ahead one side must be to win a struggle over several rolls | `roll_counters.py` | `ENOUGH` |
+| How far ahead one side must be to win a struggle over several rolls, when the GM asks for nothing else | `roll_counters.py` | `ENOUGH` |
 | How good a hit has to be for one more wound | `attack.py` | `POINTS_PER_WOUND` |
 | What aiming costs | `attack.py` | `AIM` |
 | How many wounds a part of the body takes, and where the last one kills | `body.py` | `FLESH_BOXES`, `FATAL` |

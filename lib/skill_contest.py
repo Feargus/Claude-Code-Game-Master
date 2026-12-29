@@ -346,11 +346,11 @@ def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
     luck = 0
     if active.get("is_player") or reactive.get("is_player"):
         luck = (sheet_mod.get(ops.load_json("character.json"), "stats", "luck") or {}).get("current", 0)
-    if long and long["new"]:
-        luck = 0                                                   # nothing can be lost yet
+    narrowest = None
+    if long and roll_counters.can_be_lost(long):
+        luck, narrowest = 0 if long["new"] else luck, roll_counters.lost_by_a_hair(long)     # the first can't lose it
 
-    result = resolve_contest(rng, active, reactive, mods, luck, attack,
-                             roll_counters.lost_by_a_hair(long) if long else None)
+    result = resolve_contest(rng, active, reactive, mods, luck, attack, narrowest)
     if result["lucky"]:
         spend_luck(campaign_dir)
     player = active if active.get("is_player") else reactive if reactive.get("is_player") else None
@@ -420,12 +420,15 @@ def build_parser():
     group.add_argument("--to-hit", nargs=2, action="append", metavar=("N", "label"),
                        help="what only decides whether it hits, and what it is: cover, bad sight, a small target, a "
                             "large one (+)")
-    group = parser.add_options("[--part-of <contest> [--won <what> --lost <what>]]",
+    group = parser.add_options("[--part-of <contest> [--won <what> [--lost <what>] [--threshold <N>]]]",
                                "One roll of a contest over several (a chase, a hack while somebody traces it):")
     group.add_argument("--part-of", metavar="contest", help="its short name (\"Roof chase\"): the qualities of its "
-                       f"rolls add up until one side is {roll_counters.ENOUGH} ahead, never with the first")
+                       f"rolls add up until one side is {roll_counters.ENOUGH} ahead (--threshold), never with the first")
     group.add_argument("--won", metavar="what", help="with its first roll: what it brings if the character's side wins")
-    group.add_argument("--lost", metavar="what", help="and what if it loses")
+    group.add_argument("--lost", metavar="what", help="and what if it loses; left out against a mere difficulty where "
+                                                      "nothing can be lost but time: what is done stays done")
+    group.add_argument("--threshold", type=int, metavar="N", help="with its first roll: how far one side has to get, instead "
+                                                                  f"of {roll_counters.ENOUGH}")
     group = parser.add_options("[--active-cost <counter> -N]... [--reactive-cost <counter> -N]...",
                                "What the try takes, whatever comes of it, from a counter of the world's own rules:")
     group.add_argument("--active-cost", nargs=2, action="append", metavar=("counter", "-N"),

@@ -103,13 +103,36 @@ def test_what_waits_for_a_value_happens_on_the_way_or_goes_with_the_contest(ops,
 
 def test_a_contest_begins_with_both_ends_and_has_a_name_of_its_own(ops, campaign):  # noqa: F811
     wr.define(ops, [AIR])
-    assert "--won" in refused(_roll, 20, *FLEE) and "--lost" in refused(_roll, 20, *FLEE, "--won", "gone")
+    from_dekker = (*FLEE[:6], "--reactive", "Dekker", "Evasion", "AGI", "ITU", "NRV", *FLEE[9:])
+    assert "--won" in refused(_roll, 20, *FLEE) and "--lost" in refused(_roll, 20, *from_dekker, "--won", "gone")
     assert "one of the world's rules" in refused(_roll, 20, *FLEE[:-1], "Air", *ENDS)
     assert "--part-of" in refused(_roll, 20, *FLEE[:-2], *ENDS)
     assert not (campaign / "skill-contest.log").exists() and _running(ops) == {}
+    assert "5 at least, not 4" in refused(_roll, 20, *FLEE, *ENDS, "--threshold", "4")
+    assert "--part-of" in refused(_roll, 20, *FLEE[:-2], "--threshold", "20")
     _roll(22, *FLEE, *ENDS)
-    assert "running already" in refused(_roll, 20, *FLEE, *ENDS)
+    assert "running already" in refused(_roll, 20, *FLEE, *ENDS) and "settled" in refused(_roll, 20, *FLEE, "--threshold", "20")
     assert '"Roof chase"' in refused(_roll, 20, *FLEE[:-1], "Rof chase")      # a slip names the one that runs
+
+
+def test_one_can_be_longer(ops):
+    assert _roll(34, *FLEE, *ENDS, "--threshold", "20")["lines"] == [
+        "[NOTE] Roof chase: +0 → +14, not decided yet (won at +20, lost at -20)"]
+    assert _running(ops) == {"Roof chase": 14}
+    assert _roll(26, *FLEE)["lines"] == ["[DO] Roof chase is won: over the canal and gone"]
+
+
+def test_against_a_thing_what_is_done_stays_done(ops, campaign):  # noqa: F811
+    """Without --lost: a hole into a vault. A lost roll brings nothing forward, and luck helps as in any roll."""
+    drill = (*FLEE[:-1], "The vault")
+    assert _roll(27, *drill, "--won", "a hole for an arm", "--threshold", "15")["lines"] == ["[NOTE] The vault: 0 → 7 of 15, not done yet"]
+    assert "7 of 15 (a hole for an arm), and what is done stays done" in wr.brief_lines(ops)[0]
+    assert _roll(5, *drill)["lines"] == ["[NOTE] The vault: still 7 of 15, not done yet"]
+    near = _roll(19, *drill)
+    assert (near["quality"], near["lucky"]) == (0, True)           # a single lost roll, by a hair
+    assert _roll(28, *drill)["lines"] == ["[DO] The vault is done: a hole for an arm"]
+    assert _running(ops) == {} and _log_blocks(campaign)[-1]["part_of"]["over"] == "won"
+    assert _roll(34, *drill, "--won", "a hole for an arm")["lines"] == ["[NOTE] The vault: 0 → 9 of 10, not done yet"]   # never the first
 
 
 def test_the_brief_shows_one_that_isnt_decided_yet(ops):

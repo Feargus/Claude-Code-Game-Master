@@ -29,8 +29,10 @@ before it.
   you may try something else, and so may whoever is against you.
 - **How long it takes:** two turns at least, mostly three, seldom more than six. Luck counts for less than in one roll:
   who is a little better wins three times out of four instead of two out of three.
-- **Against a mere thing it is nearly always won** in the end. So there it takes something that presses: the
-  patrol that comes back, the air that runs out.
+- **It can be longer or shorter:** the GM can ask for more than 10 with the first roll, for a trial or a siege.
+- **Against a mere thing nothing need be lost** (a hole drilled into a vault): what is done stays done, and a roll
+  that fails only brings nothing forward. There the question is not whether, but how long, and what presses is
+  the patrol that comes back, or the air that runs out.
 
 ## What happens by itself on the way
 

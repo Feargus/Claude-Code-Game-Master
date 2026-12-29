@@ -222,8 +222,11 @@ bash tools/gm-skill-contest.sh --active Fearghas Acrobatics AGI AGI ITU \
 
 The qualities add up, from the character's side, until one side is 10 ahead, but the first roll never decides it. The script says how it stands, and when it is over; every later roll only names it (`--part-of "Roof chase"`).
 
+- **How long:** between equals 10 is mostly three rolls. For something that should fill an evening, a trial or a siege, `--threshold 15` (four) or `20` (seven), with the first roll.
+- **Against a mere thing** (a hole drilled into a vault, a wreck made seaworthy) leave out `--lost`, and what is done stays done: a lost roll brings nothing forward, and costs what a failure costs. What runs out there is time, or whatever the rolls take. The threshold is the size of the job: somebody good at it needs two rolls for 10, four for 20, five for 30. Where it can be spoiled for good (a ritual, a graft), it has a `--lost` all the same.
+
 - **One roll a beat, for all of it.** Before each, everyone says anew how they go on: the player, and whoever is against them (Actors). That chooses the skills and attributes on both sides; whoever helps is an advantage.
-- **Until it is over nothing is decided.** Show how the lead grows or melts (a roof between them, then a hand on her coat), so that the player sees how they stand and can try something else. A lost roll costs the ground it loses, and nothing besides.
+- **Until it is over nothing is decided.** Show how the lead grows or melts (a roof between them, then a hand on her coat), so that the player sees how they stand and can try something else. Where ground can be lost, a lost roll costs that, and nothing besides.
 - **Where time is against them,** it is a clock (`gm-clock.sh add "The patrol" 1 --due-in 10m --consequence "…"`), and every roll takes its minutes.
 - **What should happen on the way** is a consequence: `--trigger-type on_rule --match "Roof chase:-5"`.
 - **Luck** counts only at the very end: when a single point would lose it all, `(lucky)`, they just hang on.
