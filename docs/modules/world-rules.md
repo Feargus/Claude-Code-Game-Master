@@ -22,6 +22,10 @@ A counter can do more: move by itself as time passes (a rate), stay tipped over 
 calmed down (hysteresis), leave a lasting mark when it runs over (overflow), or count a run that one
 failure ends (streak).
 
+**A roll can move a counter by itself.** What a try takes (mana, the charge of a deck, the last cartridges)
+goes with the roll, whatever comes of it, and without enough of it there is no roll. A chase and the like
+are a counter too, [only for as long as they last](../flows/play-turn.md#a-struggle-over-several-turns).
+
 **Who has the value:** the character, a person, a faction, a place, or the whole world. Each has their own.
 You see the character's and the world's in the line at the end of every reply, unless they are hidden; then
 the GM shows only their signs.

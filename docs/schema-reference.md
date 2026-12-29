@@ -426,6 +426,8 @@ without rules of its own has no file.
 - `cases` show how a rule is judged: the player's (no `status`: canon), the GM's from
   play (`improvised`, with its `game_time`) or `banned`. A rule defined again keeps them
   if it gives none; if it gives some, they replace the player's, and the others stay.
+- A counter with `"contest": true` is a contest over several rolls: the roll that begins it
+  writes it, and the one that decides it takes it away (`lib/roll_counters.py`).
 - The attributes are not set here: every campaign uses the nine in `lib/skill_contest.py`.
   Growth is the same for every campaign (`lib/growth.py`).
 

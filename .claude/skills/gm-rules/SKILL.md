@@ -26,7 +26,8 @@ often and that the repo's rules don't already cover:
 | ... and it moves by itself as time passes | counter with a **rate** | the sea rises a season at a time; patience comes back |
 | ... and it can tip over and stays tipped a while | counter with **hysteresis** | panic that lifts only when calm returns; a riot |
 | ... and it leaves scars when it fills | counter with **overflow** | stress that breaks into a phobia; a scandal that costs a board seat |
-| a run of luck that one failure ends | counter with a **streak** | momentum in a chase; a fighter's unbeaten run |
+| a run of luck that one failure ends | counter with a **streak** | a gambler's hot hand; a fighter's unbeaten run |
+| something that every try uses up | counter, with a **rate** if it comes back | mana; the charge of a deck; the last six cartridges |
 | a price, a first reaction, a trap: decided once, by chance | **roll** | what sorcery costs; how a gang meets a stranger; a cursed hoard |
 | stages with a way in and, perhaps, no way back | **states** | addiction; a corporation's alert; a contact's trust |
 | two things that only matter together | **plane** | chrome against what ties you to people; law against good |
@@ -190,6 +191,21 @@ A hidden counter held by factions, with results that hold only in a range:
 }
 ```
 
+Something that every try uses up: the roll takes it by itself, and isn't rolled without enough of it
+(`--active-cost "Mana" -3`, `gm-skills`). The rule's `when` says what costs how much:
+
+```json
+{
+  "name": "Mana", "block": "counter", "held_by": ["player", "npc"],
+  "range": [0, 10], "start": 10, "rate": {"by": 1, "every": "1h", "toward": 10},
+  "summary": "The breath the gift draws on.",
+  "when": "Every spell takes some with its roll (--active-cost): -1 for a trick, -3 for one that turns a scene, -6 for one people will talk about. It comes back by itself.",
+  "results": [
+    {"from": 0, "to": 2, "text": "Hollow: cold hands, a ringing in the ears. The next spell may be the last for today."}
+  ]
+}
+```
+
 A counter held by places and NPCs:
 
 ```json
@@ -297,8 +313,8 @@ Momentum +1`, a failure `gm-rule.sh break Momentum` (back to its start).
 
 ```json
 {"name": "Momentum", "block": "counter", "held_by": "player", "range": [0, 5], "start": 0, "streak": true,
- "summary": "A run of luck in a fight or a chase.",
- "when": "+1 for each success in a row in a fight or chase; any failure breaks it. It ends with the scene.",
+ "summary": "A run of luck in a fight.",
+ "when": "+1 for each success in a row in a fight; any failure breaks it. It ends with the scene.",
  "results": [{"from": 3, "text": "On a roll: advantage on the next action that presses the attack."},
              {"from": 5, "text": "Unstoppable: the opponent breaks, flees or yields, unless far stronger."}]}
 ```

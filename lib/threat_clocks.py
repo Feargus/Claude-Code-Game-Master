@@ -393,38 +393,17 @@ class ThreatClockManager(EntityManager):
         return data[key]
 
     def remove_clock(self, name: str) -> list[str] | None:
-        """Remove a clock and what still waits on it: a consequence waiting only on
-        this clock (a sign, its outcome) goes to the `removed` list of
-        consequences.json, with the time, so its id is never given again; one that
-        also waits on something else keeps its other triggers. What has fired stays.
-        Returns the ids of the consequences removed, or None if there is no such
-        clock."""
+        """Remove a clock and what still waits only on it, its signs and its outcome
+        (no_longer_wait). Returns the ids of the consequences removed, or None if there is
+        no such clock."""
+        from consequence_manager import no_longer_wait
         data = self._load()
         name = self._find(data, name)
         if name is None:
             return None
         del data[name]
         self.json_ops.save_json(self.clocks_file, data)
-        store = self.json_ops.load_json("consequences.json") or {}
-        removed, kept, changed = [], [], False
-        for c in store.get("active", []):
-            mine = [t for t in c.get("triggers") or [] if clock_of(t)[0].lower() == name.lower()]
-            if c.get("fired") or not mine:
-                kept.append(c)
-                continue
-            rest = [t for t in c["triggers"] if t not in mine]
-            changed = True
-            if rest:
-                kept.append(dict(c, triggers=rest))
-            else:
-                removed.append(dict(c, removed=self.json_ops.get_timestamp(),
-                                    removed_with=f"clock {name}"))
-        if changed:
-            store["active"] = kept
-            if removed:
-                store["removed"] = (store.get("removed") or []) + removed
-            self.json_ops.save_json("consequences.json", store)
-        return [c.get("id") for c in removed]
+        return no_longer_wait(self.json_ops, lambda t: clock_of(t)[0].lower() == name.lower(), f"clock {name}")
 
     def show(self, raw: str) -> str:
         """One clock in full: how far it is, its plots, and what waits on each of its segments. Raises

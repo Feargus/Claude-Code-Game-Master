@@ -1,6 +1,6 @@
 ---
 name: gm-skills
-description: How every dice roll works. Load whenever the player attempts something uncertain or anything is rolled (persuading, threatening or lying to someone, attack, defense, resistance, any check): choosing the skill and attributes, running the contest, narrating the quality, and what a failure costs.
+description: How every dice roll works. Load whenever the player attempts something uncertain or anything is rolled (persuading, threatening or lying to someone, attack, defense, resistance, any check): choosing the skill and attributes, running the contest, narrating the quality, what a failure costs, and contests over several rolls (a chase).
 ---
 
 # Attributes and skills
@@ -156,6 +156,7 @@ bash tools/gm-skill-contest.sh --active-dc 20 "nerve toxin" --reactive Fearghas 
 - **Advantage and disadvantage** belong to an attribute, one of the three that this side rolls, and affect all its dice in the roll. Each flag takes the attribute and a reason. Repeat the flag to stack them. See [Advantage or modifier](#advantage-or-modifier) for which to use.
 - **An attack** has more to it: the weapon, where it is aimed, what is in the way (`gm-combat`).
 - **`--mod`** takes the numbers on record, each with its label, relative to the active side: positive helps the active side, negative helps the reactive side.
+- **What the try takes** (mana, charge, ammunition), where the world keeps count of it (YOUR WORLD'S RULES): `--active-cost "Mana" -3`, or `--reactive-cost` for the side that resists. It is gone whatever comes of the roll; where there isn't enough, nothing is rolled.
 - **Leave out anything that affects both sides equally.**
 - **Difficulties:** easy 15, normal 20, hard 25, very hard 30, extreme 35 or more.
 
@@ -213,6 +214,27 @@ What goes wrong leaves a new situation, with a choice in it. What goes on from t
 **A refusal spends what was on the table.** If the player was bargaining for lives, cargo, passage or mercy, this is where it is lost, not later. Record the person's new attitude, so that refusals add up as wins do.
 
 **A failed information roll misreads the world; it never changes it.** Investigation, Awareness, Insight, Tactics and every other roll that reads a situation work on what is already true. Failure means missing it, getting part of it, or believing something wrong about it, never a new fact that makes the world harder than it was. If something the roll could reveal isn't decided yet, decide it before rolling (with the stakes), and record it then: the truth as a fact (`--secret` if nobody knows it yet), the misreading as a version of it the character holds (`--holders player --truth wrong --version-of <id>`). Example of what not to do: a failed Tactics roll against a war-machine, after which the machine gains a hidden coolant reserve so that the plan fails.
+
+## Contests over several rolls
+
+One roll decides most things. Several do **where the struggle itself is the scene,** and somebody, or time, works against the character all the way: a chase over the roofs, a hack while somebody traces it, an argument before the whole council, a lock with the patrol on its way back. What nobody hinders and may take all night is one roll.
+
+Decide it before the first roll, never after a failure, and settle with it what each end brings:
+
+```
+bash tools/gm-skill-contest.sh --active Fearghas Acrobatics AGI AGI ITU \
+  --reactive "Watchman" Athletics STR AGI VIG \
+  --part-of "Roof chase" --won "over the canal and gone" --lost "cornered on the last roof"
+```
+
+The qualities add up, from the character's side, until one side is 10 ahead, but the first roll never decides it. The script says how it stands, and when it is over; every later roll only names it (`--part-of "Roof chase"`).
+
+- **One roll a beat, for all of it.** Before each, everyone says anew how they go on: the player, and whoever is against them (Actors). That chooses the skills and attributes on both sides; whoever helps is an advantage.
+- **Until it is over nothing is decided.** Show how the lead grows or melts (a roof between them, then a hand on her coat), so that the player sees how they stand and can try something else. A lost roll costs the ground it loses, and nothing besides.
+- **Where time is against them,** it is a clock (`gm-clock.sh add "The patrol" 1 --due-in 10m --consequence "…"`), and every roll takes its minutes.
+- **What should happen on the way** is a consequence: `--trigger-type on_rule --match "Roof chase:-5"`.
+- **Luck** counts only at the very end: when a single point would lose it all, `(lucky)`, they just hang on.
+- **It breaks off** (she gives up, the bridge comes down): `gm-rule.sh remove "Roof chase"`, and play what that means.
 
 ## Index
 

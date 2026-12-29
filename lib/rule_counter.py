@@ -11,6 +11,9 @@ streak.
      "overflow": {"at": 8, "back_to": 0, "marks": ["..."], "limit": 3, "at_limit": "..."},
      "streak": true}
 
+One with "contest": true counts a contest over several rolls, and is there only while it runs
+(roll_counters.py).
+
 A result holds from its `from` upward (cumulative), or only up to its `to`; one with
 `off_at`, once on, stays on until the value falls back to it. Stored per holder:
 {"value": 4, "on": ["from 2", "from 4"], "since": ..., "rate_from": ..., "marks": [...]}.
@@ -24,7 +27,7 @@ from typing import Any
 
 from rule_common import has_text, hidden_word, holder_word, if_hidden, is_int
 
-FIELDS = ("range", "start", "results", "rate", "overflow", "streak")
+FIELDS = ("range", "start", "results", "rate", "overflow", "streak", "contest")
 RESULT_FIELDS = ("from", "to", "off_at", "text", "effects", "when_off", "gm")
 HOLDS = True
 

@@ -8,7 +8,8 @@ what is written down, and only then the story.
    the GM plays everyone else. An intention is never a fact: it may come to nothing.
 2. **Result.** What nothing stands against happens. Where two intentions collide, the dice decide. A
    script rolls, keeps the dice to itself, and tells the GM only how well it went. What both sides
-   said stays said, and whoever wins has the last word.
+   said stays said, and whoever wins has the last word. A struggle that is a scene of its own
+   [takes several rolls](#a-struggle-over-several-turns).
 3. **Record.** Every change is written down before it is told: a wound, money, who knows what now, a
    place that isn't as it was.
 4. **Scene.** One scene out of all this, up to the next moment at which you could act. There is no
@@ -16,6 +17,20 @@ what is written down, and only then the story.
 
 A place or a person that isn't on record yet is made at this moment, not ahead of it
 ([only what play reaches](new-campaign.md#only-what-play-reaches)).
+
+## A struggle over several turns
+
+A chase, a break-in while somebody traces you, an argument before a whole council: one roll would be over
+too soon. So here every turn is one roll, and what they are worth adds up (`lib/roll_counters.py`). As soon as
+one side is 10 ahead, it has won, but never with the first roll. What that means for either side is settled
+before it.
+
+- **You see how it stands** only in the story: the steps behind you, the faces of the council. In every turn
+  you may try something else, and so may whoever is against you.
+- **How long it takes:** two turns at least, mostly three, seldom more than six. Luck counts for less than in one roll:
+  who is a little better wins three times out of four instead of two out of three.
+- **Against a mere thing it is nearly always won** in the end. So there it takes something that presses: the
+  patrol that comes back, the air that runs out.
 
 ## What happens by itself on the way
 

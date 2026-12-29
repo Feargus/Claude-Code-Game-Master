@@ -101,7 +101,7 @@ def test_a_replaced_rule_keeps_its_values(ops):
 
 def test_remove_takes_the_values_with_it(ops):
     wr.change(ops, "Patience", "faction:tenured", by=-1)
-    assert wr.remove(ops, "patience") == 1
+    assert wr.remove(ops, "patience") == (1, [])
     assert "faction:tenured" not in wr.load_state(ops)
     assert [r["name"] for r in wr.own_rules(ops)] == ["Bleed", "Heat", "Sea level"]
 

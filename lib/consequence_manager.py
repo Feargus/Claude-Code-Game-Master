@@ -14,12 +14,36 @@ from entity_manager import EntityManager, npcs_present
 
 
 def next_id(data: dict[str, Any]) -> str:
-    """The id the next consequence gets: c and one past every number given, waiting,
-    resolved or removed with its clock (as facts count: f12), so no id is given twice."""
+    """The id the next consequence gets: c and one past every number given, waiting, resolved or
+    removed with what it waited on (as facts count: f12), so no id is given twice."""
     numbers = [int(str(c.get('id'))[1:]) for key in ('active', 'resolved', 'removed')
                for c in data.get(key) or []
                if isinstance(c, dict) and re.fullmatch(r"c\d+", str(c.get('id', '')))]
     return f"c{max(numbers, default=0) + 1}"
+
+
+def no_longer_wait(json_ops, waits_on_it, what: str) -> list[str]:
+    """`what` ("clock Tracker", "rule Bleed") is gone, and what waited only on it goes too: to the
+    `removed` list of consequences.json, with the time, so its id is never given again. One that also
+    waits on something else keeps its other triggers, and what has fired stays. `waits_on_it`: whether a
+    trigger is one of those. Returns the ids of the consequences removed."""
+    store = json_ops.load_json("consequences.json") or {}
+    kept, removed, changed = [], [], False
+    for c in store.get("active", []):
+        rest = [t for t in c.get("triggers") or [] if not waits_on_it(t)]
+        if c.get("fired") or len(rest) == len(c.get("triggers") or []):
+            kept.append(c)
+            continue
+        changed = True
+        if rest:
+            kept.append(dict(c, triggers=rest))
+        else:
+            removed.append(dict(c, removed=json_ops.get_timestamp(), removed_with=what))
+    if changed:
+        json_ops.save_json("consequences.json", {**store, "active": kept,
+                                                 **({"removed": [*(store.get("removed") or []), *removed]} if removed else {})})
+    return [c.get("id") for c in removed]
+
 
 class ConsequenceManager(EntityManager):
     """The campaign's consequences: things waiting to happen.

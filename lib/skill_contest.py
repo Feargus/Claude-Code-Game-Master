@@ -19,7 +19,8 @@ close results teach, and enough learnings raise the skill and grant XP. That
 happens silently.
 
 A contest can be an attack (attack.py): then a weapon, a zone and what is in the way
-belong to it, and after the quality it says how many wounds a hit deals.
+belong to it, and after the quality it says how many wounds a hit deals. It can be one
+roll of a contest over several, and take a price (roll_counters.py).
 """
 
 import argparse
@@ -31,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 import attack as attacks
+import roll_counters
 import sheet as sheet_mod
 import skills as skill_list
 from campaign_manager import CampaignManager
@@ -82,24 +84,25 @@ def roll_side(rng, side: dict[str, Any]) -> int:
     return total
 
 
-def apply_luck(quality: int, player_role: str | None, luck: int) -> int | None:
+def apply_luck(quality: int, player_role: str | None, luck: int, narrowest: int | None = None) -> int | None:
     """The quality after a luck rescue, or None if luck doesn't apply.
 
     An exact tie goes to the active side, so the narrowest loss is -1 for an active
-    player and 0 for a reactive one.
+    player and 0 for a reactive one; in a contest over several rolls it is the
+    quality that loses all of it by a single point (`narrowest`).
     """
-    if luck <= 0:
+    if luck <= 0 or player_role is None:
         return None
-    if player_role == "active" and quality == -1:
-        return 0
-    if player_role == "reactive" and quality == 0:
-        return -1
-    return None
+    if narrowest is None:
+        narrowest = -1 if player_role == "active" else 0
+    if quality != narrowest:
+        return None
+    return quality + (1 if player_role == "active" else -1)
 
 
 def resolve_contest(rng, active: dict[str, Any], reactive: dict[str, Any],
                     mods: list[dict[str, Any]], luck: int = 0,
-                    attack: dict[str, Any] | None = None) -> dict[str, Any]:
+                    attack: dict[str, Any] | None = None, narrowest: int | None = None) -> dict[str, Any]:
     """Roll a contest. Touches no files, so it can be tested on its own."""
     active_total = roll_side(rng, active)
     reactive_total = roll_side(rng, reactive)
@@ -107,7 +110,7 @@ def resolve_contest(rng, active: dict[str, Any], reactive: dict[str, Any],
 
     player_role = "active" if active.get("is_player") else \
         "reactive" if reactive.get("is_player") else None
-    rescued = apply_luck(raw_quality, player_role, luck)
+    rescued = apply_luck(raw_quality, player_role, luck, narrowest)
 
     quality = raw_quality if rescued is None else rescued
     return {
@@ -285,7 +288,7 @@ def format_log_entry(time: str, **fields) -> str:
 
 
 def write_log(campaign_dir: Path, **fields) -> None:
-    """`fields`: active, reactive, mods, attack (None if it is none) and result."""
+    """`fields`: active, reactive, mods, attack, part_of, costs (None for what it hasn't) and result."""
     time = datetime.now().isoformat(timespec="seconds")
     with (campaign_dir / LOG_FILE).open("a", encoding="utf-8") as f:
         f.write(format_log_entry(time, **fields))
@@ -308,8 +311,9 @@ def _sides(campaign_dir: Path, args: argparse.Namespace) -> tuple[dict[str, Any]
 
 
 def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
-    """The full contest: look up both sides, roll, spend luck, write the log. An attack's result has
-    `lines` too, for the GM."""
+    """The full contest: look up both sides, roll, spend luck, count what the roll moves, write the
+    log. The result's `lines` say what else came of it: an attack's wounds, how a contest over several
+    rolls stands, what the try took."""
     campaign_dir = CampaignManager().get_active_campaign_dir()
     if campaign_dir is None:
         raise ContestError("No active campaign.")
@@ -318,22 +322,29 @@ def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
     attack = attacks.build(args, active, reactive, find_sheet(campaign_dir, args.active[0]) if args.active else None)
     if attack and attack["bonus"]:
         mods.append({"value": attack["bonus"], "label": attack["weapon"]})
+    ops = JsonOperations(str(campaign_dir))
+    long = roll_counters.part_of(ops, args, active, reactive)
+    costs = roll_counters.costs(ops, args, active, reactive)
 
     luck = 0
     if active.get("is_player") or reactive.get("is_player"):
-        character = JsonOperations(str(campaign_dir)).load_json("character.json")
-        luck = (sheet_mod.get(character, "stats", "luck") or {}).get("current", 0)
+        luck = (sheet_mod.get(ops.load_json("character.json"), "stats", "luck") or {}).get("current", 0)
+    if long and long["new"]:
+        luck = 0                                                   # nothing can be lost yet
 
-    result = resolve_contest(rng, active, reactive, mods, luck, attack)
+    result = resolve_contest(rng, active, reactive, mods, luck, attack,
+                             roll_counters.lost_by_a_hair(long) if long else None)
     if result["lucky"]:
         spend_luck(campaign_dir)
     player = active if active.get("is_player") else reactive if reactive.get("is_player") else None
     if player is not None:
         result["learned"] = practise(campaign_dir, player["skill"], result["quality"])
-    write_log(campaign_dir, active=active, reactive=reactive, mods=mods, attack=attack, result=result)
-    if attack:
-        result["lines"] = attacks.lines(JsonOperations(str(campaign_dir)), attack, result, reactive)
-    return result
+    counted = roll_counters.count(ops, long, result["quality"]) if long else {}
+    lines = (attacks.lines(ops, attack, result, reactive) if attack else []) + counted.pop("lines", [])
+    lines += roll_counters.pay(ops, costs)
+    write_log(campaign_dir, active=active, reactive=reactive, mods=mods, attack=attack, part_of=counted or None,
+              costs=costs or None, result=result)
+    return {**result, "lines": lines}
 
 
 def practise(campaign_dir: Path, skill: str, quality: int) -> list:
@@ -353,7 +364,8 @@ def build_parser():
         "gm-skill-contest.sh", "Roll a skill contest between an active side, which acts, and a reactive "
         "side, which resists. A side is someone with a sheet (their name, the skill and three "
         "attributes), or, when it is nobody, a difficulty: a lock, a wall to climb, the cold. Prints "
-        "the quality: 0 or more, and the active side succeeds; for an attack the wounds of a hit too.",
+        "the quality: 0 or more, and the active side succeeds; for an attack the wounds of a hit too; for "
+        "one of several rolls how the whole contest stands.",
         run=_cmd_contest,
         notes='gm-skill-contest.sh --active Fearghas Larceny DFT DFT LOG --reactive-dc 20 "sturdy lock"\n'
               'gm-skill-contest.sh --active Fearghas "Long guns" DFT AGI ITU --reactive rat Evasion AGI '
@@ -387,9 +399,22 @@ def build_parser():
                                                      "costs is counted by itself")
     group.add_argument("--to-hit", nargs=2, action="append", metavar=("N", "label"),
                        help="what only decides whether it hits, and what it is: cover, bad sight, a small target")
+    group = parser.add_options("[--part-of <contest> [--won <what> --lost <what>]]",
+                               "One roll of a contest over several (a chase, a hack while somebody traces it):")
+    group.add_argument("--part-of", metavar="contest", help="its short name (\"Roof chase\"): the qualities of its "
+                       f"rolls add up until one side is {roll_counters.ENOUGH} ahead, never with the first")
+    group.add_argument("--won", metavar="what", help="with its first roll: what it brings if the character's side wins")
+    group.add_argument("--lost", metavar="what", help="and what if it loses")
+    group = parser.add_options("[--active-cost <counter> -N]... [--reactive-cost <counter> -N]...",
+                               "What the try takes, whatever comes of it, from a counter of the world's own rules:")
+    group.add_argument("--active-cost", nargs=2, action="append", metavar=("counter", "-N"),
+                       help="mana, charge, ammunition of the side that acts; refused where there isn't enough (+N: "
+                            "something that grows)")
+    group.add_argument("--reactive-cost", nargs=2, action="append", metavar=("counter", "-N"),
+                       help="the same, of the side that resists")
     return parser
 
 
 def _cmd_contest(args) -> None:
     result = run_contest(args)
-    print("\n".join([format_result(result), *result.get("lines", [])]))
+    print("\n".join([format_result(result), *result["lines"]]))

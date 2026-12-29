@@ -306,8 +306,9 @@ def _replace(old: dict[str, Any], rule: dict[str, Any], state: dict) -> dict[str
     return rule
 
 
-def remove(json_ops, raw) -> int:
-    """Remove a rule and all its values. Returns how many holders had one."""
+def remove(json_ops, raw) -> tuple[int, list[str]]:
+    """Remove a rule, all its values, and what waited only on one of them. Returns how many holders
+    had one, and the ids of the consequences that went with it."""
     rule = find_rule(json_ops, raw)
     if rule.get("repo"):
         raise RulesError(f"{rule['name']} is one of the repo's faction rules: it can't be removed.")
@@ -328,7 +329,14 @@ def remove(json_ops, raw) -> int:
             del state[holder]
     save_state(json_ops, state)
     _log(json_ops, "-", rule["name"], "removed, with its values", "command")
-    return dropped
+    from consequence_manager import no_longer_wait
+    return dropped, no_longer_wait(json_ops, lambda t: _waits_on(t, rule["name"]), f"rule {rule['name']}")
+
+
+def _waits_on(trigger: dict[str, Any], name: str) -> bool:
+    """Whether a trigger is an on_rule one ("<rule>:<value>@<holder>") of the rule `name`."""
+    return trigger.get("type") == "on_rule" and \
+        str(trigger.get("match")).partition("@")[0].rpartition(":")[0].lower() == name.lower()
 
 
 def set_plain(json_ops, lines) -> list[str]:
@@ -714,10 +722,14 @@ def brief_lines(json_ops) -> list[str]:
     does something (has_effect; gm-rule.sh show has them all). NPCs' and places'
     values are on their cards. Standing the factions judge themselves (regard.py), so of it
     only what it is and where it stands."""
+    from roll_counters import running_line
     lines = [f"- {line}" for line in plain_rules(json_ops)]
     state = load_state(json_ops)
     for rule in rules(json_ops):
         if rule.get("repo"):                  # power and Relation: on the faction cards
+            continue
+        if rule.get("contest"):
+            lines.append(running_line(json_ops, rule))
             continue
         if not block(rule).HOLDS:
             lines += rule_lines(json_ops, rule, brief=True)
@@ -1017,7 +1029,9 @@ def _cmd_plain(ops, _args) -> None:
 
 def _cmd_remove(ops, args) -> None:
     name = find_rule(ops, args.rule)["name"]
-    print(f"[SUCCESS] {name} removed, with {remove(ops, name)} holders' values.")
+    holders, waiting = remove(ops, name)
+    print(f"[SUCCESS] {name} removed, with {holders} holders' values"
+          + (f", and what waited on it: {', '.join(waiting)}" if waiting else "") + ".")
 
 
 def _cmd_cases(ops, args) -> None:
@@ -1134,7 +1148,9 @@ def build_parser():
     sub.add_parser("plain", run=_cmd_plain, help="the rule lines that are no mechanic (prices, customs), one per line, after the command",
                    description="The rule lines that are no mechanic (prices, customs): one per line, after the "
                                "command (<<'EOF' ... EOF). They replace all the old ones.")
-    p = sub.add_parser("remove", run=_cmd_remove, help="remove a rule and its values")
+    p = sub.add_parser("remove", run=_cmd_remove, help="remove a rule, or a contest over several rolls that breaks off",
+                       description="Remove a rule with its values, and what waits only on one of them. Or a contest over "
+                                   "several rolls that breaks off undecided.")
     p.add_argument("rule", help="its name")
     p = sub.add_parser("cases", run=_cmd_cases, help="how the rules are judged: their cases, numbered")
     p.add_argument("rule", nargs="?", help="only this rule's")

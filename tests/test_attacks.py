@@ -87,7 +87,7 @@ def test_a_weapon_skill_against_evasion_or_guard_needs_a_weapon(armed):
 def test_bare_hands_hold_or_hit(armed):
     dice = (10, 10, 10, 2, 2, 2)                                   # 30 against 6
     hold = _roll(dice, *FISTS, *GUARD)
-    assert "wounds" not in hold and "lines" not in hold            # a grip, a trip, a push
+    assert "wounds" not in hold and not hold["lines"]              # a grip, a trip, a push
     assert _roll(dice, *FISTS, *GUARD, "--aim", "chest")["wounds"] == 3       # 24
     assert "(elbow)" in _roll(dice, *FISTS, *GUARD, "--weapon", "elbow")["lines"][0]
 
