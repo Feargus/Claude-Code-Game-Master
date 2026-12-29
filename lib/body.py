@@ -14,7 +14,8 @@ working. The sheet stores how many boxes are filled.
 - armor:     items with boxes per zone. Each box absorbs one wound and is used up; a DR
              takes wounds off every hit before that. A piece protects a zone only as long
              as it has boxes left there. Layers are listed outermost first, and the
-             outermost absorbs first.
+             outermost absorbs first. Taken off or handed over (items.py) a piece is a
+             thing like any other, and keeps its boxes as they are.
 - cyberware: items in a zone, with boxes of their own. A wound that gets past the
              armor lands at random in any empty box of the zone, flesh or chrome.
              Chrome boxes only decide whether the chrome works, never the flesh effects.
@@ -27,6 +28,7 @@ import copy
 import random
 from typing import Any
 
+import sheet as sheet_mod
 from campaign_manager import CampaignManager
 from json_ops import JsonOperations
 
@@ -216,9 +218,17 @@ def _use_up(sheets: list[dict[str, Any]], name: str) -> str:
                     f"\"{name}\", or gm-npc.sh item \"<npc>\" add gear \"{name}\").")
 
 
+def _carried_armor(sheet: dict[str, Any], name: str) -> tuple[str, dict[str, Any]] | None:
+    """(gear or inventory, the thing) of armor they carry and don't wear."""
+    return next(((place, thing) for place in sheet_mod.ITEM_PLACES for thing in (sheet.get("items") or {}).get(place) or []
+                 if isinstance(thing, dict) and "armor" in thing and thing["name"].lower() == name.strip().lower()), None)
+
+
 def repair(sheet: dict[str, Any], name: str) -> list[str]:
-    """Restore every box of a piece of armor or cyberware."""
+    """Restore every box of a piece of armor, worn or carried, or of cyberware."""
     item = _find_item(sheet, name)
+    if item is None and (carried := _carried_armor(sheet, name)):
+        item = {**carried[1]["armor"], "name": carried[1]["name"]}       # the same boxes, not copies of them
     if item is None:
         raise BodyError(f"No armor or cyberware called '{name}'.")
     for row in item["zones"].values() if "zones" in item else [item]:
@@ -245,6 +255,33 @@ def _whole_number(text: str, smallest: int) -> int:
     if number < smallest:
         raise BodyError(f"Expected {smallest} or more, got {number}.")
     return number
+
+
+def take_off(sheet: dict[str, Any], name: str) -> dict[str, Any] | None:
+    """Armor comes off, and is a thing with its boxes as they are; None if they wear none of that name."""
+    worn = next((item for item in _items(sheet, "armor") if item["name"].lower() == name.strip().lower()), None)
+    if worn is None:
+        return None
+    _section(sheet)["armor"].remove(worn)
+    return {**{k: worn[k] for k in ("name", "note") if worn.get(k)}, "armor": {"dr": worn.get("dr", 0), "zones": worn["zones"]}}
+
+
+def put_on(sheet: dict[str, Any], thing: dict[str, Any]) -> None:
+    """Armor that was a thing is worn again, on the outside, with its boxes as they were."""
+    if _find_item(sheet, thing["name"]):
+        raise BodyError(f"'{thing['name']}' is already on the sheet.")
+    _section(sheet).setdefault("armor", []).insert(0, {**{k: thing[k] for k in ("name", "note") if thing.get(k)}, **thing["armor"]})
+
+
+def wear(sheet: dict[str, Any], name: str) -> list[str]:
+    """They put on armor that they carry."""
+    carried = _carried_armor(sheet, name)
+    if carried is None:
+        raise BodyError(f"They carry no armor called '{name}'. New armor takes its zones: chest:3 left_arm:2.")
+    place, thing = carried
+    put_on(sheet, thing)
+    sheet["items"][place].remove(thing)
+    return [f"{thing['name']} worn on the {', '.join(thing['armor']['zones'])}"]
 
 
 def add_armor(sheet: dict[str, Any], name: str, zones: list[str], dr: int = 0) -> list[str]:
@@ -282,11 +319,14 @@ def add_cyberware(sheet: dict[str, Any], name: str, zone: str, boxes: int,
 
 
 def remove(sheet: dict[str, Any], name: str) -> list[str]:
+    """Armor is taken off, and carried; cyberware is taken out, and gone."""
+    if thing := take_off(sheet, name):
+        sheet_mod.add_item(sheet, "inventory", thing)
+        return [f"{thing['name']} taken off, and in the inventory"]
     item = _find_item(sheet, name)
     if item is None:
         raise BodyError(f"No armor or cyberware called '{name}'.")
-    section = "armor" if "zones" in item else "cyberware"
-    _section(sheet)[section].remove(item)
+    _section(sheet)["cyberware"].remove(item)
     return [f"{item['name']} removed"]
 
 
@@ -334,9 +374,7 @@ def details(sheet: dict[str, Any]) -> list[str]:
     lines += [f"{zone}: {', '.join(part['care'])}" for zone, part in body(sheet).items()
               if part.get("care")]
     for item in _items(sheet, "armor"):
-        rows = ", ".join(f"{zone} {_left(row)}/{row['boxes']}" for zone, row in item["zones"].items())
-        dr = f", DR {item['dr']}" if item.get("dr") else ""
-        lines.append(f"armor: {item['name']} ({rows}{dr})")
+        lines.append(f"armor: {item['name']} ({sheet_mod.armor_words(item)})" + (f", {item['note']}" if item.get("note") else ""))
     for item in _items(sheet, "cyberware"):
         state = "working" if _left(item) else "broken"
         effect = f", {item['effect']}" if item.get("effect") else ""
@@ -476,8 +514,8 @@ def build_parser():
     p.add_argument("text", help='what one sees of it ("" clears it)')
     p = sub.add_parser("armor", help="put on armor, on the outside of what is worn")
     p.add_argument("name", help="what it is")
-    p.add_argument("zones", nargs="+", metavar="<zone>:<boxes>...", help="each zone it covers, and its boxes "
-                                                                  "there: chest:3 left_arm:2")
+    p.add_argument("zones", nargs="*", metavar="<zone>:<boxes>...", help="new armor: each zone it covers, and its boxes "
+                                                                  "there (chest:3 left_arm:2); left out for a piece they carry")
     p.add_argument("--dr", metavar="N", default="0", help="wounds it takes off every hit where it has boxes left")
     p = sub.add_parser("cyberware", help="new chrome in a zone, with boxes of its own")
     p.add_argument("name", help="what it is")
@@ -488,7 +526,7 @@ def build_parser():
                    help="it takes the limb's place: the wounds there are gone, and so is what was built into it")
     p = sub.add_parser("repair", help="a piece is whole again, after a Tech roll or a professional's work (gm-combat)")
     p.add_argument("name", help="which")
-    p = sub.add_parser("remove", help="armor taken off, or cyberware taken out")
+    p = sub.add_parser("remove", help="armor taken off, and carried; or cyberware taken out")
     p.add_argument("name", help="which")
     for p in dict.fromkeys(sub.choices.values()):
         p.add_argument("--of", metavar="whose", default="", help="whose body, if not the character's: a "
@@ -510,7 +548,7 @@ def run(args: argparse.Namespace, rng=random) -> str:
         "heal": lambda: heal(sheet, args.zone, _whole_number(args.wounds, 1)),
         "treat": lambda: treat(sheet, args.zones, args.doctor, args.supply, bodies.kits()),
         "note": lambda: note(sheet, args.zone, args.text),
-        "armor": lambda: add_armor(sheet, args.name, args.zones, _whole_number(args.dr, 0)),
+        "armor": lambda: add_armor(sheet, args.name, args.zones, _whole_number(args.dr, 0)) if args.zones else wear(sheet, args.name),
         "cyberware": lambda: add_cyberware(sheet, args.name, args.zone,
                                            _whole_number(args.boxes, 1), args.effect, args.replaces),
         "repair": lambda: repair(sheet, args.name),

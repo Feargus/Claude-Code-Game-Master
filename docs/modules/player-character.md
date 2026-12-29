@@ -14,7 +14,8 @@ things. Balance is not checked.
 ## Harm
 
 There are no hit points. The body has seven zones with four wounds each, under armor and
-cyberware (`gm-body.sh`, `lib/body.py`). The fourth wound in the head, chest or groin kills. Wounds
+cyberware (`gm-body.sh`, `lib/body.py`). Armor can be handed over, left somewhere and carried like any
+other thing (`gm-item.sh give`), and keeps the damage it has. The fourth wound in the head, chest or groin kills. Wounds
 and spent luck come back as time passes, faster at rest and with care (`lib/body_time.py`). Companions,
 and anyone else hurt on the character's side, have the same body ([what an NPC
 carries](npc-model.md#the-sheet-who-they-are-and-how-to-play-them)).

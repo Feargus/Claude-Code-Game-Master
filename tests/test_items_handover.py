@@ -1,5 +1,5 @@
 """Items changing hands (gm-item.sh give): from the character, an NPC or a place to
-another, moved whole so each exists once. A person gets it in the inventory unless
+another, moved whole so each exists once, armor that is worn too. A person gets it in the inventory unless
 --into gear or --concealed (on them, hidden); a place keeps it in sight unless
 --concealed. A place holds only what the story left or hid there, and its card
 lists it. Its name is short and stays; its note says the rest, and goes where it
@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+import body
 import sheet
 from cards import Cards
 from items import ItemError, add_to_place, card_lines, describe, give, remove_from_place, rename
@@ -65,6 +66,54 @@ def test_where_on_them_somebody_has_it(ops):
     assert _npc_items(ops, "Pell Mardi")["gear"] == [{"name": "Pry bar", "concealed": True, "where": "up his sleeve"}]
     give(ops, "Pry bar", "Pell Mardi", "player")
     assert _player_items(ops)["inventory"][-1] == {"name": "Pry bar"}
+
+
+@pytest.fixture
+def coat(ops):
+    """The character wears a coat that has taken a hit, under a vest."""
+    noor = ops.load_json("character.json")
+    noor["body"]["armor"] = []
+    body.add_armor(noor, "Lined coat", ["chest:2", "left_arm:1"], 1)
+    noor["body"]["armor"][0]["zones"]["chest"]["damage"] = 1
+    body.add_armor(noor, "Vest", ["chest:1"])
+    ops.save_json("character.json", noor)
+    return {"dr": 1, "zones": {"chest": {"boxes": 2, "damage": 1}, "left_arm": {"boxes": 1, "damage": 0}}}
+
+
+def _worn(ops):
+    return ops.load_json("character.json")["body"]["armor"]
+
+
+def test_armor_changes_hands_with_its_boxes_and_is_worn_again(ops, coat):
+    assert give(ops, "coat", "player", "Pell Mardi") == '[SUCCESS] "Lined coat" from Noor Halvorsen to Pell Mardi\'s inventory'
+    assert _names(_worn(ops)) == ["Vest"]
+    assert _npc_items(ops, "Pell Mardi")["inventory"] == [{"name": "Lined coat", "armor": coat}]
+    assert any("Lined coat (armor: chest 1/2, left_arm 1/1, DR 1)" in line for line in sheet.describe(ops.load_json("npcs.json")["Pell Mardi"]))
+    assert give(ops, "Lined coat", "Pell Mardi", "player") == '[SUCCESS] "Lined coat" from Pell Mardi to Noor Halvorsen, who wears it'
+    assert _worn(ops)[0] == {"name": "Lined coat", **coat} and _names(_worn(ops)) == ["Lined coat", "Vest"]
+    assert "Lined coat" not in str(ops.load_json("npcs.json")["Pell Mardi"].get("items"))
+
+
+def test_armor_can_lie_somewhere_and_be_only_carried(ops, coat):
+    give(ops, "Lined coat", "player", "here", where="over a pipe")
+    assert card_lines(ops.load_json("locations.json")[HERE], "") == [
+        "Left here: Lined coat (armor: chest 1/2, left_arm 1/1, DR 1), over a pipe"]
+    give(ops, "Lined coat", "here", "player", into="gear")
+    assert _names(_worn(ops)) == ["Vest"] and _player_items(ops)["gear"][-1] == {"name": "Lined coat", "armor": coat}
+    noor = ops.load_json("character.json")
+    assert body.repair(noor, "Lined coat") and noor["items"]["gear"][-1]["armor"]["zones"]["chest"]["damage"] == 0
+    assert body.wear(noor, "Lined coat") == ["Lined coat worn on the chest, left_arm"]
+    assert _names(noor["body"]["armor"]) == ["Lined coat", "Vest"] and "Lined coat" not in _names(noor["items"]["gear"])
+    assert body.remove(noor, "Lined coat") == ["Lined coat taken off, and in the inventory"]
+    assert noor["items"]["inventory"][-1]["name"] == "Lined coat"
+    with pytest.raises(body.BodyError, match="New armor takes its zones"):
+        body.wear(noor, "Cuirass")
+
+
+def test_what_isnt_there_is_refused_and_the_armor_is_named(ops, coat):
+    with pytest.raises(ItemError, match="Worn: Vest, Lined coat"):
+        give(ops, "Parasol", "player", "Pell Mardi")
+    assert _names(_worn(ops)) == ["Vest", "Lined coat"]
 
 
 def test_from_one_npc_to_another_and_back_to_the_player(ops):

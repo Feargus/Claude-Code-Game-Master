@@ -11,6 +11,10 @@ keeps it in sight unless `concealed` (hidden there). `where` says where exactly,
 the place ("behind the mirror") or on the person ("in the back pocket"), until it
 goes to somebody else. A weapon's numbers (sheet.WEAPON) go with it, as its note does.
 
+Armor that somebody wears is handed over in the same way: it comes off their body and is a thing,
+with its boxes as they are (body.take_off). When the character gets it, they put it on again,
+unless `into` or `concealed` says that they only carry it; anybody else carries it.
+
 A place holds only what the story left, hid, dropped or stashed there (`items` in
 locations.json), never all that is there: its card lists them (cards.py). Who
 knows it is there is a fact, as for a hidden item on a person.
@@ -18,6 +22,7 @@ knows it is there is a fact, as for a hidden item on a person.
 
 from typing import Any
 
+import body
 import sheet as sheet_mod
 
 FILES = {"player": "character.json", "npc": "npcs.json", "location": "locations.json"}
@@ -87,13 +92,25 @@ def _stores(json_ops, src, dst) -> dict:
 def _take(stores, src, name: str) -> dict[str, Any]:
     if src[0] == "location":
         return _take_from_place(stores["location"][src[1]], src[1], name)
-    entry = sheet_mod.remove_item(_sheet(stores, *src), name)
+    sheet = _sheet(stores, *src)
+    if worn := body.take_off(sheet, name):
+        return worn
+    try:
+        entry = sheet_mod.remove_item(sheet, name)
+    except sheet_mod.SheetError as error:
+        armor = [piece["name"] for piece in (sheet.get("body") or {}).get("armor") or []]
+        if part := next((piece for piece in armor if str(name).strip().lower() in piece.lower()), ""):
+            return body.take_off(sheet, part) or {}
+        raise sheet_mod.SheetError(f"{error}" + (f" Worn: {', '.join(armor)}." if armor else "")) from error
     entry.pop("place", None)
     return entry
 
 
 def _put(stores, dst, moved: dict[str, Any], into, concealed: bool, where) -> str:
     """Put the item with `dst`; returns where it went, for the line."""
+    if "armor" in moved and dst[0] == "player" and into is None and not concealed:
+        body.put_on(stores["player"], moved)
+        return f"{_label(stores, *dst)}, who wears it"
     entry = {**sheet_mod.keeps(moved), **({"concealed": True} if concealed else {}), **({"where": where} if where else {})}
     if dst[0] == "location":
         stores["location"][dst[1]].setdefault("items", []).append(entry)
@@ -119,7 +136,7 @@ def give(json_ops, name: str, source: str, target: str, into: str | None = None,
     try:
         entry = _take(stores, src, name)
         landed = _put(stores, dst, entry, into, concealed, " ".join(str(where or "").split()))
-    except sheet_mod.SheetError as error:
+    except (sheet_mod.SheetError, body.BodyError) as error:
         raise ItemError(str(error)) from error
     for kind, data in stores.items():
         json_ops.save_json(FILES[kind], data)
@@ -264,7 +281,7 @@ def card_lines(place: dict[str, Any], indent: str = "") -> list[str]:
     """A place's card: what was left there, then what is hidden there, each with its note
     and where in the place it lies."""
     def text(i):
-        more = ", ".join(x for x in (sheet_mod.weapon_words(i), i.get("note")) if x)
+        more = ", ".join(x for x in (sheet_mod.numbers(i), i.get("note")) if x)
         return i["name"] + (f" ({more})" if more else "") + (f", {i['where']}" if i.get("where") else "")
     listed = place_items(place)
     seen = [text(i) for i in listed if not i.get("concealed")]
@@ -285,7 +302,9 @@ def build_parser():
                           "state and where it came from are its note. What the character buys, finds or uses "
                           "up: gm-player.sh item. What the story leaves at a place: gm-location.sh item.")
     sub = parser.add_subparsers(dest="action")
-    p = sub.add_parser("give", run=_cmd_give, help="an item moves from one to another")
+    p = sub.add_parser("give", run=_cmd_give, help="an item moves from one to another, armor that is worn too", description=(
+        "An item moves from one to another. Armor that somebody wears comes off with it and keeps its boxes as they are; the "
+        "character puts it on again when they get it, unless you say --into."))
     p.add_argument("item", help="its name")
     p.add_argument("source", metavar="from", help="player, an NPC, a place, or here (the current place)")
     p.add_argument("target", metavar="to", help="the same")

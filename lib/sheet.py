@@ -291,8 +291,9 @@ def item_name(raw: Any) -> str:
 # A weapon's two numbers (attack.py): the bonus counts like skill, the damage only once it has hit.
 WEAPON = ("bonus", "damage")
 # What stays with an item wherever it goes. Whether it is concealed, and where exactly it is, is
-# decided each time it changes hands (items.py).
-KEEPS = ("name", "note", *WEAPON)
+# decided each time it changes hands (items.py). `armor`: the DR and the boxes of armor that nobody wears
+# just now; worn, it is in the body section (body.put_on, body.take_off).
+KEEPS = ("name", "note", *WEAPON, "armor")
 
 
 def new_item(value: Any, concealed: bool = False, bonus: int | None = None, damage: int | None = None) -> dict[str, Any]:
@@ -313,8 +314,9 @@ def new_item(value: Any, concealed: bool = False, bonus: int | None = None, dama
 
 
 def item(value: Any) -> dict[str, Any]:
-    """An item as stored: {"name", "note"?, "bonus"?, "damage"?, "concealed"?, "where"?}: the numbers of a
-    weapon, and where exactly it is, in a place or on a person (items.py). A plain string is a name."""
+    """An item as stored: {"name", "note"?, "bonus"?, "damage"?, "armor"?, "concealed"?, "where"?}: the numbers
+    of a weapon, the boxes of armor, and where exactly it is, in a place or on a person (items.py). A plain
+    string is a name."""
     if isinstance(value, str):
         return {"name": value}
     if isinstance(value, dict) and isinstance(value.get("name"), str) and value["name"]:
@@ -325,6 +327,8 @@ def item(value: Any) -> dict[str, Any]:
         for field in WEAPON:
             if field in value and (not isinstance(value[field], int) or isinstance(value[field], bool)):
                 raise SheetError(f"A weapon's {field} is a whole number, not {value[field]!r}.")
+        if "armor" in value and not (isinstance(value["armor"], dict) and isinstance(value["armor"].get("zones"), dict)):
+            raise SheetError("Armor is put on with its zones: bash tools/gm-body.sh armor \"<name>\" chest:3 left_arm:2.")
         return {k: v for k, v in value.items() if (k, v) != ("bonus", 0)}
     raise SheetError(f"An item is a name or {{\"name\": ...}}, not {value!r}.")
 
@@ -337,6 +341,17 @@ def keeps(entry: dict[str, Any]) -> dict[str, Any]:
 def weapon_words(entry: dict[str, Any]) -> str:
     """A weapon's numbers as they are shown: "damage +5", "bonus +2, damage +15"; '' for any other item."""
     return ", ".join(f"{field} {entry[field]:+d}" for field in WEAPON if field in entry)
+
+
+def armor_words(armor: dict[str, Any]) -> str:
+    """What is left of a piece of armor: "chest 1/2, left_arm 0/1, DR 1"."""
+    rows = ", ".join(f"{zone} {row['boxes'] - row['damage']}/{row['boxes']}" for zone, row in armor["zones"].items())
+    return rows + (f", DR {armor['dr']}" if armor.get("dr") else "")
+
+
+def numbers(entry: dict[str, Any]) -> str:
+    """The numbers that an item has, as they are shown: a weapon's, or "armor: chest 1/1"."""
+    return ", ".join(x for x in (weapon_words(entry), f"armor: {armor_words(entry['armor'])}" if "armor" in entry else "") if x)
 
 
 def weapons(sheet: dict[str, Any]) -> list[dict[str, Any]]:
@@ -512,7 +527,7 @@ def remove_item(sheet: dict[str, Any], name: str, only: str | None = None) -> di
 # ---------- showing ----------
 
 def _item_text(entry: dict[str, Any]) -> str:
-    extra = [x for x in (weapon_words(entry), "concealed" if entry.get("concealed") else "", entry.get("where"),
+    extra = [x for x in (numbers(entry), "concealed" if entry.get("concealed") else "", entry.get("where"),
                          entry.get("note")) if x]
     return entry["name"] + (f" ({', '.join(extra)})" if extra else "")
 

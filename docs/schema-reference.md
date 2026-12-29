@@ -94,7 +94,7 @@ optional: they are filled in when play needs them.
 | `personality` | `big_five`, `demeanor`, `voice`, `mannerisms`, `tells`, `drive`, `values`, `fears` |
 | `stats` | `attributes` (nine die sizes: STR, AGI, DFT, VIG, LOG, ITU, NRV, PRS, EMP), `skills`, `traits`, `perks`, and the character's `luck` |
 | `body` | `zones` with their wounds and care: the character's, and those of anyone hurt on their side; `wounds`: how many take someone out as an enemy. Also `armor`, `cyberware` |
-| `items` | `gear` (worn or within reach), `inventory` (packed away): each item has a `name` and may have a `note`, a weapon's `bonus` and `damage`, `concealed`, and `where` exactly it is |
+| `items` | `gear` (worn or within reach), `inventory` (packed away): each item has a `name` and may have a `note`, a weapon's `bonus` and `damage`, `armor` (the DR and the boxes of a piece that nobody wears just now; worn, it is in `body`), `concealed`, and `where` exactly it is |
 | `possessions` | `credits`, `vehicles`, `lodging`, `stashes` |
 | `places` | `usual`: where an NPC is usually found |
 | `progress` | `level`, `xp`, `practice` |
