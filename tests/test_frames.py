@@ -99,6 +99,12 @@ def test_hits_go_through_the_plating_and_say_what_falls_out(ops):
         "[SUCCESS] Night Heron: engine repaired\n  working again with it: wheelhouse")
 
 
+def test_what_is_built_in_has_boxes_of_its_own(ops):
+    _heron(ops)
+    _run("cyberware", "Searchlight", "wheelhouse", "1", "--effect", "finds what hides", "--of", "Night Heron")
+    assert "built in: Searchlight (wheelhouse, 1/1, working, finds what hides)" in _run("show", "--of", "Night Heron")
+
+
 def test_it_is_a_wreck_when_nothing_works_any_more(ops):
     frames.build(ops, "Harrow", ["frame:3", "engine:2:frame"])
     assert "[DO] Harrow is a wreck" not in _run("hit", "engine", "2", "--of", "Harrow")

@@ -12,9 +12,10 @@ from conditions import ConditionError, complete, made
 from json_ops import JsonOperations
 from mind import mind
 from session_manager import SessionManager
-from sheet import ATTRIBUTES
+from sheet import ATTRIBUTES, check
 from skill_contest import build_parser, run_contest
 from tests.campaign_helpers import put_in_scene, refused
+from tests.sheets import player
 from tests.test_skill_contest import (  # noqa: F401  (the fixture)
     ScriptedDice,
     _log_blocks,
@@ -100,6 +101,9 @@ def test_one_of_several_alike_has_its_own(ops, campaign):  # noqa: F811
     held = _roll((5, 5, 5, 9, 9, 2, 4), *hunt[:7], "roach 2", *hunt[8:])
     assert held["reactive_total"] == 2 + 9 + 4 + 3 and held["lines"][0].startswith("[NOTE] Counted by itself: roach 2 Held")
     assert "roach 2: ○ (Held (disadvantage on AGI; can't get away; until they break free" in "\n".join(fight.fighter_lines())
+    fight.add_combatant("cockroach", sheet="cockroach")            # the only one called like its kind
+    conditions.add(ops, complete(made("Held")), "cockroach")
+    assert "cockroach Held" in _roll((5, 5, 5, 9, 9, 2, 4), *hunt[:7], "cockroach", *hunt[8:])["lines"][0]
 
 
 # ---------- the end of it ----------
@@ -135,6 +139,10 @@ def test_a_condition_says_what_it_does_and_what_ends_it(ops):
     with pytest.raises(ConditionError, match='no condition "Cursed". They have: Drunk'):
         conditions.remove(ops, "Cursed")
     assert conditions.remove(ops, "DRUNK") == ("Fearghas", "Drunk") and _have(ops) == []
+
+
+def test_a_new_characters_sheet_has_none_as_a_plain_word():
+    assert "gm-condition.sh add" in refused(check, player("Bo", status={"conditions": ["tired"]}), "player")
 
 
 # ---------- who is told ----------

@@ -139,8 +139,18 @@ def _find(table: dict[str, Any], name: str) -> Any | None:
 
 
 def find_sheet(campaign_dir: Path, name: str) -> dict[str, Any]:
-    """Find who a name refers to: one of several alike in the fight ("street thug 2": the
-    sheet of their kind, with this one's conditions), the player, a named NPC, then a mob.
+    """Find who a name refers to: an enemy by their line in the fight ("street thug 2": the
+    sheet of their kind, with this one's conditions), else as _sheet does."""
+    ops = JsonOperations(str(campaign_dir))
+    line = conditions.enemy(ops, name)
+    if not (line and line.get("as")):
+        return _sheet(ops, name)
+    kind = _sheet(ops, line["as"])
+    return {**kind, "status": {"conditions": line["conditions"]}, "identity": {**(kind.get("identity") or {}), "name": line["name"]}}
+
+
+def _sheet(ops, name: str) -> dict[str, Any]:
+    """The sheet of the player, a named NPC, or a mob.
 
     The player and NPCs go through the shared resolver (world_ids.py), so an
     alias, a first name without its title, or another case finds them, as in
@@ -148,12 +158,7 @@ def find_sheet(campaign_dir: Path, name: str) -> dict[str, Any]:
     campaign's mobs.json wins over one of the same name in the repo's.
     """
     from world_ids import WorldIds
-    ops = JsonOperations(str(campaign_dir))
     ids = WorldIds(ops)
-    if (line := conditions.enemy(ops, name)) and line.get("as") and line["as"].lower() != name.strip().lower():
-        return {**(kind := find_sheet(campaign_dir, line["as"])), "status": {"conditions": line["conditions"]},
-                "identity": {**(kind.get("identity") or {}), "name": line["name"]}}
-
     cid, error = ids.resolve_as(name, ("player", "npc"))
     if cid == "player":
         sheet = {**(ops.load_json("character.json") or {}), "is_player": True}

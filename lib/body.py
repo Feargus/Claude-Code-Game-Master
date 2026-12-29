@@ -438,7 +438,7 @@ def details(sheet: dict[str, Any]) -> list[str]:
     for item in _items(sheet, "cyberware"):
         state = "working" if _left(item) else "broken"
         effect = f", {item['effect']}" if item.get("effect") else ""
-        lines.append(f"cyberware: {item['name']} ({item['zone']}, {_left(item)}/{item['boxes']}, "
+        lines.append(f"{'built in' if is_thing(sheet) else 'cyberware'}: {item['name']} ({item['zone']}, {_left(item)}/{item['boxes']}, "
                      f"{state}{effect})")
     return lines
 

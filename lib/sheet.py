@@ -155,6 +155,8 @@ def check(sheet: dict[str, Any], kind: str) -> dict[str, Any]:
     state = (sheet.get("status") or {}).get("state")
     if state is not None and state not in STATES:
         raise SheetError(f"status.state is alive or dead, not {state!r}.")
+    if any(not isinstance(c, dict) or not c.get("name") for c in get(sheet, "status", "conditions") or []):
+        raise SheetError("A condition isn't written on the sheet: gm-condition.sh add \"<condition>\", afterwards.")
     _check_stats(sheet.get("stats") or {})
     return sheet
 
