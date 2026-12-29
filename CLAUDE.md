@@ -179,7 +179,7 @@ actor (plays a person: Actors, above), faction (decides what a faction is after,
 
 ## Output Format
 - Wounds: the body picture from `gm-body.sh show` (filled symbols are hits).
-- **The header:** every reply in play ends with the line that `gm-session.sh header` prints from the records. Run it after the beat's other commands, so it shows the time at the end of the narration, and copy its line as the reply's last line. Never write it yourself.
+- **The header:** every reply in play ends with the line that `gm-session.sh header` prints from the records (above it the map, while somebody is in a computer system). Run it after the beat's other commands, so it shows the time at the end of the narration, and copy it as it is, at the very end of the reply. Never write it yourself.
 - **The reply is the story; the player plays the character.**
   - **Write the scene around them.** Out of everyone's words you make one scene: the place, the way there, the small
     gestures, their lines in good shape. The same for all of them, the character too:

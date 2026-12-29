@@ -51,7 +51,7 @@ def test_a_medieval_world_with_magic(campaign):  # noqa: F811
 
 def test_a_world_that_doesnt_say_plays_as_a_cyberpunk_one_does(campaign):  # noqa: F811
     assert packages.of(campaign) == list(packages.CYBERPUNK)       # no bible, or one that says nothing of it
-    assert len(canon(campaign)) == 31 and len(repo_mobs(campaign)) == 6
+    assert len(canon(campaign)) == 31 and len(repo_mobs(campaign)) == 10
 
 
 @pytest.mark.parametrize("listed, why", [

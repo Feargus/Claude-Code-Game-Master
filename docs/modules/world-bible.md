@@ -43,6 +43,8 @@ could do up to a wonder. The rest is a roll, against a difficulty or against who
 lands where everything lands: a wound, a condition, a gate that bursts, a contest over several rolls. Another
 magic (a book of spells, each with its text) would be another package.
 
+**Netrunning** is a game of its own inside the game: [runs through computer systems](netrunning.md).
+
 Each package is a skill of the GM's (`.claude/skills/`), which it loads as a session starts. The scripts read from it
 which skills there are and which example enemies, so a roll with Handguns is refused in a world without
 firearms. A new package is a new folder: a `SKILL.md` with an index of its skills like that of `gm-skills`, a

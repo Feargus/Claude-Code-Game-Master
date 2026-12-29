@@ -1,0 +1,89 @@
+{
+  "watchdog": {
+    "identity": {
+      "name": "watchdog",
+      "background": "Common ICE: a dog of grey wire that trots its round and stops at whatever doesn't smell of the house. Its bite goes to the nerves."
+    },
+    "stats": {
+      "attributes": {
+        "default": 8,
+        "ITU": 12,
+        "NRV": 12
+      },
+      "skills": {
+        "Awareness": 3,
+        "Netrunning": 3
+      }
+    },
+    "body": {
+      "wounds": 1
+    }
+  },
+  "gatekeeper": {
+    "identity": {
+      "name": "gatekeeper",
+      "background": "Costly ICE that never leaves its door: a tall shape without a face, with a hand held out for a pass."
+    },
+    "stats": {
+      "attributes": {
+        "default": 12,
+        "ITU": 14,
+        "NRV": 14
+      },
+      "skills": {
+        "Awareness": 5,
+        "Netrunning": 5
+      }
+    },
+    "body": {
+      "wounds": 2
+    }
+  },
+  "black ICE": {
+    "identity": {
+      "name": "black ICE",
+      "background": "Forbidden nearly everywhere. A hole in the picture, of no shape, that comes without a sound, and kills: every bite goes to the brain."
+    },
+    "stats": {
+      "attributes": {
+        "default": 14,
+        "NRV": 16
+      },
+      "skills": {
+        "Awareness": 5,
+        "Netrunning": 6
+      }
+    },
+    "body": {
+      "wounds": 3
+    },
+    "items": {
+      "gear": [
+        {
+          "name": "bite",
+          "bonus": 0,
+          "damage": 0
+        }
+      ]
+    }
+  },
+  "daemon": {
+    "identity": {
+      "name": "daemon",
+      "background": "A program on a stick, sold in back rooms: plugged into a port, it does the one thing it was told and then burns out. No sense of its own, and no skull to hurt."
+    },
+    "stats": {
+      "attributes": {
+        "default": 8,
+        "LOG": 12,
+        "NRV": 12
+      },
+      "skills": {
+        "Netrunning": 4
+      }
+    },
+    "body": {
+      "wounds": 1
+    }
+  }
+}

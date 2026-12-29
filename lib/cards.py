@@ -159,7 +159,8 @@ class Cards:
             lines.append("  Exits: " + "; ".join(exit_text(c, location) for c in exits))
         if sites.in_site(location):
             import items
-            lines += items.card_lines(place, "  ")
+            import nets
+            lines += [f"  {line}" for line in nets.card_lines(self.json_ops, location)] + items.card_lines(place, "  ")
         import world_rules
         if sites.in_site(location):
             lines += [f"  Rule here: {line}" for line in
@@ -203,6 +204,8 @@ class Cards:
             if exits:
                 from ways import exit_text
                 lines.append("Exits: " + "; ".join(exit_text(c, site) for c in exits))
+            import nets
+            lines += nets.card_lines(self.json_ops, site)
             inside = [sites.own_name(k) for k in self.locations
                       if sites.in_site(k) and sites.site_of(k) == site]
             if inside:

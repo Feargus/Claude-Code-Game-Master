@@ -1,7 +1,7 @@
 """What a roll (skill_contest.py) does to counters (rule_counter.py) by itself, in the same step.
 
-**A contest over several rolls** (--part-of): a chase, a hack while somebody traces it, an argument
-before the council. The qualities of its rolls add up, seen from the character's side, until one side
+**A contest over several rolls** (--part-of): a chase, a siege, an argument before the
+council. The qualities of its rolls add up, seen from the character's side, until one side
 is far enough ahead: ENOUGH, or another --threshold. The first roll never decides it: everyone gets to see
 how it goes, and to try something else. It is a counter for the moment, held by the world and hidden. Its
 first roll makes it, with what each end brings; the roll that decides it takes it away again:

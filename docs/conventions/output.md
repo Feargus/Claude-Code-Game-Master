@@ -167,6 +167,9 @@ files. A new idea gets its word here before it is used.
 | **condition** | What somebody is for a while (`gm-condition.sh`): the rolls **count** it, and it **ends** | status, effect, buff |
 | **contest over several rolls** | One whose rolls add up until one side is far enough ahead; it is **won** or **lost** from the character's side | extended test, race |
 | **body**, **zone**, **build** | What can be hit, its parts, and what a **thing** is made of (a car, a ship) with what each zone **needs** | frame, hit location |
+| **system**, **node**, **link**, **port** | A computer system (`gm-net.sh`): its parts, what joins two of them, and where in the house one plugs in | network, layer, access point |
+| **run**, **icon**, **trace** | Somebody is in a system; what they are there; how plainly the system sees it, in percent | hack, avatar, heat |
+| **ICE** | What guards a system: it goes its round, **bites** and **holds** the icon | |
 | **the character** | The player's character, in text | the player, the PC |
 | **currency** | What amounts are shown in (the world bible's word) | credits (only the data's name) |
 

@@ -136,4 +136,6 @@ def _cmd_pause(args) -> None:
 
 def _cmd_header(_args) -> None:
     import header
-    print(header.line(SessionManager().json_ops))
+    import net_run
+    ops = SessionManager().json_ops
+    print("\n".join([*net_run.for_the_reply(ops), header.line(ops)]))

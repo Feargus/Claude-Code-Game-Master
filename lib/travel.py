@@ -59,6 +59,9 @@ class Trip:
         self.start = self.session.location()
         if not self.start:
             raise TravelError("The story hasn't begun yet: bash tools/gm-session.sh begin \"<place>\" \"<who is there>\"...")
+        from net_run import jacked_in
+        if system := jacked_in(self.ops):
+            raise TravelError(f"The character is plugged in here, and in {system}: first out of it, bash tools/gm-net.sh out.")
         self.takes, self.around, self.cut, self.together = takes, around, cut, together
         if cut and takes:
             raise TravelError("--cut has no journey, so no travel time: let time pass with "

@@ -26,6 +26,7 @@ They are plain text, and count from the next session on.
 | Difficulties, what counts as an advantage, what a failure costs, how a result is told | `.claude/skills/gm-skills/SKILL.md` |
 | The skills themselves, and examples of enemies | the other files in `.claude/skills/gm-skills/`; machines, guns, vehicles, chrome, netrunning, magic and a world's own in `.claude/skills/system-…`, `magic-…` and `world-…` |
 | Weapons, aiming, wounds, healing, repair | `.claude/skills/gm-combat/SKILL.md`; the numbers of guns in `system-firearms` |
+| How loud each thing is that an icon does in a computer system; what its ICE is like; what makes a good system | in `.claude/skills/system-netrunning/`: the table in `SKILL.md` (the scripts read it from there), `mobs.json`, `systems.md` |
 | The ready-made conditions (drunk, exhausted): what each does, and how long it lasts | the table in `.claude/skills/gm-conditions/SKILL.md`; the scripts read it from there |
 | What earns XP, and how a level-up goes | `.claude/skills/gm-growth/SKILL.md` |
 | How a new plot comes about | `.claude/skills/gm-plots/SKILL.md` |
@@ -57,6 +58,8 @@ changed after play. `uv run pytest` shows afterwards what else counted on one.
 | How many wounds a part of the body takes, and where the last one kills | `body.py` | `FLESH_BOXES`, `FATAL` |
 | From when a hurt zone hampers, for any number of boxes | `body.py` | `state` |
 | How fast wounds heal and luck returns, and what care does | `body_time.py` | `HALF_LIFE_DAYS`, `LUCK_HALF_LIFE_DAYS`, `REST`, `FIRST_AID`, `DOCTOR` |
+| From which trace on the ICE comes, hunts and throws out, and how fast a trace fades | `nets.py` | `FLICKERS`, `PLAIN`, `BLAZES`, `FULL`, `FADES` |
+| What a bite of ICE does, and how long hiding from it or fighting it off helps | `net_ice.py` | `BITE`, `SYMPTOMS`, `SYMPTOM_LASTS`, `PAST`, `STUNNED`, `GONE` |
 | **Growth and beginnings** | | |
 | What a roll teaches, and how much a skill point takes | `growth.py` | `LEARNING_BANDS`, `LEARNINGS_PER_RANK` |
 | XP for a skill point, an enemy, an achievement | `growth.py` | `XP_PER_RANK`, `XP_PER_WOUND_SQUARED`, `ACHIEVEMENT_SHARE` |

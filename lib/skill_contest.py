@@ -20,8 +20,9 @@ happens silently.
 
 A contest can be an attack (attack.py): then a weapon, a zone and what is in the way
 belong to it, and after the quality it says how many wounds a hit deals. It can be one
-roll of a contest over several, and take a price (roll_counters.py). What somebody is for
-a while (drunk, exhausted) counts in their rolls by itself (conditions.py).
+roll of a contest over several, and take a price (roll_counters.py), or what an icon does in
+a computer system (net_run.py). What somebody is for a while (drunk, exhausted) counts in their
+rolls by itself (conditions.py).
 """
 
 import argparse
@@ -34,6 +35,7 @@ from typing import Any
 
 import attack as attacks
 import conditions
+import net_run
 import roll_counters
 import sheet as sheet_mod
 import skills as skill_list
@@ -235,8 +237,9 @@ def _edges(name: str, attributes: list[str], pairs: list[list[str]] | None) -> l
 
 
 def build_side(campaign_dir: Path, spec: list[str], advantages: list[list[str]] | None,
-               disadvantages: list[list[str]] | None) -> dict[str, Any]:
-    """Turn `NAME SKILL ATTR ATTR ATTR` into a side that is ready to roll.
+               disadvantages: list[list[str]] | None, without: str = "") -> dict[str, Any]:
+    """Turn `NAME SKILL ATTR ATTR ATTR` into a side that is ready to roll. `without`: a condition
+    of theirs that doesn't count in this one.
 
     The skill must be one that exists (skills.py: canon, or improvised in this
     campaign), and its anchor must be among the three dice. A name that isn't a
@@ -261,8 +264,8 @@ def build_side(campaign_dir: Path, spec: list[str], advantages: list[list[str]] 
     name = sheet_mod.name(sheet) or name   # the sheet's own name, however it was typed
     sizes = dice_sizes(sheet, name, attributes)
     value = skill_value(sheet, skill)
-    held = conditions.count(conditions.on(sheet, current_time(JsonOperations(str(campaign_dir)))), attributes,
-                            known["anchor"], [*advantages, *disadvantages])
+    theirs = [c for c in conditions.on(sheet, current_time(JsonOperations(str(campaign_dir)))) if c["name"] != without]
+    held = conditions.count(theirs, attributes, known["anchor"], [*advantages, *disadvantages])
     advantages += [{"attribute": a, "label": c["name"]} for c in held for a in c["adv"]]
     disadvantages += [{"attribute": a, "label": c["name"]} for c in held for a in c["dis"]]
     return {
@@ -305,7 +308,7 @@ def format_log_entry(time: str, **fields) -> str:
 
 
 def write_log(campaign_dir: Path, **fields) -> None:
-    """`fields`: active, reactive, mods, attack, part_of, costs (None for what it hasn't) and result."""
+    """`fields`: active, reactive, mods, attack, part_of, net, costs (None for what it hasn't) and result."""
     time = datetime.now().isoformat(timespec="seconds")
     with (campaign_dir / LOG_FILE).open("a", encoding="utf-8") as f:
         f.write(format_log_entry(time, **fields))
@@ -313,13 +316,16 @@ def write_log(campaign_dir: Path, **fields) -> None:
 
 def _sides(campaign_dir: Path, args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
     """The active and the reactive side, ready to roll. Raises ContestError for two that can't meet."""
+    if not args.reactive and not args.reactive_dc:
+        raise ContestError("Who or what resists? --reactive <name> <skill> <ATTR> <ATTR> <ATTR>, or for a thing --reactive-dc "
+                           "<N> <label>. (Only what an icon does in a computer system, --net, needs neither.)")
     if args.active_dc and args.reactive_dc:
         raise ContestError("Both sides are DCs, so nothing rolls. At least one side needs a skill.")
     if (args.active_dc and (args.active_adv or args.active_dis)) or \
             (args.reactive_dc and (args.reactive_adv or args.reactive_dis)):
         raise ContestError("A DC doesn't roll, so it can't have advantage or disadvantage.")
     active = build_dc(args.active_dc) if args.active_dc else \
-        build_side(campaign_dir, args.active, args.active_adv, args.active_dis)
+        build_side(campaign_dir, args.active, args.active_adv, args.active_dis, net_run.PLUGGED if args.net else "")
     reactive = build_dc(args.reactive_dc) if args.reactive_dc else \
         build_side(campaign_dir, args.reactive, args.reactive_adv, args.reactive_dis)
     if active.get("is_player") and reactive.get("is_player"):
@@ -334,9 +340,10 @@ def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
     campaign_dir = CampaignManager().get_active_campaign_dir()
     if campaign_dir is None:
         raise ContestError("No active campaign.")
+    ops = JsonOperations(str(campaign_dir))
+    in_net = net_run.prepare(ops, args)
     active, reactive = _sides(campaign_dir, args)
     mods = [{"value": _whole_number(value), "label": label} for value, label in args.mod or []]
-    ops = JsonOperations(str(campaign_dir))
     attack = attacks.build(ops, args, active, reactive, find_sheet(campaign_dir, args.active[0]) if args.active else None)
     if attack and attack["bonus"]:
         mods.append({"value": attack["bonus"], "label": attack["weapon"]})
@@ -359,8 +366,10 @@ def run_contest(args: argparse.Namespace, rng=random) -> dict[str, Any]:
     counted = roll_counters.count(ops, long, result["quality"]) if long else {}
     lines = (attacks.lines(ops, attack, result, reactive) if attack else []) + counted.pop("lines", [])
     lines += roll_counters.pay(ops, costs) + conditions.after(ops, [active, reactive])
+    if in_net:
+        lines += net_run.after(ops, in_net, result["quality"], rng)
     write_log(campaign_dir, active=active, reactive=reactive, mods=mods, attack=attack, part_of=counted or None,
-              costs=costs or None, result=result)
+              net=" ".join(args.net) if in_net else None, costs=costs or None, result=result)
     return {**result, "lines": lines}
 
 
@@ -394,7 +403,7 @@ def build_parser():
     active.add_argument("--active", nargs=2 + DICE_PER_ROLL, metavar=spec, help=f"who acts: {who}")
     active.add_argument("--active-dc", nargs=2, metavar=("N", "label"),
                         help="nobody acts: a difficulty and what it stands for")
-    reactive = parser.add_mutually_exclusive_group(required=True)
+    reactive = parser.add_mutually_exclusive_group()
     reactive.add_argument("--reactive", nargs=2 + DICE_PER_ROLL, metavar=spec, help=f"who resists: {who}")
     reactive.add_argument("--reactive-dc", nargs=2, metavar=("N", "label"),
                           help="nobody resists: a difficulty and what it stands for")
@@ -421,7 +430,7 @@ def build_parser():
                        help="what only decides whether it hits, and what it is: cover, bad sight, a small target, a "
                             "large one (+)")
     group = parser.add_options("[--part-of <contest> [--won <what> [--lost <what>] [--threshold <N>]]]",
-                               "One roll of a contest over several (a chase, a hack while somebody traces it):")
+                               "One roll of a contest over several (a chase, an argument before the council):")
     group.add_argument("--part-of", metavar="contest", help="its short name (\"Roof chase\"): the qualities of its "
                        f"rolls add up until one side is {roll_counters.ENOUGH} ahead (--threshold), never with the first")
     group.add_argument("--won", metavar="what", help="with its first roll: what it brings if the character's side wins")
@@ -429,6 +438,11 @@ def build_parser():
                                                       "nothing can be lost but time: what is done stays done")
     group.add_argument("--threshold", type=int, metavar="N", help="with its first roll: how far one side has to get, instead "
                                                                   f"of {roll_counters.ENOUGH}")
+    group = parser.add_options("[--net <what> [<node>]]",
+                               "What an icon does in a computer system, while a run is on (gm-net.sh; the system-netrunning skill):")
+    group.add_argument("--net", nargs="+", metavar="what", help="scan, read, break, edit, control, reprogram, hide or fight, and the "
+                                                                "node, if it goes next door for it. Who resists is known then: no "
+                                                                "--reactive")
     group = parser.add_options("[--active-cost <counter> -N]... [--reactive-cost <counter> -N]...",
                                "What the try takes, whatever comes of it, from a counter of the world's own rules:")
     group.add_argument("--active-cost", nargs=2, action="append", metavar=("counter", "-N"),

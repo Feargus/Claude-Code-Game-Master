@@ -19,11 +19,11 @@ class Brief:
 
     # The sections in the order they are printed: each is a method
     # `_section_<name>` returning its lines ([] when it has nothing to show).
-    # A fight that is on comes first. Then by plot: each open plot with its clocks, the
+    # A fight that is on comes first, and a run through a computer system. Then by plot: each open plot with its clocks, the
     # consequences waiting in it and what the character doesn't know of it; then
     # what belongs to no plot; the character; the world; the scene; then the
     # newest facts not shown above, so the cards don't repeat them.
-    SECTIONS = ("header", "fight", "plots", "main_plot", "unplotted",
+    SECTIONS = ("header", "fight", "run", "plots", "main_plot", "unplotted",
                 "character", "party", "wrong_beliefs", "world", "world_rules", "faction_turns", "cast", "weave", "news",
                 "voice", "scene", "latest")
     SECRETS_PER_PLOT = 5     # what the character doesn't know, newest first
@@ -82,6 +82,12 @@ class Brief:
             return []
         return ["", "--- A FIGHT IS ON (load gm-combat and go on in the middle of it) ---",
                 *(fight.fighter_lines() or [f"  no enemies yet: {ADD_ENEMY}"])]
+
+    def _section_run(self) -> list[str]:
+        """The run through a computer system that is on, if one is (net_run.py)."""
+        import net_run
+        lines = net_run.for_the_brief(self.json_ops)
+        return ["", *lines] if lines else []
 
     def _section_voice(self) -> list[str]:
         lines = []

@@ -131,6 +131,11 @@ def _whose(json_ops, whose: str | None) -> tuple[str, str, dict[str, Any], dict[
     return sheet_mod.name(sheet) or key, file, everyone, sheet_mod.section(sheet, "status")
 
 
+def held_by(json_ops, whose: str | None = None) -> list[dict[str, Any]]:
+    """All the conditions on record of somebody: the character (None), an NPC, or an enemy in the fight."""
+    return _whose(json_ops, whose)[3].get("conditions") or []
+
+
 def add(json_ops, given: dict[str, Any], whose: str | None = None) -> tuple[str, dict[str, Any], bool]:
     """Somebody has a condition from now on, in place of one by the same name. Returns (who, the condition
     as it is on record, whether that is new)."""

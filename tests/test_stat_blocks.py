@@ -194,9 +194,9 @@ def test_a_kind_of_enemy_has_weapons(tithonus):
 
 
 def test_the_repos_examples_are_armed():
-    """All but the rat, which bites."""
+    """All but the rat, which bites, and programs: of those only black ICE does wounds."""
     armed = {name: [i for i in (mob.get("items") or {}).get("gear", []) if "damage" in i] for name, mob in repo_mobs(None).items()}
-    assert [name for name, weapons in armed.items() if not weapons] == ["rat"]
+    assert [name for name, weapons in armed.items() if not weapons] == ["rat", "watchdog", "gatekeeper", "daemon"]
 
 
 def test_the_list_says_once_what_a_skill_not_listed_counts(world):

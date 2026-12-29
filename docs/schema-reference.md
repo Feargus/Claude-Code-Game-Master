@@ -30,6 +30,7 @@ Each campaign has its own folder, `world-state/campaigns/<name>/`. Which one is 
 ├── rule-state.json          # where each of those stands, per holder
 ├── combat_state.json        # the fight while there is one, then its nameless enemies until the next
 ├── frames.json              # things with a body of their own: cars, ships, houses
+├── nets.json                # computer systems, and the run through one while there is one
 ├── improvised-skills.md     # skills made for this world (gm-skill.sh add)
 ├── story.md                 # the story as the player read it, with what they typed
 ├── fallen/                  # sheets of characters whose story is over
@@ -449,6 +450,31 @@ sheet's, with what it is built of; a campaign without such things has no file.
   }
 }
 ```
+
+## nets.json
+
+Computer systems (`gm-net.sh`, `lib/nets.py`), by name; the run through one stands in it as long as it lasts
+(`lib/net_run.py`). See [netrunning](modules/netrunning.md).
+
+```json
+{
+  "St Brannock Net": {
+    "text": "The clinic's own system, bought cheap and patched for years.",
+    "nodes": {"Reception": {"dc": 15, "text": "Who waits, who is late."}, "Records": {"dc": 20, "text": "Patients by name. HIDDEN: …"}},
+    "links": [["Reception", "Records", "locked: 20"]],
+    "ports": [{"at": "St Brannock's Clinic", "node": "Reception", "what": "the terminal at the front desk"}],
+    "ice": [{"name": "watchdog", "as": "watchdog", "round": ["Reception", "Records"]}],
+    "alarms": [{"at": 51, "text": "The front desk asks the night nurse who else is logged in."}],
+    "trace": 31, "trace_at": "2089-03-15T23:10", "seen": ["Reception", "Records"], "read": ["Reception"],
+    "run": {"who": "player", "name": "Noor", "port": "Reception", "node": "Records", "noise": "Reception", "beats": 6,
+            "since": "2089-03-15T23:02", "ice": [{"name": "watchdog", "at": "Reception", "turn": 0, "holds": false,
+                                                 "still": 0, "lost": 0, "down": false}]}
+  }
+}
+```
+
+`trace`, with the game time it was at that (`trace_at`), is what the last run left, or how far this one has got; `seen`
+and `read` are the runner's map.
 
 ## rule-state.json
 

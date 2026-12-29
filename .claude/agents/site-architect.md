@@ -22,7 +22,9 @@ A run, a job or a dungeon: a place the player will try to get into, through or o
 
 ## Locations and connections
 
-A physical site has **locations**: rooms, halls, shafts, roofs, yards. A computer system is a site too: its locations are its **layers**, each with the difficulty of getting through it ("Netrunning 25") and the ICE that guards it.
+A site has **locations**: rooms, halls, shafts, roofs, yards.
+
+**A computer system** is laid out in another way, all of it in one call: read `.claude/skills/system-netrunning/systems.md` first, and go by it. When you are asked for a house and its system, the house comes first: the ports of the system are at its locations, and what can be read in the system fits what can be seen in the rooms.
 
 Each **connection** between two locations is one of:
 - **open:** always passable
@@ -41,7 +43,7 @@ Make it believable, not fair:
 
 ## Contents of a location
 
-Description (a few sentences of what's there), then any of: **security** (cameras, locks, guards, ICE), **enemies** (name and number), **hazards**, **valuables**, and **hidden** things, each marked `HIDDEN:` with how it's found.
+Description (a few sentences of what's there), then any of: **security** (cameras, locks, guards), **enemies** (name and number), **hazards**, **valuables**, and **hidden** things, each marked `HIDDEN:` with how it's found.
 
 ## Save it
 
@@ -59,4 +61,4 @@ The site's card (presence, who is usually found there, the facts that fit) is pr
 
 ## Report
 
-Return a short list to the GM: the locations, the way(s) in, and anything the GM must add (new enemy types). No narration.
+Return a short list to the GM: the locations, the way(s) in, the system and its ports, and anything the GM must add (new enemy types). No narration.

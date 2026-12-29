@@ -210,7 +210,7 @@ What goes wrong leaves a new situation, with a choice in it. What goes on from t
 
 ## Contests over several rolls
 
-One roll decides most things. Several do **where the struggle itself is the scene,** and somebody, or time, works against the character all the way: a chase over the roofs, a hack while somebody traces it, an argument before the whole council, a lock with the patrol on its way back. What nobody hinders and may take all night is one roll.
+One roll decides most things. Several do **where the struggle itself is the scene,** and somebody, or time, works against the character all the way: a chase over the roofs, an argument before the whole council, a siege, a lock with the patrol on its way back. What nobody hinders and may take all night is one roll.
 
 Decide it before the first roll, never after a failure, and settle with it what each end brings:
 

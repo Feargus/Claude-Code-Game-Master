@@ -1,11 +1,11 @@
 ---
 name: gm-sites
-description: Sites — the targets of runs, jobs and dungeons (vaults, corp towers, sewer complexes, computer systems). Narrative vs mapped mode, laying a site out in advance with site-architect, moving through its locations and connections, and the rule that only mapped exits exist. Load when the player sets out for, or enters, such a place. Not for everyday surroundings.
+description: Sites — the targets of runs, jobs and dungeons (vaults, corp towers, sewer complexes). Narrative vs mapped mode, laying a site out in advance with site-architect, moving through its locations and connections, and the rule that only mapped exits exist. Load when the player sets out for, or enters, such a place. Not for everyday surroundings.
 ---
 
 # Sites
 
-A site is the target of a run, a job or a dungeon: a place the player tries to get into, through or out of. A computer system is a site too: its locations are its layers, each with the difficulty of getting through it (Netrunning) and the ICE that guards it. Everyday places (a bar, a street, a flat) are not sites; narrate them as usual.
+A site is the target of a run, a job or a dungeon: a place the player tries to get into, through or out of. Everyday places (a bar, a street, a flat) are not sites; narrate them as usual.
 
 | Mode | Best for |
 |------|----------|
@@ -14,7 +14,7 @@ A site is the target of a run, a job or a dungeon: a place the player tries to g
 
 ## Laying out a mapped site
 
-Before the player gets there, spawn `site-architect` with the site's name, what it is, its size, the locations the story requires, and any source passages. It saves the site, every location and every connection. Do this as soon as the player commits to the job, not at the door.
+Before the player gets there, spawn `site-architect` with the site's name, what it is, its size, the locations the story requires, and any source passages. It saves the site, every location and every connection. Do this as soon as the player commits to the job, not at the door. Where this world plays with `system-netrunning`, a house that matters has a computer system besides, laid out in the same way: ask for both at once.
 
 **In a mapped site, only the mapped connections exist.** No door, vent or shortcut appears because the player needs one, and no guard disappears because the player didn't plan for them. Making a new way (blowing a wall, cutting a fence, writing an exploit) is a roll with a cost, never a free discovery; once made, it is a connection (`gm-location.sh connect`).
 

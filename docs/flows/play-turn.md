@@ -20,7 +20,7 @@ A place or a person that isn't on record yet is made at this moment, not ahead o
 
 ## A struggle over several turns
 
-A chase, a break-in while somebody traces you, an argument before a whole council: one roll would be over
+A chase, an argument before a whole council, a siege: one roll would be over
 too soon. So here every turn is one roll, and what they are worth adds up (`lib/roll_counters.py`). As soon as
 one side is 10 ahead, it has won, but never with the first roll. What that means for either side is settled
 before it.
