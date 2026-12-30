@@ -1,5 +1,5 @@
 #!/bin/bash
-# install.sh - GM Claude Setup Script (zero to hero)
+# install.sh - HearsayHarness setup (zero to hero)
 # Installs ALL dependencies for a fresh machine, then sets up the project.
 #
 # Usage:
@@ -45,7 +45,7 @@ fi
 print_header() {
     echo
     echo -e "${BOLD}${BLUE}================================================================${NC}"
-    echo -e "${BOLD}${BLUE}          GM Claude — Setup Script${NC}"
+    echo -e "${BOLD}${BLUE}          HearsayHarness — Setup${NC}"
     echo -e "${BOLD}${BLUE}================================================================${NC}"
     echo
 }

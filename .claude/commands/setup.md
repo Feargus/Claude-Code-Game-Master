@@ -4,7 +4,7 @@
 ./install.sh --auto
 ```
 
-It installs the Python packages (about 150 MB) and semantic recall's model (217 MB), which
+It installs the Python packages (about 220 MB) and semantic recall's model (217 MB), which
 every campaign needs, and checks that the tools run. If it stops because something is
 missing that only the player can install, such as Python 3.11, pass on the command it gives.
 

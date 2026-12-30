@@ -40,12 +40,25 @@ worth a look is written into the campaign's `recall-check.log`, so that the numb
 
 ## How it runs
 
-- **The model** (`lib/embedder.py`) is Google's EmbeddingGemma, small enough for a Raspberry Pi. `gm-recall.sh
-  setup` fetches it once.
-- **A helper** (`lib/embed_helper.py`) keeps it loaded, so that a question takes about a second. It starts when
-  it is needed, and stops by itself after half an hour without work.
+- **The model** (`lib/embedder.py`) is Google's EmbeddingGemma-300m in its 4-bit form on ONNX Runtime, without PyTorch:
+  small enough for a Raspberry Pi. It lies in `models/`, or in the folder that `GM_MODELS_DIR` names.
+- **A helper** (`lib/embed_helper.py`) keeps it loaded, so that a question takes about a second instead of seven. It
+  starts when it is needed, and stops by itself after half an hour without work. It opens no network port: it
+  listens on a socket in a folder in memory.
 - **Each text becomes a list of numbers,** kept in the campaign's `embeddings.npz`. The file can be deleted: it is
   made again. A new fact is done at once, a new description or plot in the background.
+- **It takes** about half a gigabyte of memory while the helper or a background job runs.
+
+`install.sh` sets all of it up. By hand:
+
+```bash
+uv sync                             # the Python packages, about 220 MB
+bash tools/gm-recall.sh setup       # the model, 217 MB: downloaded once, and checked
+bash tools/gm-recall.sh status      # is it ready, and how much of the campaign is done
+bash tools/gm-recall.sh stop        # ends the helper at once
+```
+
+On a machine that runs from a memory card, point the caches of `uv` (`UV_CACHE_DIR`) and the model at a disk.
 
 ## Related
 
