@@ -38,8 +38,8 @@ The game keeps its state on disk (character, NPCs, places, threads, clocks, cons
 ## Installation
 
 ```bash
-git clone https://github.com/Feargus/Claude-Code-Game-Master.git
-cd Claude-Code-Game-Master
+git clone https://github.com/Feargus/HearsayHarness.git
+cd HearsayHarness
 ./install.sh
 ```
 

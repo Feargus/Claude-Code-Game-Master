@@ -44,7 +44,7 @@ dev = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Feargus/Claude-Code-Game-Master"
+Repository = "https://github.com/Feargus/HearsayHarness"
 
 [build-system]
 requires = ["setuptools>=68.0.0", "wheel"]
